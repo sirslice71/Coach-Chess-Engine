@@ -2,6 +2,14 @@
 
 Coach 1.0.0 is the first public, self-contained UCI release of Coach.
 
+## Node Package Correction - November 29, 2026
+
+The compact Node.js package was replaced after an Arena integration issue was
+found. The original package could remain in memory after receiving `quit` when
+Arena kept the engine's stdin pipe open. The corrected package closes its input
+stream and exits normally. Testers who downloaded the Node package before this
+date should download it again.
+
 ## Highlights
 
 - Windows x64 UCI executable with no separate Node.js installation required.
@@ -21,7 +29,7 @@ you to the ShallowBlue project for providing a valuable, consistent opponent.
 ## Verification
 
 - Full project regression suite passed.
-- UCI and process-lifecycle suite passed 48/48 tests.
+- UCI and process-lifecycle suite passed 49/49 tests.
 - Packaged executable completed `uci`, `isready`, and a depth-1 search with
   Node removed from `PATH`.
 - The direct Node engine exits on both `quit` and closed stdin; repeated launch
@@ -33,6 +41,7 @@ you to the ShallowBlue project for providing a valuable, consistent opponent.
 
 - `Coach-1.0.0.exe`
 - `Coach-1.0.0-node.zip` (optional compact Node.js distribution)
+- `Coach-1.0.0-node.zip.sha256`
 - `README.txt`
 - `SHA256SUMS.txt`
 
