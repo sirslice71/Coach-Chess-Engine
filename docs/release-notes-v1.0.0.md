@@ -2,13 +2,13 @@
 
 Coach 1.0.0 is the first public, self-contained UCI release of Coach.
 
-## Node Package Correction - November 29, 2026
+## Shutdown Correction - November 29, 2026
 
-The compact Node.js package was replaced after an Arena integration issue was
-found. The original package could remain in memory after receiving `quit` when
-Arena kept the engine's stdin pipe open. The corrected package closes its input
-stream and exits normally. Testers who downloaded the Node package before this
-date should download it again.
+The Windows executable and compact Node.js package were replaced after an Arena
+integration issue was found. The original builds could remain in memory after
+receiving `quit` when Arena kept the engine's stdin pipe open. The corrected
+builds close their input stream and exit normally. Testers who downloaded Coach
+before this date should download their chosen package again.
 
 ## Highlights
 
