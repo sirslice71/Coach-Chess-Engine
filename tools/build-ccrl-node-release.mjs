@@ -23,10 +23,12 @@ const releaseName = `${COACH_NAME}-${COACH_VERSION}-node`;
 const distDir = path.join(repoRoot, "dist");
 const releaseDir = path.join(distDir, releaseName);
 const zipPath = path.join(distDir, `${releaseName}.zip`);
+const zipChecksumPath = `${zipPath}.sha256`;
 const uciPath = path.join(releaseDir, "uci.js");
 
 rmSync(releaseDir, { recursive: true, force: true });
 rmSync(zipPath, { force: true });
+rmSync(zipChecksumPath, { force: true });
 mkdirSync(releaseDir, { recursive: true });
 
 await build({
@@ -90,6 +92,16 @@ execFileSync(
         releaseName
     ],
     { cwd: repoRoot, stdio: "inherit" }
+);
+
+const zipChecksum =
+    createHash("sha256")
+        .update(readFileSync(zipPath))
+        .digest("hex");
+
+writeFileSync(
+    zipChecksumPath,
+    `${zipChecksum}  ${path.basename(zipPath)}\r\n`
 );
 
 console.log(`Built ${path.relative(repoRoot, zipPath)}`);

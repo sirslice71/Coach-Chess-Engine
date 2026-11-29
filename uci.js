@@ -20,7 +20,7 @@ function shutdown() {
 
     shuttingDown = true;
     rl.close();
-    process.stdin.pause();
+    process.stdin.destroy();
 
 }
 
@@ -55,5 +55,5 @@ rl.on("line", line => {
 });
 
 rl.on("close", () => {
-    process.stdin.pause();
+    process.stdin.destroy();
 });
