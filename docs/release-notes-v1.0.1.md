@@ -1,0 +1,32 @@
+# Coach 1.0.1
+
+Coach 1.0.1 is a process-lifecycle patch release. Its chess search,
+evaluation, time management, and playing strength are unchanged from 1.0.0.
+
+## Fixed
+
+- Coach now exits after receiving the UCI `quit` command when Arena keeps the
+  engine's stdin pipe open.
+- The Windows executable and compact Node.js package both include the fix.
+
+## Verification
+
+- UCI and process-lifecycle suite passed 49/49 tests.
+- The Windows executable passed 20 repeated Arena-style open-pipe shutdown
+  cycles.
+- The Windows executable passed 8 concurrent search-then-shutdown cycles.
+- The compact Node.js bundle passed 20 concurrent open-pipe shutdown cycles.
+
+## Downloads
+
+- `Coach-1.0.1.exe`
+- `Coach-1.0.1-node.zip` (optional compact Node.js distribution)
+- `Coach-1.0.1-node.zip.sha256`
+- `README.txt`
+- `SHA256SUMS.txt`
+
+## Known Limitations
+
+- Search is synchronous, so `stop` cannot interrupt an active search.
+- Coach is single-threaded and does not expose a `Threads` option.
+- The executable is not code-signed.

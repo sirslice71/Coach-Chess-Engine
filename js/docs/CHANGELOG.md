@@ -4,6 +4,23 @@ All notable changes to Coach will be documented here.
 
 ---
 
+# v1.0.1 - Arena Shutdown Fix
+Released: November 2026
+
+## Fixed
+
+- Coach now closes its input stream when a GUI sends `quit`, allowing the
+  process to exit even when Arena keeps the parent stdin pipe open.
+- Both the self-contained Windows executable and compact Node.js package now
+  pass repeated Arena-style launch, search, and shutdown checks.
+
+## Unchanged
+
+- Search, evaluation, time management, and playing strength are unchanged from
+  Coach 1.0.0.
+
+---
+
 # v1.0.0 - Public Engine Release
 Released: October 2026
 

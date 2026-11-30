@@ -32,7 +32,7 @@ npm run build:ccrl
 This produces:
 
 ```text
-dist\Coach-1.0.0-windows-x64\Coach-1.0.0.exe
+dist\Coach-1.0.1-windows-x64\Coach-1.0.1.exe
 ```
 
 The packaged executable includes the Node runtime and bundled Coach sources. It does

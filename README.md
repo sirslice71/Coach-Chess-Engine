@@ -23,9 +23,9 @@ Coach can also run as a UCI engine.
 
 - Direct Node.js entry: `node uci.js`
 - Windows launcher: `coach-uci.cmd`
-- Self-contained Windows release: `npm run build:ccrl` (creates `Coach-1.0.0.exe`)
+- Self-contained Windows release: `npm run build:ccrl` (creates `Coach-1.0.1.exe`)
 - Compact Node.js release: `npm run build:ccrl:node` (creates a self-contained
-  `Coach-1.0.0-node.zip` bundle; Node.js 18+ required)
+  `Coach-1.0.1-node.zip` bundle; Node.js 18+ required)
 
 Setup and current limitations are documented in [`js/docs/UCI.md`](js/docs/UCI.md).
 

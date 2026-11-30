@@ -286,8 +286,8 @@ test("player UI omits blocking analysis controls and labels depth honestly", asy
     assert.doesNotMatch(html, /stopAnalysisBtn/);
     assert.doesNotMatch(html, /gameAnalysisBtn/);
     assert.doesNotMatch(html, /Evaluation Breakdown/);
-    assert.match(html, /<title>Coach 1\.0\.0 Chess Engine<\/title>/);
-    assert.match(html, /Coach <span class="appVersion">1\.0\.0<\/span>/);
+    assert.match(html, /<title>Coach 1\.0\.1 Chess Engine<\/title>/);
+    assert.match(html, /Coach <span class="appVersion">1\.0\.1<\/span>/);
     assert.match(html, /Depth 5 \(Default\)/);
     assert.match(html, /id="gameStatus"/);
     assert.match(html, /White pieces lost/);

@@ -163,7 +163,7 @@ Coach Lab is intended to become the heart of Coach's development process.
 
 Release Version
 
-**1.0.0**
+**1.0.1**
 
 Estimated Playing Strength
 
