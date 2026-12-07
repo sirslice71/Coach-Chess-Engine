@@ -1309,6 +1309,75 @@ test("unsupported go forms remain UCI-safe", () => {
 
 });
 
+test("go searchmoves restricts the best move to the listed legal moves", () => {
+
+    const session =
+        new UciSession();
+
+    const responses =
+        session.handleCommand(
+            "go searchmoves e2e4 d2d4 depth 2"
+        );
+
+    const bestMove =
+        responses.at(-1).slice("bestmove ".length);
+
+    assert.ok(
+        ["e2e4", "d2d4"].includes(bestMove),
+        `Expected a listed searchmove, got ${bestMove}`
+    );
+
+});
+
+test("go searchmoves ignores illegal entries when legal entries remain", () => {
+
+    const session =
+        new UciSession();
+
+    const responses =
+        session.handleCommand(
+            "go searchmoves a1a8 e2e4 depth 2"
+        );
+
+    assert.equal(
+        responses.at(-1),
+        "bestmove e2e4"
+    );
+
+});
+
+test("go searchmoves falls back safely when no listed move is legal", () => {
+
+    const session =
+        new UciSession();
+
+    assert.deepEqual(
+        session.handleCommand(
+            "go searchmoves a1a8 h1h8 depth 2"
+        ),
+        [
+            "info string No legal searchmoves in the current position",
+            "bestmove 0000"
+        ]
+    );
+
+});
+
+test("go without searchmoves keeps the established unrestricted result", () => {
+
+    const session =
+        new UciSession();
+
+    assert.deepEqual(
+        session.handleCommand("go depth 2"),
+        [
+            "info depth 2 score cp 0 nodes 119 pv e2e4 e7e5",
+            "bestmove e2e4"
+        ]
+    );
+
+});
+
 test("go infinite remains protocol-safe and does not start an endless search", () => {
 
     const session =

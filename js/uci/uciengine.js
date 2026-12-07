@@ -529,6 +529,62 @@ export function uciToMove(uciString, legalMoves) {
 
 }
 
+const GO_PARAMETER_TOKENS = new Set([
+    "searchmoves",
+    "ponder",
+    "wtime",
+    "btime",
+    "winc",
+    "binc",
+    "movestogo",
+    "depth",
+    "nodes",
+    "mate",
+    "movetime",
+    "infinite"
+]);
+
+function parseSearchMoves(tokens, legalMoves) {
+
+    const searchMovesIndex =
+        tokens.indexOf("searchmoves");
+
+    if (searchMovesIndex === -1) {
+        return null;
+    }
+
+    const moves = [];
+    const seenMoveKeys = new Set();
+
+    for (
+        let index = searchMovesIndex + 1;
+        index < tokens.length;
+        index++
+    ) {
+
+        const token = tokens[index];
+
+        if (GO_PARAMETER_TOKENS.has(token)) {
+            break;
+        }
+
+        const move =
+            uciToMove(token, legalMoves);
+
+        if (
+            move &&
+            !seenMoveKeys.has(move.key)
+        ) {
+            seenMoveKeys.add(move.key);
+            moves.push(move);
+        }
+
+    }
+
+    return moves;
+
+}
+
 export function applyUciMove(engine, uciString) {
 
     const legalMoves =
@@ -1188,7 +1244,6 @@ export class UciSession {
         if (
             tokens.includes("nodes") ||
             tokens.includes("mate") ||
-            tokens.includes("searchmoves") ||
             tokens.includes("ponder")
         ) {
 
@@ -1227,6 +1282,9 @@ export class UciSession {
             movetimeIndex !== -1 &&
             movetimeIndex < tokens.length - 1;
 
+        const hasSearchMoves =
+            tokens.includes("searchmoves");
+
         //----------------------------------
         // Root legal moves are needed up front
         // (not just inside the wtime/btime branch)
@@ -1242,6 +1300,32 @@ export class UciSession {
             (hasDepth || hasClock || hasMovetime)
                 ? this.engine.legalMoveGenerator.generateMoves()
                 : [];
+
+        const requestedRootMoves =
+            hasSearchMoves
+                ? parseSearchMoves(
+                    tokens,
+                    rootLegalMoves
+                )
+                : null;
+
+        if (
+            hasSearchMoves &&
+            requestedRootMoves.length === 0
+        ) {
+            return [
+                "info string No legal searchmoves in the current position",
+                "bestmove 0000"
+            ];
+        }
+
+        const searchRootMoves =
+            requestedRootMoves || rootLegalMoves;
+
+        const rootMoveOptions =
+            hasSearchMoves
+                ? { rootMoves: searchRootMoves }
+                : {};
 
         let result = null;
 
@@ -1304,10 +1388,13 @@ export class UciSession {
                         withMutedConsole(() =>
                             this.engine.search.bestMove(
                                 depth,
-                                { quiet: true }
+                                {
+                                    quiet: true,
+                                    ...rootMoveOptions
+                                }
                             )
                         ),
-                    rootLegalMoves
+                    searchRootMoves
                 );
 
         }
@@ -1336,10 +1423,13 @@ export class UciSession {
                             withMutedConsole(() =>
                                 this.engine.search.bestMove(
                                     1,
-                                    { quiet: true }
+                                    {
+                                        quiet: true,
+                                        ...rootMoveOptions
+                                    }
                                 )
                             ),
-                        rootLegalMoves
+                        searchRootMoves
                     );
 
             }
@@ -1429,11 +1519,12 @@ export class UciSession {
                                     {
                                         deadlineMs,
                                         quiet: true,
-                                        rootPlateauEarlyStop: true
+                                        rootPlateauEarlyStop: true,
+                                        ...rootMoveOptions
                                     }
                                 )
                             ),
-                        rootLegalMoves
+                        searchRootMoves
                     );
 
             }
@@ -1468,11 +1559,12 @@ export class UciSession {
                                 64,
                                 {
                                     deadlineMs,
-                                    quiet: true
+                                    quiet: true,
+                                    ...rootMoveOptions
                                 }
                             )
                         ),
-                    rootLegalMoves
+                    searchRootMoves
                 );
 
         }

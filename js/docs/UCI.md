@@ -120,6 +120,7 @@ If Fritz or PowerShell cannot find Node.js:
 - `go depth N`
 - `go movetime X`
 - `go wtime <ms> btime <ms> [winc <ms>] [binc <ms>] [movestogo <n>]`
+- Any supported `go` form may include `searchmoves <move1> ...` to restrict root moves.
 - `setoption name Hash value N`
 - `setoption name Clear Hash`
 - `setoption name Move Overhead value N`

@@ -1104,6 +1104,13 @@ export default class Search {
         const rootSideToMove =
             this.board.sideToMove;
 
+        const rootMoveKeys =
+            Array.isArray(options.rootMoves)
+                ? new Set(
+                    options.rootMoves.map(move => move.key)
+                )
+                : null;
+
         this.searchDeadlineMs =
             options.deadlineMs ?? null;
 
@@ -1141,7 +1148,12 @@ export default class Search {
         let previousRootPlateauBestKey = null;
 
         const fallbackMove =
-            this.pickFallbackMove();
+            this.pickFallbackMove(rootMoveKeys);
+
+        const effectiveMaxDepth =
+            rootMoveKeys !== null && fallbackMove === null
+                ? 0
+                : maxDepth;
 
         //----------------------------------
         // Iterative Deepening
@@ -1162,7 +1174,7 @@ export default class Search {
 
             let depth = 1;
 
-            depth <= maxDepth;
+            depth <= effectiveMaxDepth;
 
             depth++
 
@@ -1202,7 +1214,9 @@ export default class Search {
 
                     alpha,
 
-                    beta
+                    beta,
+
+                    rootMoveKeys
 
                 );
 
@@ -1243,7 +1257,8 @@ export default class Search {
                     iterationResult = this.searchIteration(
                         depth,
                         -SearchConstants.INFINITY,
-                        SearchConstants.INFINITY
+                        SearchConstants.INFINITY,
+                        rootMoveKeys
                     );
 
                 }
@@ -1516,7 +1531,9 @@ export default class Search {
 
         alpha = -SearchConstants.INFINITY,
 
-        beta = SearchConstants.INFINITY
+        beta = SearchConstants.INFINITY,
+
+        rootMoveKeys = null
 
     ) {
 
@@ -1550,9 +1567,15 @@ export default class Search {
                 ? performance.now()
                 : 0;
 
-        const moves =
-
+        const generatedMoves =
             this.legalMoveGenerator.generateMoves();
+
+        const moves =
+            rootMoveKeys === null
+                ? generatedMoves
+                : generatedMoves.filter(
+                    move => rootMoveKeys.has(move.key)
+                );
 
         if (this.profileEnabled) {
 
@@ -3273,14 +3296,20 @@ export default class Search {
 
     }
 
-    pickFallbackMove() {
+    pickFallbackMove(rootMoveKeys = null) {
 
         const moves =
             this.legalMoveGenerator.generateMoves();
 
-        return moves.length
-            ? moves[0]
-            : null;
+        if (rootMoveKeys === null) {
+            return moves.length
+                ? moves[0]
+                : null;
+        }
+
+        return moves.find(
+            move => rootMoveKeys.has(move.key)
+        ) || null;
 
     }
 
