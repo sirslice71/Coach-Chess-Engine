@@ -1,9 +1,24 @@
 # Coach Elo Calibration
 
-This document records Coach's local engine-pool rating estimates and the
-tournament conditions used to produce them.
+This document records Coach's official CCRL result, earlier local engine-pool
+rating estimates, and the tournament conditions used to produce them.
 
-These ratings are local engine-pool estimates. They are not directly
+## 2026-12-07 Coach 1.0.1 CCRL Blitz
+
+Coach 1.0.1 is rated **1604 +/- 26** on the CCRL Blitz list at 2 minutes plus
+1 second per move. The initial independent sample contains 506 games: 217
+wins, 202 losses, and 87 draws for a 51.5% score.
+
+This is Coach's primary published engine rating. It supersedes the provisional
+local-pool rating below for public strength claims. CCRL ratings are not human
+FIDE or USCF ratings and should not be presented as such.
+
+See [`../../docs/ccrl-blitz-2026-12.md`](../../docs/ccrl-blitz-2026-12.md) for
+the full breakdown.
+
+## Historical Local Calibration
+
+The following rating is a local engine-pool estimate. It is not directly
 equivalent to FIDE, USCF, CCRL, or CEGT ratings.
 
 ## 2026-07-17 Coach RF Production Clean Gauntlet
@@ -70,5 +85,5 @@ strong internal consistency across the opponent ladder.
 - Casper was excluded because it produced all 29 illegal moves in the earlier
   contaminated tournament.
 - Coach itself did not reproduce a promotion-output defect.
-- Use 1525 as Coach's current provisional local-pool rating until a later clean
-  calibration supersedes it.
+- This 1525 local-pool estimate is historical and was superseded by the
+  independent CCRL Blitz result above.

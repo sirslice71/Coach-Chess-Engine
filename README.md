@@ -8,6 +8,14 @@ active development.
 
 Open `index.html` in a modern browser to run the current interface. Engine code and detailed project documentation live under [`js/`](js/README.md).
 
+## CCRL rating
+
+Coach 1.0.1 is rated **1604 +/- 26** on the CCRL Blitz list at 2 minutes plus
+1 second per move. Its first 506 independently tested games produced 217 wins,
+202 losses, and 87 draws for a 51.5% score. See the
+[CCRL result breakdown](docs/ccrl-blitz-2026-12.md) and the
+[current CCRL Blitz list](https://computerchess.org.uk/404/index.html).
+
 ## Acknowledgments
 
 Coach's early development and strength testing relied heavily on

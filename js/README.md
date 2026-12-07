@@ -165,15 +165,14 @@ Release Version
 
 **1.0.1**
 
-Estimated Playing Strength
+CCRL Blitz Rating
 
-**Not yet CCRL-calibrated. An October 2026 Lucas Chess R position-test run
-reported 1585 Elo; treat it as a position-test estimate, not a tournament
-rating.**
+**1604 +/- 26 at 2 minutes plus 1 second, based on 506 independently tested
+games (217 wins, 202 losses, 87 draws; 51.5%).**
 
 Current Development Focus
 
-- Public release and CCRL testing
+- Analyze CCRL game evidence
 - Tournament-quality opening and time-management evidence
 - Coach Lab expansion
 

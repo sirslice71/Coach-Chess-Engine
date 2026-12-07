@@ -3,6 +3,12 @@
 Coach 1.0.1 is a process-lifecycle patch release. Its chess search,
 evaluation, time management, and playing strength are unchanged from 1.0.0.
 
+## CCRL Blitz Result
+
+CCRL subsequently rated Coach 1.0.1 at **1604 +/- 26** at 2 minutes plus a
+1-second increment. The initial 506-game sample produced 217 wins, 202 losses,
+and 87 draws for a 51.5% score.
+
 ## Fixed
 
 - Coach now exits after receiving the UCI `quit` command when Arena keeps the

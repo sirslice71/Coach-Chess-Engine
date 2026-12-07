@@ -26,10 +26,11 @@ Every release should improve one or more of:
 # CURRENT STATUS
 # ==========================================
 
-Estimated Strength
+CCRL Blitz Rating
 
-Not yet CCRL-calibrated. The July 2026 Lucas Chess R position test reported
-1587 Elo; this is not a tournament rating.
+Coach 1.0.1 is rated 1604 +/- 26 at 2 minutes plus 1 second after 506 games.
+The earlier Lucas Chess R results remain position-test estimates and are not
+directly comparable with the CCRL tournament rating.
 
 Current Personality
 

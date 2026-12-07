@@ -2,9 +2,8 @@
 
 ```text
 Engine: Coach 1.0.1
-Estimated strength: provisional 1500-1600 Elo. This is not a CCRL-calibrated
-estimate; the October 2026 Lucas Chess R position-test report was 1585 Elo,
-and Coach has not yet been independently rated by CCRL.
+CCRL Blitz rating: 1604 +/- 26 at 2 minutes plus 1 second, based on 506 games
+(217 wins, 202 losses, 87 draws; 51.5%).
 Author: Sir Slice, USA
 Open source: yes, MIT License
 Source and homepage: https://github.com/sirslice71/Coach-Chess-Engine
