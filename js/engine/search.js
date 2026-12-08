@@ -8,6 +8,7 @@ import EngineDebug from "../dev/enginedebug.js";
 import { Piece } from "../core/piece.js";
 import { algebraic } from "../core/square.js";
 import Zobrist from "./zobrist.js";
+import Attack from "./attack.js";
 import TranspositionTable from "./transpositiontable.js";
 import {
     TTFlag,
@@ -681,47 +682,109 @@ export default class Search {
             return captures;
         }
 
-        const captureKeys =
-            new Set(captures.map(move => move.key));
+        //----------------------------------
+        // Quiet forcing moves (quiet promotions + quiet checks).
+        //
+        // Speed path (exact): iterate the SAME pseudo-legal list the
+        // legal generator walks, in the same order, but only pay a
+        // make/undo for moves that can possibly give check:
+        //   - castling (rook may check),
+        //   - origin square on a line with the enemy king (discovered
+        //     check, including king moves),
+        //   - knight/pawn whose destination attacks the king,
+        //   - slider whose destination shares its line type with the
+        //     king (blockers ignored -> superset).
+        // Every candidate is then verified exactly as before
+        // (legality via own-king attack, check via isInCheck), so
+        // the resulting list is identical to the old full scan.
+        //----------------------------------
 
+        const board = this.board;
+        const white = board.sideToMove > 0;
+        const enemyKing = white ? board.blackKing : board.whiteKing;
+        const kf = enemyKing & 7, kr = enemyKing >> 3;
         const quietForcingMoves = [];
+        const pseudo =
+            this.legalMoveGenerator.moveGenerator.generateMoves(false);
 
-        for (const move of this.legalMoveGenerator.generateMoves()) {
+        for (let i = 0; i < pseudo.length; i++) {
 
-            if (captureKeys.has(move.key)) {
-                continue;
-            }
+            const move = pseudo[i];
 
             if (move.isCapture()) {
                 continue;
             }
 
-            if (move.isPromotion()) {
-                quietForcingMoves.push(move);
+            const promotion = move.isPromotion();
+            let candidate = promotion || move.isCastle();
+
+            if (!candidate && enemyKing >= 0) {
+                const from = move.fromSquare, to = move.toSquare;
+                const ff = from & 7, fr = from >> 3;
+                const tf = to & 7, tr = to >> 3;
+                const fdf = Math.abs(ff - kf), fdr = Math.abs(fr - kr);
+                if (fdf === 0 || fdr === 0 || fdf === fdr) {
+                    candidate = true;
+                }
+                else {
+                    const df = Math.abs(tf - kf), dr = Math.abs(tr - kr);
+                    const type = Math.abs(move.piece);
+                    if (type === 2) {
+                        candidate = (df === 1 && dr === 2) || (df === 2 && dr === 1);
+                    }
+                    else if (type === 1) {
+                        candidate = df === 1 && (white ? kr === tr - 1 : kr === tr + 1);
+                    }
+                    else if (type === 3) {
+                        candidate = df === dr;
+                    }
+                    else if (type === 4) {
+                        candidate = df === 0 || dr === 0;
+                    }
+                    else if (type === 5) {
+                        candidate = df === 0 || dr === 0 || df === dr;
+                    }
+                }
+            }
+
+            if (!candidate) {
                 continue;
             }
 
-            const movingPiece =
-                Math.abs(this.board.pieceAt(move.fromSquare));
-            this.board.makeMove(move);
+            const movingPiece = Math.abs(move.piece);
+            board.makeMove(move);
 
-            let givesCheck;
+            let illegal, givesCheck;
 
             try {
-                givesCheck = this.board.isInCheck();
+                const ownKing =
+                    board.sideToMove > 0 ? board.blackKing : board.whiteKing;
+                illegal = Attack.isSquareAttacked(
+                    board, ownKing, board.sideToMove > 0
+                );
+                givesCheck = !illegal && !promotion && board.isInCheck();
             }
 
             finally {
-                this.board.undoMove();
+                board.undoMove();
+            }
+
+            if (illegal) {
+                continue;
+            }
+
+            if (promotion) {
+                quietForcingMoves.push(move);
+                continue;
             }
 
             if (
                 givesCheck &&
                 !(
                     movingPiece === Math.abs(Piece.WQ) &&
-                    this.board.pieceCount() >=
+                    board.pieceCount() >=
                         QSEARCH_QUIET_QUEEN_MIN_NON_KING_PIECES &&
-                    this.board.pieceCount() <=
+                    board.pieceCount() <=
                         QSEARCH_QUIET_QUEEN_MAX_NON_KING_PIECES
                 )
             ) {
