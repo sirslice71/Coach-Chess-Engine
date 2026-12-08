@@ -1425,13 +1425,15 @@ export default class Evaluation {
             return this.buildPawnStructureFacts();
         }
 
-        const key = this.pawnStructureKey();
-        const index = Number(key & BigInt(this.pawnStructureMask));
+        this.pawnStructureKeyInto();
+        const keyLo = this.pawnKeyLo;
+        const keyHi = this.pawnKeyHi;
+        const index = keyLo & this.pawnStructureMask;
         const entry = this.pawnStructureTable[index];
 
         this.pawnStructureProbes++;
 
-        if (entry && entry.key === key) {
+        if (entry && entry.keyLo === keyLo && entry.keyHi === keyHi) {
             this.pawnStructureHits++;
             return entry.facts;
         }
@@ -1442,10 +1444,31 @@ export default class Evaluation {
 
         const facts = this.buildPawnStructureFacts();
 
-        this.pawnStructureTable[index] = { key, facts };
+        this.pawnStructureTable[index] = { keyLo, keyHi, facts };
         this.pawnStructureStores++;
 
         return facts;
+
+    }
+
+    // int32-pair pawn key (same XOR of the same Zobrist keys as
+    // pawnStructureKey(), split into halves).
+    pawnStructureKeyInto() {
+
+        let lo = 0, hi = 0;
+        const z = this.board.zobrist;
+        const PL = z.pieceLo, PH = z.pieceHi;
+
+        for (const square of this.board.whitePieces.pawns) {
+            lo ^= PL[square]; hi ^= PH[square];
+        }
+
+        for (const square of this.board.blackPieces.pawns) {
+            lo ^= PL[384 + square]; hi ^= PH[384 + square];
+        }
+
+        this.pawnKeyLo = lo;
+        this.pawnKeyHi = hi;
 
     }
 

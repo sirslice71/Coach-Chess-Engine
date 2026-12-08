@@ -79,9 +79,13 @@ export default class Board {
 
         this.moveHistory = [];
         this.nullMoveHistory = [];
-        this.repetitionTable = [];
-
-        this.hashKey = 0n;
+        // Position hash as two int32 halves (see zobrist.js
+        // buildHalves). hashKey / repetitionTable remain available
+        // as BigInt views for tests and debug tooling.
+        this.hashLo = 0;
+        this.hashHi = 0;
+        this.repLo = [];
+        this.repHi = [];
 
         this.zobrist = null;
         this.profileEnabled = false;
@@ -108,27 +112,57 @@ export default class Board {
 
     }
 
+    //-----------------------------------------
+    // BigInt views of the int32-pair hash (cold paths only:
+    // tests, debug tools, PV-loop detection). Setting them
+    // splits the value back into the int32 halves.
+    //-----------------------------------------
+
+    static joinHash(lo, hi) {
+        return (BigInt(hi >>> 0) << 32n) | BigInt(lo >>> 0);
+    }
+
+    get hashKey() {
+        return Board.joinHash(this.hashLo, this.hashHi);
+    }
+
+    set hashKey(value) {
+        const v = BigInt.asUintN(64, BigInt(value));
+        this.hashLo = Number(v & 0xffffffffn) | 0;
+        this.hashHi = Number(v >> 32n) | 0;
+    }
+
+    get repetitionTable() {
+        return this.repLo.map((lo, i) => Board.joinHash(lo, this.repHi[i]));
+    }
+
+    set repetitionTable(values) {
+        this.repLo = [];
+        this.repHi = [];
+        for (const value of values) {
+            const v = BigInt.asUintN(64, BigInt(value));
+            this.repLo.push(Number(v & 0xffffffffn) | 0);
+            this.repHi.push(Number(v >> 32n) | 0);
+        }
+    }
+
     attachZobrist(zobrist) {
 
         this.zobrist = zobrist;
 
-        this.hashKey =
-            zobrist.generate(this);
+        zobrist.generateInto(this);
 
-        const currentKey =
-            this.hashKey;
+        if (this.repLo.length === 0) {
 
-        if (this.repetitionTable.length === 0) {
-
-            this.repetitionTable = [currentKey];
+            this.repLo = [this.hashLo];
+            this.repHi = [this.hashHi];
 
         }
 
         else {
 
-            this.repetitionTable[
-                this.repetitionTable.length - 1
-            ] = currentKey;
+            this.repLo[this.repLo.length - 1] = this.hashLo;
+            this.repHi[this.repHi.length - 1] = this.hashHi;
 
         }
 
@@ -191,9 +225,8 @@ export default class Board {
         this.profileUpdatePieceLists +=
             performance.now() - t;
 
-        this.repetitionTable = [
-            this.hashKey
-        ];
+        this.repLo = [this.hashLo];
+        this.repHi = [this.hashHi];
 
     }
 
@@ -213,7 +246,8 @@ export default class Board {
 
         this.moveHistory = [];
         this.nullMoveHistory = [];
-        this.repetitionTable = [];
+        this.repLo = [];
+        this.repHi = [];
 
         this.sideToMove = WHITE;
 
@@ -701,16 +735,16 @@ export default class Board {
 
     repetitionCount() {
 
+        const repLo = this.repLo, repHi = this.repHi;
+
         if (
-            this.repetitionTable.length === 0
+            repLo.length === 0
         ) {
             return 0;
         }
 
-        const current =
-            this.repetitionTable[
-                this.repetitionTable.length - 1
-            ];
+        const currentLo = repLo[repLo.length - 1];
+        const currentHi = repHi[repHi.length - 1];
 
         let count = 0;
 
@@ -719,18 +753,18 @@ export default class Board {
         // current one: material/pawn structure differ. Each makeMove
         // pushes exactly one entry and null moves push none, so the
         // last halfMoveClock + 1 entries are the only candidates.
-        const table = this.repetitionTable;
         const stop =
-            Math.max(0, table.length - 1 - this.halfMoveClock);
+            Math.max(0, repLo.length - 1 - this.halfMoveClock);
 
         for (
-            let i = table.length - 1;
+            let i = repLo.length - 1;
             i >= stop;
             i -= 2
         ) {
 
             if (
-                this.repetitionTable[i] === current
+                repLo[i] === currentLo &&
+                repHi[i] === currentHi
             ) {
                 count++;
             }
@@ -1022,24 +1056,22 @@ export default class Board {
 
             enPassantSquare: this.enPassantSquare,
 
-            hashBefore: this.hashKey
+            hashLoBefore: this.hashLo,
+            hashHiBefore: this.hashHi
 
         });
 
-        let hash = this.hashKey;
+        const z = this.zobrist;
 
         if (this.enPassantSquare !== -1) {
 
-            hash = this.zobrist.toggleEnPassant(
-                hash,
-                this.enPassantSquare & 7
-            );
+            this.hashLo ^= z.epLo[this.enPassantSquare & 7];
+            this.hashHi ^= z.epHi[this.enPassantSquare & 7];
 
         }
 
-        hash = this.zobrist.toggleSide(hash);
-
-        this.hashKey = hash;
+        this.hashLo ^= z.sideLo;
+        this.hashHi ^= z.sideHi;
 
         this.enPassantSquare = -1;
 
@@ -1055,7 +1087,8 @@ export default class Board {
 
         this.enPassantSquare = history.enPassantSquare;
 
-        this.hashKey = history.hashBefore;
+        this.hashLo = history.hashLoBefore;
+        this.hashHi = history.hashHiBefore;
 
     }
 
@@ -1102,7 +1135,8 @@ export default class Board {
             // an exact bit-for-bit restoration.
             //----------------------------------
 
-            hashBefore: this.hashKey
+            hashLoBefore: this.hashLo,
+            hashHiBefore: this.hashHi
 
         };
 
@@ -1511,18 +1545,7 @@ export default class Board {
 
         }
 
-        this.hashKey =
-            this.zobrist.updateHash(
-
-                this.hashKey,
-
-                move,
-
-                history,
-
-                this
-
-            );
+        this.zobrist.applyMoveHalves(this, move, history);
 
         //----------------------------------
         // Repetition detection keys on the zobrist hash of the
@@ -1538,7 +1561,8 @@ export default class Board {
         // kept for debug/PGN use.
         //----------------------------------
 
-        this.repetitionTable.push(this.hashKey);
+        this.repLo.push(this.hashLo);
+        this.repHi.push(this.hashHi);
 
         if (this.profileEnabled) {
 
@@ -1740,7 +1764,8 @@ export default class Board {
 
         this.fullMoveNumber = history.fullMoveNumber;
 
-        this.repetitionTable.pop();
+        this.repLo.pop();
+        this.repHi.pop();
 
         this.sideToMove *= -1;
 
@@ -1794,7 +1819,8 @@ export default class Board {
 
         }
 
-        this.hashKey = history.hashBefore;
+        this.hashLo = history.hashLoBefore;
+        this.hashHi = history.hashHiBefore;
 
         if (this.profileEnabled) {
 

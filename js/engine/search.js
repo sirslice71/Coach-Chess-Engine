@@ -308,6 +308,7 @@ const QSEARCH_TT_MAX_MB = 8;
 const QSEARCH_TT_MIN_NON_KING_PIECES = 10;
 const QSEARCH_TT_HASH_MIX = 0x9e3779b97f4a7c15n;
 const QSEARCH_TT_HASH_MASK = (1n << 64n) - 1n;
+const QSEARCH_MIX_CACHE = new Map();
 
 //----------------------------------
 // Check Extension (near-horizon only, budget-capped v2)
@@ -541,8 +542,7 @@ export default class Search {
         // Initial Position Hash
         //----------------------------------
 
-        this.board.hashKey =
-            this.zobrist.generate(this.board);
+        this.zobrist.generateInto(this.board);
 
         //----------------------------------
         // Transposition Table
@@ -553,8 +553,14 @@ export default class Search {
             Search.qsearchTableSizeMB(this.tt.sizeMB)
         );
 
-        this.staticEvalTable =
-            new Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalUsed =
+            new Uint8Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalLo =
+            new Int32Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalHi =
+            new Int32Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalScore =
+            new Float64Array(STATIC_EVAL_CACHE_ENTRIES);
 
         this.staticEvalMask =
             STATIC_EVAL_CACHE_ENTRIES - 1;
@@ -610,24 +616,29 @@ export default class Search {
             return this.evaluation.evaluate().total;
         }
 
-        const hash = this.board.hashKey;
-        const index = Number(hash & BigInt(this.staticEvalMask));
-        const entry = this.staticEvalTable[index];
+        const lo = this.board.hashLo;
+        const hi = this.board.hashHi;
+        const index = lo & this.staticEvalMask;
 
         this.staticEvalProbes++;
 
-        if (entry && entry.hash === hash) {
-            this.staticEvalHits++;
-            return entry.score;
-        }
-
-        if (entry) {
+        if (this.staticEvalUsed[index] === 1) {
+            if (
+                this.staticEvalLo[index] === lo &&
+                this.staticEvalHi[index] === hi
+            ) {
+                this.staticEvalHits++;
+                return this.staticEvalScore[index];
+            }
             this.staticEvalCollisions++;
         }
 
         const score = this.evaluation.evaluate().total;
 
-        this.staticEvalTable[index] = { hash, score };
+        this.staticEvalUsed[index] = 1;
+        this.staticEvalLo[index] = lo;
+        this.staticEvalHi[index] = hi;
+        this.staticEvalScore[index] = score;
         this.staticEvalStores++;
 
         return score;
@@ -636,7 +647,7 @@ export default class Search {
 
     clearStaticEvalCache() {
 
-        this.staticEvalTable.fill(undefined);
+        this.staticEvalUsed.fill(0);
         this.staticEvalProbes = 0;
         this.staticEvalHits = 0;
         this.staticEvalStores = 0;
@@ -947,8 +958,9 @@ export default class Search {
 
             if (!this.hasRepetitionHistory()) {
 
-                this.tt.store(
-                    this.board.hashKey,
+                this.tt.storeLH(
+                this.board.hashLo,
+                this.board.hashHi,
                     depth,
                     scoreToTT(
                         bestVerified.score,
@@ -1633,10 +1645,9 @@ export default class Search {
 
             this.hasRepetitionHistory()
                 ? null
-                : this.tt.probe(
-
-                    this.board.hashKey
-
+                : this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
                 );
 
         const ttMove =
@@ -1935,9 +1946,9 @@ export default class Search {
 
         if (!this.hasRepetitionHistory()) {
 
-            this.tt.store(
-
-                this.board.hashKey,
+            this.tt.storeLH(
+                this.board.hashLo,
+                this.board.hashHi,
 
                 depth,
 
@@ -1995,10 +2006,9 @@ export default class Search {
 
             repetitionHistory
                 ? null
-                : this.tt.probe(
-
-                    this.board.hashKey
-
+                : this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
                 );
 
             let ttMove = null;
@@ -2751,9 +2761,9 @@ export default class Search {
 
         if (!repetitionHistory) {
 
-            this.tt.store(
-
-                this.board.hashKey,
+            this.tt.storeLH(
+                this.board.hashLo,
+                this.board.hashHi,
 
                 depth,
 
@@ -2796,21 +2806,22 @@ export default class Search {
             !repetitionHistory &&
             this.board.pieceCount() >=
                 QSEARCH_TT_MIN_NON_KING_PIECES;
-        const qttKey =
+        const qttMix =
             qttEligible
-                ? this.qsearchTableKey(
-                    this.board.hashKey,
+                ? this.qsearchKeyMix(
                     qPly,
                     this.board.halfMoveClock
                 )
                 : null;
+        const qttLo = qttEligible ? this.board.hashLo ^ qttMix[0] : 0;
+        const qttHi = qttEligible ? this.board.hashHi ^ qttMix[1] : 0;
 
         if (qttEligible) {
 
             this.qttProbes++;
 
             const qttEntry =
-                this.qtt.probe(qttKey);
+                this.qtt.probeLH(qttLo, qttHi);
 
             if (qttEntry) {
 
@@ -2866,8 +2877,9 @@ export default class Search {
                 flag = TTFlag.LOWER;
             }
 
-            this.qtt.store(
-                qttKey,
+            this.qtt.storeLH(
+                qttLo,
+                qttHi,
                 0,
                 scoreToTT(score, ply),
                 flag,
@@ -3048,6 +3060,27 @@ export default class Search {
             return alpha;
 
         }
+
+    }
+
+    // int32-pair version of the qsearchTableKey() context mix,
+    // memoised per (qPly, halfMoveClock): returns [mixLo, mixHi]
+    // with hashLo ^ mixLo / hashHi ^ mixHi equal to the BigInt key.
+    qsearchKeyMix(qPly, halfMoveClock) {
+
+        const id = (halfMoveClock + 1) * 4096 + (qPly + 1);
+        let mix = QSEARCH_MIX_CACHE.get(id);
+
+        if (mix === undefined) {
+            const context =
+                BigInt(qPly + 1) |
+                (BigInt(halfMoveClock + 1) << 8n);
+            const v = (context * QSEARCH_TT_HASH_MIX) & QSEARCH_TT_HASH_MASK;
+            mix = [Number(v & 0xffffffffn) | 0, Number(v >> 32n) | 0];
+            QSEARCH_MIX_CACHE.set(id, mix);
+        }
+
+        return mix;
 
     }
 
@@ -3645,10 +3678,9 @@ export default class Search {
 
             const entry =
 
-                this.tt.probe(
-
-                    this.board.hashKey
-
+                this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
                 );
 
             if (!entry)
