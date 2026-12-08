@@ -3,6 +3,7 @@
 //======================================
 
 import { Piece, PieceValue } from "../core/piece.js";
+import Attack from "./attack.js";
 
 const KNIGHT_OFFSETS = [
     -17, -15, -10, -6,
@@ -23,6 +24,25 @@ const ROOK_DIRECTIONS = [
     -8, -1, 1, 8
 ];
 
+const SEE_SCRATCH = new Array(64).fill(0);
+
+// Pawn attacker squares in the SAME order as findPawnAttackers()
+// (white: +7 then +9; black: -7 then -9).
+const PAWN_FROM = { white: new Array(64), black: new Array(64) };
+for (let sq = 0; sq < 64; sq++) {
+    const w = [], b = [];
+    for (const o of [7, 9]) {
+        const t = sq + o;
+        if (t >= 0 && t <= 63 && Math.abs((t & 7) - (sq & 7)) === 1) w.push(t);
+    }
+    for (const o of [-7, -9]) {
+        const t = sq + o;
+        if (t >= 0 && t <= 63 && Math.abs((t & 7) - (sq & 7)) === 1) b.push(t);
+    }
+    PAWN_FROM.white[sq] = Int8Array.from(w);
+    PAWN_FROM.black[sq] = Int8Array.from(b);
+}
+
 export default class SEE {
 
     static evaluateCapture(board, move) {
@@ -33,8 +53,9 @@ export default class SEE {
 
         }
 
-        const occupied =
-            board.squares.slice();
+        const occupied = SEE_SCRATCH;
+        const squares = board.squares;
+        for (let i = 0; i < 64; i++) occupied[i] = squares[i];
 
         const capturedPiece =
             move.isEnPassant()
@@ -159,6 +180,16 @@ export default class SEE {
 
     }
 
+    //----------------------------------
+    // Lazy least-valuable-attacker search. Visits candidates in
+    // exactly the order the old eager version built its list
+    // (pawns, knights, bishops, rooks, queens, king; each in its
+    // original offset/direction order) and returns the first one
+    // that passes the same legality test, without building the
+    // intermediate arrays. Ray order: Attack.RAY d0-3 = -9,-7,7,9
+    // (BISHOP_DIRECTIONS), d4-7 = -8,-1,1,8 (ROOK_DIRECTIONS).
+    //----------------------------------
+
     static findLeastValuableAttacker(
         occupied,
         square,
@@ -167,67 +198,82 @@ export default class SEE {
         blackKingSquare
     ) {
 
-        const candidates = [
-            ...this.findPawnAttackers(
-                occupied,
-                square,
-                side
-            ),
-            ...this.findKnightAttackers(
-                occupied,
-                square,
-                side
-            ),
-            ...this.findSlidingAttackers(
-                occupied,
-                square,
-                side,
-                BISHOP_DIRECTIONS,
-                side > 0
-                    ? Piece.WB
-                    : Piece.BB
-            ),
-            ...this.findSlidingAttackers(
-                occupied,
-                square,
-                side,
-                ROOK_DIRECTIONS,
-                side > 0
-                    ? Piece.WR
-                    : Piece.BR
-            ),
-            ...this.findQueenAttackers(
-                occupied,
-                square,
-                side
-            ),
-            ...this.findKingAttackers(
-                occupied,
-                square,
-                side
-            )
-        ];
+        let list, i, t;
 
-        for (const attacker of candidates) {
+        const pawn = side > 0 ? Piece.WP : Piece.BP;
+        list = side > 0 ? PAWN_FROM.white[square] : PAWN_FROM.black[square];
+        for (i = 0; i < list.length; i++) {
+            t = list[i];
+            if (occupied[t] === pawn &&
+                this.legalAttackerAt(occupied, square, t, pawn, side, whiteKingSquare, blackKingSquare))
+                return { square: t, piece: pawn };
+        }
 
-            if (
-                this.isLegalExchangeAttacker(
-                    occupied,
-                    square,
-                    attacker,
-                    side,
-                    whiteKingSquare,
-                    blackKingSquare
-                )
-            ) {
+        const knight = side > 0 ? Piece.WN : Piece.BN;
+        list = Attack.KNIGHT_FROM[square];
+        for (i = 0; i < list.length; i++) {
+            t = list[i];
+            if (occupied[t] === knight &&
+                this.legalAttackerAt(occupied, square, t, knight, side, whiteKingSquare, blackKingSquare))
+                return { square: t, piece: knight };
+        }
 
-                return attacker;
+        const RAY = Attack.RAY;
+        const base = square * 8;
+        const bishop = side > 0 ? Piece.WB : Piece.BB;
+        const rook = side > 0 ? Piece.WR : Piece.BR;
+        const queen = side > 0 ? Piece.WQ : Piece.BQ;
 
+        // bishops (d 0-3), rooks (d 4-7), queens (d 0-7)
+        for (let pass = 0; pass < 3; pass++) {
+            const piece = pass === 0 ? bishop : pass === 1 ? rook : queen;
+            const d0 = pass === 1 ? 4 : 0;
+            const d1 = pass === 0 ? 4 : 8;
+            for (let d = d0; d < d1; d++) {
+                const ray = RAY[base + d];
+                for (i = 0; i < ray.length; i++) {
+                    t = ray[i];
+                    const p = occupied[t];
+                    if (p === 0) continue;
+                    if (p === piece &&
+                        this.legalAttackerAt(occupied, square, t, piece, side, whiteKingSquare, blackKingSquare))
+                        return { square: t, piece };
+                    break;
+                }
             }
+        }
 
+        const king = side > 0 ? Piece.WK : Piece.BK;
+        list = Attack.KING_FROM[square];
+        for (i = 0; i < list.length; i++) {
+            if (occupied[list[i]] === king) {
+                return { square: list[i], piece: king };
+            }
         }
 
         return null;
+
+    }
+
+    static legalAttackerAt(
+        occupied,
+        targetSquare,
+        fromSquare,
+        piece,
+        side,
+        whiteKingSquare,
+        blackKingSquare
+    ) {
+
+        return !this.exposesOwnKingToSlider(
+            occupied,
+            fromSquare,
+            targetSquare,
+            piece,
+            side,
+            whiteKingSquare,
+            blackKingSquare
+        );
 
     }
 
@@ -597,83 +643,23 @@ export default class SEE {
         side
     ) {
 
-        const enemyBishop =
-            side > 0
-                ? Piece.BB
-                : Piece.WB;
+        // First piece on each ray from the king: an enemy bishop or
+        // queen on a diagonal, or rook or queen on a line, exposes it.
+        const enemyBishop = side > 0 ? Piece.BB : Piece.WB;
+        const enemyRook = side > 0 ? Piece.BR : Piece.WR;
+        const enemyQueen = side > 0 ? Piece.BQ : Piece.WQ;
+        const RAY = Attack.RAY;
+        const base = kingSquare * 8;
 
-        const enemyRook =
-            side > 0
-                ? Piece.BR
-                : Piece.WR;
-
-        const enemyQueen =
-            side > 0
-                ? Piece.BQ
-                : Piece.WQ;
-
-        for (const direction of BISHOP_DIRECTIONS) {
-
-            const attackerSquare =
-                this.findRayAttacker(
-                    occupied,
-                    kingSquare,
-                    direction,
-                    enemyBishop
-                );
-
-            if (attackerSquare !== -1) {
-
-                return true;
-
+        for (let d = 0; d < 8; d++) {
+            const ray = RAY[base + d];
+            const slider = d < 4 ? enemyBishop : enemyRook;
+            for (let i = 0; i < ray.length; i++) {
+                const p = occupied[ray[i]];
+                if (p === 0) continue;
+                if (p === slider || p === enemyQueen) return true;
+                break;
             }
-
-            const queenSquare =
-                this.findRayAttacker(
-                    occupied,
-                    kingSquare,
-                    direction,
-                    enemyQueen
-                );
-
-            if (queenSquare !== -1) {
-
-                return true;
-
-            }
-
-        }
-
-        for (const direction of ROOK_DIRECTIONS) {
-
-            const attackerSquare =
-                this.findRayAttacker(
-                    occupied,
-                    kingSquare,
-                    direction,
-                    enemyRook
-                );
-
-            if (attackerSquare !== -1) {
-
-                return true;
-
-            }
-
-            const queenSquare =
-                this.findRayAttacker(
-                    occupied,
-                    kingSquare,
-                    direction,
-                    enemyQueen
-                );
-
-            if (queenSquare !== -1) {
-
-                return true;
-
-            }
-
         }
 
         return false;

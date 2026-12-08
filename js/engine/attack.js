@@ -55,7 +55,108 @@ export default class Attack {
 
     //------------------------------------------
 
+    //------------------------------------------
+    // Precomputed attack geometry (built once at module load).
+    // RAY[(sq * 8 + d)] lists the squares from sq outward in
+    // direction d until the board edge (d 0-3 diagonal, 4-7
+    // straight). KNIGHT_FROM / KING_FROM list the squares a
+    // knight/king would have to stand on to attack sq;
+    // PAWN_FROM_WHITE/BLACK likewise for pawns. Pure geometry --
+    // the same squares the original per-step edge checks visit.
+    //------------------------------------------
+
+    static buildTables() {
+
+        const onBoard = (r, f) => r >= 0 && r < 8 && f >= 0 && f < 8;
+        const dirs = [[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[0,-1],[0,1],[1,0]];
+
+        this.RAY = new Array(64 * 8);
+        this.KNIGHT_FROM = new Array(64);
+        this.KING_FROM = new Array(64);
+        this.PAWN_FROM_WHITE = new Array(64);
+        this.PAWN_FROM_BLACK = new Array(64);
+
+        for (let sq = 0; sq < 64; sq++) {
+            const r = sq >> 3, f = sq & 7;
+            for (let d = 0; d < 8; d++) {
+                const list = [];
+                let rr = r + dirs[d][0], ff = f + dirs[d][1];
+                while (onBoard(rr, ff)) {
+                    list.push(rr * 8 + ff);
+                    rr += dirs[d][0]; ff += dirs[d][1];
+                }
+                this.RAY[sq * 8 + d] = Int8Array.from(list);
+            }
+            const kn = [], kg = [];
+            for (const [dr, df] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])
+                if (onBoard(r + dr, f + df)) kn.push((r + dr) * 8 + f + df);
+            for (const [dr, df] of dirs)
+                if (onBoard(r + dr, f + df)) kg.push((r + dr) * 8 + f + df);
+            this.KNIGHT_FROM[sq] = Int8Array.from(kn);
+            this.KING_FROM[sq] = Int8Array.from(kg);
+            // white pawns attack toward lower indices (a8 = 0), so a
+            // white attacker sits one rank "below" (index + 7 / + 9)
+            const pw = [], pb = [];
+            for (const df of [-1, 1]) {
+                if (onBoard(r + 1, f + df)) pw.push((r + 1) * 8 + f + df);
+                if (onBoard(r - 1, f + df)) pb.push((r - 1) * 8 + f + df);
+            }
+            this.PAWN_FROM_WHITE[sq] = Int8Array.from(pw);
+            this.PAWN_FROM_BLACK[sq] = Int8Array.from(pb);
+        }
+
+    }
+
     static isSquareAttacked(board, square, byWhite) {
+
+        if (!(square >= 0 && square < 64)) {
+            return this.isSquareAttackedScan(board, square, byWhite);
+        }
+
+        const sq = board.squares;
+        let list, i;
+
+        if (byWhite) {
+            list = this.PAWN_FROM_WHITE[square];
+            for (i = 0; i < list.length; i++) if (sq[list[i]] === 1) return true;
+            list = this.KNIGHT_FROM[square];
+            for (i = 0; i < list.length; i++) if (sq[list[i]] === 2) return true;
+        }
+        else {
+            list = this.PAWN_FROM_BLACK[square];
+            for (i = 0; i < list.length; i++) if (sq[list[i]] === -1) return true;
+            list = this.KNIGHT_FROM[square];
+            for (i = 0; i < list.length; i++) if (sq[list[i]] === -2) return true;
+        }
+
+        // sliders: diagonal (bishop 3 / queen 5), straight (rook 4 / queen 5)
+        const RAY = this.RAY;
+        const base = square * 8;
+
+        for (let d = 0; d < 8; d++) {
+            const ray = RAY[base + d];
+            for (i = 0; i < ray.length; i++) {
+                const piece = sq[ray[i]];
+                if (piece === 0) continue;
+                if (byWhite ? piece > 0 : piece < 0) {
+                    const t = piece > 0 ? piece : -piece;
+                    if (t === 5 || t === (d < 4 ? 3 : 4)) return true;
+                }
+                break;
+            }
+        }
+
+        list = this.KING_FROM[square];
+        const king = byWhite ? 6 : -6;
+        for (i = 0; i < list.length; i++) if (sq[list[i]] === king) return true;
+
+        return false;
+
+    }
+
+    // Original scan-based implementation, kept for off-board
+    // squares (exact legacy behaviour) and debugging.
+    static isSquareAttackedScan(board, square, byWhite) {
 
         if (this.pawn(board, square, byWhite))
             return true;
@@ -404,3 +505,5 @@ export default class Attack {
     }
 
 }
+
+Attack.buildTables();
