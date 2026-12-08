@@ -714,9 +714,18 @@ export default class Board {
 
         let count = 0;
 
+        // No position before the last irreversible move (pawn move
+        // or capture, which resets halfMoveClock) can repeat the
+        // current one: material/pawn structure differ. Each makeMove
+        // pushes exactly one entry and null moves push none, so the
+        // last halfMoveClock + 1 entries are the only candidates.
+        const table = this.repetitionTable;
+        const stop =
+            Math.max(0, table.length - 1 - this.halfMoveClock);
+
         for (
-            let i = this.repetitionTable.length - 1;
-            i >= 0;
+            let i = table.length - 1;
+            i >= stop;
             i -= 2
         ) {
 
