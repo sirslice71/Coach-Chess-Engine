@@ -129,11 +129,17 @@ export default class Attack {
             for (i = 0; i < list.length; i++) if (sq[list[i]] === -2) return true;
         }
 
-        // sliders: diagonal (bishop 3 / queen 5), straight (rook 4 / queen 5)
+        // sliders: diagonal (bishop 3 / queen 5), straight (rook 4 / queen 5).
+        // Rays of a kind are skipped when the side has no piece that
+        // could attack along them (piece lists mirror board.squares).
         const RAY = this.RAY;
         const base = square * 8;
+        const own = byWhite ? board.whitePieces : board.blackPieces;
+        const queens = own.queens.length;
+        const d0 = (queens + own.bishops.length) > 0 ? 0 : 4;
+        const d1 = (queens + own.rooks.length) > 0 ? 8 : 4;
 
-        for (let d = 0; d < 8; d++) {
+        for (let d = d0; d < d1; d++) {
             const ray = RAY[base + d];
             for (i = 0; i < ray.length; i++) {
                 const piece = sq[ray[i]];
