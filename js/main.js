@@ -31,7 +31,7 @@ import CoachLab
 import Logger from "./dev/logger.js";
 
 
-Logger.info("Coach v1.0.1");
+Logger.info("Coach v1.0.2-dev");
 
 const board = new Board();
 const moveGenerator = new MoveGenerator(board);
