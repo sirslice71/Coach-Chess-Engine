@@ -131,3 +131,13 @@ No engine/default changes; no local work or match. See [breadth protocol](QUIESC
 - Keep filter opt-in. Next: standalone eval-table arithmetic throughput,
   with per-position diagnostics and the broader preservation gates retained.
 - Full outcome/provenance: [breadth result](QUIESCENCE-BREADTH.md).
+
+## Next Experiment - Isolated Evaluation Tables
+
+Status: prepared; execution/result pending. Test existing `eval-tables`
+alone, with/without PVS/history/reserve, deliberately excluding the filter,
+check-eval skipping and heaps. Require all 496 fixed/walk comparisons, full
+release/lint/compatibility gates and every non-timing operation counter equal.
+Add per-position fixed-corpus timing medians, short-case counts and reference
+time shares so a few dominant fixtures cannot masquerade as broad coverage.
+No engine source/default change or match. See [table protocol](EVAL-TABLE-CLOUD.md).

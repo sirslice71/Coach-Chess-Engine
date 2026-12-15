@@ -88,6 +88,43 @@ function Median([double[]]$Values) {
     if ($sorted.Count % 2) { return $sorted[[int][Math]::Floor($sorted.Count / 2)] }
     return ($sorted[$sorted.Count / 2 - 1] + $sorted[$sorted.Count / 2]) / 2
 }
+
+function Position-Summary([object[]]$Samples, [double]$ReferenceTotal) {
+    if ($Samples.Count -ne 6 -or $ReferenceTotal -le 0 -or [double]::IsNaN($ReferenceTotal) -or [double]::IsInfinity($ReferenceTotal)) { throw 'Invalid diagnostic position sample count/total.' }
+    if (@($Samples.id | Select-Object -Unique).Count -ne 1) { throw 'Mixed diagnostic fixture IDs.' }
+    foreach ($sample in $Samples) {
+        foreach ($value in @([double]$sample.referenceMs,[double]$sample.candidateMs)) {
+            if ($value -lt 0 -or [double]::IsNaN($value) -or [double]::IsInfinity($value)) { throw 'Invalid diagnostic position time.' }
+        }
+    }
+    $ratios = @($Samples | Where-Object { $_.candidateMs -gt 0 } | ForEach-Object { $_.referenceMs / $_.candidateMs })
+    [pscustomobject][ordered]@{
+        id=$Samples[0].id
+        measuredPairs=$Samples.Count
+        validRatios=$ratios.Count
+        medianReferenceMs=(Median @($Samples.referenceMs))
+        medianCandidateMs=(Median @($Samples.candidateMs))
+        medianRatio=$(if ($ratios.Count) { Median $ratios } else { $null })
+        minRatio=$(if ($ratios.Count) { ($ratios | Measure-Object -Minimum).Minimum } else { $null })
+        maxRatio=$(if ($ratios.Count) { ($ratios | Measure-Object -Maximum).Maximum } else { $null })
+        candidateFasterRepeats=@($Samples | Where-Object { $_.referenceMs -gt $_.candidateMs }).Count
+        shortPairs=@($Samples | Where-Object { $_.referenceMs -lt 10 -or $_.candidateMs -lt 10 }).Count
+        referenceTimeSharePercent=(100 * ($Samples | Measure-Object referenceMs -Sum).Sum / $ReferenceTotal)
+        interpretation='Descriptive only. Rounded-zero candidate samples have no ratio; short cases are noisy.'
+    }
+}
+# Pure reporting sentinels: this does not run an engine or enter measured timing.
+$summaryFixture = @([pscustomobject]@{ id='synthetic'; referenceMs=20.0; candidateMs=10.0 }) * 6
+$summaryCheck = Position-Summary $summaryFixture 120.0
+if ($summaryCheck.medianRatio -ne 2 -or $summaryCheck.referenceTimeSharePercent -ne 100 -or $summaryCheck.shortPairs -ne 0) { throw 'Diagnostic summary arithmetic sentinel failed.' }
+$zeroFixture = @([pscustomobject]@{ id='synthetic'; referenceMs=0.0; candidateMs=0.0 }) * 6
+$zeroCheck = Position-Summary $zeroFixture 120.0
+if ($zeroCheck.validRatios -ne 0 -or $null -ne $zeroCheck.medianRatio -or $zeroCheck.shortPairs -ne 6) { throw 'Diagnostic summary zero-time sentinel failed.' }
+$rejectedShortSample = $false
+try { Position-Summary @($summaryFixture | Select-Object -First 5) 120.0 | Out-Null }
+catch { $rejectedShortSample = $true }
+if (-not $rejectedShortSample) { throw 'Diagnostic summary incomplete-sample sentinel failed.' }
+
 Push-Location -LiteralPath $root
 try {
     $process.PriorityClass = 'BelowNormal'
@@ -255,6 +292,7 @@ try {
     }
     foreach ($pair in $timingPairs) {
         $rounds = @()
+        $positionSamples = @{}
         for ($round = 0; $round -lt 7; $round++) {
             $measured = @{}
             $roles = if ($round % 2) { @('candidate','reference') } else { @('reference','candidate') }
@@ -268,11 +306,23 @@ try {
             $candidateMs = ($measured.candidate | ForEach-Object { [double]::Parse($_.elapsed_ms,[Globalization.CultureInfo]::InvariantCulture) } | Measure-Object -Sum).Sum
             $short = 0
             for ($i = 0; $i -lt 20; $i++) {
-                if ([double]$measured.reference[$i].elapsed_ms -lt 10 -or [double]$measured.candidate[$i].elapsed_ms -lt 10) { $short++ }
+                $referenceTime = [double]::Parse($measured.reference[$i].elapsed_ms,[Globalization.CultureInfo]::InvariantCulture)
+                $candidateTime = [double]::Parse($measured.candidate[$i].elapsed_ms,[Globalization.CultureInfo]::InvariantCulture)
+                if ($referenceTime -lt 10 -or $candidateTime -lt 10) { $short++ }
+                if ($round -gt 0) {
+                    $id = $measured.reference[$i].id
+                    if (-not $positionSamples.ContainsKey($id)) { $positionSamples[$id] = @() }
+                    $positionSamples[$id] += [pscustomobject]@{ id=$id; referenceMs=$referenceTime; candidateMs=$candidateTime }
+                }
             }
             $rounds += [ordered]@{ round=$round; excludedWarmup=($round -eq 0); referenceMs=$referenceMs; candidateMs=$candidateMs; ratio=($referenceMs / $candidateMs); shortPairs=$short }
         }
         $ratios = @($rounds | Where-Object { -not $_.excludedWarmup } | ForEach-Object { [double]$_.ratio })
+        $referenceTotal = ($rounds | Where-Object { -not $_.excludedWarmup } | Measure-Object referenceMs -Sum).Sum
+        $positions = @(foreach ($id in @($positionSamples.Keys | Sort-Object)) {
+            Position-Summary $positionSamples[$id] $referenceTotal
+        })
+        if ($positions.Count -ne 20) { throw 'Missing diagnostic position summaries.' }
         $timing += [ordered]@{
             comparison=$pair.name
             medianRatio=(Median $ratios)
@@ -280,6 +330,9 @@ try {
             maxRatio=($ratios | Measure-Object -Maximum).Maximum
             candidateFasterRepeats=@($ratios | Where-Object { $_ -gt 1 }).Count
             rounds=$rounds
+            perPosition=$positions
+            candidateFasterPositions=@($positions | Where-Object { $null -ne $_.medianRatio -and $_.medianRatio -gt 1 }).Count
+            candidateSlowerPositions=@($positions | Where-Object { $null -ne $_.medianRatio -and $_.medianRatio -lt 1 }).Count
         }
     }
     [ordered]@{
