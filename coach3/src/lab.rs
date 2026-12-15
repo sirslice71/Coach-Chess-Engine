@@ -1,5 +1,7 @@
 //! Separate low-concurrency UCI comparison and match tooling.
 
+mod walks;
+
 use crate::{
     fixtures,
     position::{parse_move, MoveList},
@@ -151,7 +153,7 @@ impl Client {
     }
     pub fn search(
         &mut self,
-        fixture: &fixtures::Fixture,
+        fixture: &fixtures::Fixture<'_>,
         depth: u8,
     ) -> Result<(Fingerprint, Duration), String> {
         self.search_with_root(fixture, depth, None)
@@ -159,7 +161,7 @@ impl Client {
 
     pub fn search_restricted(
         &mut self,
-        fixture: &fixtures::Fixture,
+        fixture: &fixtures::Fixture<'_>,
         depth: u8,
         root_move: &str,
     ) -> Result<(Fingerprint, Duration), String> {
@@ -168,7 +170,7 @@ impl Client {
 
     fn search_with_root(
         &mut self,
-        fixture: &fixtures::Fixture,
+        fixture: &fixtures::Fixture<'_>,
         depth: u8,
         root_move: Option<&str>,
     ) -> Result<(Fingerprint, Duration), String> {
@@ -386,6 +388,26 @@ pub fn compare_policy(config: &Comparison) -> Result<usize, String> {
 }
 
 pub fn compare(config: &Comparison) -> Result<usize, String> {
+    let cases: Vec<_> = fixtures::suite().collect();
+    compare_fixtures(config, &cases, "standard-20")
+}
+
+/// Deterministic legality coverage, not realistic openings or a strength sample.
+pub fn compare_walks(config: &Comparison, seed: u64) -> Result<usize, String> {
+    if config.repeats != 1 || config.idle_confirmed {
+        return Err("walk coverage requires one repeat and no timing claim".into());
+    }
+    let owned = walks::corpus(seed)?;
+    let cases: Vec<_> = owned.iter().map(walks::WalkFixture::fixture).collect();
+    let borrowed: Vec<_> = cases.iter().collect();
+    compare_fixtures(config, &borrowed, &format!("legal-walks-32-seed-{seed}"))
+}
+
+fn compare_fixtures(
+    config: &Comparison,
+    cases: &[&fixtures::Fixture<'_>],
+    corpus: &str,
+) -> Result<usize, String> {
     if !(1..=6).contains(&config.depth) || !(1..=20).contains(&config.repeats) {
         return Err("depth 1..6, repeats 1..20 required".into());
     }
@@ -395,8 +417,21 @@ pub fn compare(config: &Comparison) -> Result<usize, String> {
     fs::create_dir(&config.output).map_err(|e| format!("output directory must be new: {e}"))?;
     fs::write(config.output.join("status.txt"), "INCOMPLETE\n").map_err(|e| e.to_string())?;
     let mut metadata = File::create(config.output.join("config.txt")).map_err(|e| e.to_string())?;
-    writeln!(metadata, "reference={}\ncandidate={}\ndepth={}\nrepeats={}\nhash_mb=32\nthreads=1\nconcurrency=1\ntiming_eligible={}\ntiming=inclusive UCI request wall time, not instrumented component time",
+    writeln!(metadata, "corpus={corpus}\nreference={}\ncandidate={}\ndepth={}\nrepeats={}\nhash_mb=32\nthreads=1\nconcurrency=1\ntiming_eligible={}\ntiming=inclusive UCI request wall time, not instrumented component time",
         config.reference.display(), config.candidate.display(), config.depth, config.repeats, config.idle_confirmed).map_err(|e| e.to_string())?;
+    let mut corpus_rows =
+        File::create(config.output.join("corpus.tsv")).map_err(|e| e.to_string())?;
+    writeln!(corpus_rows, "id\tcommand\tfinal_fen").map_err(|e| e.to_string())?;
+    for fixture in cases {
+        writeln!(
+            corpus_rows,
+            "{}\t{}\t{}",
+            fixture.id,
+            fixture.command(),
+            fixture.position()?.board()
+        )
+        .map_err(|e| e.to_string())?;
+    }
     let mut rows =
         File::create(config.output.join("fingerprints.tsv")).map_err(|e| e.to_string())?;
     writeln!(
@@ -409,7 +444,7 @@ pub fn compare(config: &Comparison) -> Result<usize, String> {
     let mut count = 0;
     let mut differences = Vec::new();
     for repeat in 0..config.repeats {
-        for (index, fixture) in fixtures::suite().enumerate() {
+        for (index, fixture) in cases.iter().enumerate() {
             let (a, b) = if (repeat + index) % 2 == 0 {
                 (
                     reference.search(fixture, config.depth)?,
@@ -472,6 +507,23 @@ pub fn compare(config: &Comparison) -> Result<usize, String> {
 #[cfg(test)]
 mod policy_tests {
     use super::*;
+
+    #[test]
+    fn walk_gate_rejects_timing_and_repeated_samples() {
+        let mut config = Comparison {
+            reference: PathBuf::from("unused-reference"),
+            candidate: PathBuf::from("unused-candidate"),
+            output: PathBuf::from("unused-output"),
+            depth: 3,
+            repeats: 2,
+            idle_confirmed: false,
+        };
+        assert!(compare_walks(&config, 20261215).is_err());
+        config.repeats = 1;
+        config.idle_confirmed = true;
+        assert!(compare_walks(&config, 20261215).is_err());
+    }
+
     #[test]
     fn policy_gate_allows_tree_changes_but_never_score_or_depth_changes() {
         let reference = Fingerprint {

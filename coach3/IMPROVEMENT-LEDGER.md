@@ -107,3 +107,13 @@ the candidate earns promising prior evidence.
 - Full numbers and expiring artifact identity: [filter result](QUIESCENCE-FILTER-CLOUD.md).
 - Next work: independent validation breadth and separate evaluation-throughput
   isolation, not another unchanged heap experiment. Cloud-only boundaries hold.
+
+## Next Gate - Quiescence Independent Position Breadth
+
+Prepared after the successful isolated-filter result; no outcome claimed yet.
+Add a fixed seed (`20261215`) 32-position legal-walk corpus and 256 external
+exact comparisons at depths 4/5 across pinned and same-source base/history
+controls. Preserve all existing 240 comparisons, counter gates and diagnostic
+protocol. Publish full replayable commands/FENs with reports. Random walks are
+coverage only, not a realistic opening/strength holdout or an Elo sample.
+No engine/default changes; no local work or match. See [breadth protocol](QUIESCENCE-BREADTH.md).

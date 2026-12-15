@@ -58,20 +58,20 @@ jobs:
           path: .coach3-reference
           persist-credentials: false
 
-      - name: Quiescence-only correctness and diagnostic comparison
+      - name: Quiescence filter breadth and preservation gates
         env:
           COACH3_REFERENCE_COMMIT: 8955614f62dc195717c0a65777f275bfa1a17e56
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-reference\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment q-tactical-ordering -MeasureDepth 5
+          -Experiment q-tactical-ordering -MeasureDepth 5 -WalkValidation
 
       - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-quiescence-reports
+          name: coach3-quiescence-breadth
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**

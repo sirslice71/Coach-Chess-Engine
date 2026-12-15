@@ -44,9 +44,12 @@ fn run() -> Result<(), String> {
         }
         return Ok(());
     }
+    let walks = args.first().map(String::as_str) == Some("compare-walks");
+    let mut seed = 20261215;
     let policy = args.first().map(String::as_str) == Some("compare-policy");
-    if (!policy && args.first().map(String::as_str) != Some("compare")) || args.len() < 4 {
-        return Err("usage: coach-lab compare|compare-policy REFERENCE CANDIDATE NEW_OUTPUT_DIR [--depth N] [--repeats N] [--idle-confirmed]; or coach-lab openings".into());
+    let exact = args.first().map(String::as_str) == Some("compare");
+    if (!policy && !walks && !exact) || args.len() < 4 {
+        return Err("usage: coach-lab compare|compare-policy|compare-walks REFERENCE CANDIDATE NEW_OUTPUT_DIR [--depth N] [--repeats N] [--idle-confirmed] [--seed N for compare-walks]; or coach-lab openings".into());
     }
     let mut config = Comparison {
         reference: PathBuf::from(&args[1]),
@@ -62,6 +65,14 @@ fn run() -> Result<(), String> {
             "--idle-confirmed" => {
                 config.idle_confirmed = true;
                 i += 1;
+            }
+            "--seed" if walks => {
+                seed = args
+                    .get(i + 1)
+                    .ok_or("missing seed value")?
+                    .parse::<u64>()
+                    .map_err(|_| "invalid walk seed")?;
+                i += 2;
             }
             "--depth" | "--repeats" => {
                 let value = args
@@ -79,7 +90,9 @@ fn run() -> Result<(), String> {
             _ => return Err(format!("unknown option: {}", args[i])),
         }
     }
-    let count = if policy {
+    let count = if walks {
+        lab::compare_walks(&config, seed)?
+    } else if policy {
         lab::compare_policy(&config)?
     } else {
         lab::compare(&config)?

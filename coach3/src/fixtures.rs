@@ -1,11 +1,11 @@
 use crate::position::Position;
 
-pub struct Fixture {
-    pub id: &'static str,
-    pub fen: Option<&'static str>,
-    pub moves: &'static str,
+pub struct Fixture<'a> {
+    pub id: &'a str,
+    pub fen: Option<&'a str>,
+    pub moves: &'a str,
 }
-impl Fixture {
+impl Fixture<'_> {
     pub fn position(&self) -> Result<Position, String> {
         let mut position = self
             .fen
@@ -29,7 +29,7 @@ impl Fixture {
 }
 
 // Public opening lines and purpose-built rules fixtures; no held-out tuning set.
-pub const OPENINGS: [Fixture; 8] = [
+pub const OPENINGS: [Fixture<'static>; 8] = [
     Fixture {
         id: "italian",
         fen: None,
@@ -72,7 +72,7 @@ pub const OPENINGS: [Fixture; 8] = [
     },
 ];
 
-pub const DIAGNOSTICS: [Fixture; 12] = [
+pub const DIAGNOSTICS: [Fixture<'static>; 12] = [
     Fixture {
         id: "startpos",
         fen: None,
@@ -135,11 +135,11 @@ pub const DIAGNOSTICS: [Fixture; 12] = [
     },
 ];
 
-pub fn suite() -> impl Iterator<Item = &'static Fixture> {
+pub fn suite() -> impl Iterator<Item = &'static Fixture<'static>> {
     OPENINGS.iter().chain(DIAGNOSTICS.iter())
 }
 
-pub fn paired_openings(seed: u64, pairs: usize) -> Vec<&'static Fixture> {
+pub fn paired_openings(seed: u64, pairs: usize) -> Vec<&'static Fixture<'static>> {
     let mut indices: Vec<usize> = (0..OPENINGS.len()).collect();
     let mut state = seed ^ 0x9e3779b97f4a7c15;
     for i in (1..indices.len()).rev() {

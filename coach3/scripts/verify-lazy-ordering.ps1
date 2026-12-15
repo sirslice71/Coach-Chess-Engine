@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$ReferenceRoot,
     [string]$OutputDirectory,
     [switch]$Cloud,
+    [switch]$WalkValidation,
     [switch]$DeferredRepair,
     [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments')]
     [string]$Experiment = 'lazy-ordering',
@@ -119,6 +120,22 @@ try {
         Compare-Exact $candidate $deferred 'deferred-preservation'
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
+    }
+    if ($WalkValidation) {
+        $walkPairs = @(
+            @{ reference=$oldDefault; candidate=$default; name='walk-default-preservation' },
+            @{ reference=$oldHistory; candidate=$history; name='walk-history-preservation' },
+            @{ reference=$default; candidate=$candidate; name='walk-candidate-preservation' },
+            @{ reference=$history; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
+        )
+        foreach ($pair in $walkPairs) {
+            foreach ($depth in @(4,5)) {
+                $directory = Join-Path $OutputDirectory "$($pair.name)-d$depth"
+                & $lab compare-walks $pair.reference $pair.candidate $directory --depth $depth --seed 20261215 *> "$directory.log"
+                if ($LASTEXITCODE -ne 0) { throw "Walk comparison failed: $directory" }
+                $exactComparisons += 32
+            }
+        }
     }
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
@@ -281,13 +298,15 @@ try {
         referenceRoot=$ReferenceRoot
         referenceCommit=$env:COACH3_REFERENCE_COMMIT
         exactComparisons=$exactComparisons
+        walkValidation=[bool]$WalkValidation
+        walkSeed=$(if ($WalkValidation) { 20261215 } else { $null })
         defaultFeatures=@()
         experimentalFeature=$Experiment
         comparisonDepths=$comparisonDepths
         diagnosticDepth=$MeasureDepth
         timingEligible=$false
         binaries=@(Get-FileHash -LiteralPath (Get-ChildItem -LiteralPath $binaries -Filter '*.exe').FullName -Algorithm SHA256 | Select-Object Path,Hash)
-        sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/picker.rs,src/history.rs,src/bench.rs -Algorithm SHA256 | Select-Object Path,Hash)
+        sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/picker.rs,src/history.rs,src/bench.rs,src/lab.rs,src/lab/walks.rs,src/fixtures.rs,src/bin/coach-lab.rs -Algorithm SHA256 | Select-Object Path,Hash)
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'manifest.json') -Encoding UTF8
     "PASS: full release gates; $exactComparisons exact fixed-depth comparisons; exact prefixes/history; instrumentation/counter gates; compatibility checks. Timings diagnostic only." | Set-Content -LiteralPath $status
     Get-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json')
