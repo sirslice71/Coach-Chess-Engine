@@ -61,7 +61,7 @@ search quality. No tournaments are queued solely to fill the backlog.
 
 ## Next Experiment - Quiescence Throughput Isolation
 
-Status: cloud validation prepared; execution pending.
+Status: passed; promising opt-in candidate, not promoted.
 
 The existing `q-tactical-ordering` flag filters only quiet moves that non-check
 quiescence already ignores, after legal terminal/draw tests and before sorting.
@@ -92,3 +92,18 @@ the candidate earns promising prior evidence.
   as if they were controlled measurements.
 - See [isolated filter protocol](QUIESCENCE-FILTER-CLOUD.md). Decide from actual
   standalone evidence, not the old combined operation-count result.
+
+### Executed Result
+
+- Protocol/source `b68c19394c46d692a494555f19feb6e2b326be0b`; [run 49635407465](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49635407465) passed.
+- 484 test executions, strict lint/format, 240 exact comparisons at depths 3/4/5;
+  profiles and all non-targeted counters preserved.
+- Depth-5 ordering keys: 82.57% fewer base, 76.92% fewer PVS/history/reserve;
+  no per-fixture increase.
+- Shared-VM median ratios 1.418880 base / 1.399212 history, faster 6/6 each.
+  Many short positions; corpus-weighted descriptive timing, not hardware/Elo proof.
+- Retain as promising opt-in candidate. Do not promote defaults or run a match
+  solely to convert a timing ratio into a strength claim.
+- Full numbers and expiring artifact identity: [filter result](QUIESCENCE-FILTER-CLOUD.md).
+- Next work: independent validation breadth and separate evaluation-throughput
+  isolation, not another unchanged heap experiment. Cloud-only boundaries hold.

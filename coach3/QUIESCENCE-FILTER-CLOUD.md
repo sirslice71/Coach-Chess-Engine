@@ -1,6 +1,6 @@
 # Isolated Quiescence Sorting Filter
 
-Status: cloud validation pending. The existing `q-tactical-ordering` feature
+Status: cloud validation passed; promising opt-in candidate. The existing `q-tactical-ordering` feature
 remains disabled by default; this work changes validation, not engine logic.
 
 ## Hypothesis and Isolation
@@ -58,3 +58,31 @@ hardware speed guarantee or Elo estimate. No candidate is enabled by default,
 no local work is allowed, and no strength match is justified by a counter
 saving alone. Reports exclude binaries and expire after seven days; durable
 results will be appended here and to the improvement ledger.
+
+## 2026-12-15 Cloud Result
+
+- Tested source/protocol: `b68c19394c46d692a494555f19feb6e2b326be0b`.
+- [Run 49635407465](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49635407465)
+  passed formatting, strict Clippy, 484 test executions (76 per release
+  configuration plus 28 compatibility-library checks), all 240 exact UCI
+  comparisons and instrumented/uninstrumented fingerprint checks.
+- At depth 5, ordering keys fell from 31802267 to 5542753 (82.57%) in the base
+  context and from 13798775 to 3185061 (76.92%) with PVS/history/reserve.
+  No fixture increased targeted work. All non-targeted counters matched.
+- All six measured serial rounds favored the filter in both contexts:
+  base median control/candidate ratio 1.418880 (range 1.404399-1.440953);
+  history median 1.399212 (range 1.377446-1.415410).
+  This corresponds to roughly 29.5% / 28.5% less corpus search time on this
+  hosted runner, not guaranteed speed on other hardware.
+- Short cases remain: 54/120 measured base pairs and 66/120 history pairs had
+  a search shorter than 10 ms. Aggregate ratios are corpus-weighted and may
+  be dominated by a few positions. No per-position breadth claim is made.
+- [Report artifact 16924314758](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49635407465/artifacts/16924314758)
+  contains text/JSON/TSV and binary hashes, not executables; expires after
+  seven days. Artifact ZIP SHA256:
+  `d18cb2726ca5daaf8b67c9ff3b97c43d7cde7ab5f09b169bf807c00d7dabf4b8`.
+- Decision: promising transparent optimization, still opt-in. No default
+  promotion, strength/Elo claim, local synchronization or match.
+- Next: broaden independent position coverage before promotion, preserve
+  the existing corpus as a fixed comparator, and isolate remaining evaluation
+  throughput switches rather than bundling their effects with this result.
