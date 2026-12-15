@@ -58,21 +58,22 @@ jobs:
           path: .coach3-reference
           persist-credentials: false
 
-      - name: Lazy ordering correctness and diagnostic comparison
+      - name: Quiescence-only correctness and diagnostic comparison
         env:
           COACH3_REFERENCE_COMMIT: 8955614f62dc195717c0a65777f275bfa1a17e56
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-reference\coach3
-          -OutputDirectory artifacts\lazy-cloud -Cloud -DeferredRepair
+          -OutputDirectory artifacts\throughput-cloud -Cloud
+          -Experiment q-tactical-ordering -MeasureDepth 5
 
       - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-lazy-ordering-reports
+          name: coach3-quiescence-reports
           path: |
-            coach3/artifacts/lazy-cloud/**
-            !coach3/artifacts/lazy-cloud/binaries/**
+            coach3/artifacts/throughput-cloud/**
+            !coach3/artifacts/throughput-cloud/binaries/**
           retention-days: 7
           if-no-files-found: ignore

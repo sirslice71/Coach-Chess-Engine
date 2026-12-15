@@ -61,7 +61,7 @@ search quality. No tournaments are queued solely to fill the backlog.
 
 ## Next Experiment - Quiescence Throughput Isolation
 
-Status: selected for implementation of cloud validation; no new run yet.
+Status: cloud validation prepared; execution pending.
 
 The existing `q-tactical-ordering` flag filters only quiet moves that non-check
 quiescence already ignores, after legal terminal/draw tests and before sorting.
@@ -77,3 +77,18 @@ state, check deterministic ordering-work changes, and collect longer serial
 diagnostic repeats after compilation. Keep eval tables, unused-check-eval
 skipping, heaps and new pruning out of this first comparison. No match until
 the candidate earns promising prior evidence.
+
+### Validation Prepared
+
+- Reuse the shared transparent-optimization harness with explicit experiment
+  and measurement-depth parameters; retain the archived modes.
+- Candidate `q-tactical-ordering` alone, with/without PVS/history/reserve.
+- Keep engine source and defaults unchanged. Exclude both heaps, table eval and
+  unused-check-eval skipping from the primary timing/counter comparisons.
+- Require 240 exact comparisons at depths 3/4/5, full relevant release tests,
+  strict Clippy, non-targeted counter equality and per-fixture key non-increase.
+- Fix diagnostic depth at 5 before collecting six alternating measured repeats.
+  Report short cases and do not compare ratios across different hosted runs
+  as if they were controlled measurements.
+- See [isolated filter protocol](QUIESCENCE-FILTER-CLOUD.md). Decide from actual
+  standalone evidence, not the old combined operation-count result.

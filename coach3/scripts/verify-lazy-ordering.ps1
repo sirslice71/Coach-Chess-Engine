@@ -3,10 +3,29 @@ param(
     [string]$OutputDirectory,
     [switch]$Cloud,
     [switch]$DeferredRepair,
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments')]
+    [string]$Experiment = 'lazy-ordering',
+    [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Cloud -and -not $IdleConfirmed) { throw 'Use -Cloud on a hosted runner or -IdleConfirmed on an idle local machine.' }
+if ($DeferredRepair) {
+    if ($Experiment -notin @('lazy-ordering','lazy-deferred-repair')) { throw 'DeferredRepair conflicts with Experiment.' }
+    $Experiment = 'lazy-deferred-repair'
+}
+$DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
+$isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
+$candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
+$comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
+$expectedSavings = @(
+    switch ($Experiment) {
+        'q-tactical-ordering' { @('order_keys') }
+        'q-check-eval' { @('eval_calls') }
+        'throughput-experiments' { @('order_keys','eval_calls') }
+        default { @() }
+    }
+)
 $root = Split-Path -Parent $PSScriptRoot
 $ReferenceRoot = (Resolve-Path -LiteralPath $ReferenceRoot).Path
 if (-not (Test-Path -LiteralPath (Join-Path $ReferenceRoot 'Cargo.toml'))) { throw 'ReferenceRoot must contain the pinned Rust source.' }
@@ -48,13 +67,13 @@ function Build-Engine([string]$Source, [string]$Features, [string]$Name, [switch
     return $exe
 }
 function Compare-Exact([string]$Reference, [string]$Candidate, [string]$Name) {
-    foreach ($depth in @(3,4)) {
+    foreach ($depth in $comparisonDepths) {
         & (Join-Path $PSScriptRoot 'compare-search.ps1') -Reference $Reference -Candidate $Candidate -Lab $lab -Depth $depth -OutputDirectory (Join-Path $OutputDirectory "$Name-d$depth") *> (Join-Path $OutputDirectory "$Name-d$depth.log")
     }
 }
 function Suite([string]$Exe, [string]$Path, [switch]$Profile) {
     $mode = if ($Profile) { 'profile' } else { 'suite' }
-    & $Exe $mode 4 > $Path
+    & $Exe $mode $MeasureDepth > $Path
     if ($LASTEXITCODE -ne 0) { throw "Suite failed: $Path" }
     $rows = @(Import-Csv -LiteralPath $Path -Delimiter ([char]9))
     if ($rows.Count -ne 20) { throw "Wrong corpus size: $Path" }
@@ -81,34 +100,40 @@ try {
     $lab = Join-Path $binaries 'coach-lab.exe'
     Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach-lab.exe') -Destination $lab
     $history = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'history' -Tests
-    $lazy = Build-Engine -Source $root -Features 'lazy-ordering' -Name 'lazy' -Tests
-    $historyLazy = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead,lazy-ordering' -Name 'history-lazy' -Tests
+    $candidate = Build-Engine -Source $root -Features $candidateFeature -Name 'candidate' -Tests
+    $historyCandidate = Build-Engine -Source $root -Features "pvs,quiet-history,movetime-overhead,$candidateFeature" -Name 'history-candidate' -Tests
     $oldDefault = Build-Engine -Source $ReferenceRoot -Features '' -Name 'parent-default'
     $oldHistory = Build-Engine -Source $ReferenceRoot -Features 'pvs,quiet-history,movetime-overhead' -Name 'parent-history'
     Compare-Exact $oldDefault $default 'default-preservation'
     Compare-Exact $oldHistory $history 'history-preservation'
-    Compare-Exact $default $lazy 'lazy-preservation'
-    Compare-Exact $history $historyLazy 'history-lazy-preservation'
-    $exactComparisons = 160
+    Compare-Exact $default $candidate 'candidate-preservation'
+    Compare-Exact $history $historyCandidate 'history-candidate-preservation'
+    $exactComparisons = 4 * 20 * $comparisonDepths.Count
     if ($DeferredRepair) {
         $deferred = Build-Engine -Source $root -Features 'lazy-deferred-repair' -Name 'deferred' -Tests
         $historyDeferred = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead,lazy-deferred-repair' -Name 'history-deferred' -Tests
         $oldLazy = Build-Engine -Source $ReferenceRoot -Features 'lazy-ordering' -Name 'parent-lazy'
         $oldHistoryLazy = Build-Engine -Source $ReferenceRoot -Features 'pvs,quiet-history,movetime-overhead,lazy-ordering' -Name 'parent-history-lazy'
-        Compare-Exact $oldLazy $lazy 'parent-lazy-preservation'
-        Compare-Exact $oldHistoryLazy $historyLazy 'parent-history-lazy-preservation'
-        Compare-Exact $lazy $deferred 'deferred-preservation'
-        Compare-Exact $historyLazy $historyDeferred 'history-deferred-preservation'
-        $exactComparisons += 160
+        Compare-Exact $oldLazy $candidate 'parent-lazy-preservation'
+        Compare-Exact $oldHistoryLazy $historyCandidate 'parent-history-lazy-preservation'
+        Compare-Exact $candidate $deferred 'deferred-preservation'
+        Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
+        $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties')
+    if ($expectedSavings.Count -gt 0) {
+        $counterFields = @($counterFields | Where-Object { $_ -notin $expectedSavings })
+    }
+    if (-not $isHeap) {
+        $counterFields += @('lazy_ordering_nodes','lazy_ordering_picks','lazy_ordering_comparisons','lazy_unselected_moves')
+    }
     $variants = @(
         @{ name='default'; features='profile'; exe=$default },
-        @{ name='lazy'; features='profile,lazy-ordering'; exe=$lazy },
+        @{ name='candidate'; features="profile,$candidateFeature"; exe=$candidate },
         @{ name='history'; features='profile,pvs,quiet-history,movetime-overhead'; exe=$history },
-        @{ name='history-lazy'; features='profile,pvs,quiet-history,movetime-overhead,lazy-ordering'; exe=$historyLazy }
+        @{ name='history-candidate'; features="profile,pvs,quiet-history,movetime-overhead,$candidateFeature"; exe=$historyCandidate }
     )
     if ($DeferredRepair) {
         $variants += @(
@@ -125,15 +150,15 @@ try {
         $profileRows[$name] = @(Suite -Exe $profileExe -Path (Join-Path $OutputDirectory "$name-profile.tsv") -Profile)
         Same-Rows $plainRows[$name] $profileRows[$name] $fingerprint
     }
-    Same-Rows $profileRows['default'] $profileRows['lazy'] $counterFields
-    Same-Rows $profileRows['history'] $profileRows['history-lazy'] $counterFields
+    Same-Rows $profileRows['default'] $profileRows['candidate'] $counterFields
+    Same-Rows $profileRows['history'] $profileRows['history-candidate'] $counterFields
     if ($DeferredRepair) {
-        Same-Rows $profileRows['lazy'] $profileRows['deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
-        Same-Rows $profileRows['history-lazy'] $profileRows['history-deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
+        Same-Rows $profileRows['candidate'] $profileRows['deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
+        Same-Rows $profileRows['history-candidate'] $profileRows['history-deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
         $repairWork = @()
         foreach ($pair in @(
-            @{ reference='lazy'; candidate='deferred' },
-            @{ reference='history-lazy'; candidate='history-deferred' }
+            @{ reference='candidate'; candidate='deferred' },
+            @{ reference='history-candidate'; candidate='history-deferred' }
         )) {
             $before = $profileRows[$pair.reference]
             $after = $profileRows[$pair.candidate]
@@ -153,7 +178,7 @@ try {
         $repairWork | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'deferred-work.json') -Encoding UTF8
     }
     $work = @()
-    foreach ($name in @('lazy','history-lazy')) {
+    foreach ($name in $(if ($isHeap) { @('candidate','history-candidate') } else { @() })) {
         $rows = $profileRows[$name]
         $unselected = ($rows | Measure-Object lazy_unselected_moves -Sum).Sum
         if ($unselected -le 0 -or ($rows | Measure-Object lazy_ordering_picks -Sum).Sum -le 0) { throw 'Lazy selection did not exercise deferred tails.' }
@@ -166,21 +191,47 @@ try {
             interpretation='Unselected tails demonstrate on-demand selection, not fewer nodes/keys or a speed gain.'
         }
     }
-    $work | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,throughput-experiments,reference-ordering'
-    if ($DeferredRepair) { $compatibilityFeatures += ',lazy-deferred-repair' }
+    if (-not $isHeap) {
+        foreach ($pair in @(
+            @{ reference='default'; candidate='candidate' },
+            @{ reference='history'; candidate='history-candidate' }
+        )) {
+            $before = $profileRows[$pair.reference]
+            $after = $profileRows[$pair.candidate]
+            $savings = [ordered]@{}
+            foreach ($field in $expectedSavings) {
+                for ($i = 0; $i -lt 20; $i++) {
+                    if ([long]$after[$i].$field -gt [long]$before[$i].$field) { throw "Candidate increased $field work in a fixture." }
+                }
+                $beforeTotal = ($before | Measure-Object $field -Sum).Sum
+                $afterTotal = ($after | Measure-Object $field -Sum).Sum
+                if ($afterTotal -ge $beforeTotal) { throw "Candidate did not reduce $field work." }
+                $savings[$field] = [ordered]@{
+                    reference=$beforeTotal; candidate=$afterTotal
+                    reductionPercent=(100 * ($beforeTotal - $afterTotal) / $beforeTotal)
+                }
+            }
+            $work += [ordered]@{
+                experiment=$Experiment; reference=$pair.reference; candidate=$pair.candidate
+                depth=$MeasureDepth; targetedWork=$savings
+                interpretation='Exact search fingerprints and non-targeted counters preserved. Operation savings are not speed or Elo proof.'
+            }
+        }
+    }
+    $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,reference-ordering'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
     $timing = @()
     $timingPairs = @(
-        @{ name='default-v-lazy'; reference='default'; candidate='lazy'; referenceExe=$default; candidateExe=$lazy },
-        @{ name='history-v-lazy'; reference='history'; candidate='history-lazy'; referenceExe=$history; candidateExe=$historyLazy }
+        @{ name="default-v-$Experiment"; reference='default'; candidate='candidate'; referenceExe=$default; candidateExe=$candidate },
+        @{ name="history-v-$Experiment"; reference='history'; candidate='history-candidate'; referenceExe=$history; candidateExe=$historyCandidate }
     )
     if ($DeferredRepair) {
         $timingPairs = @(
-            @{ name='heap-v-deferred'; reference='lazy'; candidate='deferred'; referenceExe=$lazy; candidateExe=$deferred },
-            @{ name='history-heap-v-deferred'; reference='history-lazy'; candidate='history-deferred'; referenceExe=$historyLazy; candidateExe=$historyDeferred },
+            @{ name='heap-v-deferred'; reference='candidate'; candidate='deferred'; referenceExe=$candidate; candidateExe=$deferred },
+            @{ name='history-heap-v-deferred'; reference='history-candidate'; candidate='history-deferred'; referenceExe=$historyCandidate; candidateExe=$historyDeferred },
             @{ name='eager-v-deferred'; reference='default'; candidate='deferred'; referenceExe=$default; candidateExe=$deferred },
             @{ name='history-eager-v-deferred'; reference='history'; candidate='history-deferred'; referenceExe=$history; candidateExe=$historyDeferred }
         )
@@ -218,7 +269,7 @@ try {
         recordedUtc=[DateTime]::UtcNow.ToString('o')
         cloud=[bool]$Cloud
         timingEligible=$false
-        depth=4
+        depth=$MeasureDepth
         measuredRepeats=6
         excludedWarmups=1
         comparisons=$timing
@@ -231,12 +282,14 @@ try {
         referenceCommit=$env:COACH3_REFERENCE_COMMIT
         exactComparisons=$exactComparisons
         defaultFeatures=@()
-        experimentalFeature=$(if ($DeferredRepair) { 'lazy-deferred-repair' } else { 'lazy-ordering' })
+        experimentalFeature=$Experiment
+        comparisonDepths=$comparisonDepths
+        diagnosticDepth=$MeasureDepth
         timingEligible=$false
         binaries=@(Get-FileHash -LiteralPath (Get-ChildItem -LiteralPath $binaries -Filter '*.exe').FullName -Algorithm SHA256 | Select-Object Path,Hash)
         sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/picker.rs,src/history.rs,src/bench.rs -Algorithm SHA256 | Select-Object Path,Hash)
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'manifest.json') -Encoding UTF8
-    "PASS: full release gates; $exactComparisons exact fixed-depth comparisons; frozen priorities/prefix history; instrumentation/counter gates; compatibility checks. Timings diagnostic only." | Set-Content -LiteralPath $status
+    "PASS: full release gates; $exactComparisons exact fixed-depth comparisons; exact prefixes/history; instrumentation/counter gates; compatibility checks. Timings diagnostic only." | Set-Content -LiteralPath $status
     Get-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json')
     if ($DeferredRepair) { Get-Content -LiteralPath (Join-Path $OutputDirectory 'deferred-work.json') }
     Get-Content -LiteralPath (Join-Path $OutputDirectory 'diagnostic-timing.json')
