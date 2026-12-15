@@ -165,3 +165,12 @@ cloud preflight, and rerun unchanged engine gates. See the table protocol.
   the quiescence-filter control, measured on the same host. Do not multiply
   separate hosted ratios or promote defaults automatically.
 - [Full result](EVAL-TABLE-CLOUD.md), [durable JSON](evidence/eval-tables-20261215.json).
+
+## Next Gate - Incremental Tables over Quiescence Filter
+
+Prepared: same-host comparison of `q-tactical-ordering` controls against that
+context plus `eval-tables`, both with/without PVS/history/reserve. Preserve
+all 496 comparisons, full suites/lint/profile gates and per-position diagnostics.
+Explicit control-feature manifests and tested feature construction prevent
+accidental bundling. No default, engine-code, clock, version or local change.
+Do not multiply ratios from preceding hosted runs. See [incremental protocol](Q-TABLES-INCREMENTAL.md).

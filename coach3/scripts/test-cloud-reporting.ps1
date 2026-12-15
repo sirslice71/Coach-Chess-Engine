@@ -7,10 +7,19 @@ if ($errors.Count) { throw "Harness parse errors: $errors" }
 $functions = @($ast.FindAll({
     param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -in @('Median','Position-Summary')
+        $node.Name -in @('Median','Position-Summary','Feature-Context')
 },$true))
-if ($functions.Count -ne 2) { throw 'Reporting helper definitions missing or duplicated.' }
+if ($functions.Count -ne 3) { throw 'Reporting helper definitions missing or duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
+$baseContext = Feature-Context -ControlFeatures '' -CandidateFeature 'eval-tables'
+if ($baseContext.control -ne '' -or $baseContext.candidate -ne 'eval-tables' -or $baseContext.historyControl -ne 'pvs,quiet-history,movetime-overhead' -or $baseContext.historyCandidate -ne 'pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Unflagged feature-context regression.' }
+$filterContext = Feature-Context -ControlFeatures 'q-tactical-ordering' -CandidateFeature 'eval-tables'
+if ($filterContext.control -ne 'q-tactical-ordering' -or $filterContext.candidate -ne 'q-tactical-ordering,eval-tables' -or $filterContext.historyControl -ne 'q-tactical-ordering,pvs,quiet-history,movetime-overhead' -or $filterContext.historyCandidate -ne 'q-tactical-ordering,pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Incremental feature-context isolation regression.' }
+$rejectedContext = $false
+try { Feature-Context -ControlFeatures 'q-tactical-ordering' -CandidateFeature 'q-tactical-ordering' | Out-Null }
+catch { $rejectedContext = $true }
+if (-not $rejectedContext) { throw 'Accepted a redundant feature treatment.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -45,5 +54,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=7; engineProcesses=0
+    cases=10; engineProcesses=0
 } | ConvertTo-Json

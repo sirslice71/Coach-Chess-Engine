@@ -61,20 +61,21 @@ jobs:
           path: .coach3-reference
           persist-credentials: false
 
-      - name: Isolated evaluation tables and preservation gates
+      - name: Incremental tables on quiescence-filter baseline
         env:
           COACH3_REFERENCE_COMMIT: 8955614f62dc195717c0a65777f275bfa1a17e56
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-reference\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment eval-tables -MeasureDepth 5 -WalkValidation
+          -Experiment eval-tables -ControlFeatures q-tactical-ordering
+          -MeasureDepth 5 -WalkValidation
 
       - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-eval-tables-reports
+          name: coach3-q-tables-incremental
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**

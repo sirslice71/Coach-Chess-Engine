@@ -3,6 +3,7 @@ param(
     [string]$OutputDirectory,
     [switch]$Cloud,
     [switch]$WalkValidation,
+    [ValidateSet('','q-tactical-ordering')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
     [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments')]
     [string]$Experiment = 'lazy-ordering',
@@ -89,6 +90,19 @@ function Median([double[]]$Values) {
     return ($sorted[$sorted.Count / 2 - 1] + $sorted[$sorted.Count / 2]) / 2
 }
 
+function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
+    if ($ControlFeatures -notin @('','q-tactical-ordering')) { throw 'Unsupported control feature context.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval')) { throw 'Control context must isolate table arithmetic or unused check evaluation.' }
+    $control = $ControlFeatures
+    $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
+    $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
+    $historyCandidate = (@($historyControl,$CandidateFeature) | Where-Object { $_ }) -join ','
+    [pscustomobject]@{
+        control=$control; historyControl=$historyControl
+        candidate=$candidate; historyCandidate=$historyCandidate
+    }
+}
+
 function Position-Summary([object[]]$Samples, [double]$ReferenceTotal) {
     if ($Samples.Count -ne 6 -or $ReferenceTotal -le 0 -or [double]::IsNaN($ReferenceTotal) -or [double]::IsInfinity($ReferenceTotal)) { throw "Invalid diagnostic position sample count/total: samples=$($Samples.Count), referenceTotal=$ReferenceTotal." }
     if (@($Samples.id | Select-Object -Unique).Count -ne 1) { throw 'Mixed diagnostic fixture IDs.' }
@@ -134,18 +148,19 @@ try {
     if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $root 'target\lazy-ordering' }
     $env:CARGO_TARGET_DIR = [IO.Path]::GetFullPath($env:CARGO_TARGET_DIR)
     Write-Output "Artifacts: $OutputDirectory"
-    $default = Build-Engine -Source $root -Features '' -Name 'default' -Tests
+    $features = Feature-Context -ControlFeatures $ControlFeatures -CandidateFeature $candidateFeature
+    $control = Build-Engine -Source $root -Features $features.control -Name 'control' -Tests
     $lab = Join-Path $binaries 'coach-lab.exe'
     Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach-lab.exe') -Destination $lab
-    $history = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'history' -Tests
-    $candidate = Build-Engine -Source $root -Features $candidateFeature -Name 'candidate' -Tests
-    $historyCandidate = Build-Engine -Source $root -Features "pvs,quiet-history,movetime-overhead,$candidateFeature" -Name 'history-candidate' -Tests
-    $oldDefault = Build-Engine -Source $ReferenceRoot -Features '' -Name 'parent-default'
-    $oldHistory = Build-Engine -Source $ReferenceRoot -Features 'pvs,quiet-history,movetime-overhead' -Name 'parent-history'
-    Compare-Exact $oldDefault $default 'default-preservation'
-    Compare-Exact $oldHistory $history 'history-preservation'
-    Compare-Exact $default $candidate 'candidate-preservation'
-    Compare-Exact $history $historyCandidate 'history-candidate-preservation'
+    $historyControl = Build-Engine -Source $root -Features $features.historyControl -Name 'history-control' -Tests
+    $candidate = Build-Engine -Source $root -Features $features.candidate -Name 'candidate' -Tests
+    $historyCandidate = Build-Engine -Source $root -Features $features.historyCandidate -Name 'history-candidate' -Tests
+    $oldControl = Build-Engine -Source $ReferenceRoot -Features $features.control -Name 'parent-control'
+    $oldHistoryControl = Build-Engine -Source $ReferenceRoot -Features $features.historyControl -Name 'parent-history-control'
+    Compare-Exact $oldControl $control 'control-preservation'
+    Compare-Exact $oldHistoryControl $historyControl 'history-control-preservation'
+    Compare-Exact $control $candidate 'candidate-preservation'
+    Compare-Exact $historyControl $historyCandidate 'history-candidate-preservation'
     $exactComparisons = 4 * 20 * $comparisonDepths.Count
     if ($DeferredRepair) {
         $deferred = Build-Engine -Source $root -Features 'lazy-deferred-repair' -Name 'deferred' -Tests
@@ -160,10 +175,10 @@ try {
     }
     if ($WalkValidation) {
         $walkPairs = @(
-            @{ reference=$oldDefault; candidate=$default; name='walk-default-preservation' },
-            @{ reference=$oldHistory; candidate=$history; name='walk-history-preservation' },
-            @{ reference=$default; candidate=$candidate; name='walk-candidate-preservation' },
-            @{ reference=$history; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
+            @{ reference=$oldControl; candidate=$control; name='walk-control-preservation' },
+            @{ reference=$oldHistoryControl; candidate=$historyControl; name='walk-history-control-preservation' },
+            @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
+            @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
         foreach ($pair in $walkPairs) {
             foreach ($depth in @(4,5)) {
@@ -184,10 +199,10 @@ try {
         $counterFields += @('lazy_ordering_nodes','lazy_ordering_picks','lazy_ordering_comparisons','lazy_unselected_moves')
     }
     $variants = @(
-        @{ name='default'; features='profile'; exe=$default },
-        @{ name='candidate'; features="profile,$candidateFeature"; exe=$candidate },
-        @{ name='history'; features='profile,pvs,quiet-history,movetime-overhead'; exe=$history },
-        @{ name='history-candidate'; features="profile,pvs,quiet-history,movetime-overhead,$candidateFeature"; exe=$historyCandidate }
+        @{ name='control'; features=("profile," + $features.control).TrimEnd(','); exe=$control },
+        @{ name='candidate'; features="profile,$($features.candidate)"; exe=$candidate },
+        @{ name='history-control'; features="profile,$($features.historyControl)"; exe=$historyControl },
+        @{ name='history-candidate'; features="profile,$($features.historyCandidate)"; exe=$historyCandidate }
     )
     if ($DeferredRepair) {
         $variants += @(
@@ -204,8 +219,8 @@ try {
         $profileRows[$name] = @(Suite -Exe $profileExe -Path (Join-Path $OutputDirectory "$name-profile.tsv") -Profile)
         Same-Rows $plainRows[$name] $profileRows[$name] $fingerprint
     }
-    Same-Rows $profileRows['default'] $profileRows['candidate'] $counterFields
-    Same-Rows $profileRows['history'] $profileRows['history-candidate'] $counterFields
+    Same-Rows $profileRows['control'] $profileRows['candidate'] $counterFields
+    Same-Rows $profileRows['history-control'] $profileRows['history-candidate'] $counterFields
     if ($DeferredRepair) {
         Same-Rows $profileRows['candidate'] $profileRows['deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
         Same-Rows $profileRows['history-candidate'] $profileRows['history-deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
@@ -247,8 +262,8 @@ try {
     }
     if (-not $isHeap) {
         foreach ($pair in @(
-            @{ reference='default'; candidate='candidate' },
-            @{ reference='history'; candidate='history-candidate' }
+            @{ reference='control'; candidate='candidate' },
+            @{ reference='history-control'; candidate='history-candidate' }
         )) {
             $before = $profileRows[$pair.reference]
             $after = $profileRows[$pair.candidate]
@@ -279,15 +294,15 @@ try {
     # All builds are complete. These serial timings remain descriptive on a shared host.
     $timing = @()
     $timingPairs = @(
-        @{ name="default-v-$Experiment"; reference='default'; candidate='candidate'; referenceExe=$default; candidateExe=$candidate },
-        @{ name="history-v-$Experiment"; reference='history'; candidate='history-candidate'; referenceExe=$history; candidateExe=$historyCandidate }
+        @{ name="control-v-$Experiment"; reference='control'; candidate='candidate'; referenceExe=$control; candidateExe=$candidate },
+        @{ name="history-control-v-$Experiment"; reference='history-control'; candidate='history-candidate'; referenceExe=$historyControl; candidateExe=$historyCandidate }
     )
     if ($DeferredRepair) {
         $timingPairs = @(
             @{ name='heap-v-deferred'; reference='candidate'; candidate='deferred'; referenceExe=$candidate; candidateExe=$deferred },
             @{ name='history-heap-v-deferred'; reference='history-candidate'; candidate='history-deferred'; referenceExe=$historyCandidate; candidateExe=$historyDeferred },
-            @{ name='eager-v-deferred'; reference='default'; candidate='deferred'; referenceExe=$default; candidateExe=$deferred },
-            @{ name='history-eager-v-deferred'; reference='history'; candidate='history-deferred'; referenceExe=$history; candidateExe=$historyDeferred }
+            @{ name='eager-v-deferred'; reference='control'; candidate='deferred'; referenceExe=$control; candidateExe=$deferred },
+            @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
         )
     }
     foreach ($pair in $timingPairs) {
@@ -354,6 +369,10 @@ try {
         walkValidation=[bool]$WalkValidation
         walkSeed=$(if ($WalkValidation) { 20261215 } else { $null })
         defaultFeatures=@()
+        controlFeatures=@($features.control -split ',' | Where-Object { $_ })
+        historyControlFeatures=@($features.historyControl -split ',' | Where-Object { $_ })
+        candidateFeatures=@($features.candidate -split ',' | Where-Object { $_ })
+        historyCandidateFeatures=@($features.historyCandidate -split ',' | Where-Object { $_ })
         experimentalFeature=$Experiment
         comparisonDepths=$comparisonDepths
         diagnosticDepth=$MeasureDepth
