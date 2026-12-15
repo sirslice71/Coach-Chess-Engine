@@ -198,3 +198,24 @@ hosted diagnostics remain. Only evaluation-call counts may fall, with no
 per-fixture increase. Compiler elimination can make this neutral; call counts
 alone do not justify promotion. No Rust/default/clock/version/local change.
 See [unused-check-evaluation protocol](Q-CHECK-EVAL-CLOUD.md).
+
+### Unused Check-Evaluation Result
+
+- Source `8bb23a4cf8f538b246ad221ecb5bf63d5bf359d3`; [run 49656200539](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49656200539)
+  passed 512 engine tests, 12 preflight cases, 496 exact comparisons and all
+  strict lint/format/profile gates.
+- Evaluation calls fell 9.9222% base / 9.0748% history; other counters and
+  fingerprints matched, including maximum-ply/static and quiet-evasion gates.
+- Hosted median ratios only 1.014822 / 1.023162, faster6/6 each; much smaller
+  than removed call counts. Correct secondary opt-in candidate, not promotion.
+- [Full result](Q-CHECK-EVAL-CLOUD.md), [durable JSON](evidence/q-check-eval-20261215.json).
+
+## Next Implementation - Deferred Quiescence Buffers
+
+Investigate `q-legal-probe`: early legal-existence probe outside check, then
+buffer only the existing tactical subset when needed. Preserve full quiet
+check evasions, terminal/draw ordering and ply-cap behavior. This is not new
+pruning and may be slower because it adds generation work. Implement with
+independent same-source mode oracles, honest generator/buffer counters and
+744 predeclared default/incremental exact comparisons before timing.
+No implementation/result is claimed yet. [Detailed plan](Q-LEGAL-PROBE-PLAN.md).

@@ -1,6 +1,6 @@
 # Unused In-Check Evaluation Cloud Gate
 
-Status: prepared; no result assumed.
+Status: passed; modest secondary opt-in candidate, not promoted.
 
 ## Isolated Hypothesis
 
@@ -56,3 +56,29 @@ This changes validation context only, not Rust engine code, dependencies,
 versions, defaults or time policy. A neutral/slow result stays off even if
 instrumented call counts drop. A promising result earns further verification,
 never automatic default promotion.
+
+## Completed Result
+
+- Source `8bb23a4cf8f538b246ad221ecb5bf63d5bf359d3`; [run 49656200539](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49656200539) passed.
+- 512 engine test executions, 12 reporting/context preflight cases, strict
+  formatting/Clippy, all 496 exact comparisons and profile gates passed.
+- Depth-5 evaluation calls fell from 2296027 to 2068210 (9.9222%) base and
+  1145231 to 1041304 (9.0748%) with PVS/history/reserve. No fixture increased
+  calls; every non-targeted counter and search fingerprint matched.
+- Six measured serial alternating rounds after one warmup: median
+  control/candidate ratio 1.014822 base (range 1.005321-1.022274) and
+  1.023162 history (1.004047-1.057681), candidate faster6/6 each.
+  Roughly 1.46% / 2.26% less corpus search time on this host, much smaller
+  than the instrumented call-count reduction. No authoritative speed/Elo claim.
+- All 11 base/nine history cases without short samples favored skipping.
+  Median ratios favored 18/20 base, 15/20 history; three tiny history cases
+  were slower, two tied. Short pairs remain 54/120 and 66/120.
+  Kiwipete contributes 50.16% / 54.76% of reference time.
+- Full derived [JSON evidence](evidence/q-check-eval-20261215.json) preserves
+  operation counts, feature contexts, repeat totals and per-position summaries.
+  Seven-day [artifact 16936727065](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49656200539/artifacts/16936727065)
+  excludes executables.
+- Decision: correct secondary opt-in candidate; modest hosted signal only.
+  No default promotion or tournament. Next investigate legal-probe/deferred
+  quiescence buffering rather than assuming more removed calls imply
+  proportional speed. See [next probe plan](Q-LEGAL-PROBE-PLAN.md).
