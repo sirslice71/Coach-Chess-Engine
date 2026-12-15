@@ -30,7 +30,7 @@ acceptance is deferred rather than bypassing the cloud-only boundary.
 
 ## 2026-12-15 - Deferred Repair
 
-- Classification: one narrow operation-deferral hypothesis; verification pending.
+- Classification: correctness and work-reduction verified; no usable speed acceptance.
 - Rationale: the immediate heap prepares the next root even when the current
   selected move ends the node. The preceding profile counted 490321 and 455197
   unselected tail moves in the base/history corpora; these are opportunity
@@ -39,10 +39,17 @@ acceptance is deferred rather than bypassing the cloud-only boundary.
   Do not change key snapshots, ordering, evaluation, pruning or clocks.
 - Required evidence: [deferred-repair gates](DEFERRED-REPAIR.md), including 320
   exact comparisons, all feature suites and no increased per-fixture heap work.
-- Decision: pending. No promotion or match yet.
-- Next decision: if deterministic work falls but timings remain neutral, compare
-  a lighter first-pick/selection strategy or pivot to measured cache/search costs.
-  Do not repeat the unchanged full-heap experiment or infer Elo from timings.
+- Result: code `c21d345d9bdf14c7e444eefe6c82d4b7cd16812f`; cloud run
+  [49630808574](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49630808574)
+  passed 638 test executions and 320 exact comparisons. Heap comparisons fell
+  8.57% base / 9.40% PVS-history, with no per-fixture increase.
+- Timings: improves the immediate heap (ratios 1.0151 / 1.0421) but not the
+  usable eager baseline (0.9738 base, 1.0060 PVS-history). Shared-VM diagnostics
+  only; six measured repeats, many sub-10 ms cases.
+- Decision: disabled, no promotion or strength match. No local work was used.
+- Next decision: prioritize the unmeasured quiescence sorting filter before
+  another heap variation. Do not repeat an unchanged heap experiment or infer
+  Elo from timings.
 
 ## Validation Backlog
 
@@ -51,3 +58,22 @@ deduplicated set of genuinely different starts and an untouched holdout before
 strength acceptance. Keep paired colors, binary hashes, fixed settings, legal
 PGN/protocol validation and remaining-clock evidence separate from fixed-time
 search quality. No tournaments are queued solely to fill the backlog.
+
+## Next Experiment - Quiescence Throughput Isolation
+
+Status: selected for implementation of cloud validation; no new run yet.
+
+The existing `q-tactical-ordering` flag filters only quiet moves that non-check
+quiescence already ignores, after legal terminal/draw tests and before sorting.
+The old combined throughput profile saved 86.4% of ordering keys and 11.7% of
+evaluation calls at depth 3, with identical nodes. That combined evidence is
+not a standalone speed result for this flag. The unchanged predicate, legal
+check evasions, promotions, en passant and quiet-only non-stalemate positions
+already have sentinels.
+
+Next gate: isolate this flag against same-source and pinned controls, both with
+and without PVS/history, retain independent exact fingerprints and history
+state, check deterministic ordering-work changes, and collect longer serial
+diagnostic repeats after compilation. Keep eval tables, unused-check-eval
+skipping, heaps and new pruning out of this first comparison. No match until
+the candidate earns promising prior evidence.
