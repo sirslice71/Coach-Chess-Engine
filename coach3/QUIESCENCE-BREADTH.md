@@ -64,3 +64,7 @@ The existing paired-opening test closure had assumed static fixture string
 lifetimes. Its ID collection now owns the returned strings; the same equality,
 seed sensitivity and coverage assertions are retained. No gate was waived,
 no seed changed and no engine behavior was modified. Full validation is rerun.
+
+The subsequent run [49640046448](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49640046448)
+stopped on rustfmt's required two-line wrapping of that closure. Apply the
+reported formatting exactly and rerun; assertions and protocol remain intact.
