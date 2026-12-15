@@ -32,6 +32,7 @@ pvs = []
 quiet-history = []
 movetime-overhead = []
 lazy-ordering = []
+lazy-deferred-repair = ["lazy-ordering"]
 
 [profile.release]
 lto = "thin"

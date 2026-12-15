@@ -54,17 +54,17 @@ jobs:
       - name: Check out frozen pre-experiment reference
         uses: actions/checkout@v6
         with:
-          ref: 579616f1f6462f2e9e6fba4b140752474ca586d3
+          ref: 8955614f62dc195717c0a65777f275bfa1a17e56
           path: .coach3-reference
           persist-credentials: false
 
       - name: Lazy ordering correctness and diagnostic comparison
         env:
-          COACH3_REFERENCE_COMMIT: 579616f1f6462f2e9e6fba4b140752474ca586d3
+          COACH3_REFERENCE_COMMIT: 8955614f62dc195717c0a65777f275bfa1a17e56
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-reference\coach3
-          -OutputDirectory artifacts\lazy-cloud -Cloud
+          -OutputDirectory artifacts\lazy-cloud -Cloud -DeferredRepair
 
       - name: Preserve diagnostic reports
         if: always()

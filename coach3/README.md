@@ -90,7 +90,8 @@ preserve protocol safety, not a promise of zero-ms execution.
 ## Experimental Features and Cloud Checks
 
 Default Cargo features are empty. `pvs`, `quiet-history`,
-`throughput-experiments`, `movetime-overhead` and `lazy-ordering` are opt-in
+`throughput-experiments`, `movetime-overhead`, `lazy-ordering` and
+`lazy-deferred-repair` are opt-in
 experiments, not
 accepted release defaults. The 56% history-candidate smoke result is encouraging
 but recycles eight openings and is not an Elo or strength-acceptance proof.
@@ -151,3 +152,11 @@ No historical failure is waived or skipped in this project's own test gate.
 Current search deliberately lacks aggressive pruning/reductions. The aim of
 this milestone is a measurable, trustworthy foundation, not an inflated depth
 number or a premature claim to match Stockfish.
+
+## Ongoing Cloud Research
+
+The [improvement ledger](IMPROVEMENT-LEDGER.md) records hypotheses, gates,
+outcomes and next targets. [Deferred heap repair](DEFERRED-REPAIR.md) tests
+whether avoiding an unused tail repair helps the otherwise neutral heap
+experiment. It remains opt-in; no local engine or release is changed by a
+cloud-only source commit.

@@ -6,6 +6,8 @@ pub(crate) type MoveKey = (i32, i32, u8, u8, u8);
 pub(crate) struct LazyMovePicker {
     scored: [(MoveKey, Move); MAX_MOVES],
     remaining: usize,
+    #[cfg(feature = "lazy-deferred-repair")]
+    repair_pending: bool,
     #[cfg(feature = "profile")]
     comparisons: u64,
 }
@@ -17,6 +19,8 @@ impl LazyMovePicker {
         let mut picker = Self {
             scored: [((0, 0, 0, 0, 0), first); MAX_MOVES],
             remaining: moves.len(),
+            #[cfg(feature = "lazy-deferred-repair")]
+            repair_pending: false,
             #[cfg(feature = "profile")]
             comparisons: 0,
         };
@@ -69,10 +73,21 @@ impl LazyMovePicker {
         if self.remaining == 0 {
             return None;
         }
+        #[cfg(feature = "lazy-deferred-repair")]
+        if self.repair_pending {
+            self.sift_down(0);
+            self.repair_pending = false;
+        }
         let mv = self.scored[0].1;
         self.remaining -= 1;
         if self.remaining > 0 {
             self.scored[0] = self.scored[self.remaining];
+            #[cfg(feature = "lazy-deferred-repair")]
+            {
+                // Repair only if the caller actually requests another move.
+                self.repair_pending = self.remaining > 1;
+            }
+            #[cfg(not(feature = "lazy-deferred-repair"))]
             self.sift_down(0);
         }
         Some(mv)
@@ -137,5 +152,56 @@ mod tests {
             LazyMovePicker::new(&moves, |mv| (0, 0, mv.from as u8, mv.to as u8, 0)).unwrap();
         assert_eq!(picker.next(), Some("b1c3".parse().unwrap()));
         assert_eq!(picker.remaining, moves.len() - 1);
+    }
+
+    #[test]
+    fn interrupted_consumption_resumes_the_same_frozen_order() {
+        let moves: Vec<Move> = (0..64)
+            .rev()
+            .map(|index| Move {
+                from: Square::ALL[index],
+                to: Square::A1,
+                promotion: None,
+            })
+            .collect();
+        let key = |mv: Move| (0, 0, mv.from as u8, mv.to as u8, 0);
+        let mut expected = moves.clone();
+        expected.sort_unstable_by_key(|&mv| key(mv));
+        for prefix in 1..moves.len() {
+            let mut picker = LazyMovePicker::new(&moves, key).unwrap();
+            for &mv in &expected[..prefix] {
+                assert_eq!(picker.next(), Some(mv));
+            }
+            let _ = picker.take_comparisons();
+            assert_eq!(picker.remaining, moves.len() - prefix);
+            for &mv in &expected[prefix..] {
+                assert_eq!(picker.next(), Some(mv));
+            }
+            assert_eq!(picker.next(), None);
+        }
+    }
+
+    #[cfg(feature = "lazy-deferred-repair")]
+    #[test]
+    fn first_pick_defers_repair_until_the_second_request() {
+        let moves: Vec<Move> = ["h2h3", "g1f3", "b1c3", "a2a3"]
+            .iter()
+            .map(|text| text.parse().unwrap())
+            .collect();
+        let mut picker =
+            LazyMovePicker::new(&moves, |mv| (0, 0, mv.from as u8, mv.to as u8, 0)).unwrap();
+        let _ = picker.take_comparisons();
+        assert_eq!(picker.next(), Some("b1c3".parse().unwrap()));
+        assert!(picker.repair_pending);
+        assert_eq!(picker.take_comparisons(), 0);
+        assert_eq!(picker.next(), Some("g1f3".parse().unwrap()));
+        if cfg!(feature = "profile") {
+            assert!(picker.take_comparisons() > 0);
+        }
+        assert_eq!(picker.next(), Some("a2a3".parse().unwrap()));
+        assert!(!picker.repair_pending, "a singleton needs no repair");
+        assert_eq!(picker.next(), Some("h2h3".parse().unwrap()));
+        assert_eq!(picker.next(), None);
+        assert!(!picker.repair_pending);
     }
 }

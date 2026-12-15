@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$ReferenceRoot,
     [string]$OutputDirectory,
     [switch]$Cloud,
+    [switch]$DeferredRepair,
     [switch]$IdleConfirmed
 )
 $ErrorActionPreference = 'Stop'
@@ -25,7 +26,13 @@ $environment = @{}
 foreach ($name in @('CARGO_TARGET_DIR','CARGO_BUILD_JOBS','RUST_TEST_THREADS','RUSTFLAGS')) { $environment[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 function Invoke-Cargo([string[]]$Arguments, [string]$Log) {
     & $cargo @Arguments *> (Join-Path $OutputDirectory $Log)
-    if ($LASTEXITCODE -ne 0) { throw "Cargo failed: $Log" }
+    if ($LASTEXITCODE -ne 0) {
+        Get-Content -LiteralPath (Join-Path $OutputDirectory $Log) -Tail 100 | ForEach-Object { Write-Host $_ }
+        throw "Cargo failed: $Log"
+    }
+    if ($Arguments[0] -eq 'test') {
+        Select-String -LiteralPath (Join-Path $OutputDirectory $Log) -Pattern '^test result:' | ForEach-Object { Write-Host $_.Line }
+    }
 }
 function Build-Engine([string]$Source, [string]$Features, [string]$Name, [switch]$Tests) {
     $manifest = Join-Path $Source 'Cargo.toml'
@@ -82,7 +89,19 @@ try {
     Compare-Exact $oldHistory $history 'history-preservation'
     Compare-Exact $default $lazy 'lazy-preservation'
     Compare-Exact $history $historyLazy 'history-lazy-preservation'
-    Write-Output '160 exact depth/node/score/bestmove/PV comparisons PASS.'
+    $exactComparisons = 160
+    if ($DeferredRepair) {
+        $deferred = Build-Engine -Source $root -Features 'lazy-deferred-repair' -Name 'deferred' -Tests
+        $historyDeferred = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead,lazy-deferred-repair' -Name 'history-deferred' -Tests
+        $oldLazy = Build-Engine -Source $ReferenceRoot -Features 'lazy-ordering' -Name 'parent-lazy'
+        $oldHistoryLazy = Build-Engine -Source $ReferenceRoot -Features 'pvs,quiet-history,movetime-overhead,lazy-ordering' -Name 'parent-history-lazy'
+        Compare-Exact $oldLazy $lazy 'parent-lazy-preservation'
+        Compare-Exact $oldHistoryLazy $historyLazy 'parent-history-lazy-preservation'
+        Compare-Exact $lazy $deferred 'deferred-preservation'
+        Compare-Exact $historyLazy $historyDeferred 'history-deferred-preservation'
+        $exactComparisons += 160
+    }
+    Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties')
     $variants = @(
@@ -91,6 +110,12 @@ try {
         @{ name='history'; features='profile,pvs,quiet-history,movetime-overhead'; exe=$history },
         @{ name='history-lazy'; features='profile,pvs,quiet-history,movetime-overhead,lazy-ordering'; exe=$historyLazy }
     )
+    if ($DeferredRepair) {
+        $variants += @(
+            @{ name='deferred'; features='profile,lazy-deferred-repair'; exe=$deferred },
+            @{ name='history-deferred'; features='profile,pvs,quiet-history,movetime-overhead,lazy-deferred-repair'; exe=$historyDeferred }
+        )
+    }
     $plainRows = @{}
     $profileRows = @{}
     foreach ($variant in $variants) {
@@ -102,6 +127,31 @@ try {
     }
     Same-Rows $profileRows['default'] $profileRows['lazy'] $counterFields
     Same-Rows $profileRows['history'] $profileRows['history-lazy'] $counterFields
+    if ($DeferredRepair) {
+        Same-Rows $profileRows['lazy'] $profileRows['deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
+        Same-Rows $profileRows['history-lazy'] $profileRows['history-deferred'] ($counterFields + @('lazy_ordering_nodes','lazy_ordering_picks','lazy_unselected_moves'))
+        $repairWork = @()
+        foreach ($pair in @(
+            @{ reference='lazy'; candidate='deferred' },
+            @{ reference='history-lazy'; candidate='history-deferred' }
+        )) {
+            $before = $profileRows[$pair.reference]
+            $after = $profileRows[$pair.candidate]
+            for ($i = 0; $i -lt 20; $i++) {
+                if ([long]$after[$i].lazy_ordering_comparisons -gt [long]$before[$i].lazy_ordering_comparisons) { throw 'Deferred repair increased heap comparisons in a fixture.' }
+            }
+            $beforeTotal = ($before | Measure-Object lazy_ordering_comparisons -Sum).Sum
+            $afterTotal = ($after | Measure-Object lazy_ordering_comparisons -Sum).Sum
+            if ($afterTotal -ge $beforeTotal) { throw 'Deferred repair did not remove measurable heap work.' }
+            $repairWork += [ordered]@{
+                reference=$pair.reference; candidate=$pair.candidate
+                beforeComparisons=$beforeTotal; afterComparisons=$afterTotal
+                reductionPercent=(100 * ($beforeTotal - $afterTotal) / $beforeTotal)
+                interpretation='Deterministic heap-operation reduction, not speed or strength acceptance.'
+            }
+        }
+        $repairWork | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'deferred-work.json') -Encoding UTF8
+    }
     $work = @()
     foreach ($name in @('lazy','history-lazy')) {
         $rows = $profileRows[$name]
@@ -117,14 +167,25 @@ try {
         }
     }
     $work | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    Invoke-Cargo -Arguments @('test','--locked','--lib','--features','profile,pvs,quiet-history,lazy-ordering,throughput-experiments,reference-ordering') -Log 'compatibility-tests.log'
-    Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features','profile,pvs,quiet-history,lazy-ordering,throughput-experiments,reference-ordering','--','-D','warnings') -Log 'compatibility-clippy.log'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,throughput-experiments,reference-ordering'
+    if ($DeferredRepair) { $compatibilityFeatures += ',lazy-deferred-repair' }
+    Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
+    Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
     $timing = @()
-    foreach ($pair in @(
+    $timingPairs = @(
         @{ name='default-v-lazy'; reference='default'; candidate='lazy'; referenceExe=$default; candidateExe=$lazy },
         @{ name='history-v-lazy'; reference='history'; candidate='history-lazy'; referenceExe=$history; candidateExe=$historyLazy }
-    )) {
+    )
+    if ($DeferredRepair) {
+        $timingPairs = @(
+            @{ name='heap-v-deferred'; reference='lazy'; candidate='deferred'; referenceExe=$lazy; candidateExe=$deferred },
+            @{ name='history-heap-v-deferred'; reference='history-lazy'; candidate='history-deferred'; referenceExe=$historyLazy; candidateExe=$historyDeferred },
+            @{ name='eager-v-deferred'; reference='default'; candidate='deferred'; referenceExe=$default; candidateExe=$deferred },
+            @{ name='history-eager-v-deferred'; reference='history'; candidate='history-deferred'; referenceExe=$history; candidateExe=$historyDeferred }
+        )
+    }
+    foreach ($pair in $timingPairs) {
         $rounds = @()
         for ($round = 0; $round -lt 7; $round++) {
             $measured = @{}
@@ -168,15 +229,16 @@ try {
         sourceCommit=$env:GITHUB_SHA
         referenceRoot=$ReferenceRoot
         referenceCommit=$env:COACH3_REFERENCE_COMMIT
-        exactComparisons=160
+        exactComparisons=$exactComparisons
         defaultFeatures=@()
-        experimentalFeature='lazy-ordering'
+        experimentalFeature=$(if ($DeferredRepair) { 'lazy-deferred-repair' } else { 'lazy-ordering' })
         timingEligible=$false
         binaries=@(Get-FileHash -LiteralPath (Get-ChildItem -LiteralPath $binaries -Filter '*.exe').FullName -Algorithm SHA256 | Select-Object Path,Hash)
         sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/picker.rs,src/history.rs,src/bench.rs -Algorithm SHA256 | Select-Object Path,Hash)
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'manifest.json') -Encoding UTF8
-    'PASS: full release gates; 160 exact fixed-depth comparisons; frozen priorities/prefix history; instrumentation/counter gates; compatibility checks. Timings diagnostic only.' | Set-Content -LiteralPath $status
+    "PASS: full release gates; $exactComparisons exact fixed-depth comparisons; frozen priorities/prefix history; instrumentation/counter gates; compatibility checks. Timings diagnostic only." | Set-Content -LiteralPath $status
     Get-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json')
+    if ($DeferredRepair) { Get-Content -LiteralPath (Join-Path $OutputDirectory 'deferred-work.json') }
     Get-Content -LiteralPath (Join-Path $OutputDirectory 'diagnostic-timing.json')
     Write-Output "PASS; artifacts: $OutputDirectory"
 }
