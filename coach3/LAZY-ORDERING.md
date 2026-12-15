@@ -72,3 +72,44 @@ searches and the existing limited corpus remain limitations.
 No tournaments, default promotion, version bump, release or modification to
 Coach 2.0/Muse/main is part of this experiment. Sync the reviewed source back
 to the isolated local Rust project only after permission to use that machine.
+
+## Cloud Result (2026-12-15)
+
+Code commit: `8955614f62dc195717c0a65777f275bfa1a17e56`.
+[Successful verification run](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49623593120).
+The preceding run stopped on rustfmt differences in tests; those were corrected
+before this successful run. No correctness gate was waived.
+
+The 75-test release suite passes with default, history/PVS/reserve, lazy-only
+and history/PVS/reserve/lazy configurations. Strict Clippy, compatibility library
+tests and the 160 exact UCI comparisons pass. The source preserves node counts,
+scores, bestmoves, legal PVs and history updates; no new chess pruning is involved.
+
+| Comparison | Median control/candidate time ratio | Repeat ratio range | Candidate faster | Short measured pairs |
+|---|---:|---|---:|---:|
+| Base eager versus lazy | 0.9725 | 0.9170-1.0061 | 1/6 | 66/120 |
+| PVS/history/reserve eager versus lazy | 0.9994 | 0.9724-1.0307 | 2/6 | 72/120 |
+
+The base median ratio implies roughly 2.8% longer candidate search time; the
+history case is essentially flat (roughly 0.06% longer). These are noisy shared-VM
+diagnostics, not reliable estimates of either a regression or an improvement.
+
+Profile counters confirm deferred selection: the base case emits 90313 moves
+and leaves 490321 tail entries unselected after cutoffs; the history case emits
+66490 and leaves 455197. Keys and search work are preserved. Avoiding tail
+selection alone did not demonstrate a net speed benefit.
+
+[Text/JSON/TSV reports](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49623593120/artifacts/16921530145)
+include all rounds, profiles, exact comparisons, test logs and binary hashes.
+Artifact retention is seven days; the summary here is durable.
+
+Decision: **correctness passed, speed acceptance not earned**. Leave the flag
+off and do not spend a strength match on this version yet. Heap setup, repair
+and recursive live-buffer costs are hypotheses to profile, not established
+causes. A lighter selector would be a separate experiment, not grounds to
+advertise this one as faster. No local source synchronization or local testing
+was performed for this cloud-only work.
+
+This result entry is documentation-only. Its commit skips redundant CI; all
+compiled sources and workflow definitions remain identical to the verified
+code commit linked above.
