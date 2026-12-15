@@ -1,0 +1,38 @@
+[package]
+name = "coach-engine"
+version = "3.0.0-dev.1"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+authors = ["Sir Slice"]
+description = "Independent Rust foundation for the Coach chess engine"
+publish = false
+
+[lib]
+name = "coach_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "coach"
+path = "src/main.rs"
+
+[dependencies]
+cozy-chess = "=0.3.4"
+
+[features]
+default = []
+pext = ["cozy-chess/pext"]
+profile = []
+reference-ordering = []
+q-tactical-ordering = []
+q-check-eval = []
+eval-tables = []
+throughput-experiments = ["q-tactical-ordering", "q-check-eval", "eval-tables"]
+pvs = []
+quiet-history = []
+movetime-overhead = []
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+

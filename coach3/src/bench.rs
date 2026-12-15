@@ -1,0 +1,164 @@
+use crate::{
+    position::{move_text, perft, Position},
+    search::{Limits, Searcher},
+};
+use std::{
+    hint::black_box,
+    io::{self, Write},
+    sync::{atomic::AtomicBool, Arc},
+    time::Instant,
+};
+
+pub const CORPUS: [(&str, &str, u8, u64); 6] = [
+    (
+        "startpos",
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        5,
+        4_865_609,
+    ),
+    (
+        "kiwipete",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        4,
+        4_085_603,
+    ),
+    (
+        "rook-ending",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        5,
+        674_624,
+    ),
+    (
+        "promotions",
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        4,
+        422_333,
+    ),
+    (
+        "underpromotions",
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        4,
+        2_103_487,
+    ),
+    (
+        "middlegame",
+        "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+        4,
+        3_894_594,
+    ),
+];
+
+pub fn run(depth: u8, mut out: impl Write) -> Result<(), String> {
+    if depth == 0 || depth > 10 {
+        return Err("benchmark depth must be 1..10".into());
+    }
+    writeln!(out, "kind\tid\tdepth\tnodes\tms\tnps\tbestmove\tscore").map_err(io_error)?;
+    for &(id, fen, perft_depth, expected) in &CORPUS {
+        let position = Position::from_fen(fen)?;
+        let started = Instant::now();
+        let nodes = black_box(perft(position.board(), perft_depth));
+        let elapsed = started.elapsed();
+        if nodes != expected {
+            return Err(format!("perft {id}: expected {expected}, got {nodes}"));
+        }
+        writeln!(
+            out,
+            "perft\t{id}\t{perft_depth}\t{nodes}\t{:.3}\t{}\t-\t-",
+            elapsed.as_secs_f64() * 1000.0,
+            (nodes as f64 / elapsed.as_secs_f64().max(0.000001)) as u64
+        )
+        .map_err(io_error)?;
+        let result = Searcher::new(32).search(
+            &position,
+            Limits {
+                depth,
+                ..Limits::default()
+            },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        let mv = result
+            .best_move
+            .map_or_else(|| "0000".into(), |mv| move_text(position.board(), mv));
+        let nps = (result.nodes as f64 / result.elapsed.as_secs_f64().max(0.000001)) as u64;
+        writeln!(
+            out,
+            "search\t{id}\t{}\t{}\t{:.3}\t{nps}\t{mv}\t{}",
+            result.depth,
+            result.nodes,
+            result.elapsed.as_secs_f64() * 1000.0,
+            result.score
+        )
+        .map_err(io_error)?;
+    }
+    Ok(())
+}
+fn io_error(e: io::Error) -> String {
+    e.to_string()
+}
+
+pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), String> {
+    if depth == 0 || depth > 6 {
+        return Err("suite depth must be 1..6".into());
+    }
+    if profile && !cfg!(feature = "profile") {
+        return Err("rebuild with --features profile for counters/timers".into());
+    }
+    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties").map_err(io_error)?;
+    for fixture in crate::fixtures::suite() {
+        let position = fixture.position()?;
+        let mut searcher = Searcher::new(32);
+        let result = searcher.search(
+            &position,
+            Limits {
+                depth,
+                ..Limits::default()
+            },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        let mut board = position.board().clone();
+        let mut pv = Vec::new();
+        for &mv in &result.pv {
+            if !board.is_legal(mv) {
+                return Err(format!("illegal PV in {}", fixture.id));
+            }
+            pv.push(move_text(&board, mv));
+            board.play_unchecked(mv);
+        }
+        let best = result
+            .best_move
+            .map_or_else(|| "0000".into(), |mv| move_text(position.board(), mv));
+        let p = searcher.profile();
+        writeln!(
+            out,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}",
+            fixture.id,
+            result.depth,
+            result.nodes,
+            result.score,
+            best,
+            pv.join(" "),
+            p.generation_calls,
+            p.evaluation_calls,
+            p.ordering_calls,
+            p.ordering_keys,
+            p.generated_moves,
+            p.quiescence_nodes,
+            p.tt_hits,
+            p.tt_cutoffs,
+            p.generation_ns,
+            p.evaluation_ns,
+            p.ordering_ns,
+            result.elapsed.as_secs_f64() * 1000.0,
+            p.pvs_scouts,
+            p.pvs_researches,
+            p.pvs_root_scouts,
+            p.pvs_root_researches,
+            p.quiet_history_rewards,
+            p.quiet_history_penalties
+        )
+        .map_err(io_error)?;
+    }
+    Ok(())
+}

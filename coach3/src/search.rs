@@ -1,0 +1,1513 @@
+#[cfg(any(feature = "quiet-history", test))]
+use crate::history::QuietHistory;
+#[cfg(not(feature = "reference-ordering"))]
+use crate::position::MAX_MOVES;
+use crate::position::{
+    evaluate, insufficient_material, is_tactical, repetition_key, MoveList, Position,
+};
+use cozy_chess::{Board, Move, Piece};
+use std::{
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::{Duration, Instant},
+};
+
+pub const MATE: i32 = 30_000;
+pub const MATE_THRESHOLD: i32 = 29_000;
+pub const MAX_PLY: usize = 96;
+const INF: i32 = 32_000;
+
+#[derive(Clone)]
+pub struct Limits {
+    pub depth: u8,
+    pub nodes: Option<u64>,
+    pub hard_time: Option<Duration>,
+    pub soft_time: Option<Duration>,
+    pub root_moves: Option<Vec<Move>>,
+    pub wait_for_stop: bool,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            depth: 64,
+            nodes: None,
+            hard_time: None,
+            soft_time: None,
+            root_moves: None,
+            wait_for_stop: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct SearchInfo {
+    pub depth: u8,
+    pub score: i32,
+    pub nodes: u64,
+    pub elapsed: Duration,
+    pub pv: Vec<Move>,
+}
+
+#[derive(Clone, Debug)]
+pub struct SearchResult {
+    pub best_move: Option<Move>,
+    pub score: i32,
+    pub depth: u8,
+    pub nodes: u64,
+    pub elapsed: Duration,
+    pub pv: Vec<Move>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct SearchProfile {
+    pub generation_calls: u64,
+    pub evaluation_calls: u64,
+    pub ordering_calls: u64,
+    pub ordering_keys: u64,
+    pub generated_moves: u64,
+    pub quiescence_nodes: u64,
+    pub tt_hits: u64,
+    pub tt_cutoffs: u64,
+    pub pvs_scouts: u64,
+    pub pvs_researches: u64,
+    pub pvs_root_scouts: u64,
+    pub pvs_root_researches: u64,
+    pub quiet_history_rewards: u64,
+    pub quiet_history_penalties: u64,
+    pub generation_ns: u128,
+    pub evaluation_ns: u128,
+    pub ordering_ns: u128,
+}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Bound {
+    #[default]
+    Empty,
+    Exact,
+    Lower,
+    Upper,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Entry {
+    key: u64,
+    score: i32,
+    depth: u8,
+    bound: Bound,
+    best: Option<Move>,
+}
+
+#[derive(Debug)]
+struct Interrupted;
+
+pub struct Searcher {
+    table: Vec<Entry>,
+    stop: Arc<AtomicBool>,
+    limits: Limits,
+    started: Instant,
+    nodes: u64,
+    keys: Vec<u64>,
+    pv: Vec<[Option<Move>; MAX_PLY]>,
+    pv_len: [usize; MAX_PLY],
+    root_best: Option<Move>,
+    profile: SearchProfile,
+    #[cfg(any(feature = "quiet-history", test))]
+    quiet_history: QuietHistory,
+}
+
+impl Searcher {
+    pub fn new(hash_mb: usize) -> Self {
+        let requested = hash_mb.clamp(1, 256) * 1024 * 1024 / std::mem::size_of::<Entry>();
+        let entries = 1usize << (usize::BITS - 1 - requested.leading_zeros());
+        Self {
+            table: vec![Entry::default(); entries],
+            stop: Arc::new(AtomicBool::new(false)),
+            limits: Limits::default(),
+            started: Instant::now(),
+            nodes: 0,
+            keys: Vec::new(),
+            pv: vec![[None; MAX_PLY]; MAX_PLY],
+            pv_len: [0; MAX_PLY],
+            root_best: None,
+            profile: SearchProfile::default(),
+            #[cfg(any(feature = "quiet-history", test))]
+            quiet_history: QuietHistory::default(),
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.table.fill(Entry::default());
+        #[cfg(any(feature = "quiet-history", test))]
+        self.quiet_history.clear();
+    }
+
+    pub fn profile(&self) -> &SearchProfile {
+        &self.profile
+    }
+
+    fn generate(&mut self, board: &Board) -> MoveList {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        let moves = MoveList::new(board);
+        #[cfg(feature = "profile")]
+        {
+            self.profile.generation_calls += 1;
+            self.profile.generated_moves += moves.len() as u64;
+            self.profile.generation_ns += start.elapsed().as_nanos();
+        }
+        moves
+    }
+
+    fn static_eval(&mut self, board: &Board) -> i32 {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        let score = evaluate(board);
+        #[cfg(feature = "profile")]
+        {
+            self.profile.evaluation_calls += 1;
+            self.profile.evaluation_ns += start.elapsed().as_nanos();
+        }
+        score
+    }
+
+    fn order(&mut self, board: &Board, moves: &mut MoveList, tt_move: Option<Move>) {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        let _keys = order_moves(board, moves, tt_move);
+        #[cfg(feature = "profile")]
+        {
+            self.profile.ordering_calls += 1;
+            self.profile.ordering_keys += _keys;
+            self.profile.ordering_ns += start.elapsed().as_nanos();
+        }
+    }
+
+    fn order_main<const HISTORY: bool>(
+        &mut self,
+        board: &Board,
+        moves: &mut MoveList,
+        tt_move: Option<Move>,
+    ) {
+        #[cfg(any(feature = "quiet-history", test))]
+        if HISTORY {
+            #[cfg(feature = "profile")]
+            let start = Instant::now();
+            let _keys = order_moves_with_history(board, moves, tt_move, &self.quiet_history);
+            #[cfg(feature = "profile")]
+            {
+                self.profile.ordering_calls += 1;
+                self.profile.ordering_keys += _keys;
+                self.profile.ordering_ns += start.elapsed().as_nanos();
+            }
+            return;
+        }
+        self.order(board, moves, tt_move);
+    }
+
+    #[cfg(any(feature = "quiet-history", test))]
+    fn reward_quiet_cutoff(
+        &mut self,
+        board: &Board,
+        moves: &MoveList,
+        cutoff: Move,
+        depth: u8,
+        ply: usize,
+    ) {
+        if is_tactical(board, cutoff) {
+            return;
+        }
+        let depth = i32::from(depth).min(16);
+        let bonus = depth * depth;
+        self.quiet_history
+            .update(board.side_to_move(), cutoff, bonus);
+        #[cfg(feature = "profile")]
+        {
+            self.profile.quiet_history_rewards += 1;
+        }
+        for &earlier in moves.as_slice() {
+            if earlier == cutoff {
+                break;
+            }
+            if !is_tactical(board, earlier)
+                && (ply != 0
+                    || self
+                        .limits
+                        .root_moves
+                        .as_ref()
+                        .is_none_or(|allowed| allowed.contains(&earlier)))
+            {
+                self.quiet_history
+                    .update(board.side_to_move(), earlier, -bonus);
+                #[cfg(feature = "profile")]
+                {
+                    self.profile.quiet_history_penalties += 1;
+                }
+            }
+        }
+    }
+
+    pub fn search(
+        &mut self,
+        position: &Position,
+        limits: Limits,
+        stop: Arc<AtomicBool>,
+        report: impl FnMut(&SearchInfo),
+    ) -> SearchResult {
+        self.search_impl::<{ cfg!(feature = "pvs") }>(position, limits, stop, report)
+    }
+
+    fn search_impl<const PVS: bool>(
+        &mut self,
+        position: &Position,
+        limits: Limits,
+        stop: Arc<AtomicBool>,
+        report: impl FnMut(&SearchInfo),
+    ) -> SearchResult {
+        self.search_ordered::<PVS, { cfg!(feature = "quiet-history") }>(
+            position, limits, stop, report,
+        )
+    }
+
+    fn search_ordered<const PVS: bool, const HISTORY: bool>(
+        &mut self,
+        position: &Position,
+        limits: Limits,
+        stop: Arc<AtomicBool>,
+        mut report: impl FnMut(&SearchInfo),
+    ) -> SearchResult {
+        self.limits = limits;
+        self.stop = stop;
+        self.started = Instant::now();
+        self.nodes = 0;
+        self.profile = SearchProfile::default();
+        #[cfg(any(feature = "quiet-history", test))]
+        self.quiet_history.clear();
+        self.keys = position.history_keys();
+        self.keys.reserve(MAX_PLY);
+        self.root_best = None;
+        self.pv_len.fill(0);
+        let board = position.board();
+        let moves = self.generate(board);
+        let fallback = moves.as_slice().iter().copied().find(|mv| {
+            self.limits
+                .root_moves
+                .as_ref()
+                .is_none_or(|allowed| allowed.contains(mv))
+        });
+        let score = if moves.is_empty() {
+            if board.checkers().is_empty() {
+                0
+            } else {
+                -MATE
+            }
+        } else {
+            self.static_eval(board)
+        };
+        let mut result = SearchResult {
+            best_move: fallback,
+            score,
+            depth: 0,
+            nodes: 0,
+            elapsed: Duration::ZERO,
+            pv: fallback.into_iter().collect(),
+        };
+        if fallback.is_none() {
+            return result;
+        }
+        let begin = self
+            .keys
+            .len()
+            .saturating_sub(board.halfmove_clock() as usize + 1);
+        let context = self.keys[begin..]
+            .iter()
+            .fold(0, |ctx, &key| next_context(ctx, key));
+        for depth in 1..=self.limits.depth.clamp(1, (MAX_PLY - 1) as u8) {
+            if depth > 1
+                && self
+                    .limits
+                    .soft_time
+                    .is_some_and(|t| self.started.elapsed() >= t)
+            {
+                break;
+            }
+            match self.negamax::<PVS, HISTORY>(board, depth, -INF, INF, 0, context) {
+                Ok(score) => {
+                    let line: Vec<Move> = self.pv[0][..self.pv_len[0]]
+                        .iter()
+                        .flatten()
+                        .copied()
+                        .collect();
+                    result.score = score;
+                    result.depth = depth;
+                    if let Some(&mv) = line.first() {
+                        result.best_move = Some(mv);
+                        result.pv = line;
+                    }
+                    self.root_best = result.best_move;
+                    report(&SearchInfo {
+                        depth,
+                        score,
+                        nodes: self.nodes,
+                        elapsed: self.started.elapsed(),
+                        pv: result.pv.clone(),
+                    });
+                }
+                Err(Interrupted) => break,
+            }
+        }
+        result.nodes = self.nodes;
+        result.elapsed = self.started.elapsed();
+        result
+    }
+
+    fn visit(&mut self, ply: usize) -> Result<(), Interrupted> {
+        self.pv_len[ply] = 0;
+        if self.stop.load(Ordering::Relaxed) || self.limits.nodes.is_some_and(|n| self.nodes >= n) {
+            return Err(Interrupted);
+        }
+        self.nodes += 1;
+        if (self.nodes == 1 || self.nodes & 1023 == 0)
+            && self
+                .limits
+                .hard_time
+                .is_some_and(|t| self.started.elapsed() >= t)
+        {
+            return Err(Interrupted);
+        }
+        Ok(())
+    }
+
+    fn drawn(&self, board: &Board) -> bool {
+        if board.halfmove_clock() >= 100 || insufficient_material(board) {
+            return true;
+        }
+        let key = *self.keys.last().unwrap();
+        self.keys
+            .iter()
+            .rev()
+            .take(board.halfmove_clock() as usize + 1)
+            .filter(|&&k| k == key)
+            .count()
+            >= 3
+    }
+
+    fn update_pv(&mut self, ply: usize, mv: Move) {
+        self.pv[ply][0] = Some(mv);
+        let child_len = if ply + 1 < MAX_PLY {
+            self.pv_len[ply + 1].min(MAX_PLY - ply - 1)
+        } else {
+            0
+        };
+        for i in 0..child_len {
+            self.pv[ply][i + 1] = self.pv[ply + 1][i];
+        }
+        self.pv_len[ply] = child_len + 1;
+    }
+
+    fn negamax<const PVS: bool, const HISTORY: bool>(
+        &mut self,
+        board: &Board,
+        depth: u8,
+        mut alpha: i32,
+        beta: i32,
+        ply: usize,
+        context: u64,
+    ) -> Result<i32, Interrupted> {
+        if depth == 0 {
+            return self.quiescence(board, alpha, beta, ply);
+        }
+        self.visit(ply)?;
+        let mut moves = self.generate(board);
+        if moves.is_empty() {
+            return Ok(if board.checkers().is_empty() {
+                0
+            } else {
+                -MATE + ply as i32
+            });
+        }
+        if self.drawn(board) {
+            return Ok(0);
+        }
+        if ply + 1 >= MAX_PLY {
+            return Ok(self.static_eval(board));
+        }
+        // The context includes reversible history and the rule-50 clock. This
+        // conservative bootstrap avoids reusing a score with different draw rights.
+        let key = board.hash()
+            ^ context.rotate_left(23)
+            ^ (board.halfmove_clock() as u64).wrapping_mul(0x9e3779b97f4a7c15);
+        let index = key as usize & (self.table.len() - 1);
+        let entry = self.table[index];
+        let hit = entry.bound != Bound::Empty && entry.key == key;
+        #[cfg(feature = "profile")]
+        if hit {
+            self.profile.tt_hits += 1;
+        }
+        let tt_move = if ply == 0 {
+            self.root_best
+        } else if hit {
+            entry.best
+        } else {
+            None
+        };
+        if hit && ply != 0 && entry.depth >= depth {
+            let score = score_from_tt(entry.score, ply);
+            if entry.bound == Bound::Exact
+                || (entry.bound == Bound::Lower && score >= beta)
+                || (entry.bound == Bound::Upper && score <= alpha)
+            {
+                #[cfg(feature = "profile")]
+                {
+                    self.profile.tt_cutoffs += 1;
+                }
+                return Ok(score);
+            }
+        }
+        self.order_main::<HISTORY>(board, &mut moves, tt_move);
+        let original_alpha = alpha;
+        let mut best = -INF;
+        let mut best_move = None;
+        for &mv in moves.as_slice() {
+            if ply == 0
+                && self
+                    .limits
+                    .root_moves
+                    .as_ref()
+                    .is_some_and(|allowed| !allowed.contains(&mv))
+            {
+                continue;
+            }
+            let mut child = board.clone();
+            child.play_unchecked(mv);
+            let rep_key = repetition_key(&child);
+            self.keys.push(rep_key);
+            let child_context = next_context(
+                if child.halfmove_clock() == 0 {
+                    0
+                } else {
+                    context
+                },
+                rep_key,
+            );
+            // best_move tracks searched moves, not generated moves excluded at root.
+            let searched = if PVS && best_move.is_some() && beta - alpha > 1 {
+                #[cfg(feature = "profile")]
+                {
+                    self.profile.pvs_scouts += 1;
+                    self.profile.pvs_root_scouts += u64::from(ply == 0);
+                }
+                match self.negamax::<PVS, HISTORY>(
+                    &child,
+                    depth - 1,
+                    -alpha - 1,
+                    -alpha,
+                    ply + 1,
+                    child_context,
+                ) {
+                    Ok(value) if -value > alpha && -value < beta => {
+                        #[cfg(feature = "profile")]
+                        {
+                            self.profile.pvs_researches += 1;
+                            self.profile.pvs_root_researches += u64::from(ply == 0);
+                        }
+                        self.negamax::<PVS, HISTORY>(
+                            &child,
+                            depth - 1,
+                            -beta,
+                            -alpha,
+                            ply + 1,
+                            child_context,
+                        )
+                    }
+                    scout => scout,
+                }
+            } else {
+                self.negamax::<PVS, HISTORY>(
+                    &child,
+                    depth - 1,
+                    -beta,
+                    -alpha,
+                    ply + 1,
+                    child_context,
+                )
+            };
+            self.keys.pop();
+            let score = -searched?;
+            if score > best {
+                best = score;
+                best_move = Some(mv);
+                self.update_pv(ply, mv);
+            }
+            alpha = alpha.max(score);
+            if alpha >= beta {
+                #[cfg(any(feature = "quiet-history", test))]
+                if HISTORY {
+                    self.reward_quiet_cutoff(board, &moves, mv, depth, ply);
+                }
+                break;
+            }
+        }
+        if ply != 0 {
+            let bound = if best <= original_alpha {
+                Bound::Upper
+            } else if best >= beta {
+                Bound::Lower
+            } else {
+                Bound::Exact
+            };
+            self.table[index] = Entry {
+                key,
+                score: score_to_tt(best, ply),
+                depth,
+                bound,
+                best: best_move,
+            };
+        }
+        Ok(best)
+    }
+
+    fn quiescence(
+        &mut self,
+        board: &Board,
+        mut alpha: i32,
+        beta: i32,
+        ply: usize,
+    ) -> Result<i32, Interrupted> {
+        self.visit(ply)?;
+        #[cfg(feature = "profile")]
+        {
+            self.profile.quiescence_nodes += 1;
+        }
+        let mut moves = self.generate(board);
+        let in_check = !board.checkers().is_empty();
+        if moves.is_empty() {
+            return Ok(if in_check { -MATE + ply as i32 } else { 0 });
+        }
+        if self.drawn(board) {
+            return Ok(0);
+        }
+        // In-check stand pat is unused, except at the maximum-ply fallback.
+        let static_score = if cfg!(feature = "q-check-eval") && in_check && ply + 1 < MAX_PLY {
+            0
+        } else {
+            self.static_eval(board)
+        };
+        if ply + 1 >= MAX_PLY {
+            return Ok(static_score);
+        }
+        let mut best = if in_check { -INF } else { static_score };
+        if !in_check {
+            if best >= beta {
+                return Ok(best);
+            }
+            alpha = alpha.max(best);
+        }
+        if cfg!(feature = "q-tactical-ordering") && !in_check {
+            moves.retain(|mv| is_tactical(board, mv));
+        }
+        self.order(board, &mut moves, None);
+        for &mv in moves.as_slice() {
+            if !in_check && !is_tactical(board, mv) {
+                continue;
+            }
+            let mut child = board.clone();
+            child.play_unchecked(mv);
+            self.keys.push(repetition_key(&child));
+            let searched = self.quiescence(&child, -beta, -alpha, ply + 1);
+            self.keys.pop();
+            let score = -searched?;
+            if score > best {
+                best = score;
+                self.update_pv(ply, mv);
+            }
+            alpha = alpha.max(score);
+            if alpha >= beta {
+                break;
+            }
+        }
+        Ok(best)
+    }
+}
+
+#[cfg(feature = "reference-ordering")]
+fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64 {
+    #[cfg(feature = "profile")]
+    let mut keys = 0;
+    list.as_mut_slice().sort_unstable_by_key(|&mv| {
+        #[cfg(feature = "profile")]
+        {
+            keys += 1;
+        }
+        let key = ordering_key(board, mv, tt_move);
+        (key.0, key.1 as usize, key.2 as usize, key.3 as usize)
+    });
+    #[cfg(feature = "profile")]
+    {
+        keys
+    }
+    #[cfg(not(feature = "profile"))]
+    {
+        0
+    }
+}
+
+#[cfg(not(feature = "reference-ordering"))]
+fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64 {
+    let len = list.len();
+    if len < 2 {
+        return 0;
+    }
+    // Cache expensive board queries once per move; the complete tie-break key
+    // preserves the original total order without a heap allocation per node.
+    let mut scored = [((0i32, 0u8, 0u8, 0u8), list.as_slice()[0]); MAX_MOVES];
+    for (row, &mv) in scored.iter_mut().zip(list.as_slice()) {
+        *row = (ordering_key(board, mv, tt_move), mv);
+    }
+    scored[..len].sort_unstable_by_key(|row| row.0);
+    for (slot, row) in list.as_mut_slice().iter_mut().zip(&scored[..len]) {
+        *slot = row.1;
+    }
+    #[cfg(feature = "profile")]
+    {
+        len as u64
+    }
+    #[cfg(not(feature = "profile"))]
+    {
+        0
+    }
+}
+
+#[cfg(any(feature = "quiet-history", test))]
+fn quiet_history_key(
+    board: &Board,
+    mv: Move,
+    tt_move: Option<Move>,
+    history: &QuietHistory,
+) -> (i32, i32, u8, u8, u8) {
+    let base = ordering_key(board, mv, tt_move);
+    let learned = if Some(mv) != tt_move && !is_tactical(board, mv) {
+        history.score(board.side_to_move(), mv)
+    } else {
+        0
+    };
+    // Learning only breaks existing quiet ties; tactical/TT priority is unchanged.
+    (base.0, -learned, base.1, base.2, base.3)
+}
+
+#[cfg(any(feature = "quiet-history", test))]
+fn order_moves_with_history(
+    board: &Board,
+    list: &mut MoveList,
+    tt_move: Option<Move>,
+    history: &QuietHistory,
+) -> u64 {
+    let len = list.len();
+    if len < 2 {
+        return 0;
+    }
+    #[cfg(feature = "reference-ordering")]
+    {
+        #[cfg(feature = "profile")]
+        let mut keys = 0;
+        list.as_mut_slice().sort_unstable_by_key(|&mv| {
+            #[cfg(feature = "profile")]
+            {
+                keys += 1;
+            }
+            quiet_history_key(board, mv, tt_move, history)
+        });
+        #[cfg(feature = "profile")]
+        {
+            keys
+        }
+        #[cfg(not(feature = "profile"))]
+        {
+            0
+        }
+    }
+    #[cfg(not(feature = "reference-ordering"))]
+    {
+        let mut scored = [((0i32, 0i32, 0u8, 0u8, 0u8), list.as_slice()[0]); MAX_MOVES];
+        for (row, &mv) in scored.iter_mut().zip(list.as_slice()) {
+            *row = (quiet_history_key(board, mv, tt_move, history), mv);
+        }
+        scored[..len].sort_unstable_by_key(|row| row.0);
+        for (slot, row) in list.as_mut_slice().iter_mut().zip(&scored[..len]) {
+            *slot = row.1;
+        }
+        #[cfg(feature = "profile")]
+        {
+            len as u64
+        }
+        #[cfg(not(feature = "profile"))]
+        {
+            0
+        }
+    }
+}
+
+fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8, u8) {
+    let mut score = if Some(mv) == tt_move { 1_000_000 } else { 0 };
+    if is_tactical(board, mv) {
+        let captured = board
+            .piece_on(mv.to)
+            .filter(|_| !board.colors(board.side_to_move()).has(mv.to))
+            .unwrap_or(Piece::Pawn);
+        score +=
+            10_000 + piece_value(captured) * 10 - piece_value(board.piece_on(mv.from).unwrap());
+    }
+    if let Some(piece) = mv.promotion {
+        score += 20_000 + piece_value(piece);
+    }
+    (
+        -score,
+        mv.from as u8,
+        mv.to as u8,
+        mv.promotion.map_or(0, |p| p as u8 + 1),
+    )
+}
+
+fn piece_value(piece: Piece) -> i32 {
+    match piece {
+        Piece::Pawn => 100,
+        Piece::Knight => 320,
+        Piece::Bishop => 330,
+        Piece::Rook => 500,
+        Piece::Queen => 900,
+        Piece::King => 20_000,
+    }
+}
+fn next_context(context: u64, key: u64) -> u64 {
+    context.rotate_left(7).wrapping_mul(0x517cc1b727220a95) ^ key
+}
+
+pub fn score_to_tt(score: i32, ply: usize) -> i32 {
+    if score >= MATE_THRESHOLD {
+        score + ply as i32
+    } else if score <= -MATE_THRESHOLD {
+        score - ply as i32
+    } else {
+        score
+    }
+}
+pub fn score_from_tt(score: i32, ply: usize) -> i32 {
+    if score >= MATE_THRESHOLD {
+        score - ply as i32
+    } else if score <= -MATE_THRESHOLD {
+        score + ply as i32
+    } else {
+        score
+    }
+}
+
+#[cfg(test)]
+mod quiet_history_tests {
+    use super::*;
+    use crate::{history::HISTORY_LIMIT, position::parse_move, uci::legal_pv};
+    use cozy_chess::Color;
+
+    fn run<const PVS: bool, const HISTORY: bool>(
+        position: &Position,
+        limits: Limits,
+    ) -> (SearchResult, SearchProfile) {
+        let before = position.board().clone();
+        let mut searcher = Searcher::new(1);
+        let result = searcher.search_ordered::<PVS, HISTORY>(
+            position,
+            limits,
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_eq!(*position.board(), before);
+        assert_eq!(searcher.keys, position.history_keys());
+        assert!(legal_pv(position.board(), &result.pv));
+        if let Some(best) = result.best_move {
+            assert!(position.board().is_legal(best));
+            assert_eq!(result.pv.first(), Some(&best));
+        }
+        (result, searcher.profile.clone())
+    }
+
+    fn compare<const PVS: bool>(position: &Position, depth: u8) -> u64 {
+        let limits = Limits {
+            depth,
+            ..Limits::default()
+        };
+        let (reference, _) = run::<PVS, false>(position, limits.clone());
+        let (candidate, profile) = run::<PVS, true>(position, limits);
+        assert_eq!(candidate.depth, reference.depth);
+        assert_eq!(
+            candidate.score,
+            reference.score,
+            "PVS={PVS} depth {depth}: {}",
+            position.board()
+        );
+        if let Some(best) = candidate.best_move {
+            let (forced, _) = run::<false, false>(
+                position,
+                Limits {
+                    depth,
+                    root_moves: Some(vec![best]),
+                    ..Limits::default()
+                },
+            );
+            assert_eq!(forced.best_move, Some(best));
+            assert_eq!(
+                forced.score, reference.score,
+                "history chose a weaker root move"
+            );
+        }
+        profile.quiet_history_rewards
+    }
+
+    #[test]
+    fn zero_history_preserves_order_and_learning_only_changes_quiet_ties() {
+        for fixture in crate::fixtures::suite() {
+            let board = fixture.position().unwrap().board().clone();
+            let source = MoveList::new(&board);
+            for tt_move in [None, source.as_slice().first().copied()] {
+                let mut reference = MoveList::new(&board);
+                order_moves(&board, &mut reference, tt_move);
+                let mut actual = MoveList::new(&board);
+                let mut history = QuietHistory::default();
+                order_moves_with_history(&board, &mut actual, tt_move, &history);
+                assert_eq!(actual.as_slice(), reference.as_slice(), "{}", fixture.id);
+                for (index, &mv) in source.as_slice().iter().enumerate() {
+                    history.update(board.side_to_move(), mv, (index as i32 % 17 - 8) * 64);
+                    let key = quiet_history_key(&board, mv, tt_move, &history);
+                    assert_eq!(key.0, ordering_key(&board, mv, tt_move).0);
+                    if is_tactical(&board, mv) || Some(mv) == tt_move {
+                        assert_eq!(key.1, 0, "tactical/TT move received a history tie break");
+                    }
+                }
+            }
+        }
+        let board = Board::default();
+        let early = parse_move(&board, "b1a3").unwrap();
+        let preferred = parse_move(&board, "h2h3").unwrap();
+        let mut history = QuietHistory::default();
+        history.update(Color::White, early, -HISTORY_LIMIT);
+        history.update(Color::White, preferred, HISTORY_LIMIT);
+        let mut moves = MoveList::new(&board);
+        order_moves_with_history(&board, &mut moves, None, &history);
+        assert_eq!(moves.as_slice()[0], preferred);
+        order_moves_with_history(&board, &mut moves, Some(early), &history);
+        assert_eq!(
+            moves.as_slice()[0],
+            early,
+            "TT priority must dominate learned quiet order"
+        );
+    }
+
+    #[test]
+    fn rewards_only_penalize_searched_legal_quiets_and_never_learn_tactics() {
+        let board = Board::default();
+        let moves = MoveList::new(&board);
+        let first = moves.as_slice()[0];
+        let excluded = moves.as_slice()[1];
+        let cutoff = *moves.as_slice().last().unwrap();
+        let mut searcher = Searcher::new(1);
+        searcher.limits.root_moves = Some(vec![first, cutoff]);
+        searcher.reward_quiet_cutoff(&board, &moves, cutoff, 3, 0);
+        assert_eq!(searcher.quiet_history.score(Color::White, cutoff), 9);
+        assert_eq!(searcher.quiet_history.score(Color::White, first), -9);
+        assert_eq!(searcher.quiet_history.score(Color::White, excluded), 0);
+        if cfg!(feature = "profile") {
+            assert_eq!(searcher.profile.quiet_history_rewards, 1);
+            assert_eq!(searcher.profile.quiet_history_penalties, 1);
+        }
+        for (fen, text) in [
+            ("4k3/8/8/8/8/8/q7/R3K3 w Q - 0 1", "a1a2"),
+            ("7k/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q"),
+        ] {
+            let board: Board = fen.parse().unwrap();
+            let mv = parse_move(&board, text).unwrap();
+            let mut searcher = Searcher::new(1);
+            searcher.reward_quiet_cutoff(&board, &MoveList::new(&board), mv, 3, 1);
+            assert_eq!(searcher.quiet_history.score(board.side_to_move(), mv), 0);
+            assert_eq!(searcher.profile.quiet_history_rewards, 0);
+            assert_eq!(searcher.profile.quiet_history_penalties, 0);
+        }
+    }
+
+    #[test]
+    fn history_preserves_scores_and_optimal_roots_with_and_without_pvs() {
+        let mut rewards = 0;
+        for fixture in crate::fixtures::suite() {
+            let position = fixture.position().unwrap();
+            for depth in [2, 3] {
+                rewards += compare::<false>(&position, depth);
+                rewards += compare::<true>(&position, depth);
+            }
+            if matches!(fixture.id, "english" | "ruy-lopez") {
+                rewards += compare::<false>(&position, 4);
+                rewards += compare::<true>(&position, 4);
+            }
+        }
+        if cfg!(feature = "profile") {
+            assert!(
+                rewards > 0,
+                "the search must actually exercise quiet cutoff learning"
+            );
+        }
+    }
+
+    #[test]
+    fn history_is_search_local_and_interrupted_searches_restore_position_history() {
+        let position = Position::default();
+        let seed = parse_move(position.board(), "g1f3").unwrap();
+        let mut searcher = Searcher::new(1);
+        searcher.quiet_history.update(Color::White, seed, 64);
+        let result = searcher.search_ordered::<true, true>(
+            &position,
+            Limits {
+                depth: 3,
+                nodes: Some(0),
+                ..Limits::default()
+            },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_eq!(result.depth, 0);
+        assert_eq!(searcher.quiet_history.score(Color::White, seed), 0);
+        assert_eq!(searcher.profile.quiet_history_rewards, 0);
+        assert_eq!(searcher.keys, position.history_keys());
+        searcher.quiet_history.update(Color::White, seed, 64);
+        searcher.clear();
+        assert_eq!(searcher.quiet_history.score(Color::White, seed), 0);
+        let (reference, _) = run::<false, false>(
+            &position,
+            Limits {
+                depth: 3,
+                ..Limits::default()
+            },
+        );
+        for cap in [1, 32, 128, 512] {
+            let result = searcher.search_ordered::<true, true>(
+                &position,
+                Limits {
+                    depth: 3,
+                    nodes: Some(cap),
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert!(result.nodes <= cap);
+            assert_eq!(searcher.keys, position.history_keys());
+            assert!(position.board().is_legal(result.best_move.unwrap()));
+            assert!(legal_pv(position.board(), &result.pv));
+            let recovered = searcher.search_ordered::<true, true>(
+                &position,
+                Limits {
+                    depth: 3,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(recovered.score, reference.score);
+            assert_eq!(searcher.keys, position.history_keys());
+        }
+    }
+
+    #[test]
+    fn quiescence_does_not_consume_or_update_quiet_history() {
+        let position = Position::from_fen("4k3/8/8/8/8/8/8/r3K3 w - - 0 1").unwrap();
+        let mv = parse_move(position.board(), "e1d2").unwrap();
+        let mut searcher = Searcher::new(1);
+        searcher.keys = position.history_keys();
+        searcher.quiet_history.update(Color::White, mv, 16);
+        searcher
+            .quiescence(position.board(), -INF, INF, MAX_PLY - 2)
+            .unwrap();
+        assert_eq!(searcher.quiet_history.score(Color::White, mv), 16);
+        assert_eq!(searcher.profile.quiet_history_rewards, 0);
+        assert_eq!(searcher.profile.quiet_history_penalties, 0);
+        assert_eq!(searcher.keys, position.history_keys());
+    }
+}
+
+#[cfg(test)]
+mod pvs_tests {
+    use super::*;
+    use crate::{position::parse_move, uci::legal_pv};
+
+    fn run<const PVS: bool>(position: &Position, limits: Limits) -> SearchResult {
+        let before = position.board().clone();
+        let history = position.history_keys();
+        let mut searcher = Searcher::new(1);
+        let result =
+            searcher.search_impl::<PVS>(position, limits, Arc::new(AtomicBool::new(false)), |_| {});
+        assert_eq!(*position.board(), before);
+        assert_eq!(searcher.keys, history);
+        assert!(legal_pv(position.board(), &result.pv));
+        if let Some(best) = result.best_move {
+            assert!(position.board().is_legal(best));
+            assert_eq!(result.pv.first(), Some(&best));
+        }
+        result
+    }
+
+    fn compare(position: &Position, depth: u8) {
+        let limits = Limits {
+            depth,
+            ..Limits::default()
+        };
+        let reference = run::<false>(position, limits.clone());
+        let candidate = run::<true>(position, limits);
+        assert_eq!(candidate.depth, reference.depth);
+        assert_eq!(
+            candidate.score,
+            reference.score,
+            "depth {depth}: {}",
+            position.board()
+        );
+        if candidate.best_move != reference.best_move {
+            let best = candidate.best_move.unwrap();
+            let forced = run::<false>(
+                position,
+                Limits {
+                    depth,
+                    root_moves: Some(vec![best]),
+                    ..Limits::default()
+                },
+            );
+            assert_eq!(forced.best_move, Some(best));
+            assert_eq!(
+                forced.score, reference.score,
+                "candidate chose a non-optimal root move"
+            );
+        }
+    }
+
+    #[test]
+    fn pvs_matches_full_window_scores_and_optimal_moves_across_fixtures_and_walks() {
+        for fixture in crate::fixtures::suite() {
+            for depth in 1..=3 {
+                compare(&fixture.position().unwrap(), depth);
+            }
+        }
+        for mut seed in [42u64, 20261214, 0x123456789abcdef] {
+            let mut position = Position::default();
+            for turn in 0..12 {
+                if turn % 4 == 0 {
+                    compare(&position, 2);
+                }
+                let moves = MoveList::new(position.board());
+                if moves.is_empty() {
+                    break;
+                }
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                let text = crate::position::move_text(
+                    position.board(),
+                    moves.as_slice()[seed as usize % moves.len()],
+                );
+                position.play_uci(&text).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn pvs_researches_a_later_move_that_beats_the_first_move() {
+        let position = Position::default();
+        let mut moves = MoveList::new(position.board());
+        order_moves(position.board(), &mut moves, None);
+        let first = moves.as_slice()[0];
+        let forced = run::<false>(
+            &position,
+            Limits {
+                depth: 1,
+                root_moves: Some(vec![first]),
+                ..Limits::default()
+            },
+        );
+        let reference = run::<false>(
+            &position,
+            Limits {
+                depth: 1,
+                ..Limits::default()
+            },
+        );
+        assert!(
+            reference.score > forced.score,
+            "sentinel must require a later improvement"
+        );
+        let mut searcher = Searcher::new(1);
+        let result = searcher.search_impl::<true>(
+            &position,
+            Limits {
+                depth: 1,
+                ..Limits::default()
+            },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_eq!(result.score, reference.score);
+        if cfg!(feature = "profile") {
+            assert!(searcher.profile.pvs_root_researches > 0);
+            assert!(searcher.profile.pvs_scouts >= searcher.profile.pvs_researches);
+        }
+    }
+
+    #[test]
+    fn pvs_first_searched_root_move_is_not_confused_with_filtered_moves() {
+        let position = Position::default();
+        let mut searcher = Searcher::new(1);
+        for texts in [vec!["h2h3"], vec!["g2g3", "h2h3"], vec!["a2a3"], vec![]] {
+            let allowed: Vec<_> = texts
+                .iter()
+                .map(|text| parse_move(position.board(), text).unwrap())
+                .collect();
+            let limits = Limits {
+                depth: 1,
+                root_moves: Some(allowed.clone()),
+                ..Limits::default()
+            };
+            let reference = run::<false>(&position, limits.clone());
+            let result = searcher.search_impl::<true>(
+                &position,
+                limits,
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(result.score, reference.score);
+            assert_eq!(result.best_move.is_none(), allowed.is_empty());
+            if let Some(best) = result.best_move {
+                assert!(allowed.contains(&best));
+            }
+            assert_eq!(searcher.keys, position.history_keys());
+            if cfg!(feature = "profile") {
+                assert_eq!(
+                    searcher.profile.pvs_root_scouts,
+                    allowed.len().saturating_sub(1) as u64
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn pvs_interruptions_preserve_history_and_only_publish_completed_iterations() {
+        let position = Position::default();
+        let reference = run::<false>(
+            &position,
+            Limits {
+                depth: 1,
+                ..Limits::default()
+            },
+        );
+        let mut interrupted_research = false;
+        for cap in 0..64 {
+            let mut searcher = Searcher::new(1);
+            let mut reports = Vec::new();
+            let result = searcher.search_impl::<true>(
+                &position,
+                Limits {
+                    depth: 1,
+                    nodes: Some(cap),
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |info| reports.push(info.clone()),
+            );
+            assert!(result.nodes <= cap);
+            assert_eq!(searcher.keys, position.history_keys());
+            assert!(legal_pv(position.board(), &result.pv));
+            assert!(position.board().is_legal(result.best_move.unwrap()));
+            assert_eq!(reports.len(), result.depth as usize);
+            if result.depth == 0 {
+                assert_eq!(result.pv, vec![result.best_move.unwrap()]);
+                interrupted_research |= searcher.profile.pvs_root_researches > 0;
+            } else {
+                assert_eq!(result.score, reference.score);
+            }
+            let recovered = searcher.search_impl::<true>(
+                &position,
+                Limits {
+                    depth: 1,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(recovered.score, reference.score);
+            assert_eq!(searcher.keys, position.history_keys());
+        }
+        if cfg!(feature = "profile") {
+            assert!(interrupted_research);
+        }
+        for cap in [1, 32, 128, 512] {
+            let mut searcher = Searcher::new(1);
+            let result = searcher.search_impl::<true>(
+                &position,
+                Limits {
+                    depth: 3,
+                    nodes: Some(cap),
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert!(result.nodes <= cap);
+            assert_eq!(searcher.keys, position.history_keys());
+            let recovered = searcher.search_impl::<true>(
+                &position,
+                Limits {
+                    depth: 3,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(
+                recovered.score,
+                run::<false>(
+                    &position,
+                    Limits {
+                        depth: 3,
+                        ..Limits::default()
+                    }
+                )
+                .score
+            );
+        }
+    }
+
+    #[test]
+    fn pvs_preserves_mate_rule50_and_repetition_scores_with_warm_hash() {
+        let ordinary = Position::from_fen("7k/8/8/8/8/8/8/R3K3 w - - 0 1").unwrap();
+        let near_draw = Position::from_fen("7k/8/8/8/8/8/8/R3K3 w - - 99 1").unwrap();
+        let mate = Position::from_fen("7k/8/5KQ1/8/8/8/8/8 w - - 0 1").unwrap();
+        let mated = Position::from_fen("7k/6Q1/6K1/8/8/8/8/8 b - - 100 1").unwrap();
+        let mut repeated = Position::default();
+        for _ in 0..2 {
+            for text in ["g1f3", "g8f6", "f3g1", "f6g8"] {
+                repeated.play_uci(text).unwrap();
+            }
+        }
+        let mut searcher = Searcher::new(1);
+        for position in [&ordinary, &near_draw, &mate, &mated, &repeated, &ordinary] {
+            let reference = run::<false>(
+                position,
+                Limits {
+                    depth: 3,
+                    ..Limits::default()
+                },
+            );
+            let result = searcher.search_impl::<true>(
+                position,
+                Limits {
+                    depth: 3,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(result.score, reference.score);
+            assert!(legal_pv(position.board(), &result.pv));
+            assert_eq!(searcher.keys, position.history_keys());
+        }
+    }
+}
+#[cfg(test)]
+mod ordering_tests {
+    use super::*;
+
+    #[test]
+    fn tactical_compaction_preserves_full_sort_then_skip_order_and_all_evasions() {
+        let mut boards: Vec<Board> = crate::fixtures::suite()
+            .map(|fixture| fixture.position().unwrap().board().clone())
+            .collect();
+        boards.push("4k3/8/8/8/8/8/8/r3K3 w - - 0 1".parse().unwrap());
+        let mut checked = 0;
+        let mut saw_empty = false;
+        let mut saw_check = false;
+        let mut saw_ep = false;
+        let mut saw_promotion = false;
+        for mut board in boards {
+            for turn in 0..12 {
+                let source = MoveList::new(&board);
+                let in_check = !board.checkers().is_empty();
+                let mut expected = source.as_slice().to_vec();
+                expected.sort_unstable_by_key(|&mv| ordering_key(&board, mv, None));
+                expected.retain(|&mv| in_check || is_tactical(&board, mv));
+                let mut actual = MoveList::new(&board);
+                if !in_check {
+                    actual.retain(|mv| is_tactical(&board, mv));
+                }
+                order_moves(&board, &mut actual, None);
+                assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
+                saw_empty |= actual.is_empty() && !source.is_empty();
+                saw_check |= in_check && actual.len() == source.len();
+                saw_ep |= actual.as_slice().iter().any(|mv| {
+                    board.piece_on(mv.from) == Some(Piece::Pawn)
+                        && mv.from.file() != mv.to.file()
+                        && board.piece_on(mv.to).is_none()
+                });
+                saw_promotion |= actual.as_slice().iter().any(|mv| mv.promotion.is_some());
+                checked += 1;
+                if source.is_empty() {
+                    break;
+                }
+                board.play_unchecked(source.as_slice()[(turn * 7 + 3) % source.len()]);
+            }
+        }
+        assert!(checked >= 100 && saw_empty && saw_check && saw_ep && saw_promotion);
+    }
+
+    fn qsearch_at(position: &Position, ply: usize) -> (i32, Searcher) {
+        let mut searcher = Searcher::new(1);
+        searcher.keys = position.history_keys();
+        let score = searcher
+            .quiescence(position.board(), -INF, INF, ply)
+            .unwrap();
+        assert_eq!(searcher.keys, position.history_keys());
+        (score, searcher)
+    }
+
+    #[test]
+    fn quiescence_keeps_quiet_evasions_and_evaluates_the_in_check_ply_cap() {
+        let position = Position::from_fen("4k3/8/8/8/8/8/8/r3K3 w - - 0 1").unwrap();
+        assert!(!position.board().checkers().is_empty());
+        let evasions = MoveList::new(position.board());
+        assert!(!evasions.is_empty());
+        assert!(evasions
+            .as_slice()
+            .iter()
+            .all(|&mv| !is_tactical(position.board(), mv)));
+        let expected = evasions
+            .as_slice()
+            .iter()
+            .map(|&mv| {
+                let mut child = position.board().clone();
+                child.play_unchecked(mv);
+                -evaluate(&child)
+            })
+            .max()
+            .unwrap();
+        let (score, searcher) = qsearch_at(&position, MAX_PLY - 2);
+        assert_eq!(score, expected);
+        assert_eq!(searcher.nodes, evasions.len() as u64 + 1);
+        if cfg!(feature = "profile") {
+            assert_eq!(
+                searcher.profile.evaluation_calls,
+                evasions.len() as u64 + u64::from(!cfg!(feature = "q-check-eval"))
+            );
+        }
+        let (score, searcher) = qsearch_at(&position, MAX_PLY - 1);
+        assert_eq!(score, evaluate(position.board()));
+        assert_eq!(searcher.nodes, 1);
+        if cfg!(feature = "profile") {
+            assert_eq!(searcher.profile.evaluation_calls, 1);
+        }
+    }
+
+    #[test]
+    fn quiescence_distinguishes_no_tactics_from_stalemate_and_mate() {
+        let quiet = Position::from_fen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1").unwrap();
+        assert!(evaluate(quiet.board()) > 0);
+        let (score, searcher) = qsearch_at(&quiet, 0);
+        assert_eq!(score, evaluate(quiet.board()));
+        assert_eq!(searcher.nodes, 1);
+        for (fen, expected) in [
+            ("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", 0),
+            ("7k/6Q1/6K1/8/8/8/8/8 b - - 100 1", -MATE),
+        ] {
+            let position = Position::from_fen(fen).unwrap();
+            let (score, searcher) = qsearch_at(&position, 0);
+            assert_eq!(score, expected);
+            assert_eq!(searcher.nodes, 1);
+            assert_eq!(searcher.profile.evaluation_calls, 0);
+        }
+    }
+
+    #[test]
+    fn cached_keys_preserve_the_original_comparator_on_legal_walks() {
+        let mut checked = 0;
+        for fixture in crate::fixtures::suite() {
+            let mut board = fixture.position().unwrap().board().clone();
+            for turn in 0..12 {
+                let source = MoveList::new(&board);
+                if source.is_empty() {
+                    break;
+                }
+                for tt_move in [
+                    None,
+                    source.as_slice().first().copied(),
+                    source.as_slice().last().copied(),
+                ] {
+                    let mut expected = source.as_slice().to_vec();
+                    expected.sort_unstable_by_key(|&mv| {
+                        let mut score = if Some(mv) == tt_move { 1_000_000 } else { 0 };
+                        if is_tactical(&board, mv) {
+                            let captured = board
+                                .piece_on(mv.to)
+                                .filter(|_| !board.colors(board.side_to_move()).has(mv.to))
+                                .unwrap_or(Piece::Pawn);
+                            score += 10_000 + piece_value(captured) * 10
+                                - piece_value(board.piece_on(mv.from).unwrap());
+                        }
+                        if let Some(piece) = mv.promotion {
+                            score += 20_000 + piece_value(piece);
+                        }
+                        (
+                            -score,
+                            mv.from as usize,
+                            mv.to as usize,
+                            mv.promotion.map_or(0, |p| p as usize + 1),
+                        )
+                    });
+                    let mut actual = MoveList::new(&board);
+                    order_moves(&board, &mut actual, tt_move);
+                    assert_eq!(
+                        actual.as_slice(),
+                        expected.as_slice(),
+                        "{} turn {turn}",
+                        fixture.id
+                    );
+                    checked += 1;
+                }
+                board.play_unchecked(source.as_slice()[(turn * 7 + 3) % source.len()]);
+            }
+        }
+        assert!(checked >= 500);
+    }
+
+    #[test]
+    fn profiling_is_opt_in_and_resets_for_each_search() {
+        let mut searcher = Searcher::new(1);
+        let position = Position::default();
+        let run = |s: &mut Searcher, depth| {
+            s.search(
+                &position,
+                Limits {
+                    depth,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            )
+        };
+        run(&mut searcher, 3);
+        let old = searcher.profile().clone();
+        run(&mut searcher, 1);
+        let current = searcher.profile();
+        if cfg!(feature = "profile") {
+            assert!(current.ordering_calls > 0);
+            assert!(current.ordering_keys > 0);
+            assert!(current.ordering_keys < old.ordering_keys);
+            let mut fresh = Searcher::new(1);
+            run(&mut fresh, 1);
+            assert_eq!(current.ordering_keys, fresh.profile().ordering_keys);
+            assert_eq!(current.generation_calls, fresh.profile().generation_calls);
+        } else {
+            assert_eq!(current.ordering_keys, 0);
+            assert_eq!(current.generation_ns, 0);
+            assert_eq!(current.evaluation_calls, 0);
+        }
+    }
+}

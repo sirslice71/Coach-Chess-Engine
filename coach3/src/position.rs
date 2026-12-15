@@ -1,0 +1,394 @@
+use cozy_chess::{util, Board, Color, Move, Piece, Rank, Square};
+
+pub const MAX_MOVES: usize = 256;
+const EMPTY_MOVE: Move = Move {
+    from: Square::A1,
+    to: Square::A1,
+    promotion: None,
+};
+
+/// Search move generation uses stack storage, not a fresh Vec at every node.
+pub struct MoveList {
+    moves: [Move; MAX_MOVES],
+    len: usize,
+}
+
+impl MoveList {
+    pub fn new(board: &Board) -> Self {
+        let mut list = Self {
+            moves: [EMPTY_MOVE; MAX_MOVES],
+            len: 0,
+        };
+        board.generate_moves(|batch| {
+            for mv in batch {
+                assert!(list.len < MAX_MOVES, "legal move buffer exhausted");
+                list.moves[list.len] = mv;
+                list.len += 1;
+            }
+            false
+        });
+        list
+    }
+
+    pub fn as_slice(&self) -> &[Move] {
+        &self.moves[..self.len]
+    }
+    pub fn as_mut_slice(&mut self) -> &mut [Move] {
+        &mut self.moves[..self.len]
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    pub(crate) fn retain(&mut self, mut keep: impl FnMut(Move) -> bool) {
+        let mut retained = 0;
+        for index in 0..self.len {
+            let mv = self.moves[index];
+            if keep(mv) {
+                self.moves[retained] = mv;
+                retained += 1;
+            }
+        }
+        self.len = retained;
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Position {
+    board: Board,
+    previous: Vec<Board>,
+}
+
+impl Position {
+    pub fn from_fen(fen: &str) -> Result<Self, String> {
+        Ok(Self {
+            board: Board::from_fen(fen, false).map_err(|e| e.to_string())?,
+            previous: Vec::new(),
+        })
+    }
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+    pub fn play_uci(&mut self, text: &str) -> Result<Move, String> {
+        let mv = parse_move(&self.board, text)?;
+        self.previous.push(self.board.clone());
+        self.board.play_unchecked(mv);
+        Ok(mv)
+    }
+    pub fn undo(&mut self) -> bool {
+        if let Some(board) = self.previous.pop() {
+            self.board = board;
+            true
+        } else {
+            false
+        }
+    }
+    pub fn history_keys(&self) -> Vec<u64> {
+        self.previous
+            .iter()
+            .chain(std::iter::once(&self.board))
+            .map(repetition_key)
+            .collect()
+    }
+    pub fn is_threefold(&self) -> bool {
+        let keys = self.history_keys();
+        keys.iter()
+            .rev()
+            .take(self.board.halfmove_clock() as usize + 1)
+            .filter(|&&key| key == *keys.last().unwrap())
+            .count()
+            >= 3
+    }
+}
+
+pub fn parse_move(board: &Board, text: &str) -> Result<Move, String> {
+    let mv = util::parse_uci_move(board, text).map_err(|_| format!("invalid UCI move: {text}"))?;
+    if !board.is_legal(mv) {
+        return Err(format!("illegal move: {text}"));
+    }
+    Ok(mv)
+}
+
+pub fn move_text(board: &Board, mv: Move) -> String {
+    util::display_uci_move(board, mv).to_string()
+}
+
+pub fn is_tactical(board: &Board, mv: Move) -> bool {
+    mv.promotion.is_some()
+        || board.colors(!board.side_to_move()).has(mv.to)
+        || (board.piece_on(mv.from) == Some(Piece::Pawn) && mv.from.file() != mv.to.file())
+}
+
+/// An uncapturable EP field must not distinguish otherwise identical positions.
+pub fn repetition_key(board: &Board) -> u64 {
+    if let Some(file) = board.en_passant() {
+        let target = Square::new(file, Rank::Sixth.relative_to(board.side_to_move()));
+        let mut capturable = false;
+        board.generate_moves_for(
+            board.colored_pieces(board.side_to_move(), Piece::Pawn),
+            |batch| {
+                if batch.from.file() != file && batch.to.has(target) {
+                    capturable = true;
+                }
+                capturable
+            },
+        );
+        if !capturable {
+            return board.hash_without_ep();
+        }
+    }
+    board.hash()
+}
+
+pub fn insufficient_material(board: &Board) -> bool {
+    if !(board.pieces(Piece::Pawn) | board.pieces(Piece::Rook) | board.pieces(Piece::Queen))
+        .is_empty()
+    {
+        return false;
+    }
+    let knights = board.pieces(Piece::Knight);
+    let bishops = board.pieces(Piece::Bishop);
+    if (knights | bishops).len() <= 1 {
+        return true;
+    }
+    if !knights.is_empty() {
+        return false;
+    }
+    let mut color = None;
+    for sq in bishops {
+        let light = (sq.file() as usize + sq.rank() as usize) % 2;
+        if color.is_some_and(|c| c != light) {
+            return false;
+        }
+        color = Some(light);
+    }
+    true
+}
+
+pub fn perft(board: &Board, depth: u8) -> u64 {
+    if depth == 0 {
+        return 1;
+    }
+    let mut nodes = 0;
+    board.generate_moves(|batch| {
+        if depth == 1 {
+            nodes += batch.len() as u64;
+        } else {
+            for mv in batch {
+                let mut child = board.clone();
+                child.play_unchecked(mv);
+                nodes += perft(&child, depth - 1);
+            }
+        }
+        false
+    });
+    nodes
+}
+
+#[cfg(any(feature = "eval-tables", test))]
+const EVAL_TABLES: [[(i32, i32); 64]; 6] = make_eval_tables();
+
+#[cfg(any(feature = "eval-tables", test))]
+const fn make_eval_tables() -> [[(i32, i32); 64]; 6] {
+    let values = [100, 320, 330, 500, 900, 0];
+    let mut tables = [[(0, 0); 64]; 6];
+    let mut piece = 0;
+    while piece < 6 {
+        let mut square = 0;
+        while square < 64 {
+            let rank = (square / 8) as i32;
+            let file = (square % 8) as i32;
+            let central = 6 - (2 * file - 7).abs() / 2 - (2 * rank - 7).abs() / 2;
+            let (mid, end) = match piece {
+                0 => (rank * 5, rank * 12),
+                1 => (central * 9, central * 6),
+                2 => (central * 5, central * 5),
+                3 => (rank * 2, central * 2),
+                4 => (central * 2, central * 4),
+                _ => (-central * 5, central * 10),
+            };
+            tables[piece][square] = (values[piece] + mid, values[piece] + end);
+            square += 1;
+        }
+        piece += 1;
+    }
+    tables
+}
+
+pub fn evaluate(board: &Board) -> i32 {
+    let mut mg = 0;
+    let mut eg = 0;
+    let mut phase = 0;
+    for color in [Color::White, Color::Black] {
+        let sign = if color == Color::White { 1 } else { -1 };
+        for (piece, _value, weight) in [
+            (Piece::Pawn, 100, 0),
+            (Piece::Knight, 320, 1),
+            (Piece::Bishop, 330, 1),
+            (Piece::Rook, 500, 2),
+            (Piece::Queen, 900, 4),
+            (Piece::King, 0, 0),
+        ] {
+            let pieces = board.colored_pieces(color, piece);
+            phase += pieces.len() as i32 * weight;
+            for sq in pieces {
+                #[cfg(feature = "eval-tables")]
+                let (mid, end) = EVAL_TABLES[piece as usize]
+                    [sq as usize ^ if color == Color::White { 0 } else { 56 }];
+                #[cfg(not(feature = "eval-tables"))]
+                let (mid, end) = {
+                    let rank = sq.rank().relative_to(color) as i32;
+                    let file = sq.file() as i32;
+                    let central = 6 - (2 * file - 7).abs() / 2 - (2 * rank - 7).abs() / 2;
+                    let (mid, end) = match piece {
+                        Piece::Pawn => (rank * 5, rank * 12),
+                        Piece::Knight => (central * 9, central * 6),
+                        Piece::Bishop => (central * 5, central * 5),
+                        Piece::Rook => (rank * 2, central * 2),
+                        Piece::Queen => (central * 2, central * 4),
+                        Piece::King => (-central * 5, central * 10),
+                    };
+                    (_value + mid, _value + end)
+                };
+                mg += sign * mid;
+                eg += sign * end;
+            }
+        }
+        if board.colored_pieces(color, Piece::Bishop).len() >= 2 {
+            mg += sign * 25;
+            eg += sign * 35;
+        }
+    }
+    let phase = phase.min(24);
+    let white = (mg * phase + eg * (24 - phase)) / 24;
+    if board.side_to_move() == Color::White {
+        white
+    } else {
+        -white
+    }
+}
+
+#[cfg(test)]
+mod evaluation_tests {
+    use super::*;
+
+    // Frozen pre-table arithmetic, intentionally independent of table construction.
+    fn reference_terms(piece: Piece, rank: i32, file: i32) -> (i32, i32) {
+        let central = 6 - (2 * file - 7).abs() / 2 - (2 * rank - 7).abs() / 2;
+        let (value, mid, end) = match piece {
+            Piece::Pawn => (100, rank * 5, rank * 12),
+            Piece::Knight => (320, central * 9, central * 6),
+            Piece::Bishop => (330, central * 5, central * 5),
+            Piece::Rook => (500, rank * 2, central * 2),
+            Piece::Queen => (900, central * 2, central * 4),
+            Piece::King => (0, -central * 5, central * 10),
+        };
+        (value + mid, value + end)
+    }
+
+    fn reference_evaluate(board: &Board) -> i32 {
+        let mut mg = 0;
+        let mut eg = 0;
+        let mut phase = 0;
+        for color in [Color::White, Color::Black] {
+            let sign = if color == Color::White { 1 } else { -1 };
+            for (piece, weight) in [
+                (Piece::Pawn, 0),
+                (Piece::Knight, 1),
+                (Piece::Bishop, 1),
+                (Piece::Rook, 2),
+                (Piece::Queen, 4),
+                (Piece::King, 0),
+            ] {
+                let pieces = board.colored_pieces(color, piece);
+                phase += pieces.len() as i32 * weight;
+                for square in pieces {
+                    let (mid, end) = reference_terms(
+                        piece,
+                        square.rank().relative_to(color) as i32,
+                        square.file() as i32,
+                    );
+                    mg += sign * mid;
+                    eg += sign * end;
+                }
+            }
+            if board.colored_pieces(color, Piece::Bishop).len() >= 2 {
+                mg += sign * 25;
+                eg += sign * 35;
+            }
+        }
+        let phase = phase.min(24);
+        let white = (mg * phase + eg * (24 - phase)) / 24;
+        if board.side_to_move() == Color::White {
+            white
+        } else {
+            -white
+        }
+    }
+
+    #[test]
+    fn every_table_entry_matches_original_formulas_for_both_colors() {
+        for color in [Color::White, Color::Black] {
+            for piece in Piece::ALL {
+                for square in Square::ALL {
+                    let index = square as usize ^ if color == Color::White { 0 } else { 56 };
+                    assert_eq!(
+                        EVAL_TABLES[piece as usize][index],
+                        reference_terms(
+                            piece,
+                            square.rank().relative_to(color) as i32,
+                            square.file() as i32
+                        ),
+                        "{color:?} {piece:?} {square}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn evaluation_matches_original_across_fixtures_walks_and_promoted_material() {
+        for fixture in crate::fixtures::suite() {
+            let position = fixture.position().unwrap();
+            assert_eq!(
+                evaluate(position.board()),
+                reference_evaluate(position.board()),
+                "{}",
+                fixture.id
+            );
+        }
+        for fen in [
+            "4k3/qqqq4/8/8/8/8/QQQQ4/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/2BB4/4K3 b - - 0 1",
+            "4k3/8/8/8/8/8/P7/4K3 w - - 0 1",
+        ] {
+            let board: Board = fen.parse().unwrap();
+            assert_eq!(evaluate(&board), reference_evaluate(&board), "{fen}");
+        }
+        let mut checked = 0;
+        for initial_seed in [1u64, 7, 42, 20261214, 0x123456789abcdef, u64::MAX] {
+            let mut seed = initial_seed;
+            let mut board = Board::default();
+            for _ in 0..128 {
+                assert_eq!(
+                    evaluate(&board),
+                    reference_evaluate(&board),
+                    "seed {initial_seed}: {board}"
+                );
+                checked += 1;
+                let moves = MoveList::new(&board);
+                if moves.is_empty() {
+                    break;
+                }
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                board.play_unchecked(moves.as_slice()[seed as usize % moves.len()]);
+            }
+        }
+        assert!(checked >= 200);
+    }
+}

@@ -1,0 +1,52 @@
+name: Coach 3 Correctness
+
+on:
+  push:
+    branches: [codex/coach-3.0]
+    paths:
+      - coach3/**
+      - .github/workflows/coach3-checks.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coach3-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/coach3/target/ci
+      RUSTFLAGS: ""
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust
+        run: >
+          rustup toolchain install 1.100.1
+          --profile minimal --component rustfmt --component clippy
+
+      - name: Default verification
+        run: .\scripts\verify.ps1
+
+      - name: Experimental search lint
+        run: >
+          cargo clippy --all-targets --locked
+          --features pvs,quiet-history,movetime-overhead -- -D warnings
+
+      - name: Experimental search tests
+        run: >
+          cargo test --release --locked
+          --features pvs,quiet-history,movetime-overhead

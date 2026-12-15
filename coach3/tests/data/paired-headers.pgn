@@ -1,0 +1,13 @@
+[Event "Synthetic header fixture, not gameplay/strength evidence"]
+[White "Reference Coach3"]
+[Black "Candidate Coach3"]
+[Result "0-1"]
+
+{Synthetic result for summary tests only.} 0-1
+
+[Event "Synthetic header fixture, not gameplay/strength evidence"]
+[White "Candidate Coach3"]
+[Black "Reference Coach3"]
+[Result "1/2-1/2"]
+
+{Synthetic result for summary tests only.} 1/2-1/2

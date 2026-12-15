@@ -1,0 +1,96 @@
+use coach_engine::{
+    fixtures,
+    lab::{self, Comparison},
+};
+use std::{
+    io::{self, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("coach-lab: {error}");
+            ExitCode::from(1)
+        }
+    }
+}
+fn run() -> Result<(), String> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("openings") {
+        let mut seed = 1;
+        let mut pairs = fixtures::OPENINGS.len();
+        let mut i = 1;
+        while i < args.len() {
+            let value = args
+                .get(i + 1)
+                .ok_or("missing openings option value")?
+                .parse::<u64>()
+                .map_err(|_| "invalid openings number")?;
+            match args[i].as_str() {
+                "--seed" => seed = value,
+                "--pairs" if (1..=1000).contains(&value) => pairs = value as usize,
+                _ => return Err("openings options: --seed NUMBER --pairs 1..1000".into()),
+            }
+            i += 2;
+        }
+        let mut out = io::stdout().lock();
+        for fixture in fixtures::paired_openings(seed, pairs) {
+            let fen = fixture.position()?.board().to_string();
+            let fields = fen.split_whitespace().take(4).collect::<Vec<_>>().join(" ");
+            writeln!(out, "{fields} id \"{}\";", fixture.id).map_err(|e| e.to_string())?;
+        }
+        return Ok(());
+    }
+    let policy = args.first().map(String::as_str) == Some("compare-policy");
+    if (!policy && args.first().map(String::as_str) != Some("compare")) || args.len() < 4 {
+        return Err("usage: coach-lab compare|compare-policy REFERENCE CANDIDATE NEW_OUTPUT_DIR [--depth N] [--repeats N] [--idle-confirmed]; or coach-lab openings".into());
+    }
+    let mut config = Comparison {
+        reference: PathBuf::from(&args[1]),
+        candidate: PathBuf::from(&args[2]),
+        output: PathBuf::from(&args[3]),
+        depth: 3,
+        repeats: 1,
+        idle_confirmed: false,
+    };
+    let mut i = 4;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--idle-confirmed" => {
+                config.idle_confirmed = true;
+                i += 1;
+            }
+            "--depth" | "--repeats" => {
+                let value = args
+                    .get(i + 1)
+                    .ok_or("missing option value")?
+                    .parse::<usize>()
+                    .map_err(|_| "invalid numeric option")?;
+                if args[i] == "--depth" {
+                    config.depth = u8::try_from(value).map_err(|_| "depth too large")?;
+                } else {
+                    config.repeats = value;
+                }
+                i += 2;
+            }
+            _ => return Err(format!("unknown option: {}", args[i])),
+        }
+    }
+    let count = if policy {
+        lab::compare_policy(&config)?
+    } else {
+        lab::compare(&config)?
+    };
+    if policy {
+        println!("{count} policy comparisons: equal depth/scores, legal PVs, all bestmoves independently forced through reference.");
+    } else {
+        println!("{count} comparisons: identical depth, nodes, scores, bestmoves and legal PVs.");
+    }
+    if !config.idle_confirmed {
+        println!("Timing is NOT performance evidence: idle machine was not confirmed.");
+    }
+    Ok(())
+}
