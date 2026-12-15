@@ -69,6 +69,8 @@ pub struct SearchProfile {
     pub ordering_calls: u64,
     pub ordering_keys: u64,
     pub generated_moves: u64,
+    pub buffered_moves: u64,
+    pub q_legal_probes: u64,
     pub quiescence_nodes: u64,
     pub tt_hits: u64,
     pub tt_cutoffs: u64,
@@ -161,6 +163,59 @@ impl Searcher {
         {
             self.profile.generation_calls += 1;
             self.profile.generated_moves += moves.len() as u64;
+            self.profile.buffered_moves += moves.len() as u64;
+            self.profile.generation_ns += start.elapsed().as_nanos();
+        }
+        moves
+    }
+
+    fn q_legal_probe(&mut self, board: &Board) -> bool {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        #[cfg(feature = "profile")]
+        let mut generated = 0;
+        let mut found = false;
+        board.generate_moves(|batch| {
+            #[cfg(feature = "profile")]
+            {
+                generated += batch.len() as u64;
+            }
+            found = batch.into_iter().next().is_some();
+            found
+        });
+        #[cfg(feature = "profile")]
+        {
+            self.profile.generation_calls += 1;
+            self.profile.generated_moves += generated;
+            self.profile.q_legal_probes += 1;
+            self.profile.generation_ns += start.elapsed().as_nanos();
+        }
+        found
+    }
+
+    fn generate_q_tactical(&mut self, board: &Board) -> MoveList {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        #[cfg(feature = "profile")]
+        let mut generated = 0;
+        let mut moves = MoveList::empty();
+        board.generate_moves(|batch| {
+            #[cfg(feature = "profile")]
+            {
+                generated += batch.len() as u64;
+            }
+            for mv in batch {
+                if is_tactical(board, mv) {
+                    moves.push(mv);
+                }
+            }
+            false
+        });
+        #[cfg(feature = "profile")]
+        {
+            self.profile.generation_calls += 1;
+            self.profile.generated_moves += generated;
+            self.profile.buffered_moves += moves.len() as u64;
             self.profile.generation_ns += start.elapsed().as_nanos();
         }
         moves
@@ -651,6 +706,16 @@ impl Searcher {
     fn quiescence(
         &mut self,
         board: &Board,
+        alpha: i32,
+        beta: i32,
+        ply: usize,
+    ) -> Result<i32, Interrupted> {
+        self.quiescence_impl::<{ cfg!(feature = "q-legal-probe") }>(board, alpha, beta, ply)
+    }
+
+    fn quiescence_impl<const PROBE: bool>(
+        &mut self,
+        board: &Board,
         mut alpha: i32,
         beta: i32,
         ply: usize,
@@ -660,11 +725,19 @@ impl Searcher {
         {
             self.profile.quiescence_nodes += 1;
         }
-        let mut moves = self.generate(board);
         let in_check = !board.checkers().is_empty();
-        if moves.is_empty() {
-            return Ok(if in_check { -MATE + ply as i32 } else { 0 });
-        }
+        let moves = if PROBE && !in_check {
+            if !self.q_legal_probe(board) {
+                return Ok(0);
+            }
+            None
+        } else {
+            let moves = self.generate(board);
+            if moves.is_empty() {
+                return Ok(if in_check { -MATE + ply as i32 } else { 0 });
+            }
+            Some(moves)
+        };
         if self.drawn(board) {
             return Ok(0);
         }
@@ -684,7 +757,8 @@ impl Searcher {
             }
             alpha = alpha.max(best);
         }
-        if cfg!(feature = "q-tactical-ordering") && !in_check {
+        let mut moves = moves.unwrap_or_else(|| self.generate_q_tactical(board));
+        if cfg!(feature = "q-tactical-ordering") && !in_check && !PROBE {
             moves.retain(|mv| is_tactical(board, mv));
         }
         self.order(board, &mut moves, None);
@@ -695,7 +769,7 @@ impl Searcher {
             let mut child = board.clone();
             child.play_unchecked(mv);
             self.keys.push(repetition_key(&child));
-            let searched = self.quiescence(&child, -beta, -alpha, ply + 1);
+            let searched = self.quiescence_impl::<PROBE>(&child, -beta, -alpha, ply + 1);
             self.keys.pop();
             let score = -searched?;
             if score > best {
@@ -1797,6 +1871,167 @@ mod lazy_ordering_tests {
             assert_eq!(eager.quiet_history, lazy.quiet_history);
             assert_eq!(eager.keys, position.history_keys());
             assert_eq!(lazy.keys, position.history_keys());
+        }
+    }
+}
+
+#[cfg(test)]
+mod q_probe_tests {
+    use super::*;
+    use crate::uci::legal_pv;
+
+    fn positions() -> Vec<Position> {
+        let mut positions: Vec<_> = crate::fixtures::suite()
+            .map(|fixture| fixture.position().unwrap())
+            .collect();
+        for &(_, fen, _, _) in &crate::bench::CORPUS {
+            positions.push(Position::from_fen(fen).unwrap());
+        }
+        for fen in [
+            "4k3/8/8/8/8/8/P7/4K3 w - - 0 1",
+            "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+            "7k/6Q1/6K1/8/8/8/8/8 b - - 100 1",
+            "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+        ] {
+            positions.push(Position::from_fen(fen).unwrap());
+        }
+        for mut seed in [1u64, 7, 42, 20261215] {
+            let mut position = Position::default();
+            for _ in 0..40 {
+                positions.push(position.clone());
+                let moves = MoveList::new(position.board());
+                if moves.is_empty() {
+                    break;
+                }
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                let mv = moves.as_slice()[(seed % moves.len() as u64) as usize];
+                let text = crate::position::move_text(position.board(), mv);
+                position.play_uci(&text).unwrap();
+            }
+        }
+        assert!(positions.len() >= 120);
+        positions
+    }
+
+    fn run<const PROBE: bool>(
+        position: &Position,
+        ply: usize,
+        alpha: i32,
+        beta: i32,
+        nodes: Option<u64>,
+        stopped: bool,
+    ) -> (Result<i32, Interrupted>, Searcher) {
+        let mut searcher = Searcher::new(1);
+        searcher.keys = position.history_keys();
+        searcher.limits.nodes = nodes;
+        searcher.stop.store(stopped, Ordering::Relaxed);
+        let result = searcher.quiescence_impl::<PROBE>(position.board(), alpha, beta, ply);
+        assert_eq!(searcher.keys, position.history_keys());
+        (result, searcher)
+    }
+
+    fn compare(position: &Position, ply: usize, alpha: i32, beta: i32, nodes: Option<u64>) {
+        let (left, full) = run::<false>(position, ply, alpha, beta, nodes, false);
+        let (right, probe) = run::<true>(position, ply, alpha, beta, nodes, false);
+        assert_eq!(left.is_err(), right.is_err());
+        assert_eq!(left.ok(), right.ok(), "{}", position.board());
+        assert_eq!(full.nodes, probe.nodes, "{}", position.board());
+        let left_pv: Vec<_> = full.pv[ply][..full.pv_len[ply]]
+            .iter()
+            .flatten()
+            .copied()
+            .collect();
+        let right_pv: Vec<_> = probe.pv[ply][..probe.pv_len[ply]]
+            .iter()
+            .flatten()
+            .copied()
+            .collect();
+        assert_eq!(left_pv, right_pv, "{}", position.board());
+        assert!(legal_pv(position.board(), &right_pv));
+        if cfg!(feature = "profile") {
+            assert_eq!(full.profile.evaluation_calls, probe.profile.evaluation_calls);
+            assert_eq!(full.profile.quiescence_nodes, probe.profile.quiescence_nodes);
+            assert!(probe.profile.buffered_moves <= full.profile.buffered_moves);
+            if cfg!(feature = "q-tactical-ordering") {
+                assert_eq!(full.profile.ordering_keys, probe.profile.ordering_keys);
+            }
+        }
+    }
+
+    #[test]
+    fn probe_and_tactical_buffer_match_full_legal_generation() {
+        for position in positions() {
+            let board = position.board();
+            let source = MoveList::new(board);
+            let expected: Vec<_> = source
+                .as_slice()
+                .iter()
+                .copied()
+                .filter(|&mv| is_tactical(board, mv))
+                .collect();
+            let mut searcher = Searcher::new(1);
+            assert_eq!(searcher.q_legal_probe(board), !source.is_empty());
+            let actual = searcher.generate_q_tactical(board);
+            assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
+            if cfg!(feature = "profile") {
+                assert_eq!(searcher.profile.buffered_moves, expected.len() as u64);
+                assert_eq!(searcher.profile.q_legal_probes, 1);
+                assert_eq!(searcher.profile.generation_calls, 2);
+            }
+        }
+    }
+
+    #[test]
+    fn probe_preserves_scores_nodes_pvs_and_ply_cap() {
+        for position in positions().iter().step_by(7) {
+            for ply in [MAX_PLY - 1, MAX_PLY - 2, MAX_PLY - 3] {
+                for (alpha, beta) in [(-INF, INF), (-10, 10)] {
+                    compare(position, ply, alpha, beta, None);
+                }
+            }
+        }
+        for fixture in crate::fixtures::suite() {
+            compare(&fixture.position().unwrap(), MAX_PLY - 3, -INF, INF, None);
+        }
+    }
+
+    #[test]
+    fn probe_unwinds_interruption_and_balances_repetition_history() {
+        for position in positions().iter().step_by(11) {
+            for nodes in [0, 1, 2, 5, 17] {
+                compare(position, MAX_PLY - 4, -INF, INF, Some(nodes));
+            }
+            let (left, full) = run::<false>(position, 0, -INF, INF, None, true);
+            let (right, probe) = run::<true>(position, 0, -INF, INF, None, true);
+            assert!(left.is_err() && right.is_err());
+            assert_eq!(full.nodes, 0);
+            assert_eq!(probe.nodes, 0);
+        }
+    }
+
+    #[test]
+    fn probe_avoids_unused_buffers_but_never_quiet_check_evasions() {
+        let quiet = Position::from_fen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1").unwrap();
+        let (left, full) = run::<false>(&quiet, 0, -INF, -INF + 1, None, false);
+        let (right, probe) = run::<true>(&quiet, 0, -INF, -INF + 1, None, false);
+        assert_eq!(left.unwrap(), right.unwrap());
+        assert_eq!(full.nodes, probe.nodes);
+        if cfg!(feature = "profile") {
+            assert!(full.profile.buffered_moves > 0);
+            assert_eq!(probe.profile.buffered_moves, 0);
+            assert_eq!(probe.profile.q_legal_probes, 1);
+        }
+        let checked = Position::from_fen("4k3/8/8/8/8/8/8/r3K3 w - - 0 1").unwrap();
+        let (left, full) = run::<false>(&checked, MAX_PLY - 1, -INF, INF, None, false);
+        let (right, probe) = run::<true>(&checked, MAX_PLY - 1, -INF, INF, None, false);
+        assert_eq!(left.unwrap(), right.unwrap());
+        if cfg!(feature = "profile") {
+            assert_eq!(probe.profile.q_legal_probes, 0);
+            assert_eq!(probe.profile.buffered_moves, full.profile.buffered_moves);
+            assert!(probe.profile.buffered_moves > 0);
+            assert_eq!(probe.profile.evaluation_calls, 1);
         }
     }
 }

@@ -104,7 +104,7 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
     if profile && !cfg!(feature = "profile") {
         return Err("rebuild with --features profile for counters/timers".into());
     }
-    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves").map_err(io_error)?;
+    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves\tbuffered_moves\tq_legal_probes").map_err(io_error)?;
     for fixture in crate::fixtures::suite() {
         let position = fixture.position()?;
         let mut searcher = Searcher::new(32);
@@ -132,7 +132,7 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
         let p = searcher.profile();
         writeln!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             fixture.id,
             result.depth,
             result.nodes,
@@ -160,7 +160,9 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
             p.lazy_ordering_nodes,
             p.lazy_ordering_picks,
             p.lazy_ordering_comparisons,
-            p.lazy_unselected_moves
+            p.lazy_unselected_moves,
+            p.buffered_moves,
+            p.q_legal_probes
         )
         .map_err(io_error)?;
     }

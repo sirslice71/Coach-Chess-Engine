@@ -30,6 +30,19 @@ impl MoveList {
         list
     }
 
+    pub(crate) fn empty() -> Self {
+        Self {
+            moves: [EMPTY_MOVE; MAX_MOVES],
+            len: 0,
+        }
+    }
+
+    pub(crate) fn push(&mut self, mv: Move) {
+        assert!(self.len < MAX_MOVES, "legal move buffer exhausted");
+        self.moves[self.len] = mv;
+        self.len += 1;
+    }
+
     pub fn as_slice(&self) -> &[Move] {
         &self.moves[..self.len]
     }

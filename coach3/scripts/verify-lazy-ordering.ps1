@@ -5,7 +5,7 @@ param(
     [switch]$WalkValidation,
     [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
-    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments')]
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe')]
     [string]$Experiment = 'lazy-ordering',
     [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
@@ -24,6 +24,7 @@ $expectedSavings = @(
     switch ($Experiment) {
         'q-tactical-ordering' { @('order_keys') }
         'q-check-eval' { @('eval_calls') }
+        'q-legal-probe' { @('buffered_moves') }
         'throughput-experiments' { @('order_keys','eval_calls') }
         default { @() }
     }
@@ -92,8 +93,9 @@ function Median([double[]]$Values) {
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables')) { throw 'Unsupported control feature context.' }
-    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval')) { throw 'Control context must isolate table arithmetic or unused check evaluation.' }
-    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -ne 'q-check-eval') { throw 'Filter/table control permits only unused-check-eval isolation.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe')) { throw 'Unsupported single-treatment feature context.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -notin @('q-check-eval','q-legal-probe')) { throw 'Filter/table control permits only isolated check-eval or legal-probe treatments.' }
+    if ($CandidateFeature -eq 'q-legal-probe' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables') { throw 'Legal-probe experiment requires the verified filter/table control.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
@@ -174,6 +176,15 @@ try {
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
+    if ($Experiment -eq 'q-legal-probe') {
+        $ordinary = Build-Engine -Source $root -Features '' -Name 'ordinary'
+        $ordinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'ordinary-history'
+        $oldOrdinary = Build-Engine -Source $ReferenceRoot -Features '' -Name 'pinned-ordinary'
+        $oldOrdinaryHistory = Build-Engine -Source $ReferenceRoot -Features 'pvs,quiet-history,movetime-overhead' -Name 'pinned-ordinary-history'
+        Compare-Exact $oldOrdinary $ordinary 'ordinary-default-preservation'
+        Compare-Exact $oldOrdinaryHistory $ordinaryHistory 'ordinary-history-preservation'
+        $exactComparisons += 2 * 20 * $comparisonDepths.Count
+    }
     if ($WalkValidation) {
         $walkPairs = @(
             @{ reference=$oldControl; candidate=$control; name='walk-control-preservation' },
@@ -181,6 +192,12 @@ try {
             @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
             @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
+        if ($Experiment -eq 'q-legal-probe') {
+            $walkPairs += @(
+                @{ reference=$oldOrdinary; candidate=$ordinary; name='walk-ordinary-default' },
+                @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
+            )
+        }
         foreach ($pair in $walkPairs) {
             foreach ($depth in @(4,5)) {
                 $directory = Join-Path $OutputDirectory "$($pair.name)-d$depth"
@@ -192,9 +209,13 @@ try {
     }
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
-    $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties')
-    if ($expectedSavings.Count -gt 0) {
-        $counterFields = @($counterFields | Where-Object { $_ -notin $expectedSavings })
+    $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
+    $allowedCounterChanges = @($expectedSavings)
+    if ($Experiment -eq 'q-legal-probe') {
+        $allowedCounterChanges += @('gen_calls','generated_moves','q_legal_probes')
+    }
+    if ($allowedCounterChanges.Count -gt 0) {
+        $counterFields = @($counterFields | Where-Object { $_ -notin $allowedCounterChanges })
     }
     if (-not $isHeap) {
         $counterFields += @('lazy_ordering_nodes','lazy_ordering_picks','lazy_ordering_comparisons','lazy_unselected_moves')
@@ -219,6 +240,14 @@ try {
         $profileExe = Build-Engine -Source $root -Features $variant.features -Name "$name-profile"
         $profileRows[$name] = @(Suite -Exe $profileExe -Path (Join-Path $OutputDirectory "$name-profile.tsv") -Profile)
         Same-Rows $plainRows[$name] $profileRows[$name] $fingerprint
+    }
+    if ($Experiment -eq 'q-legal-probe') {
+        $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
+        $plainRows['ordinary-history'] = @(Suite -Exe $ordinaryHistory -Path (Join-Path $OutputDirectory 'ordinary-history-raw.tsv'))
+        $plainRows['pinned-control'] = $plainRows['control']
+        $plainRows['pinned-history-control'] = $plainRows['history-control']
+        $plainRows['pinned-ordinary'] = $plainRows['ordinary']
+        $plainRows['pinned-ordinary-history'] = $plainRows['ordinary-history']
     }
     Same-Rows $profileRows['control'] $profileRows['candidate'] $counterFields
     Same-Rows $profileRows['history-control'] $profileRows['history-candidate'] $counterFields
@@ -281,15 +310,29 @@ try {
                     reductionPercent=(100 * ($beforeTotal - $afterTotal) / $beforeTotal)
                 }
             }
+            $generatorInventory = $null
+            if ($Experiment -eq 'q-legal-probe') {
+                $beforeProbes = ($before | Measure-Object q_legal_probes -Sum).Sum
+                $afterProbes = ($after | Measure-Object q_legal_probes -Sum).Sum
+                if ($beforeProbes -ne 0 -or $afterProbes -le 0) { throw 'Unexpected legal-probe feature exercise.' }
+                $generatorInventory = [ordered]@{
+                    referenceCalls=($before | Measure-Object gen_calls -Sum).Sum
+                    candidateCalls=($after | Measure-Object gen_calls -Sum).Sum
+                    referenceCallbackMoveInventory=($before | Measure-Object generated_moves -Sum).Sum
+                    candidateCallbackMoveInventory=($after | Measure-Object generated_moves -Sum).Sum
+                    candidateLegalProbes=$afterProbes
+                    interpretation='Includes early-probe callback inventory. More generator work is permitted and reported, not relabeled as fewer legal moves.'
+                }
+            }
             $work += [ordered]@{
                 experiment=$Experiment; reference=$pair.reference; candidate=$pair.candidate
-                depth=$MeasureDepth; targetedWork=$savings
+                depth=$MeasureDepth; targetedWork=$savings; generatorInventory=$generatorInventory
                 interpretation='Exact search fingerprints and non-targeted counters preserved. Operation savings are not speed or Elo proof.'
             }
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,reference-ordering'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,reference-ordering'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
@@ -304,6 +347,14 @@ try {
             @{ name='history-heap-v-deferred'; reference='history-candidate'; candidate='history-deferred'; referenceExe=$historyCandidate; candidateExe=$historyDeferred },
             @{ name='eager-v-deferred'; reference='control'; candidate='deferred'; referenceExe=$control; candidateExe=$deferred },
             @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
+        )
+    }
+    if ($Experiment -eq 'q-legal-probe') {
+        $timingPairs += @(
+            @{ name='pinned-control-v-probe'; reference='pinned-control'; candidate='candidate'; referenceExe=$oldControl; candidateExe=$candidate },
+            @{ name='pinned-history-control-v-probe'; reference='pinned-history-control'; candidate='history-candidate'; referenceExe=$oldHistoryControl; candidateExe=$historyCandidate },
+            @{ name='ordinary-default-preservation'; reference='pinned-ordinary'; candidate='ordinary'; referenceExe=$oldOrdinary; candidateExe=$ordinary },
+            @{ name='ordinary-history-preservation'; reference='pinned-ordinary-history'; candidate='ordinary-history'; referenceExe=$oldOrdinaryHistory; candidateExe=$ordinaryHistory }
         )
     }
     foreach ($pair in $timingPairs) {
@@ -379,7 +430,7 @@ try {
         diagnosticDepth=$MeasureDepth
         timingEligible=$false
         binaries=@(Get-FileHash -LiteralPath (Get-ChildItem -LiteralPath $binaries -Filter '*.exe').FullName -Algorithm SHA256 | Select-Object Path,Hash)
-        sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/picker.rs,src/history.rs,src/bench.rs,src/lab.rs,src/lab/walks.rs,src/fixtures.rs,src/bin/coach-lab.rs -Algorithm SHA256 | Select-Object Path,Hash)
+        sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/position.rs,src/picker.rs,src/history.rs,src/bench.rs,src/lab.rs,src/lab/walks.rs,src/fixtures.rs,src/bin/coach-lab.rs -Algorithm SHA256 | Select-Object Path,Hash)
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'manifest.json') -Encoding UTF8
     "PASS: full release gates; $exactComparisons exact fixed-depth comparisons; exact prefixes/history; instrumentation/counter gates; compatibility checks. Timings diagnostic only." | Set-Content -LiteralPath $status
     Get-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json')

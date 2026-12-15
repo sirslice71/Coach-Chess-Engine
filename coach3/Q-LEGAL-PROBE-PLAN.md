@@ -1,6 +1,6 @@
 # Quiescence Legal-Probe / Deferred Buffering Plan
 
-Status: research plan only. Not implemented, tested or accepted.
+Status: opt-in implementation prepared; cloud validation pending, not accepted.
 
 ## Evidence and Hypothesis
 
@@ -82,3 +82,37 @@ If promising, keep it opt-in and broaden evidence before promotion. Do not
 change engine defaults, evaluation knowledge, clocks, versions, main, Coach 2.0,
 Muse's files or local engines. No match is part of this probe. Current results
 and this plan live only on the authorized Coach 3 branch.
+
+## Prepared Implementation and Additional Bias Guard
+
+One shared `quiescence_impl<const PROBE: bool>` selects the path at compile
+time; ordinary builds choose false. The true path uses an early legal callback
+probe, then constructs only the existing tactical subset after stand-pat/ply
+checks. Check nodes retain their full legal buffer. No unsafe storage or new
+capture policy. The already-filtered candidate avoids redundant compaction.
+
+Four new unit tests cover generator/subset equivalence on fixtures and seeded
+walks, exact mode scores/nodes/legal PVs and ply caps, interruption/history
+unwinding, and unused buffers versus quiet check evasions. Existing sentinels
+remain active under full compatibility, including the other opt-in features.
+
+Two profiling columns are added: `buffered_moves` counts retained move-buffer
+appends; `q_legal_probes` counts early probes. Existing `gen_calls` and
+`generated_moves` include every actual call and legal callback inventory,
+even inventory that was never stored. Only these generation/append/probe
+fields may differ for this experiment. Every other counter must match, and
+append counts must decrease in aggregate without a per-fixture increase.
+
+The harness retains 744 predeclared comparisons and adds a timing bias guard:
+in addition to same-source control/candidate pairs, directly compare the
+pinned pre-refactor filter/table controls against the candidate. Also measure
+pinned versus new ordinary default/history source with the flag disabled.
+These six paired diagnostic comparisons prevent a slower refactored control
+from masquerading as an optimization. All use the same runner, fixed corpus,
+one excluded warmup and six alternating measured rounds after compilation.
+No shared-host timing becomes authoritative acceptance evidence.
+
+The manifest records all complete feature contexts, source hashes (including
+`position.rs`) and binaries. Default features remain empty; no version,
+clock, weights, Coach 2.0, main or local files change. First cloud validation
+must pass before any outcome or speed claim.

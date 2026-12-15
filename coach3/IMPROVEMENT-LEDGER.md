@@ -219,3 +219,14 @@ pruning and may be slower because it adds generation work. Implement with
 independent same-source mode oracles, honest generator/buffer counters and
 744 predeclared default/incremental exact comparisons before timing.
 No implementation/result is claimed yet. [Detailed plan](Q-LEGAL-PROBE-PLAN.md).
+
+### Legal-Probe Implementation Prepared
+
+Opt-in `q-legal-probe`, one shared compile-time mode implementation, safe
+MoveList buffer helpers and four direct mode/generator/history/ply-cap tests.
+New append/probe counters distinguish less buffering from extra generator
+work. Keep 744 exact ordinary-default and incremental preservation comparisons.
+Also measure pinned controls versus candidate and disabled defaults versus
+pinned defaults, preventing a refactor-induced slower control from creating
+a false gain. Six diagnostic pairs; all source/default invariants remain.
+Cloud validation pending; no correctness/performance result or promotion yet.

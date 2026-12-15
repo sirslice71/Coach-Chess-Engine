@@ -27,6 +27,13 @@ try { Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables' -Candid
 catch { $rejectedTableRepeat = $true }
 if (-not $rejectedTableRepeat) { throw 'Accepted duplicate table treatment over filter/table control.' }
 
+$probeContext = Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables' -CandidateFeature 'q-legal-probe'
+if ($probeContext.control -ne 'q-tactical-ordering,eval-tables' -or $probeContext.candidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe' -or $probeContext.historyControl -ne 'q-tactical-ordering,eval-tables,pvs,quiet-history,movetime-overhead' -or $probeContext.historyCandidate -ne 'q-tactical-ordering,eval-tables,pvs,quiet-history,movetime-overhead,q-legal-probe') { throw 'Legal-probe context isolation regression.' }
+$rejectedProbeControl = $false
+try { Feature-Context -ControlFeatures '' -CandidateFeature 'q-legal-probe' | Out-Null }
+catch { $rejectedProbeControl = $true }
+if (-not $rejectedProbeControl) { throw 'Accepted a legal-probe experiment without its verified control.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -61,5 +68,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=12; engineProcesses=0
+    cases=14; engineProcesses=0
 } | ConvertTo-Json
