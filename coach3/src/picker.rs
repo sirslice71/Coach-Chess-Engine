@@ -133,10 +133,8 @@ mod tests {
             .iter()
             .map(|text| text.parse().unwrap())
             .collect();
-        let mut picker = LazyMovePicker::new(&moves, |mv| {
-            (0, 0, mv.from as u8, mv.to as u8, 0)
-        })
-        .unwrap();
+        let mut picker =
+            LazyMovePicker::new(&moves, |mv| (0, 0, mv.from as u8, mv.to as u8, 0)).unwrap();
         assert_eq!(picker.next(), Some("b1c3".parse().unwrap()));
         assert_eq!(picker.remaining, moves.len() - 1);
     }

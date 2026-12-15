@@ -1601,7 +1601,13 @@ mod lazy_ordering_tests {
     fn assert_same(left: &SearchResult, right: &SearchResult, context: &str) {
         assert_eq!(
             (left.depth, left.nodes, left.score, left.best_move, &left.pv),
-            (right.depth, right.nodes, right.score, right.best_move, &right.pv),
+            (
+                right.depth,
+                right.nodes,
+                right.score,
+                right.best_move,
+                &right.pv
+            ),
             "{context}"
         );
     }
@@ -1627,7 +1633,10 @@ mod lazy_ordering_tests {
         assert_eq!(lazy.keys, position.history_keys());
         assert!(legal_pv(position.board(), &right.pv));
         if cfg!(feature = "profile") {
-            assert_eq!(eager.profile.generation_calls, lazy.profile.generation_calls);
+            assert_eq!(
+                eager.profile.generation_calls,
+                lazy.profile.generation_calls
+            );
             if !cfg!(feature = "reference-ordering") {
                 assert_eq!(eager.profile.ordering_keys, lazy.profile.ordering_keys);
             }
