@@ -5,6 +5,8 @@ pub mod fixtures;
 #[cfg(any(feature = "quiet-history", test))]
 mod history;
 pub mod lab;
+#[cfg(any(feature = "lazy-ordering", test))]
+mod picker;
 pub mod position;
 pub mod search;
 pub mod uci;

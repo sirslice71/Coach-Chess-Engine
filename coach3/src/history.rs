@@ -2,6 +2,7 @@ use cozy_chess::{Color, Move};
 
 pub(crate) const HISTORY_LIMIT: i32 = 4096;
 
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 pub(crate) struct QuietHistory {
     entries: [[[i16; 64]; 64]; 2],
 }

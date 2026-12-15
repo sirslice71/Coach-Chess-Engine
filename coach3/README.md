@@ -90,14 +90,18 @@ preserve protocol safety, not a promise of zero-ms execution.
 ## Experimental Features and Cloud Checks
 
 Default Cargo features are empty. `pvs`, `quiet-history`,
-`throughput-experiments` and `movetime-overhead` are opt-in experiments, not
+`throughput-experiments`, `movetime-overhead` and `lazy-ordering` are opt-in
+experiments, not
 accepted release defaults. The 56% history-candidate smoke result is encouraging
 but recycles eight openings and is not an Elo or strength-acceptance proof.
 See [QUIET-HISTORY-EXPERIMENT.md](QUIET-HISTORY-EXPERIMENT.md).
+The independent lazy-selector design and cloud verification gates are in
+[LAZY-ORDERING.md](LAZY-ORDERING.md).
 
 The repository-root `.github/workflows/coach3-checks.yml` runs Windows correctness
 checks on pushes to `codex/coach-3.0` that change this subtree or the workflow.
-It verifies default settings and the PVS/history/movetime-reserve combination.
+It verifies default settings, the PVS/history/movetime-reserve combination,
+and the opt-in lazy selector against frozen and same-source controls.
 It does not run tournaments, publish releases or establish speed improvements.
 Workflow files are kept outside this subtree so GitHub can discover them.
 Local `target/`, `artifacts/`, saved executables and machine-specific run data

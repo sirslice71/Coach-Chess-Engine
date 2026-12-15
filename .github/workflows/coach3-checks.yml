@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verify:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       CARGO_BUILD_JOBS: "1"
       RUST_TEST_THREADS: "1"
@@ -50,3 +50,29 @@ jobs:
         run: >
           cargo test --release --locked
           --features pvs,quiet-history,movetime-overhead
+
+      - name: Check out frozen pre-experiment reference
+        uses: actions/checkout@v6
+        with:
+          ref: 579616f1f6462f2e9e6fba4b140752474ca586d3
+          path: .coach3-reference
+          persist-credentials: false
+
+      - name: Lazy ordering correctness and diagnostic comparison
+        env:
+          COACH3_REFERENCE_COMMIT: 579616f1f6462f2e9e6fba4b140752474ca586d3
+        run: >
+          .\scripts\verify-lazy-ordering.ps1
+          -ReferenceRoot ..\.coach3-reference\coach3
+          -OutputDirectory artifacts\lazy-cloud -Cloud
+
+      - name: Preserve diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach3-lazy-ordering-reports
+          path: |
+            coach3/artifacts/lazy-cloud/**
+            !coach3/artifacts/lazy-cloud/binaries/**
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,188 @@
+param(
+    [Parameter(Mandatory=$true)][string]$ReferenceRoot,
+    [string]$OutputDirectory,
+    [switch]$Cloud,
+    [switch]$IdleConfirmed
+)
+$ErrorActionPreference = 'Stop'
+if (-not $Cloud -and -not $IdleConfirmed) { throw 'Use -Cloud on a hosted runner or -IdleConfirmed on an idle local machine.' }
+$root = Split-Path -Parent $PSScriptRoot
+$ReferenceRoot = (Resolve-Path -LiteralPath $ReferenceRoot).Path
+if (-not (Test-Path -LiteralPath (Join-Path $ReferenceRoot 'Cargo.toml'))) { throw 'ReferenceRoot must contain the pinned Rust source.' }
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root ('artifacts\lazy-ordering\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fffffff')) }
+$OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
+if (Test-Path -LiteralPath $OutputDirectory) { throw 'A new output directory is required.' }
+New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+$binaries = Join-Path $OutputDirectory 'binaries'
+New-Item -ItemType Directory -Path $binaries | Out-Null
+$status = Join-Path $OutputDirectory 'status.txt'
+'INCOMPLETE' | Set-Content -LiteralPath $status
+$cargo = Join-Path $HOME '.cargo\bin\cargo.exe'
+if (-not (Test-Path -LiteralPath $cargo)) { $cargo = (Get-Command cargo -ErrorAction Stop).Source }
+$process = [Diagnostics.Process]::GetCurrentProcess()
+$oldPriority = $process.PriorityClass
+$environment = @{}
+foreach ($name in @('CARGO_TARGET_DIR','CARGO_BUILD_JOBS','RUST_TEST_THREADS','RUSTFLAGS')) { $environment[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
+function Invoke-Cargo([string[]]$Arguments, [string]$Log) {
+    & $cargo @Arguments *> (Join-Path $OutputDirectory $Log)
+    if ($LASTEXITCODE -ne 0) { throw "Cargo failed: $Log" }
+}
+function Build-Engine([string]$Source, [string]$Features, [string]$Name, [switch]$Tests) {
+    $manifest = Join-Path $Source 'Cargo.toml'
+    $featureArgs = @()
+    if ($Features) { $featureArgs = @('--features',$Features) }
+    if ($Tests) {
+        Invoke-Cargo -Arguments (@('test','--release','--locked','--manifest-path',$manifest) + $featureArgs) -Log "$Name-tests.log"
+        Invoke-Cargo -Arguments (@('clippy','--all-targets','--locked','--manifest-path',$manifest) + $featureArgs + @('--','-D','warnings')) -Log "$Name-clippy.log"
+    }
+    Invoke-Cargo -Arguments (@('build','--release','--locked','--manifest-path',$manifest,'--bin','coach','--bin','coach-lab') + $featureArgs) -Log "$Name-build.log"
+    $exe = Join-Path $binaries "$Name.exe"
+    Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach.exe') -Destination $exe
+    return $exe
+}
+function Compare-Exact([string]$Reference, [string]$Candidate, [string]$Name) {
+    foreach ($depth in @(3,4)) {
+        & (Join-Path $PSScriptRoot 'compare-search.ps1') -Reference $Reference -Candidate $Candidate -Lab $lab -Depth $depth -OutputDirectory (Join-Path $OutputDirectory "$Name-d$depth") *> (Join-Path $OutputDirectory "$Name-d$depth.log")
+    }
+}
+function Suite([string]$Exe, [string]$Path, [switch]$Profile) {
+    $mode = if ($Profile) { 'profile' } else { 'suite' }
+    & $Exe $mode 4 > $Path
+    if ($LASTEXITCODE -ne 0) { throw "Suite failed: $Path" }
+    $rows = @(Import-Csv -LiteralPath $Path -Delimiter ([char]9))
+    if ($rows.Count -ne 20) { throw "Wrong corpus size: $Path" }
+    return $rows
+}
+function Same-Rows($Left, $Right, [string[]]$Properties) {
+    if ($Left.Count -ne 20 -or $Right.Count -ne 20 -or @(Compare-Object $Left $Right -Property $Properties).Count) { throw 'Corpus fingerprints/counters differ.' }
+}
+function Median([double[]]$Values) {
+    $sorted = @($Values | Sort-Object)
+    if ($sorted.Count % 2) { return $sorted[[int][Math]::Floor($sorted.Count / 2)] }
+    return ($sorted[$sorted.Count / 2 - 1] + $sorted[$sorted.Count / 2]) / 2
+}
+Push-Location -LiteralPath $root
+try {
+    $process.PriorityClass = 'BelowNormal'
+    $env:CARGO_BUILD_JOBS = '1'
+    $env:RUST_TEST_THREADS = '1'
+    $env:RUSTFLAGS = ''
+    if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $root 'target\lazy-ordering' }
+    $env:CARGO_TARGET_DIR = [IO.Path]::GetFullPath($env:CARGO_TARGET_DIR)
+    Write-Output "Artifacts: $OutputDirectory"
+    $default = Build-Engine -Source $root -Features '' -Name 'default' -Tests
+    $lab = Join-Path $binaries 'coach-lab.exe'
+    Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach-lab.exe') -Destination $lab
+    $history = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'history' -Tests
+    $lazy = Build-Engine -Source $root -Features 'lazy-ordering' -Name 'lazy' -Tests
+    $historyLazy = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead,lazy-ordering' -Name 'history-lazy' -Tests
+    $oldDefault = Build-Engine -Source $ReferenceRoot -Features '' -Name 'parent-default'
+    $oldHistory = Build-Engine -Source $ReferenceRoot -Features 'pvs,quiet-history,movetime-overhead' -Name 'parent-history'
+    Compare-Exact $oldDefault $default 'default-preservation'
+    Compare-Exact $oldHistory $history 'history-preservation'
+    Compare-Exact $default $lazy 'lazy-preservation'
+    Compare-Exact $history $historyLazy 'history-lazy-preservation'
+    Write-Output '160 exact depth/node/score/bestmove/PV comparisons PASS.'
+    $fingerprint = @('id','depth','nodes','score','bestmove','pv')
+    $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties')
+    $variants = @(
+        @{ name='default'; features='profile'; exe=$default },
+        @{ name='lazy'; features='profile,lazy-ordering'; exe=$lazy },
+        @{ name='history'; features='profile,pvs,quiet-history,movetime-overhead'; exe=$history },
+        @{ name='history-lazy'; features='profile,pvs,quiet-history,movetime-overhead,lazy-ordering'; exe=$historyLazy }
+    )
+    $plainRows = @{}
+    $profileRows = @{}
+    foreach ($variant in $variants) {
+        $name = $variant.name
+        $plainRows[$name] = @(Suite -Exe $variant.exe -Path (Join-Path $OutputDirectory "$name-raw.tsv"))
+        $profileExe = Build-Engine -Source $root -Features $variant.features -Name "$name-profile"
+        $profileRows[$name] = @(Suite -Exe $profileExe -Path (Join-Path $OutputDirectory "$name-profile.tsv") -Profile)
+        Same-Rows $plainRows[$name] $profileRows[$name] $fingerprint
+    }
+    Same-Rows $profileRows['default'] $profileRows['lazy'] $counterFields
+    Same-Rows $profileRows['history'] $profileRows['history-lazy'] $counterFields
+    $work = @()
+    foreach ($name in @('lazy','history-lazy')) {
+        $rows = $profileRows[$name]
+        $unselected = ($rows | Measure-Object lazy_unselected_moves -Sum).Sum
+        if ($unselected -le 0 -or ($rows | Measure-Object lazy_ordering_picks -Sum).Sum -le 0) { throw 'Lazy selection did not exercise deferred tails.' }
+        $work += [ordered]@{
+            variant=$name
+            orderingNodes=($rows | Measure-Object lazy_ordering_nodes -Sum).Sum
+            heapPicks=($rows | Measure-Object lazy_ordering_picks -Sum).Sum
+            heapComparisons=($rows | Measure-Object lazy_ordering_comparisons -Sum).Sum
+            unselectedTailMoves=$unselected
+            interpretation='Unselected tails demonstrate on-demand selection, not fewer nodes/keys or a speed gain.'
+        }
+    }
+    $work | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
+    Invoke-Cargo -Arguments @('test','--locked','--lib','--features','profile,pvs,quiet-history,lazy-ordering,throughput-experiments,reference-ordering') -Log 'compatibility-tests.log'
+    Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features','profile,pvs,quiet-history,lazy-ordering,throughput-experiments,reference-ordering','--','-D','warnings') -Log 'compatibility-clippy.log'
+    # All builds are complete. These serial timings remain descriptive on a shared host.
+    $timing = @()
+    foreach ($pair in @(
+        @{ name='default-v-lazy'; reference='default'; candidate='lazy'; referenceExe=$default; candidateExe=$lazy },
+        @{ name='history-v-lazy'; reference='history'; candidate='history-lazy'; referenceExe=$history; candidateExe=$historyLazy }
+    )) {
+        $rounds = @()
+        for ($round = 0; $round -lt 7; $round++) {
+            $measured = @{}
+            $roles = if ($round % 2) { @('candidate','reference') } else { @('reference','candidate') }
+            foreach ($role in $roles) {
+                $name = $pair[$role]
+                $rows = @(Suite -Exe $pair[$role+'Exe'] -Path (Join-Path $OutputDirectory "$($pair.name)-r$round-$role.tsv"))
+                Same-Rows $plainRows[$name] $rows $fingerprint
+                $measured[$role] = $rows
+            }
+            $referenceMs = ($measured.reference | ForEach-Object { [double]::Parse($_.elapsed_ms,[Globalization.CultureInfo]::InvariantCulture) } | Measure-Object -Sum).Sum
+            $candidateMs = ($measured.candidate | ForEach-Object { [double]::Parse($_.elapsed_ms,[Globalization.CultureInfo]::InvariantCulture) } | Measure-Object -Sum).Sum
+            $short = 0
+            for ($i = 0; $i -lt 20; $i++) {
+                if ([double]$measured.reference[$i].elapsed_ms -lt 10 -or [double]$measured.candidate[$i].elapsed_ms -lt 10) { $short++ }
+            }
+            $rounds += [ordered]@{ round=$round; excludedWarmup=($round -eq 0); referenceMs=$referenceMs; candidateMs=$candidateMs; ratio=($referenceMs / $candidateMs); shortPairs=$short }
+        }
+        $ratios = @($rounds | Where-Object { -not $_.excludedWarmup } | ForEach-Object { [double]$_.ratio })
+        $timing += [ordered]@{
+            comparison=$pair.name
+            medianRatio=(Median $ratios)
+            minRatio=($ratios | Measure-Object -Minimum).Minimum
+            maxRatio=($ratios | Measure-Object -Maximum).Maximum
+            candidateFasterRepeats=@($ratios | Where-Object { $_ -gt 1 }).Count
+            rounds=$rounds
+        }
+    }
+    [ordered]@{
+        recordedUtc=[DateTime]::UtcNow.ToString('o')
+        cloud=[bool]$Cloud
+        timingEligible=$false
+        depth=4
+        measuredRepeats=6
+        excludedWarmups=1
+        comparisons=$timing
+        interpretation='Descriptive internal-search timings only; shared-runner noise and short searches prevent speed acceptance. Startup/Hash allocation excluded. Not Elo.'
+    } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'diagnostic-timing.json') -Encoding UTF8
+    [ordered]@{
+        recordedUtc=[DateTime]::UtcNow.ToString('o')
+        sourceCommit=$env:GITHUB_SHA
+        referenceRoot=$ReferenceRoot
+        referenceCommit=$env:COACH3_REFERENCE_COMMIT
+        exactComparisons=160
+        defaultFeatures=@()
+        experimentalFeature='lazy-ordering'
+        timingEligible=$false
+        binaries=@(Get-FileHash -LiteralPath (Get-ChildItem -LiteralPath $binaries -Filter '*.exe').FullName -Algorithm SHA256 | Select-Object Path,Hash)
+        sourceFiles=@(Get-FileHash -LiteralPath Cargo.toml,src/search.rs,src/picker.rs,src/history.rs,src/bench.rs -Algorithm SHA256 | Select-Object Path,Hash)
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'manifest.json') -Encoding UTF8
+    'PASS: full release gates; 160 exact fixed-depth comparisons; frozen priorities/prefix history; instrumentation/counter gates; compatibility checks. Timings diagnostic only.' | Set-Content -LiteralPath $status
+    Get-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json')
+    Get-Content -LiteralPath (Join-Path $OutputDirectory 'diagnostic-timing.json')
+    Write-Output "PASS; artifacts: $OutputDirectory"
+}
+catch { ('FAIL: ' + $_.Exception.Message) | Set-Content -LiteralPath $status; throw }
+finally {
+    foreach ($name in $environment.Keys) { [Environment]::SetEnvironmentVariable($name,$environment[$name],'Process') }
+    $process.PriorityClass = $oldPriority
+    Pop-Location
+}

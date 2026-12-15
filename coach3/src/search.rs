@@ -1,5 +1,7 @@
 #[cfg(any(feature = "quiet-history", test))]
 use crate::history::QuietHistory;
+#[cfg(any(feature = "lazy-ordering", test))]
+use crate::picker::LazyMovePicker;
 #[cfg(not(feature = "reference-ordering"))]
 use crate::position::MAX_MOVES;
 use crate::position::{
@@ -76,6 +78,10 @@ pub struct SearchProfile {
     pub pvs_root_researches: u64,
     pub quiet_history_rewards: u64,
     pub quiet_history_penalties: u64,
+    pub lazy_ordering_nodes: u64,
+    pub lazy_ordering_picks: u64,
+    pub lazy_ordering_comparisons: u64,
+    pub lazy_unselected_moves: u64,
     pub generation_ns: u128,
     pub evaluation_ns: u128,
     pub ordering_ns: u128,
@@ -206,6 +212,40 @@ impl Searcher {
         self.order(board, moves, tt_move);
     }
 
+    #[cfg(any(feature = "lazy-ordering", test))]
+    fn prepare_lazy_main<const HISTORY: bool>(
+        &mut self,
+        board: &Board,
+        moves: &MoveList,
+        tt_move: Option<Move>,
+    ) -> LazyMovePicker {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        let mut picker = LazyMovePicker::new(moves.as_slice(), |mv| {
+            #[cfg(any(feature = "quiet-history", test))]
+            if HISTORY {
+                return quiet_history_key(board, mv, tt_move, &self.quiet_history);
+            }
+            let base = ordering_key(board, mv, tt_move);
+            (base.0, 0, base.1, base.2, base.3)
+        })
+        .expect("main search has at least one legal move");
+        let _comparisons = picker.take_comparisons();
+        #[cfg(feature = "profile")]
+        {
+            self.profile.ordering_calls += 1;
+            self.profile.ordering_keys += if moves.len() >= 2 {
+                moves.len() as u64
+            } else {
+                0
+            };
+            self.profile.ordering_ns += start.elapsed().as_nanos();
+            self.profile.lazy_ordering_nodes += 1;
+            self.profile.lazy_ordering_comparisons += _comparisons;
+        }
+        picker
+    }
+
     #[cfg(any(feature = "quiet-history", test))]
     fn reward_quiet_cutoff(
         &mut self,
@@ -275,6 +315,18 @@ impl Searcher {
         position: &Position,
         limits: Limits,
         stop: Arc<AtomicBool>,
+        report: impl FnMut(&SearchInfo),
+    ) -> SearchResult {
+        self.search_selected::<PVS, HISTORY, { cfg!(feature = "lazy-ordering") }>(
+            position, limits, stop, report,
+        )
+    }
+
+    fn search_selected<const PVS: bool, const HISTORY: bool, const LAZY: bool>(
+        &mut self,
+        position: &Position,
+        limits: Limits,
+        stop: Arc<AtomicBool>,
         mut report: impl FnMut(&SearchInfo),
     ) -> SearchResult {
         self.limits = limits;
@@ -332,7 +384,7 @@ impl Searcher {
             {
                 break;
             }
-            match self.negamax::<PVS, HISTORY>(board, depth, -INF, INF, 0, context) {
+            match self.negamax::<PVS, HISTORY, LAZY>(board, depth, -INF, INF, 0, context) {
                 Ok(score) => {
                     let line: Vec<Move> = self.pv[0][..self.pv_len[0]]
                         .iter()
@@ -406,7 +458,7 @@ impl Searcher {
         self.pv_len[ply] = child_len + 1;
     }
 
-    fn negamax<const PVS: bool, const HISTORY: bool>(
+    fn negamax<const PVS: bool, const HISTORY: bool, const LAZY: bool>(
         &mut self,
         board: &Board,
         depth: u8,
@@ -465,11 +517,35 @@ impl Searcher {
                 return Ok(score);
             }
         }
-        self.order_main::<HISTORY>(board, &mut moves, tt_move);
+        #[cfg(any(feature = "lazy-ordering", test))]
+        let mut picker = if LAZY {
+            Some(self.prepare_lazy_main::<HISTORY>(board, &moves, tt_move))
+        } else {
+            None
+        };
+        if !LAZY {
+            self.order_main::<HISTORY>(board, &mut moves, tt_move);
+        }
         let original_alpha = alpha;
         let mut best = -INF;
         let mut best_move = None;
-        for &mv in moves.as_slice() {
+        for move_index in 0..moves.len() {
+            #[cfg(any(feature = "lazy-ordering", test))]
+            if let Some(picker) = &mut picker {
+                #[cfg(feature = "profile")]
+                let start = Instant::now();
+                let mv = picker.next().expect("cached legal move count");
+                // Keep the emitted prefix intact for the existing history penalties.
+                moves.as_mut_slice()[move_index] = mv;
+                let _comparisons = picker.take_comparisons();
+                #[cfg(feature = "profile")]
+                {
+                    self.profile.ordering_ns += start.elapsed().as_nanos();
+                    self.profile.lazy_ordering_picks += 1;
+                    self.profile.lazy_ordering_comparisons += _comparisons;
+                }
+            }
+            let mv = moves.as_slice()[move_index];
             if ply == 0
                 && self
                     .limits
@@ -498,7 +574,7 @@ impl Searcher {
                     self.profile.pvs_scouts += 1;
                     self.profile.pvs_root_scouts += u64::from(ply == 0);
                 }
-                match self.negamax::<PVS, HISTORY>(
+                match self.negamax::<PVS, HISTORY, LAZY>(
                     &child,
                     depth - 1,
                     -alpha - 1,
@@ -512,7 +588,7 @@ impl Searcher {
                             self.profile.pvs_researches += 1;
                             self.profile.pvs_root_researches += u64::from(ply == 0);
                         }
-                        self.negamax::<PVS, HISTORY>(
+                        self.negamax::<PVS, HISTORY, LAZY>(
                             &child,
                             depth - 1,
                             -beta,
@@ -524,7 +600,7 @@ impl Searcher {
                     scout => scout,
                 }
             } else {
-                self.negamax::<PVS, HISTORY>(
+                self.negamax::<PVS, HISTORY, LAZY>(
                     &child,
                     depth - 1,
                     -beta,
@@ -542,6 +618,10 @@ impl Searcher {
             }
             alpha = alpha.max(score);
             if alpha >= beta {
+                #[cfg(feature = "profile")]
+                if LAZY {
+                    self.profile.lazy_unselected_moves += (moves.len() - move_index - 1) as u64;
+                }
                 #[cfg(any(feature = "quiet-history", test))]
                 if HISTORY {
                     self.reward_quiet_cutoff(board, &moves, mv, depth, ply);
@@ -1508,6 +1588,206 @@ mod ordering_tests {
             assert_eq!(current.ordering_keys, 0);
             assert_eq!(current.generation_ns, 0);
             assert_eq!(current.evaluation_calls, 0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod lazy_ordering_tests {
+    use super::*;
+    use crate::{position::parse_move, uci::legal_pv};
+    use cozy_chess::Color;
+
+    fn assert_same(left: &SearchResult, right: &SearchResult, context: &str) {
+        assert_eq!(
+            (left.depth, left.nodes, left.score, left.best_move, &left.pv),
+            (right.depth, right.nodes, right.score, right.best_move, &right.pv),
+            "{context}"
+        );
+    }
+
+    fn compare<const PVS: bool, const HISTORY: bool>(position: &Position, limits: Limits) {
+        let mut eager = Searcher::new(1);
+        let mut lazy = Searcher::new(1);
+        let left = eager.search_selected::<PVS, HISTORY, false>(
+            position,
+            limits.clone(),
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        let right = lazy.search_selected::<PVS, HISTORY, true>(
+            position,
+            limits,
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_same(&left, &right, &position.board().to_string());
+        assert_eq!(eager.quiet_history, lazy.quiet_history);
+        assert_eq!(eager.keys, position.history_keys());
+        assert_eq!(lazy.keys, position.history_keys());
+        assert!(legal_pv(position.board(), &right.pv));
+        if cfg!(feature = "profile") {
+            assert_eq!(eager.profile.generation_calls, lazy.profile.generation_calls);
+            if !cfg!(feature = "reference-ordering") {
+                assert_eq!(eager.profile.ordering_keys, lazy.profile.ordering_keys);
+            }
+            assert_eq!(
+                eager.profile.quiet_history_rewards,
+                lazy.profile.quiet_history_rewards
+            );
+            assert_eq!(
+                eager.profile.quiet_history_penalties,
+                lazy.profile.quiet_history_penalties
+            );
+        }
+    }
+
+    #[test]
+    fn full_search_is_exact_with_and_without_pvs_and_history() {
+        for fixture in crate::fixtures::suite() {
+            let position = fixture.position().unwrap();
+            for depth in [3, 4] {
+                let limits = Limits {
+                    depth,
+                    ..Limits::default()
+                };
+                compare::<false, false>(&position, limits.clone());
+                compare::<true, false>(&position, limits.clone());
+                compare::<false, true>(&position, limits.clone());
+                compare::<true, true>(&position, limits);
+            }
+        }
+    }
+
+    #[test]
+    fn legal_walks_keep_ordered_prefixes_and_frozen_history_keys() {
+        let mut checked = 0;
+        for fixture in crate::fixtures::suite() {
+            let mut board = fixture.position().unwrap().board().clone();
+            for turn in 0..8 {
+                let source = MoveList::new(&board);
+                if source.is_empty() {
+                    assert!(LazyMovePicker::new(source.as_slice(), |_| unreachable!()).is_none());
+                    break;
+                }
+                for tt_move in [None, source.as_slice().first().copied()] {
+                    let mut eager = Searcher::new(1);
+                    for (index, &mv) in source.as_slice().iter().enumerate() {
+                        eager.quiet_history.update(
+                            board.side_to_move(),
+                            mv,
+                            (index as i32 % 17 - 8) * 64,
+                        );
+                    }
+                    let mut expected = MoveList::new(&board);
+                    eager.order_main::<true>(&board, &mut expected, tt_move);
+                    let mut lazy = Searcher::new(1);
+                    for &mv in source.as_slice() {
+                        lazy.quiet_history.update(
+                            board.side_to_move(),
+                            mv,
+                            eager.quiet_history.score(board.side_to_move(), mv),
+                        );
+                    }
+                    let mut picker = lazy.prepare_lazy_main::<true>(&board, &source, tt_move);
+                    // Deliberately reverse priorities after construction.
+                    for &mv in source.as_slice() {
+                        lazy.quiet_history.update(board.side_to_move(), mv, 4096);
+                    }
+                    let mut emitted = MoveList::new(&board);
+                    for index in 0..source.len() {
+                        emitted.as_mut_slice()[index] = picker.next().unwrap();
+                        assert_eq!(
+                            &emitted.as_slice()[..=index],
+                            &expected.as_slice()[..=index],
+                            "{} turn {turn}",
+                            fixture.id
+                        );
+                    }
+                    assert_eq!(picker.next(), None);
+                    checked += 1;
+                }
+                board.play_unchecked(source.as_slice()[(turn * 7 + 3) % source.len()]);
+            }
+        }
+        assert!(checked >= 200);
+    }
+
+    #[test]
+    fn cutoff_prefix_penalties_match_even_with_root_exclusions() {
+        let board = Board::default();
+        let mut expected = MoveList::new(&board);
+        order_moves(&board, &mut expected, None);
+        for cutoff_index in 0..expected.len() {
+            let cutoff = expected.as_slice()[cutoff_index];
+            let allowed: Vec<Move> = expected
+                .as_slice()
+                .iter()
+                .enumerate()
+                .filter(|(index, mv)| index % 2 == 0 || **mv == cutoff)
+                .map(|(_, &mv)| mv)
+                .collect();
+            let mut eager = Searcher::new(1);
+            let mut lazy = Searcher::new(1);
+            eager.limits.root_moves = Some(allowed.clone());
+            lazy.limits.root_moves = Some(allowed);
+            let mut emitted = MoveList::new(&board);
+            let mut picker = lazy.prepare_lazy_main::<true>(&board, &emitted, None);
+            for slot in emitted.as_mut_slice().iter_mut().take(cutoff_index + 1) {
+                *slot = picker.next().unwrap();
+            }
+            eager.reward_quiet_cutoff(&board, &expected, cutoff, 4, 0);
+            lazy.reward_quiet_cutoff(&board, &emitted, cutoff, 4, 0);
+            assert_eq!(eager.quiet_history, lazy.quiet_history);
+        }
+        assert_eq!(
+            Color::White,
+            board.side_to_move(),
+            "this fixture checks White history"
+        );
+    }
+
+    #[test]
+    fn root_filters_and_node_interruptions_preserve_exact_results_and_state() {
+        let position = Position::default();
+        let a = parse_move(position.board(), "a2a3").unwrap();
+        let b = parse_move(position.board(), "h2h3").unwrap();
+        for allowed in [None, Some(vec![a]), Some(vec![a, b]), Some(vec![])] {
+            for cap in [0, 1, 64, 1024, 4096] {
+                let limits = Limits {
+                    depth: 5,
+                    nodes: Some(cap),
+                    root_moves: allowed.clone(),
+                    ..Limits::default()
+                };
+                compare::<false, false>(&position, limits.clone());
+                compare::<true, true>(&position, limits);
+            }
+        }
+        let mut eager = Searcher::new(1);
+        let mut lazy = Searcher::new(1);
+        for nodes in [Some(1024), None, Some(64), None] {
+            let limits = Limits {
+                depth: 3,
+                nodes,
+                ..Limits::default()
+            };
+            let left = eager.search_selected::<true, true, false>(
+                &position,
+                limits.clone(),
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            let right = lazy.search_selected::<true, true, true>(
+                &position,
+                limits,
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_same(&left, &right, "warm TT after interruption");
+            assert_eq!(eager.quiet_history, lazy.quiet_history);
+            assert_eq!(eager.keys, position.history_keys());
+            assert_eq!(lazy.keys, position.history_keys());
         }
     }
 }
