@@ -1,6 +1,6 @@
 # Isolated Evaluation Table Cloud Gate
 
-Status: prepared; no new outcome assumed.
+Status: passed; promising opt-in candidate, not promoted.
 
 ## Hypothesis
 
@@ -74,3 +74,33 @@ to establish the failure mechanism on the hosted PowerShell version.
 Keep every engine gate, seed, feature setting and timing protocol unchanged.
 Partial reports remain [artifact 16930341330](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49644615760/artifacts/16930341330)
 until expiry; they are not a completed speed result. Rerun full validation.
+
+## 2026-12-15 Completed Result
+
+- Source `fa5eb2a76846d5bf0b095c09fc914cf6e52cd09d`; [run 49647946874](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49647946874) passed.
+- 512 engine test executions, seven cheap reporting cases, strict formatting/
+  Clippy, all 496 exact comparisons and every profile/counter gate passed.
+- The preflight established the report failure mechanism: measuring the
+  ordered dictionary field directly produced a null total on this host;
+  explicitly projecting numeric values produced 120. Indexed binding had six
+  samples. No engine or comparison failure was hidden by the repair.
+- Fixed depth-5 corpus, six serial alternating measured rounds:
+  base median control/candidate ratio 1.073204, range 1.069092-1.098599;
+  PVS/history/reserve median 1.095924, range 1.088890-1.118726.
+  Candidate favored in 6/6 rounds each, approximately 6.8% / 8.8% less
+  corpus search time on this host. Shared-VM diagnostics only, not Elo or
+  hardware-speed acceptance.
+- Per-position medians favored tables in 18/20 base and 19/20 history cases.
+  Every case without a sub-10 ms sample favored tables in both contexts
+  (11 base, nine history). Tiny rule50/threefold timing fluctuations are not
+  meaningful regressions. Short pairs remain 54/120 base, 66/120 history.
+- Kiwipete accounts for 49.05% base / 56.27% history reference time. The
+  per-position evidence prevents treating the aggregate as equal-weighted
+  coverage. Do not pool hosts/runs or multiply ratios across experiments.
+- Durable [derived JSON evidence](evidence/eval-tables-20261215.json) preserves
+  per-position medians/ranges/shares and the repeat totals from job logs.
+  Expiring [artifact 16930393892](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49647946874/artifacts/16930393892)
+  contains reports/hashes without executables.
+- Decision: keep opt-in; next test incremental table benefit over the already
+  validated quiescence filter, under both base and PVS/history/reserve contexts.
+  No new weights, default promotion, release, match or local work.

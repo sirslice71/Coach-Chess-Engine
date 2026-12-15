@@ -149,3 +149,19 @@ passed 496 exact comparisons and all engine/counter gates but stopped in the
 new per-position diagnostic summary guard. No timing acceptance/result claimed.
 Repair numeric aggregation/indexed argument binding, add a cheap helper-only
 cloud preflight, and rerun unchanged engine gates. See the table protocol.
+
+### Isolated Table Result
+
+- Source `fa5eb2a76846d5bf0b095c09fc914cf6e52cd09d`; [run 49647946874](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49647946874)
+  passed 512 engine tests, seven reporting sentinels, 496 exact comparisons,
+  strict lint/format and all profile counters/fingerprints.
+- Reporter repair verified: ordered-dictionary field measurement yielded null;
+  explicit numeric projection yielded the correct 120 in preflight. No
+  incomplete-run timing was used.
+- Hosted corpus median ratios 1.073204 base / 1.095924 history; faster6/6 each.
+  All 11 base/nine history cases without short samples favored the candidate.
+  Kiwipete contributes 49.05% / 56.27% of reference time. Diagnostic, not Elo.
+- Promising opt-in candidate. Next incremental combination check: tables over
+  the quiescence-filter control, measured on the same host. Do not multiply
+  separate hosted ratios or promote defaults automatically.
+- [Full result](EVAL-TABLE-CLOUD.md), [durable JSON](evidence/eval-tables-20261215.json).
