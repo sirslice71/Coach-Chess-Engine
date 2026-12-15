@@ -86,3 +86,10 @@ results will be appended here and to the improvement ledger.
 - Next: broaden independent position coverage before promotion, preserve
   the existing corpus as a fixed comparator, and isolate remaining evaluation
   throughput switches rather than bundling their effects with this result.
+
+### Broader Follow-Up
+
+The [seeded-walk gate](QUIESCENCE-BREADTH.md) subsequently passed 496 exact
+comparisons and 512 test executions at source
+`1044b499cce4186b506ef4454755b8205710183d`. This adds equivalence coverage,
+not strength acceptance. Defaults remain unchanged.

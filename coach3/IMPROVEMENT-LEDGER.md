@@ -117,3 +117,17 @@ controls. Preserve all existing 240 comparisons, counter gates and diagnostic
 protocol. Publish full replayable commands/FENs with reports. Random walks are
 coverage only, not a realistic opening/strength holdout or an Elo sample.
 No engine/default changes; no local work or match. See [breadth protocol](QUIESCENCE-BREADTH.md).
+
+### Broader Gate Result
+
+- Source `1044b499cce4186b506ef4454755b8205710183d`; [run 49640551696](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49640551696) passed 512 test executions,
+  all strict lint/format/profile gates and 496 exact comparisons, including
+  256 seeded-walk comparisons. Initial helper-lifetime/format failures were
+  fixed explicitly; no tests, seeds or comparisons were waived.
+- Same deterministic ordering-key savings as the first isolated run.
+  New shared-runner corpus ratios 1.523561 base / 1.443531 history, faster6/6
+  each, remain descriptive and are not pooled with the earlier run.
+- Walks establish equivalence coverage, not realistic opening or strength evidence.
+- Keep filter opt-in. Next: standalone eval-table arithmetic throughput,
+  with per-position diagnostics and the broader preservation gates retained.
+- Full outcome/provenance: [breadth result](QUIESCENCE-BREADTH.md).

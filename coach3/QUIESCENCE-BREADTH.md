@@ -1,6 +1,6 @@
 # Quiescence Filter Breadth Gate
 
-Status: validation prepared; no new result assumed.
+Status: passed; filter remains opt-in, not promoted.
 
 The filter-only experiment passed 240 exact comparisons and produced a
 promising hosted-runner diagnostic. See [the fixed-corpus result](QUIESCENCE-FILTER-CLOUD.md).
@@ -68,3 +68,29 @@ no seed changed and no engine behavior was modified. Full validation is rerun.
 The subsequent run [49640046448](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49640046448)
 stopped on rustfmt's required two-line wrapping of that closure. Apply the
 reported formatting exactly and rerun; assertions and protocol remain intact.
+
+## Completed Result
+
+- Tested source `1044b499cce4186b506ef4454755b8205710183d`; [run 49640551696](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49640551696) passed.
+- Formatting, strict all-target Clippy, 512 test executions (80 per release
+  configuration plus 32 compatibility-library tests), all 496 exact external
+  comparisons and all profile/counter gates passed without exclusions.
+- The 256 walk comparisons cover 32 additional positions at depths 4/5,
+  all four pinned/same-source base/history preservation pairs. Complete root
+  FENs, move histories and final FENs accompany each comparison artifact.
+- Depth-5 fixed-corpus work was identical to the first filter run: ordering
+  keys 31802267 to 5542753 base (82.57% fewer) and 13798775 to 3185061
+  history (76.92% fewer). Other counters and fingerprints matched.
+- Fixed-corpus shared-runner median control/candidate ratios: 1.523561 base
+  (range 1.492568-1.551372), 1.443531 history (1.399826-1.455475).
+  Six of six measured rounds favored the candidate in each context.
+  Short searches remain 54/120 base pairs and 66/120 history pairs. Do not
+  pool these timings with the first hosted run or call the change a strength gain.
+- Walk UCI timings are ineligible as performance evidence; the walk corpus
+  establishes added equivalence coverage, not wider timing/strength proof.
+- [Artifact 16929320225](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49640551696/artifacts/16929320225): seven-day reports, no executables.
+  ZIP SHA256 `08705cbaea0e7f757a25f2e08d46f358fde012c0a7c86fd731a1627987fd1946`.
+- Decision: filter is a promising transparent candidate. Remain disabled by
+  default; no promotion, release, local synchronization or tournament.
+- Next: isolate compile-time evaluation tables and add per-position timing
+  summaries so corpus domination is visible. Preserve this broader gate.
