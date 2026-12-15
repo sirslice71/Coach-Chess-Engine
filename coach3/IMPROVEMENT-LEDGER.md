@@ -174,3 +174,17 @@ all 496 comparisons, full suites/lint/profile gates and per-position diagnostics
 Explicit control-feature manifests and tested feature construction prevent
 accidental bundling. No default, engine-code, clock, version or local change.
 Do not multiply ratios from preceding hosted runs. See [incremental protocol](Q-TABLES-INCREMENTAL.md).
+
+### Incremental Table Result
+
+- Source `be25c3f52ef2bd166760e640ada18bc71e0e49d2`; [run 49651422136](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49651422136)
+  passed 512 engine tests, ten preflight cases, 496 exact comparisons and
+  all strict lint/format/profile gates.
+- Incremental table-over-filter hosted median ratios: 1.164616 base /
+  1.127553 history, faster6/6 each. All non-short positions favored tables;
+  no slower per-position medians. Corpus domination/short-case limits remain.
+- Promising opt-in combination, not promoted and not an Elo result. Preserve
+  same-host paired evidence; do not multiply ratios across hosted runs.
+- [Full result](Q-TABLES-INCREMENTAL.md), [durable JSON](evidence/q-tables-incremental-20261215.json).
+- Next: isolate existing `q-check-eval` over the filter+table control while
+  preserving maximum-ply evaluation, draw/mate priority and full check evasions.

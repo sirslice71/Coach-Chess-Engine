@@ -1,6 +1,6 @@
 # Evaluation Tables on a Quiescence-Filter Control
 
-Status: prepared, not executed or promoted.
+Status: passed; promising opt-in combination, not promoted.
 
 ## Question
 
@@ -65,3 +65,28 @@ and investigate rather than appeal to multiplied earlier ratios. If promising,
 retain it as an opt-in candidate and separately test the remaining unused
 in-check-evaluation path or a more directly evidenced bottleneck. Any eventual
 promotion still requires explicit approval.
+
+## Completed Result
+
+- Source `be25c3f52ef2bd166760e640ada18bc71e0e49d2`; [run 49651422136](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49651422136) passed.
+- 512 engine test executions, ten reporting/context preflight cases, strict
+  lint/format, all 496 exact comparisons and every profile/counter gate passed.
+- Six alternating measured depth-5 rounds after one excluded warmup:
+  table-over-filter median control/candidate ratio 1.164616 base
+  (range 1.143383-1.175644), 1.127553 history (1.114985-1.130207).
+  Candidate faster 6/6 rounds in each; roughly 14.1% / 11.3% less corpus
+  search time on this host. These are incremental, descriptive hosted results.
+- Per-position median ratios favored tables in 18/20 base cases (two tied)
+  and 19/20 history cases (one tied); no slower medians. Every non-short case
+  favored the treatment (11 base/nine history). Short timing fluctuations
+  remain noisy, not a playing-strength result.
+- Kiwipete contributes 49.60% base / 54.89% history reference time. Short
+  pairs remain 54/120 and 66/120; aggregate ratios are not equal-weighted breadth.
+- Full derived [JSON evidence](evidence/q-tables-incremental-20261215.json)
+  preserves repeats and per-position summaries. Seven-day report-only
+  [artifact 16931759398](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49651422136/artifacts/16931759398)
+  excludes executables. Do not multiply these ratios by isolated-run ratios.
+- Decision: preserve the combination opt-in; no default, version, release,
+  local engine or tournament changes. Next isolate the existing in-check
+  unused-evaluation skip over this established control context, keeping the
+  ply-cap evaluation and all quiet check evasions intact.
