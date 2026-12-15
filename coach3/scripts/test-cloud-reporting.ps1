@@ -20,6 +20,13 @@ try { Feature-Context -ControlFeatures 'q-tactical-ordering' -CandidateFeature '
 catch { $rejectedContext = $true }
 if (-not $rejectedContext) { throw 'Accepted a redundant feature treatment.' }
 
+$checkContext = Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables' -CandidateFeature 'q-check-eval'
+if ($checkContext.control -ne 'q-tactical-ordering,eval-tables' -or $checkContext.candidate -ne 'q-tactical-ordering,eval-tables,q-check-eval' -or $checkContext.historyControl -ne 'q-tactical-ordering,eval-tables,pvs,quiet-history,movetime-overhead' -or $checkContext.historyCandidate -ne 'q-tactical-ordering,eval-tables,pvs,quiet-history,movetime-overhead,q-check-eval') { throw 'Unused-check-eval feature-context isolation regression.' }
+$rejectedTableRepeat = $false
+try { Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables' -CandidateFeature 'eval-tables' | Out-Null }
+catch { $rejectedTableRepeat = $true }
+if (-not $rejectedTableRepeat) { throw 'Accepted duplicate table treatment over filter/table control.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -54,5 +61,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=10; engineProcesses=0
+    cases=12; engineProcesses=0
 } | ConvertTo-Json

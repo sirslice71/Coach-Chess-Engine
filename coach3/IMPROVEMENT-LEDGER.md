@@ -188,3 +188,13 @@ Do not multiply ratios from preceding hosted runs. See [incremental protocol](Q-
 - [Full result](Q-TABLES-INCREMENTAL.md), [durable JSON](evidence/q-tables-incremental-20261215.json).
 - Next: isolate existing `q-check-eval` over the filter+table control while
   preserving maximum-ply evaluation, draw/mate priority and full check evasions.
+
+## Next Experiment - Unused In-Check Evaluation
+
+Prepared: isolate existing `q-check-eval` over the verified filter/table
+control, both with/without PVS/history/reserve. Keep maximum-ply evaluation
+and every quiet evasion; all 496 comparisons, full gates and per-position
+hosted diagnostics remain. Only evaluation-call counts may fall, with no
+per-fixture increase. Compiler elimination can make this neutral; call counts
+alone do not justify promotion. No Rust/default/clock/version/local change.
+See [unused-check-evaluation protocol](Q-CHECK-EVAL-CLOUD.md).

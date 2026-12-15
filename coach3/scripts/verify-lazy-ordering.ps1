@@ -3,7 +3,7 @@ param(
     [string]$OutputDirectory,
     [switch]$Cloud,
     [switch]$WalkValidation,
-    [ValidateSet('','q-tactical-ordering')][string]$ControlFeatures = '',
+    [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
     [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments')]
     [string]$Experiment = 'lazy-ordering',
@@ -91,8 +91,9 @@ function Median([double[]]$Values) {
 }
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
-    if ($ControlFeatures -notin @('','q-tactical-ordering')) { throw 'Unsupported control feature context.' }
+    if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables')) { throw 'Unsupported control feature context.' }
     if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval')) { throw 'Control context must isolate table arithmetic or unused check evaluation.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -ne 'q-check-eval') { throw 'Filter/table control permits only unused-check-eval isolation.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
