@@ -54,3 +54,13 @@ clock management, Cargo defaults and versions are not modified.
 One standard hosted runner, bounded workflow, seven-day report-only artifacts,
 no matches and no local computer work. A failing gate must be diagnosed, not
 waived, hidden by changing the seed or silently rebaselined.
+
+## Gate Repairs
+
+Initial validation source `fc9f4c30542c3d9b22f36f3801ac576ea64ffa57`
+failed strict Clippy compilation before any comparison in
+[run 49639530846](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49639530846).
+The existing paired-opening test closure had assumed static fixture string
+lifetimes. Its ID collection now owns the returned strings; the same equality,
+seed sensitivity and coverage assertions are retained. No gate was waived,
+no seed changed and no engine behavior was modified. Full validation is rerun.

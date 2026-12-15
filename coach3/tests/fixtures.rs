@@ -24,7 +24,9 @@ fn paired_opening_plan_is_seeded_and_covers_the_book_before_repeating() {
     let a = fixtures::paired_openings(123, 16);
     let b = fixtures::paired_openings(123, 16);
     let c = fixtures::paired_openings(456, 16);
-    let ids = |xs: Vec<&fixtures::Fixture>| xs.iter().map(|x| x.id).collect::<Vec<_>>();
+    let ids = |xs: Vec<&fixtures::Fixture<'_>>| {
+        xs.iter().map(|x| x.id.to_owned()).collect::<Vec<_>>()
+    };
     assert_eq!(ids(a), ids(b));
     assert_ne!(ids(fixtures::paired_openings(123, 16)), ids(c));
     let first: HashSet<_> = fixtures::paired_openings(123, OPENINGS.len())
