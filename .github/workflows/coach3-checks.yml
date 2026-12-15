@@ -38,6 +38,9 @@ jobs:
           rustup toolchain install 1.100.1
           --profile minimal --component rustfmt --component clippy
 
+      - name: Cloud reporting preflight
+        run: .\scripts\test-cloud-reporting.ps1
+
       - name: Default verification
         run: .\scripts\verify.ps1
 

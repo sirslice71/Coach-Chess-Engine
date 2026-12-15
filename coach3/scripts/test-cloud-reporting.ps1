@@ -1,0 +1,49 @@
+$ErrorActionPreference = 'Stop'
+$path = Join-Path $PSScriptRoot 'verify-lazy-ordering.ps1'
+$tokens = $null
+$errors = $null
+$ast = [Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+if ($errors.Count) { throw "Harness parse errors: $errors" }
+$functions = @($ast.FindAll({
+    param($node)
+    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
+        $node.Name -in @('Median','Position-Summary')
+},$true))
+if ($functions.Count -ne 2) { throw 'Reporting helper definitions missing or duplicated.' }
+. ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
+$rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
+for ($round=1; $round -le 6; $round++) {
+    $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
+}
+$legacyTotal = $null
+$legacyError = $null
+try { $legacyTotal = ($rounds | Where-Object { -not $_.excludedWarmup } | Measure-Object referenceMs -Sum).Sum }
+catch { $legacyError = $_.Exception.Message }
+$referenceTotal = ($rounds | Where-Object { -not $_.excludedWarmup } | ForEach-Object { [double]$_.referenceMs } | Measure-Object -Sum).Sum
+$positionSamples = @{}
+$positionSamples['synthetic'] = @([pscustomobject]@{ id='synthetic'; referenceMs=20.0; candidateMs=10.0 }) * 6
+$id = 'synthetic'
+$legacyCallCount = @($positionSamples[$id]).Count
+$summary = Position-Summary -Samples @($positionSamples[$id]) -ReferenceTotal $referenceTotal
+if ($referenceTotal -ne 120 -or $summary.measuredPairs -ne 6 -or $summary.medianRatio -ne 2 -or $summary.referenceTimeSharePercent -ne 100) { throw 'Ordered-round aggregation or indexed-sample binding regression.' }
+$zero = @([pscustomobject]@{ id='zero'; referenceMs=0.0; candidateMs=0.0 }) * 6
+$summary = Position-Summary -Samples $zero -ReferenceTotal 120.0
+if ($summary.validRatios -ne 0 -or $null -ne $summary.medianRatio -or $summary.shortPairs -ne 6) { throw 'Rounded-zero reporting regression.' }
+$badSets = @(
+    @{ name='incomplete'; samples=@($zero | Select-Object -First 5); total=120.0 },
+    @{ name='zero-total'; samples=$zero; total=0.0 },
+    @{ name='mixed-ids'; samples=(@($zero | Select-Object -First 5) + @([pscustomobject]@{ id='other'; referenceMs=1.0; candidateMs=1.0 })); total=120.0 },
+    @{ name='negative'; samples=(@([pscustomobject]@{ id='zero'; referenceMs=-1.0; candidateMs=1.0 }) * 6); total=120.0 },
+    @{ name='nan'; samples=(@([pscustomobject]@{ id='zero'; referenceMs=[double]::NaN; candidateMs=1.0 }) * 6); total=120.0 }
+)
+foreach ($case in $badSets) {
+    $rejected = $false
+    try { Position-Summary -Samples $case.samples -ReferenceTotal $case.total | Out-Null }
+    catch { $rejected = $true }
+    if (-not $rejected) { throw "Accepted invalid reporting samples: $($case.name)" }
+}
+[ordered]@{
+    result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
+    explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
+    cases=7; engineProcesses=0
+} | ConvertTo-Json

@@ -55,3 +55,22 @@ A neutral/slower feature stays off. A promising timing diagnostic earns an
 incremental combination check against the already-verified quiescence filter,
 not automatic promotion. Keep correctness, host-sensitive speed acceptance and
 strength evidence distinct.
+
+## Reporting Gate Repair
+
+Source `45800ddb1856e74ae257833cebe294545320b5a8`, [run 49644615760](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49644615760),
+passed all 496 exact comparisons, all release/compatibility tests and all
+profile/counter gates, but failed the new position-summary sample/total guard.
+No usable timing conclusion is recorded from the incomplete run.
+
+The reporter now explicitly projects ordered round dictionaries to numeric
+values before summation and uses named array arguments for indexed sample sets.
+Guard errors retain actual count/total values. A cheap AST-extracted reporting
+preflight tests the exact helper definitions, ordered-dictionary aggregation,
+indexed six-sample binding, rounded-zero handling and invalid-sample rejection
+before any engine build/search. It prints the old and explicit numeric totals
+to establish the failure mechanism on the hosted PowerShell version.
+
+Keep every engine gate, seed, feature setting and timing protocol unchanged.
+Partial reports remain [artifact 16930341330](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49644615760/artifacts/16930341330)
+until expiry; they are not a completed speed result. Rerun full validation.

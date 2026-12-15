@@ -141,3 +141,11 @@ release/lint/compatibility gates and every non-timing operation counter equal.
 Add per-position fixed-corpus timing medians, short-case counts and reference
 time shares so a few dominant fixtures cannot masquerade as broad coverage.
 No engine source/default change or match. See [table protocol](EVAL-TABLE-CLOUD.md).
+
+### Table Run Reporting Failure
+
+Run [49644615760](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49644615760)
+passed 496 exact comparisons and all engine/counter gates but stopped in the
+new per-position diagnostic summary guard. No timing acceptance/result claimed.
+Repair numeric aggregation/indexed argument binding, add a cheap helper-only
+cloud preflight, and rerun unchanged engine gates. See the table protocol.

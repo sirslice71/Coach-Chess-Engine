@@ -90,7 +90,7 @@ function Median([double[]]$Values) {
 }
 
 function Position-Summary([object[]]$Samples, [double]$ReferenceTotal) {
-    if ($Samples.Count -ne 6 -or $ReferenceTotal -le 0 -or [double]::IsNaN($ReferenceTotal) -or [double]::IsInfinity($ReferenceTotal)) { throw 'Invalid diagnostic position sample count/total.' }
+    if ($Samples.Count -ne 6 -or $ReferenceTotal -le 0 -or [double]::IsNaN($ReferenceTotal) -or [double]::IsInfinity($ReferenceTotal)) { throw "Invalid diagnostic position sample count/total: samples=$($Samples.Count), referenceTotal=$ReferenceTotal." }
     if (@($Samples.id | Select-Object -Unique).Count -ne 1) { throw 'Mixed diagnostic fixture IDs.' }
     foreach ($sample in $Samples) {
         foreach ($value in @([double]$sample.referenceMs,[double]$sample.candidateMs)) {
@@ -318,9 +318,9 @@ try {
             $rounds += [ordered]@{ round=$round; excludedWarmup=($round -eq 0); referenceMs=$referenceMs; candidateMs=$candidateMs; ratio=($referenceMs / $candidateMs); shortPairs=$short }
         }
         $ratios = @($rounds | Where-Object { -not $_.excludedWarmup } | ForEach-Object { [double]$_.ratio })
-        $referenceTotal = ($rounds | Where-Object { -not $_.excludedWarmup } | Measure-Object referenceMs -Sum).Sum
+        $referenceTotal = ($rounds | Where-Object { -not $_.excludedWarmup } | ForEach-Object { [double]$_.referenceMs } | Measure-Object -Sum).Sum
         $positions = @(foreach ($id in @($positionSamples.Keys | Sort-Object)) {
-            Position-Summary $positionSamples[$id] $referenceTotal
+            Position-Summary -Samples @($positionSamples[$id]) -ReferenceTotal $referenceTotal
         })
         if ($positions.Count -ne 20) { throw 'Missing diagnostic position summaries.' }
         $timing += [ordered]@{
