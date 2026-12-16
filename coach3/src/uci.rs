@@ -22,6 +22,7 @@ struct Worker {
 
 pub struct Session {
     position: Position,
+    position_usable: bool,
     searcher: Option<Searcher>,
     worker: Option<Worker>,
     output: Output,
@@ -33,6 +34,7 @@ impl Session {
     pub fn new(output: Output) -> Self {
         Self {
             position: Position::default(),
+            position_usable: true,
             searcher: Some(Searcher::new(32)),
             worker: None,
             output,
@@ -75,6 +77,7 @@ impl Session {
             "ucinewgame" => {
                 self.finish();
                 self.position = Position::default();
+                self.position_usable = true;
                 if let Some(searcher) = &mut self.searcher {
                     searcher.clear();
                 }
@@ -87,12 +90,23 @@ impl Session {
             "position" => {
                 self.finish();
                 match parse_position(&tokens[1..]) {
-                    Ok(position) => self.position = position,
-                    Err(error) => self.say(&format!("info string position rejected: {error}")),
+                    Ok(position) => {
+                        self.position = position;
+                        self.position_usable = true;
+                    }
+                    Err(error) => {
+                        self.position_usable = false;
+                        self.say(&format!("info string position rejected: {error}"));
+                    }
                 }
             }
             "go" => {
                 self.finish();
+                if !self.position_usable {
+                    self.say("info string go rejected: no valid position; send position");
+                    self.say("bestmove 0000");
+                    return true;
+                }
                 match parse_go(&tokens[1..], self.position.board(), self.overhead) {
                     Ok(limits) => self.start(limits),
                     Err(error) => {
@@ -106,7 +120,13 @@ impl Session {
                 self.finish();
                 return false;
             }
-            "d" => self.say(&format!("info string fen {}", self.position.board())),
+            "d" => {
+                if self.position_usable {
+                    self.say(&format!("info string fen {}", self.position.fen()));
+                } else {
+                    self.say("info string no valid position; send position");
+                }
+            }
             "debug" => {}
             _ => self.say(&format!("info string unknown command: {command}")),
         }

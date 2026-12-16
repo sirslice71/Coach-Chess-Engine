@@ -134,7 +134,7 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/lib.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')

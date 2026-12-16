@@ -756,3 +756,7 @@ Claude checkpoints2/3:source-confirmed rejected-position stale-search safety iss
 Muse lab1 received:447released+447all3 rows,read-only data integrity/arithmetic checked;61changed byall3,max257cp,0/447 shadowflip totals versus93/447 released. External24.8%random-game asymmetry/sentinel classifications are not our rerun or strength proof. Released compatibility stays separate from three shadow fixes. STOPPER_CAP=0 is rollback;FRACTION=0 removes penalty. [Receipt/policy](MUSE-REFERENCE-LAB1-RECEIPT.md).
 
 Next safety fix follows [prospective plan](UCI-POSITION-SAFETY-PLAN.md),then resume remaining tuned evaluation port. No release/main/Muse/local engine change.
+
+### UCI Position Safety Candidate Submitted
+
+Fix invalid-position stale search by marking session unusable until valid position/newgame. Preserve actualu64 halfmove metadata while Cozy's internal board counter remains capped100. Add metadata roundtrip/quiet/reset/castle/undo/overflow tests and protocol rejection/recovery/active-worker/high-clock gates. Search/evaluation/time-budget code unchanged;root claim-draw strategy intentionally separate. Verification pending;not an accepted result. [Plan](UCI-POSITION-SAFETY-PLAN.md).

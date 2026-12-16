@@ -71,31 +71,76 @@ impl MoveList {
     }
 }
 
+#[derive(Clone)]
+struct PositionSnapshot {
+    board: Board,
+    halfmove_clock: u64,
+}
+
 #[derive(Clone, Default)]
 pub struct Position {
     board: Board,
-    previous: Vec<Board>,
+    previous: Vec<PositionSnapshot>,
+    halfmove_clock: u64,
 }
 
 impl Position {
     pub fn from_fen(fen: &str) -> Result<Self, String> {
-        Ok(Self {
-            board: Board::from_fen(fen, false).map_err(|e| e.to_string())?,
-            previous: Vec::new(),
-        })
+        let mut fields: Vec<&str> = fen.split_whitespace().collect();
+        let extended = if fields.len() == 6
+            && !fields[4].is_empty()
+            && fields[4].bytes().all(|byte| byte.is_ascii_digit())
+        {
+            fields[4].parse::<u64>().ok().filter(|&clock| clock > 100)
+        } else {
+            None
+        };
+        let board = if extended.is_some() {
+            // Cozy caps its internal rule-50 clock; keep the real FEN counter separately.
+            fields[4] = "100";
+            Board::from_fen(&fields.join(" "), false)
+        } else {
+            Board::from_fen(fen, false)
+        }.map_err(|error| error.to_string())?;
+        let halfmove_clock = extended.unwrap_or(u64::from(board.halfmove_clock()));
+        Ok(Self { board, previous: Vec::new(), halfmove_clock })
     }
+    /// Original FEN counter, not Cozy's bounded rule-50 counter.
+    pub fn halfmove_clock(&self) -> u64 {
+        self.halfmove_clock
+    }
+    /// Serialize the actual halfmove metadata, including counters above 100.
+    pub fn fen(&self) -> String {
+        let fen = self.board.to_string();
+        if self.halfmove_clock == u64::from(self.board.halfmove_clock()) {
+            return fen;
+        }
+        let mut fields: Vec<String> = fen.split_whitespace().map(str::to_owned).collect();
+        fields[4] = self.halfmove_clock.to_string();
+        fields.join(" ")
+    }
+    /// Legal board; its internal halfmove counter is capped at 100 by Cozy.
     pub fn board(&self) -> &Board {
         &self.board
     }
     pub fn play_uci(&mut self, text: &str) -> Result<Move, String> {
         let mv = parse_move(&self.board, text)?;
-        self.previous.push(self.board.clone());
+        let reversible = self.board.piece_on(mv.from) != Some(Piece::Pawn)
+            && !self.board.colors(!self.board.side_to_move()).has(mv.to);
+        let next_clock = if reversible {
+            self.halfmove_clock.checked_add(1).ok_or("halfmove counter overflow")?
+        } else {
+            0
+        };
+        self.previous.push(PositionSnapshot { board: self.board.clone(), halfmove_clock: self.halfmove_clock });
         self.board.play_unchecked(mv);
+        self.halfmove_clock = next_clock;
         Ok(mv)
     }
     pub fn undo(&mut self) -> bool {
-        if let Some(board) = self.previous.pop() {
-            self.board = board;
+        if let Some(snapshot) = self.previous.pop() {
+            self.board = snapshot.board;
+            self.halfmove_clock = snapshot.halfmove_clock;
             true
         } else {
             false
@@ -104,6 +149,7 @@ impl Position {
     pub fn history_keys(&self) -> Vec<u64> {
         self.previous
             .iter()
+            .map(|snapshot| &snapshot.board)
             .chain(std::iter::once(&self.board))
             .map(repetition_key)
             .collect()
@@ -112,7 +158,7 @@ impl Position {
         let keys = self.history_keys();
         keys.iter()
             .rev()
-            .take(self.board.halfmove_clock() as usize + 1)
+            .take(usize::try_from(self.halfmove_clock).unwrap_or(usize::MAX).saturating_add(1))
             .filter(|&&key| key == *keys.last().unwrap())
             .count()
             >= 3
