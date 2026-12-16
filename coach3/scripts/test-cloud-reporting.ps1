@@ -7,9 +7,9 @@ if ($errors.Count) { throw "Harness parse errors: $errors" }
 $functions = @($ast.FindAll({
     param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow')
+        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows')
 },$true))
-if ($functions.Count -ne 4) { throw 'Reporting helper definitions missing or duplicated.' }
+if ($functions.Count -ne 5) { throw 'Reporting helper definitions missing or duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
 $baseContext = Feature-Context -ControlFeatures '' -CandidateFeature 'eval-tables'
 if ($baseContext.control -ne '' -or $baseContext.candidate -ne 'eval-tables' -or $baseContext.historyControl -ne 'pvs,quiet-history,movetime-overhead' -or $baseContext.historyCandidate -ne 'pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Unflagged feature-context regression.' }
@@ -70,6 +70,44 @@ $rejected=$false
 try { Assert-EvaluationRow $evalRow $false } catch { $rejected=$true }
 if (-not $rejected) { throw 'Disabled cache accepted activity.' }
 
+$sourceContext = Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter' -CandidateFeature 'q-source-mask'
+if ($sourceContext.candidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask' -or $sourceContext.historyCandidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,pvs,quiet-history,movetime-overhead,q-source-mask') { throw 'Source-mask context isolation regression.' }
+foreach ($badContext in @(
+    @{ control='q-tactical-ordering,eval-tables,q-legal-probe'; candidate='q-source-mask' },
+    @{ control='q-tactical-ordering,eval-tables'; candidate='q-source-mask' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Accepted unisolated source-mask treatment.' }
+}
+$sourceBefore = [pscustomobject]@{ qnodes=100; gen_calls=80; generated_moves=500; q_filter_batches=120; q_source_masks=0; q_source_attack_calls=0; q_source_candidates=0; q_source_empty=0 }
+$sourceAfter = [pscustomobject]@{ qnodes=100; gen_calls=60; generated_moves=300; q_filter_batches=80; q_source_masks=40; q_source_attack_calls=200; q_source_candidates=60; q_source_empty=20 }
+$sourceSummary = Assert-SourceRows @($sourceBefore) @($sourceAfter)
+if ($sourceSummary.sourceMasks -ne 40 -or $sourceSummary.emptyGeneratorExits -ne 20 -or $sourceSummary.referenceGenCalls - $sourceSummary.candidateGenCalls -ne 20) { throw 'Source accounting totals wrong.' }
+foreach ($change in @(
+    @{ field='q_source_empty'; value=21 },
+    @{ field='q_source_masks'; value=19 },
+    @{ field='q_source_masks'; value=101 },
+    @{ field='gen_calls'; value=61 },
+    @{ field='generated_moves'; value=501 },
+    @{ field='q_filter_batches'; value=121 },
+    @{ field='q_source_attack_calls'; value='NaN' }
+)) {
+    $bad=$sourceAfter | Select-Object *
+    $bad.($change.field)=$change.value
+    $rejected=$false
+    try { Assert-SourceRows @($sourceBefore) @($bad) | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw "Accepted invalid source accounting: $($change.field)" }
+}
+$bad=$sourceBefore | Select-Object *
+$bad.q_source_masks=1
+$rejected=$false
+try { Assert-SourceRows @($bad) @($sourceAfter) | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Source control activity accepted.' }
+$rejected=$false
+try { Assert-SourceRows @($sourceBefore) @($sourceBefore) | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Unexercised source experiment accepted.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -104,5 +142,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=28; engineProcesses=0
+    cases=41; engineProcesses=0
 } | ConvertTo-Json

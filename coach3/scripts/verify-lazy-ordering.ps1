@@ -6,7 +6,7 @@ param(
     [switch]$NormalizeBuildPath,
     [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
-    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache')]
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')]
     [string]$Experiment = 'lazy-ordering',
     [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
@@ -18,7 +18,7 @@ if ($DeferredRepair) {
     $Experiment = 'lazy-deferred-repair'
 }
 $DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
-if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
+if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
 $isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
 $candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
 $comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
@@ -29,6 +29,7 @@ $expectedSavings = @(
         'q-legal-probe' { @('buffered_moves') }
         'q-batch-filter' { @('q_filter_checks') }
         'static-eval-cache' { @('eval_computations') }
+        'q-source-mask' { @('gen_calls','generated_moves','q_filter_batches') }
         'throughput-experiments' { @('order_keys','eval_calls') }
         default { @() }
     }
@@ -127,13 +128,14 @@ function Median([double[]]$Values) {
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter')) { throw 'Unsupported control feature context.' }
-    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache')) { throw 'Unsupported single-treatment feature context.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) { throw 'Unsupported single-treatment feature context.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -notin @('q-check-eval','q-legal-probe')) { throw 'Filter/table control permits only isolated check-eval or legal-probe treatments.' }
     if ($CandidateFeature -eq 'q-legal-probe' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables') { throw 'Legal-probe experiment requires the verified filter/table control.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe' -and $CandidateFeature -ne 'q-batch-filter') { throw 'Probe control permits only the isolated batch-filter treatment.' }
     if ($CandidateFeature -eq 'q-batch-filter' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe') { throw 'Batch-filter experiment requires the verified filter/table/probe control.' }
-    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter' -and $CandidateFeature -ne 'static-eval-cache') { throw 'Batch control permits only the isolated static-eval-cache treatment.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter' -and $CandidateFeature -notin @('static-eval-cache','q-source-mask')) { throw 'Batch control permits only isolated cache or source-mask treatments.' }
     if ($CandidateFeature -eq 'static-eval-cache' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter') { throw 'Static-eval-cache experiment requires its verified batch control.' }
+    if ($CandidateFeature -eq 'q-source-mask' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter') { throw 'Source-mask experiment requires the verified cache-OFF batch control.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
@@ -155,6 +157,41 @@ function Assert-EvaluationRow($Row,[bool]$Cached) {
     } elseif ([long]$Row.eval_cache_hits -ne 0 -or [long]$Row.eval_cache_misses -ne 0 -or [long]$Row.eval_cache_bytes -ne 0) {
         throw 'Disabled evaluation cache recorded activity or memory.'
     }
+}
+
+function Assert-SourceRows($Before,$After) {
+    if ($Before.Count -eq 0 -or $Before.Count -ne $After.Count) { throw 'Source accounting row count mismatch.' }
+    $totals = [ordered]@{ sourceMasks=0L; attackCalls=0L; candidateSourceBits=0L; emptyGeneratorExits=0L; referenceGenCalls=0L; candidateGenCalls=0L; referenceCallbackMoves=0L; candidateCallbackMoves=0L; referenceBatches=0L; candidateBatches=0L }
+    for ($i=0; $i -lt $Before.Count; $i++) {
+        $a=$Before[$i]; $b=$After[$i]
+        foreach ($row in @($a,$b)) {
+            foreach ($field in @('qnodes','gen_calls','generated_moves','q_filter_batches','q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty')) {
+                if ([string]$row.$field -notmatch '^\d+$') { throw "Invalid source field: $field" }
+                [long]::Parse([string]$row.$field) | Out-Null
+            }
+        }
+        foreach ($field in @('q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty')) {
+            if ([long]$a.$field -ne 0) { throw 'Source-mask control recorded feature activity.' }
+        }
+        if ([long]$a.gen_calls - [long]$b.gen_calls -ne [long]$b.q_source_empty) { throw 'Legal-generator skip count mismatch.' }
+        if ([long]$b.q_source_empty -gt [long]$b.q_source_masks -or [long]$b.q_source_masks -gt [long]$b.qnodes) { throw 'Source-mask/empty/qnode count mismatch.' }
+        foreach ($field in @('gen_calls','generated_moves','q_filter_batches')) {
+            if ([long]$b.$field -gt [long]$a.$field) { throw "Source candidate increased $field." }
+        }
+        $totals.sourceMasks += [long]$b.q_source_masks
+        $totals.attackCalls += [long]$b.q_source_attack_calls
+        $totals.candidateSourceBits += [long]$b.q_source_candidates
+        $totals.emptyGeneratorExits += [long]$b.q_source_empty
+        $totals.referenceGenCalls += [long]$a.gen_calls
+        $totals.candidateGenCalls += [long]$b.gen_calls
+        $totals.referenceCallbackMoves += [long]$a.generated_moves
+        $totals.candidateCallbackMoves += [long]$b.generated_moves
+        $totals.referenceBatches += [long]$a.q_filter_batches
+        $totals.candidateBatches += [long]$b.q_filter_batches
+    }
+    if ($totals.sourceMasks -le 0 -or $totals.attackCalls -le 0 -or $totals.candidateSourceBits -le 0 -or $totals.emptyGeneratorExits -le 0) { throw 'Source experiment did not exercise masks, attacks, tactical sources and empty exits.' }
+    $totals['interpretation']='Actual legal-generator API/callback inventory savings plus explicit extra geometric-attack work; not fewer legal choices, CPU savings or Elo proof.'
+    return $totals
 }
 
 function Position-Summary([object[]]$Samples, [double]$ReferenceTotal) {
@@ -235,7 +272,7 @@ try {
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
         $ordinary = Build-Engine -Source $root -Features '' -Name 'ordinary'
         $ordinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'ordinary-history'
         $oldOrdinary = Build-Engine -Source $ReferenceRoot -Features '' -Name 'pinned-ordinary'
@@ -258,7 +295,7 @@ try {
             @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
             @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
-        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache')) {
+        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
             $walkPairs += @(
                 @{ reference=$oldOrdinary; candidate=$ordinary; name='walk-ordinary-default' },
                 @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
@@ -283,10 +320,12 @@ try {
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
+    $counterFields += @('q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty')
     $counterFields += @('eval_computations','eval_cache_hits','eval_cache_misses')
     $counterFields += @('q_filter_checks','q_filter_batches')
     $counterFields += @('ttp_probes','ttp_empty','ttp_collisions','ttp_root_hits','ttp_depth_rejected','ttp_exact_cutoffs','ttp_lower_cutoffs','ttp_upper_cutoffs','ttp_bound_rejected','ttp_stores','ttp_empty_stores','ttp_same_key_stores','ttp_collision_stores')
     $allowedCounterChanges = @($expectedSavings)
+    if ($Experiment -eq 'q-source-mask') { $allowedCounterChanges += @('q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty') }
     if ($Experiment -eq 'static-eval-cache') { $allowedCounterChanges += @('eval_cache_hits','eval_cache_misses') }
     if ($Experiment -eq 'q-legal-probe') {
         $allowedCounterChanges += @('gen_calls','generated_moves','q_legal_probes')
@@ -320,7 +359,7 @@ try {
         $cached = @($variant.features -split ',') -contains 'static-eval-cache'
         foreach ($row in $profileRows[$name]) { Assert-EvaluationRow $row $cached }
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
         $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
         $plainRows['ordinary-history'] = @(Suite -Exe $ordinaryHistory -Path (Join-Path $OutputDirectory 'ordinary-history-raw.tsv'))
         $plainRows['pinned-control'] = $plainRows['control']
@@ -394,6 +433,7 @@ try {
                 }
             }
             $generatorInventory = $null
+            if ($Experiment -eq 'q-source-mask') { $generatorInventory = Assert-SourceRows $before $after }
             if ($Experiment -eq 'q-legal-probe') {
                 $beforeProbes = ($before | Measure-Object q_legal_probes -Sum).Sum
                 $afterProbes = ($after | Measure-Object q_legal_probes -Sum).Sum
@@ -415,7 +455,7 @@ try {
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,reference-ordering'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
@@ -432,7 +472,7 @@ try {
             @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
         )
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
         $timingPairs += @(
             @{ name="pinned-control-v-$Experiment"; reference='pinned-control'; candidate='candidate'; referenceExe=$oldControl; candidateExe=$candidate },
             @{ name="pinned-history-control-v-$Experiment"; reference='pinned-history-control'; candidate='history-candidate'; referenceExe=$oldHistoryControl; candidateExe=$historyCandidate },

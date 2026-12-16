@@ -1,6 +1,6 @@
 # Conservative Tactical Source Masks
 
-Date: 2026-12-15. Status: preregistered next implementation, no results.
+Date: 2026-12-15. Status: implemented for cloud validation, no results yet.
 
 The exact-identity evaluation cache is correct but did not improve most
 non-short cases. Keep it OFF. Use filter/tables/probe/batch as the control
@@ -48,3 +48,24 @@ assumed from source appearance or counters.
   Per-position/short-case/Kiwipete limits retained. No instrumented speed claim.
 - No match, seed reroll, capture/evaluation/time changes or default promotion.
   Preserve a neutral/negative result; do not refine the mask until timing wins.
+
+## Implemented Gate Context
+
+The original batch generator body is preserved behind an absent-source-feature
+gate and remains available to tests. The independent raw full-legal filter
+oracle additionally checks that every tactical source appears in the mask.
+Tests cover2560 legal walk positions, all fixtures plus EP/pin/promotion/
+castling/check/promoted-material cases and the quiet-start empty-mask path.
+
+Existing q legal-existence and full in-check generation remain untouched.
+The source route records each actual legal-generator API call, not one call
+for an empty wrapper. Counters validate the exact per-fixture identity:
+control gen_calls - candidate gen_calls = candidate q_source_empty.
+Callback batches/inventory may decrease, tactical appends and all other
+non-target work must match. Source masks/attack calls/candidate bits/empty
+exits are exported explicitly, and generation_ns includes source-scan cost.
+
+The full992 comparison/strict/profile/frozen evaluator/quiescence/layout/
+compatibility/default/A/A gate remains. Cache is OFF in both timed primary
+roles, though combined-feature compatibility tests still exercise it. No
+match, default, clock, evaluation or version change.

@@ -445,3 +445,18 @@ then proven legal generate_moves_for and existing destination filtering.
 Count extra scans/attacks honestly, keep legal-existence/check routes intact,
 and require all992 exact/default/pinned/A/A gates before any timing claim.
 [Preregistered source-mask plan](Q-SOURCE-MASK.md).
+
+
+### Tactical Source Masks Prepared
+
+Opt-in q-source-mask implies batch/probe, conservatively selects pseudo
+tactical origins then uses pinned cozy legal generate_moves_for and destination
+masks. Legal-existence/check-evasion routes remain unchanged. Raw sequence and
+source-superset oracles cover2560 legal boards and special cases; original
+batch generator retained for disabled/tests.
+
+Expose actual legal API/callback savings alongside added masks/attack scans/
+source bits/empty exits. Validate per-fixture gen-call savings exactly equal
+empty-source exits; all buffered tactics and other search/eval/TT work remain
+identical. Full992 strict/profile/frozen/pinned/default/A/A gates pending,
+with evaluation cache OFF. No speed/strength result or match claimed.

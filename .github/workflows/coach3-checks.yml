@@ -63,6 +63,11 @@ jobs:
       - name: Default verification
         run: .\scripts\verify.ps1
 
+      - name: Focused source-mask tests
+        run: >
+          cargo test --locked --lib
+          --features profile,pvs,quiet-history,q-source-mask q_source_tests
+
       - name: Focused evaluation-cache tests
         run: >
           cargo test --locked --lib
@@ -77,7 +82,7 @@ jobs:
       - name: Focused TT compatibility tests
         run: >
           cargo test --locked --lib
-          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,reference-ordering
+          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering
           tt_profile_tests
 
       - name: Experimental search lint
@@ -103,18 +108,18 @@ jobs:
       - name: Check out previous tested batch control
         uses: actions/checkout@v6
         with:
-          ref: b9530692e2a1e1cd9b7b91f5e92ac43192c43bca
+          ref: 9953db87d9d3dffba8733e5d1a3df09922aac02e
           path: .coach3-previous
           persist-credentials: false
 
-      - name: Frozen default and normalized cache verification
+      - name: Frozen default and normalized source-mask verification
         env:
-          COACH3_REFERENCE_COMMIT: b9530692e2a1e1cd9b7b91f5e92ac43192c43bca
+          COACH3_REFERENCE_COMMIT: 9953db87d9d3dffba8733e5d1a3df09922aac02e
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-previous\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment static-eval-cache -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter'
+          -Experiment q-source-mask -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
       - name: TT denominator diagnostics
@@ -129,7 +134,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-static-eval-cache
+          name: coach3-q-source-mask
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**

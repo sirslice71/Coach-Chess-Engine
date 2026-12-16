@@ -93,6 +93,10 @@ pub struct QuiescenceProfile {
     pub q_legal_probes: u64,
     pub q_filter_checks: u64,
     pub q_filter_batches: u64,
+    pub q_source_masks: u64,
+    pub q_source_attack_calls: u64,
+    pub q_source_candidates: u64,
+    pub q_source_empty: u64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -365,6 +369,7 @@ impl Searcher {
         moves
     }
 
+    #[cfg(any(not(feature = "q-source-mask"), test))]
     #[cfg(any(feature = "q-batch-filter", test))]
     fn generate_q_tactical_batched(&mut self, board: &Board) -> MoveList {
         #[cfg(feature = "profile")]
@@ -383,6 +388,112 @@ impl Searcher {
             }
             if pawns.has(batch.from) {
                 // All legal off-file pawn moves are captures, including en-passant.
+                if batch.from.rank() != promotion_rank {
+                    batch.to &= !batch.from.file().bitboard();
+                }
+            } else {
+                batch.to &= captures;
+            }
+            for mv in batch {
+                moves.push(mv);
+            }
+            false
+        });
+        #[cfg(feature = "profile")]
+        {
+            self.profile.generation_calls += 1;
+            self.profile.generated_moves += generated;
+            self.q_profile.buffered_moves += moves.len() as u64;
+            self.profile.generation_ns += start.elapsed().as_nanos();
+        }
+        moves
+    }
+
+    #[cfg(any(feature = "q-source-mask", test))]
+    fn q_tactical_sources(&mut self, board: &Board) -> cozy_chess::BitBoard {
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile.q_source_masks += 1;
+        }
+        let color = board.side_to_move();
+        let targets = board.colors(!color);
+        let blockers = board.occupied();
+        let pawns = board.colored_pieces(color, Piece::Pawn);
+        let mut sources = pawns & cozy_chess::Rank::Seventh.relative_to(color).bitboard();
+        if board.en_passant().is_some() {
+            sources |= pawns;
+        }
+        for from in pawns & !sources {
+            #[cfg(feature = "profile")]
+            {
+                self.q_profile.q_source_attack_calls += 1;
+            }
+            if !(cozy_chess::get_pawn_attacks(from, color) & targets).is_empty() {
+                sources |= from.bitboard();
+            }
+        }
+        for piece in [
+            Piece::Knight,
+            Piece::Bishop,
+            Piece::Rook,
+            Piece::Queen,
+            Piece::King,
+        ] {
+            for from in board.colored_pieces(color, piece) {
+                #[cfg(feature = "profile")]
+                {
+                    self.q_profile.q_source_attack_calls += 1 + u64::from(piece == Piece::Queen);
+                }
+                let attacks = match piece {
+                    Piece::Knight => cozy_chess::get_knight_moves(from),
+                    Piece::Bishop => cozy_chess::get_bishop_moves(from, blockers),
+                    Piece::Rook => cozy_chess::get_rook_moves(from, blockers),
+                    Piece::Queen => {
+                        cozy_chess::get_bishop_moves(from, blockers)
+                            | cozy_chess::get_rook_moves(from, blockers)
+                    }
+                    Piece::King => cozy_chess::get_king_moves(from),
+                    Piece::Pawn => unreachable!("pawns handled separately"),
+                };
+                if !(attacks & targets).is_empty() {
+                    sources |= from.bitboard();
+                }
+            }
+        }
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile.q_source_candidates += sources.len() as u64;
+        }
+        sources
+    }
+
+    #[cfg(any(feature = "q-source-mask", test))]
+    fn generate_q_tactical_sourced(&mut self, board: &Board) -> MoveList {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        let sources = self.q_tactical_sources(board);
+        let mut moves = MoveList::empty();
+        if sources.is_empty() {
+            #[cfg(feature = "profile")]
+            {
+                self.q_profile.q_source_empty += 1;
+                self.profile.generation_ns += start.elapsed().as_nanos();
+            }
+            return moves;
+        }
+        #[cfg(feature = "profile")]
+        let mut generated = 0;
+        let captures = board.colors(!board.side_to_move());
+        let pawns = board.pieces(Piece::Pawn);
+        let promotion_rank = cozy_chess::Rank::Seventh.relative_to(board.side_to_move());
+        // Geometry only chooses an overinclusive source set; the library owns legality.
+        board.generate_moves_for(sources, |mut batch| {
+            #[cfg(feature = "profile")]
+            {
+                generated += batch.len() as u64;
+                self.q_profile.q_filter_batches += 1;
+            }
+            if pawns.has(batch.from) {
                 if batch.from.rank() != promotion_rank {
                     batch.to &= !batch.from.file().bitboard();
                 }
@@ -1049,7 +1160,11 @@ impl Searcher {
             alpha = alpha.max(best);
         }
         if PROBE && !in_check {
-            #[cfg(feature = "q-batch-filter")]
+            #[cfg(feature = "q-source-mask")]
+            {
+                moves = self.generate_q_tactical_sourced(board);
+            }
+            #[cfg(all(feature = "q-batch-filter", not(feature = "q-source-mask")))]
             {
                 moves = self.generate_q_tactical_batched(board);
             }
@@ -2673,6 +2788,111 @@ mod evaluation_cache_tests {
             } else {
                 assert_eq!(e.cache_hits + e.cache_misses, 0);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod q_source_tests {
+    use super::*;
+
+    fn check(board: &Board, reference: &mut Searcher, candidate: &mut Searcher) {
+        let full = MoveList::new(board);
+        let expected: Vec<_> = full
+            .as_slice()
+            .iter()
+            .copied()
+            .filter(|&mv| is_tactical(board, mv))
+            .collect();
+        let mask = candidate.q_tactical_sources(board);
+        for mv in &expected {
+            assert!(mask.has(mv.from), "missing tactical source {mv}: {board}");
+        }
+        let before = reference.generate_q_tactical_batched(board);
+        let after = candidate.generate_q_tactical_sourced(board);
+        assert_eq!(before.as_slice(), expected.as_slice(), "{board}");
+        assert_eq!(after.as_slice(), expected.as_slice(), "{board}");
+        if cfg!(feature = "profile") {
+            assert_eq!(
+                reference.quiescence_profile().buffered_moves,
+                candidate.quiescence_profile().buffered_moves
+            );
+            assert_eq!(
+                reference.profile.generation_calls - candidate.profile.generation_calls,
+                candidate.quiescence_profile().q_source_empty
+            );
+            assert!(candidate.profile.generated_moves <= reference.profile.generated_moves);
+        }
+    }
+
+    #[test]
+    fn conservative_sources_never_drop_or_reorder_legal_tactics_on_seeded_walks() {
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        let mut tested = 0;
+        for mut state in [1u64, 7, 42, 123, 456, 789, 20261215, 20261216] {
+            let mut board = Board::default();
+            for _ in 0..320 {
+                check(&board, &mut reference, &mut candidate);
+                tested += 1;
+                let moves = MoveList::new(&board);
+                if moves.is_empty() || board.halfmove_clock() >= 100 {
+                    board = Board::default();
+                    continue;
+                }
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                board.play_unchecked(moves.as_slice()[(state % moves.len() as u64) as usize]);
+            }
+        }
+        assert_eq!(tested, 2560);
+    }
+
+    #[test]
+    fn conservative_sources_cover_pins_ep_promotions_check_and_promoted_material() {
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        for fixture in crate::fixtures::suite().chain(crate::fixtures::SMOKE_OPENINGS.iter()) {
+            check(
+                fixture.position().unwrap().board(),
+                &mut reference,
+                &mut candidate,
+            );
+        }
+        for fen in [
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
+            "1r5k/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/p7/1R5K b - - 0 1",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "4k3/qqqq4/8/8/8/8/QQQQ4/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+        ] {
+            check(&fen.parse().unwrap(), &mut reference, &mut candidate);
+        }
+    }
+
+    #[test]
+    fn empty_tactical_sources_skip_only_the_second_generator_not_legal_existence() {
+        let board = Board::default();
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        assert!(reference.q_legal_probe(&board));
+        assert!(candidate.q_legal_probe(&board));
+        assert!(reference.generate_q_tactical_batched(&board).is_empty());
+        assert!(candidate.generate_q_tactical_sourced(&board).is_empty());
+        if cfg!(feature = "profile") {
+            assert_eq!(reference.profile.generation_calls, 2);
+            assert_eq!(candidate.profile.generation_calls, 1);
+            let q = candidate.quiescence_profile();
+            assert_eq!(q.q_legal_probes, 1);
+            assert_eq!(q.q_source_masks, 1);
+            assert_eq!(q.q_source_empty, 1);
+            assert_eq!(q.q_source_candidates, 0);
+            assert!(q.q_source_attack_calls > 0);
+            assert_eq!(q.buffered_moves, 0);
         }
     }
 }

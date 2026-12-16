@@ -35,6 +35,7 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
     let columns: Vec<_> = lines.next().unwrap().split('\t').collect();
     let index = |name| columns.iter().position(|&column| column == name).unwrap();
     let mut total_probes = 0;
+    let mut total_source_masks = 0;
     let mut rows = 0;
     for line in lines {
         rows += 1;
@@ -57,6 +58,8 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
             assert_eq!(value("eval_cache_hits") + value("eval_cache_misses"), 0);
         }
         total_probes += probes;
+        total_source_masks += value("q_source_masks");
+        assert!(value("q_source_empty") <= value("q_source_masks"));
         assert_eq!(
             probes,
             [
@@ -82,4 +85,8 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
     }
     assert_eq!(rows, 20);
     assert_eq!(total_probes > 0, cfg!(feature = "profile"));
+    assert_eq!(
+        total_source_masks > 0,
+        cfg!(all(feature = "profile", feature = "q-source-mask"))
+    );
 }
