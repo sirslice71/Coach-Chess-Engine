@@ -606,3 +606,20 @@ locked-library material limits/HCE/mate-range proof. Keep entry count/indices/
 keys/bounds/replacement fixed, report real table bytes, retain all1072 gates.
 Pawn batching and short scratch stay OFF in primary full-packed controls.
 [Prospective proof/gate protocol](TT-COMPACT-PLAN.md).
+
+### Compact TT Outcome
+
+Source `213f190ba0ef8938b82f94a7faee25777479529b`; [run 49795223723](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49795223723)
+passed881 tests/all1072 exact/strict/profile/frozen gates, locked material/HCE
+range proof and6144096 score/ply roundtrips. Actual entry24->16 bytes at fixed
+counts/indexing; Hash32 backing24->16MiB (33.33% less), counters unchanged.
+Same-source1.006570/1.014466 vs pinned1.004699/0.984247, host/control drift;
+memory option, not reliable speed/default acceptance. No match or reroll.
+[Result](TT-COMPACT-RESULT.md), [JSON](evidence/tt-compact-20261216.json).
+
+Next profile-only TT-first cutoff opportunity audit atdepth4/6, exact plain/
+profile parity and all1072 prior gates. Predetermine>=10% total-key tail
+opportunity in historydepth6 with/withoutKiwipete and>=6 non-short fixtures,
+before any deferred-tail implementation. Full packed control, secondary flags
+OFF. No sort/policy/clock/default change.
+[Prospective audit](TT-FIRST-DIAGNOSTIC-PLAN.md).
