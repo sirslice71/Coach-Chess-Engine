@@ -52,7 +52,10 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert!(value("ttord_null_eligible") <= value("ttord_tt_first_eligible"));
         assert!(value("ttord_null_cutoffs") <= value("ttord_tt_first_cutoffs"));
         assert!(value("ttord_tt_first_tail_keys") >= value("ttord_tt_first_cutoffs"));
-        if !cfg!(all(feature = "profile", not(feature = "reference-ordering"))) {
+        if !cfg!(all(
+            feature = "profile",
+            not(feature = "reference-ordering")
+        )) {
             assert_eq!(
                 [
                     "ttord_main_sorts",
@@ -65,7 +68,10 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
                     "ttord_root_tail_keys",
                     "ttord_null_eligible",
                     "ttord_null_cutoffs",
-                ].into_iter().map(value).sum::<u64>(),
+                ]
+                .into_iter()
+                .map(value)
+                .sum::<u64>(),
                 0
             );
         }
