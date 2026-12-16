@@ -4674,8 +4674,8 @@ fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8,
             .piece_on(mv.to)
             .filter(|_| !board.colors(board.side_to_move()).has(mv.to))
             .unwrap_or(Piece::Pawn);
-        score +=
-            10_000 + piece_value(captured) * 10 - ordering_attacker_value(board.piece_on(mv.from).unwrap());
+        score += 10_000 + piece_value(captured) * 10
+            - ordering_attacker_value(board.piece_on(mv.from).unwrap());
     }
     if let Some(piece) = mv.promotion {
         score += 20_000 + piece_value(piece);
@@ -4687,7 +4687,6 @@ fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8,
         mv.promotion.map_or(0, |p| p as u8 + 1),
     )
 }
-
 
 #[cfg(feature = "king-capture-ordering")]
 fn ordering_attacker_value(piece: Piece) -> i32 {
@@ -4720,21 +4719,28 @@ fn frozen_ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, 
     )
 }
 
-
 #[cfg(test)]
 mod king_capture_order_tests {
     use super::*;
 
     fn check(board: &Board) {
         let moves = MoveList::new(board);
-        for tt in [None, moves.as_slice().first().copied(), moves.as_slice().last().copied()] {
+        for tt in [
+            None,
+            moves.as_slice().first().copied(),
+            moves.as_slice().last().copied(),
+        ] {
             for &mv in moves.as_slice() {
                 let reference = frozen_ordering_key(board, mv, tt);
                 let actual = ordering_key(board, mv, tt);
-                let king_capture = board.piece_on(mv.from) == Some(Piece::King) && is_tactical(board, mv);
+                let king_capture =
+                    board.piece_on(mv.from) == Some(Piece::King) && is_tactical(board, mv);
                 if cfg!(feature = "king-capture-ordering") && king_capture {
                     assert_eq!(actual.0, reference.0 - 19000, "{board} {mv}");
-                    assert_eq!((actual.1, actual.2, actual.3), (reference.1, reference.2, reference.3));
+                    assert_eq!(
+                        (actual.1, actual.2, actual.3),
+                        (reference.1, reference.2, reference.3)
+                    );
                     if Some(mv) != tt {
                         assert!(actual.0 < 0, "capture should outrank ordinary quiets");
                     }

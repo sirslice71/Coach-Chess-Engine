@@ -477,12 +477,22 @@ mod king_fixture_tests {
         for (fixture, fen) in KING_ORDER.iter().zip(expected) {
             let position = fixture.position().unwrap();
             assert_eq!(position.board().to_string(), fen, "{}", fixture.id);
-            assert_eq!(position.history_keys().len(), fixture.moves.split_whitespace().count() + 1);
+            assert_eq!(
+                position.history_keys().len(),
+                fixture.moves.split_whitespace().count() + 1
+            );
             assert!(seen.insert(fen.split_whitespace().take(4).collect::<Vec<_>>()));
-            assert!(crate::position::MoveList::new(position.board()).as_slice().iter().any(|&mv| {
-                position.board().piece_on(mv.from) == Some(Piece::King)
-                    && crate::position::is_tactical(position.board(), mv)
-            }), "{}", fixture.id);
+            assert!(
+                crate::position::MoveList::new(position.board())
+                    .as_slice()
+                    .iter()
+                    .any(|&mv| {
+                        position.board().piece_on(mv.from) == Some(Piece::King)
+                            && crate::position::is_tactical(position.board(), mv)
+                    }),
+                "{}",
+                fixture.id
+            );
         }
         assert_eq!(seen.len(), 10);
     }

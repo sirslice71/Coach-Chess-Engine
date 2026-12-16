@@ -234,7 +234,8 @@ fn king_suite_is_separate_legal_fixed_history_corpus_and_rejects_invalid_depths(
         assert_eq!(values.len(), header.len());
         assert_eq!(values[index("id")], fixture.id);
         let position = fixture.position().unwrap();
-        let best = coach_engine::position::parse_move(position.board(), values[index("bestmove")]).unwrap();
+        let best = coach_engine::position::parse_move(position.board(), values[index("bestmove")])
+            .unwrap();
         let mut board = position.board().clone();
         let mut first = true;
         for text in values[index("pv")].split_whitespace() {
