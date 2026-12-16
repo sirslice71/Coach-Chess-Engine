@@ -687,3 +687,13 @@ Prioritize reference coverage and tuned-evaluation parity,then accepted
 search/clock behavior,not more bootstrap-only gains. Nothing is ported by
 this documentation change;no Coach3-v-Coach2 result exists yet.
 [Successor baseline and next gates](COACH2-SUCCESSOR-BASELINE.md).
+
+### Continuous Successor Goal And Collaboration
+
+2026-12-16: user requests the whole Coach2-to-Rust roadmap plus ongoing
+improvement,not a goal that ends at parity or one candidate.
+[Current working objective](CONTINUOUS-GOAL.md) records ordered checkpoints,
+acceptance/loop/resource boundaries and continuous operation.
+[Proposed Muse/Claude briefs](COLLABORATION-BRIEFS.md) separate frozen Coach2
+semantics/reference data,independent adversarial review,and Codex integration.
+No external assignment dispatched;app goal status is separate from repo docs.

@@ -1,5 +1,9 @@
 # Coach 3.0 Development Boundaries
 
+Current objective: [CONTINUOUS-GOAL.md](CONTINUOUS-GOAL.md). Released Coach2.0.0
+is the pinned functional reference;prioritize parity before unrelated tuning.
+Follow [COLLABORATION-BRIEFS.md](COLLABORATION-BRIEFS.md) for ownership boundaries.
+
 - This is an independent development repository, not Coach 2.0's working tree.
 - Do not edit Coach Current, Muse's files, active bots, or external match runs.
 - Do not port experimental Coach 2.0 changes until its accepted baseline is known.
