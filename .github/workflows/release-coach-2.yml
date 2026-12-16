@@ -1,0 +1,201 @@
+name: Release Coach 2.0.0
+
+on:
+  push:
+    branches: [codex/release-coach-2.0.0]
+    paths: [.github/workflows/release-coach-2.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-coach-2.0.0
+  cancel-in-progress: false
+
+env:
+  RELEASE_SOURCE: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          architecture: x64
+
+      - name: Verify exact source and version
+        run: |
+          $head=git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $head -cne $env:RELEASE_SOURCE) { throw 'Unexpected source' }
+          $package=Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
+          if ($package.version -cne '2.0.0') { throw 'Unexpected version' }
+          node --version
+          npm.cmd --version
+
+      - name: Install locked build dependencies
+        run: |
+          npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+
+      - name: Run complete serial test suite
+        run: |
+          cmd /c run-tests.cmd 2>&1 | Tee-Object -FilePath release-tests.log
+          if ($LASTEXITCODE -ne 0) { throw 'Full suite failed; release blocked' }
+
+      - name: Build Windows and compact Node distributions
+        run: |
+          npm.cmd run build:ccrl
+          if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
+          npm.cmd run build:ccrl:node
+          if ($LASTEXITCODE -ne 0) { throw 'Node package build failed' }
+          Expand-Archive -LiteralPath dist/Coach-2.0.0-node.zip -DestinationPath release-node-smoke
+
+      - name: Smoke both distributables and clean UCI shutdown
+        shell: node {0}
+        run: |
+          const {spawn} = require("node:child_process");
+          const {createInterface} = require("node:readline");
+          const {resolve} = require("node:path");
+          const {writeFileSync} = require("node:fs");
+          const legal = new Set(["b1a3","b1c3","g1f3","g1h3"]);
+          for (const f of "abcdefgh") for (const r of ["3","4"]) legal.add(f+"2"+f+r);
+          const delay = ms => new Promise(r=>setTimeout(r,ms));
+          async function smoke(command,args,cwd,label) {
+            const child=spawn(command,args,{cwd,stdio:["pipe","pipe","pipe"],windowsHide:true});
+            const lines=[]; let stderr=""; let closed=false; let code=null; let spawnError=null;
+            child.on("error",e=>{spawnError=e;});
+            child.on("close",c=>{closed=true;code=c;});
+            const reader=createInterface({input:child.stdout});
+            reader.on("line",line=>{if(lines.length<10000)lines.push(line);});
+            child.stderr.on("data",x=>{stderr=(stderr+x).slice(-16000);});
+            const send=x=>child.stdin.write(x+"\n");
+            async function until(predicate,timeout=15000) {
+              const end=Date.now()+timeout;
+              while(Date.now()<end) {
+                if(spawnError)throw spawnError;
+                if(predicate())return;
+                if(closed)throw Error(label+" exited unexpectedly: "+code+"\n"+stderr);
+                await delay(10);
+              }
+              throw Error(label+" timeout\n"+lines.slice(-12).join("\n")+"\n"+stderr);
+            }
+            try {
+              send("uci");
+              await until(()=>lines.includes("uciok"));
+              if(!lines.includes("id name Coach 2.0.0"))throw Error(label+" wrong engine version");
+              send("isready");
+              await until(()=>lines.includes("readyok"));
+              send("position startpos");
+              const start=lines.length;
+              send("go wtime 121000 btime 121000 winc 1000 binc 1000");
+              await until(()=>lines.slice(start).some(x=>x.startsWith("bestmove ")),60000);
+              const reply=lines.slice(start).find(x=>x.startsWith("bestmove "));
+              const move=reply.split(/\s+/)[1];
+              if(!legal.has(move))throw Error(label+" illegal start-position bestmove: "+reply);
+              send("quit"); child.stdin.end();
+              const end=Date.now()+10000;
+              while(!closed && Date.now()<end)await delay(10);
+              if(!closed || code!==0)throw Error(label+" did not exit cleanly after quit");
+              return {label,version:"Coach 2.0.0",bestmove:move,quitExitCode:code,stderr};
+            } finally {
+              reader.close();
+              if(!closed){child.kill();await delay(250);}
+            }
+          }
+          (async()=>{
+           const root=process.cwd();
+           const result=[];
+           result.push(await smoke(resolve(root,"dist/Coach-2.0.0-windows-x64/Coach-2.0.0.exe"),[],root,"Windows exe"));
+           const cwd=resolve(root,"release-node-smoke/Coach-2.0.0-node");
+           result.push(await smoke(process.execPath,["uci.js"],cwd,"Extracted standalone Node package"));
+           writeFileSync("release-smoke.json",JSON.stringify({source:process.env.RELEASE_SOURCE,node:process.version,results:result},null,2)+"\n");
+           console.log(JSON.stringify(result,null,2));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+
+      - name: Stage exact release assets and verify checksums
+        run: |
+          New-Item -ItemType Directory -Path release-assets | Out-Null
+          Copy-Item -LiteralPath dist/Coach-2.0.0-windows-x64/Coach-2.0.0.exe -Destination release-assets
+          Copy-Item -LiteralPath dist/Coach-2.0.0-windows-x64/SHA256SUMS.txt -Destination release-assets/Coach-2.0.0.exe.sha256
+          Copy-Item -LiteralPath dist/Coach-2.0.0-node.zip -Destination release-assets
+          Copy-Item -LiteralPath dist/Coach-2.0.0-node.zip.sha256 -Destination release-assets
+          foreach ($name in @('Coach-2.0.0.exe','Coach-2.0.0-node.zip')) {
+            $hash=(Get-FileHash -LiteralPath (Join-Path release-assets $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            $checksum=Get-Content -LiteralPath (Join-Path release-assets ($name+'.sha256')) -Raw
+            if ($checksum.Trim() -cne ($hash+'  '+$name)) { throw 'Checksum mismatch' }
+          }
+          Copy-Item -LiteralPath docs/release-notes-v2.0.0.md -Destination release-assets/notes.md
+          Copy-Item -LiteralPath release-smoke.json -Destination release-assets
+          $records=@(Get-FileHash -LiteralPath release-assets/Coach-2.0.0.exe,release-assets/Coach-2.0.0-node.zip -Algorithm SHA256 | Select-Object Path,Hash)
+          [ordered]@{ source=$env:RELEASE_SOURCE; node=(& node --version); assets=$records } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath release-assets/build-manifest.json
+
+      - name: Preserve tested release files for publication
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach-2.0.0-tested-release
+          path: release-assets/*
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Preserve verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach-2.0.0-verification
+          path: |
+            release-tests.log
+            release-smoke.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: sirslice71/Coach-Chess-Engine
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach-2.0.0-tested-release
+          path: release-assets
+
+      - name: Guard branch and existing refs before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/git/ref/heads/coach-2.0 --jq .object.sha)" = "$RELEASE_SOURCE"
+          test "$(gh api repos/$GH_REPO/git/ref/heads/main --jq .object.sha)" = "1de4782f7a1428f6f5eef9aece673f79cf04acfd"
+          test "$(gh api repos/$GH_REPO/git/ref/tags/v1.0.1 --jq .object.sha)" = "8dbf4f0275899597c221fbbf36df1467f7a5f86a"
+          cd release-assets
+          sha256sum --check <(tr -d '\r' < Coach-2.0.0.exe.sha256)
+          sha256sum --check <(tr -d '\r' < Coach-2.0.0-node.zip.sha256)
+
+      - name: Create new tag and publish complete release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh api repos/$GH_REPO/git/ref/tags/v2.0.0 > tag.json 2>tag-error.txt; then
+            test "$(jq -r .object.sha tag.json)" = "$RELEASE_SOURCE"
+          else
+            grep -q 'HTTP 404' tag-error.txt
+            gh api --method POST repos/$GH_REPO/git/refs -f ref=refs/tags/v2.0.0 -f sha="$RELEASE_SOURCE"
+          fi
+          gh release create v2.0.0 --verify-tag --draft --title "Coach 2.0.0" --notes-file release-assets/notes.md \
+            release-assets/Coach-2.0.0.exe release-assets/Coach-2.0.0.exe.sha256 \
+            release-assets/Coach-2.0.0-node.zip release-assets/Coach-2.0.0-node.zip.sha256
+          gh release edit v2.0.0 --draft=false --latest
+          gh release view v2.0.0 --json url,tagName,isDraft,assets
