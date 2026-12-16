@@ -1,6 +1,6 @@
 # Frozen Default / Opt-In Probe Boundary
 
-Status: implementation prepared; cloud validation pending. Not accepted.
+Status: correctness/source guards passed; promising history-context diagnostic, still opt-in.
 
 ## Evidence Behind This Change
 
@@ -71,3 +71,32 @@ No new match, local operations, version/release/default promotion or paid
 resources. If this compile-boundary repair does not resolve the concern,
 retain the negative evidence and keep the probe disabled; do not repeat the
 same run until a favorable host appears.
+
+## Completed Gate
+
+- Source `c8a9ae2771c95870a14cef698fabb95fef687dc5`; [run 49701846148](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49701846148)
+  passed 547 engine test executions, strict formatting/Clippy, all 992 exact
+  comparisons and every instrumentation/counter gate. The literal source
+  guard verified the complete 1943-byte frozen default body and original
+  profile layout. Production dispatch/history tests passed in both modes.
+- Same-source control/probe medians: 1.003742 base (mixed/near-flat; faster4/6)
+  and 1.083557 history (faster6/6). Pinned-control medians: 1.033036 base and
+  1.101588 history, faster6/6 each. Prefer context-qualified interpretation;
+  do not pool earlier hosts or call the base case a robust generic speedup.
+- Disabled ordinary defaults: 0.998050 base / 0.997771 history, ranges cross
+  one, faster2/6 and3/6. Position medians are mixed (9 faster/10 slower and
+  8 faster/10 slower), unlike the prior broad negative skew.
+- Identical-input rebuild controls: 1.003363 ordinary / 1.001642 history;
+  faster4/6 each. The small disabled-default differences are near this run's
+  rebuild variation. This is not a statistical threshold, proof of zero
+  regression, or a causal cross-host comparison. No large disabled-path
+  slowdown repeated in this dataset.
+- Full [derived evidence](evidence/q-production-boundary-20261215.json)
+  preserves all eight contexts, inventories, repeats and per-position data.
+  Expiring report-only [artifact 16956763553](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49701846148/artifacts/16956763553)
+  contains normalized build-input and executable hashes; excludes binaries
+  and staged source.
+- Decision: keep probe opt-in, not a default or release promotion. Correctness,
+  frozen default source and the history-specific timing signal justify a
+  bounded smoke on a predeclared non-recycled opening set. It cannot establish
+  Elo, definitive hardware speed or time-control safety under all conditions.

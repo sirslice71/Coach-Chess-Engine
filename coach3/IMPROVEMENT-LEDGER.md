@@ -306,3 +306,27 @@ Normalize measurement build paths with verified source copies and package-only
 cleanup; add ordinary A/A rebuilds. Require 992 exact comparisons, all prior
 counter/strict/release gates and eight diagnostic pairs before any conclusion.
 No promotion or match. [Full protocol](Q-PRODUCTION-BOUNDARY.md).
+
+### Frozen Production Boundary Result
+
+Source `c8a9ae2771c95870a14cef698fabb95fef687dc5`; [run 49701846148](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49701846148)
+passed 547 tests, 992 exact comparisons, all strict/counter gates and the literal
+1943-byte default-body/profile-layout guard. History probe ratios 1.083557
+same-source / 1.101588 pinned are promising; base same-source is near flat.
+Disabled defaults are near0.998 with mixed positions, versus rebuild controls
+near1.002-1.003. No large slowdown repeated, but this is not proof of zero
+regression or hardware acceptance. Keep feature opt-in. Next: one bounded
+paired-opening cloud smoke with genuinely different starts and independent
+legal/protocol/clock validation, not a new timing-only rerun or promotion.
+[Full result](Q-PRODUCTION-BOUNDARY.md), [derived JSON](evidence/q-production-boundary-20261215.json).
+
+## Next Evidence - Bounded Independent-Opening Cloud Smoke
+
+Preregister 32 games on 16 new legal/deduplicated starts, paired colors, seed
+20261215, fixed200ms, 32MB/1 thread/concurrency1, ponderoff, max100 fullmoves.
+Compare the verified history filter/table control against only the probe added.
+Pin/hash-check official CuteChess and pin external chess1.11.2 validation;
+require legal PGN/protocol/clock agreement. Manager tolerance20ms, never raised
+after failures. One bounded standard job (60min for verification+finite match),
+7day report-only artifacts. No games run yet and no defaults promoted.
+[Full preregistered policy/tool pins/openings](CLOUD-SMOKE-PLAN.md).
