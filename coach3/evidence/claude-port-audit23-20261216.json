@@ -29,8 +29,7 @@
     },
     {
       "id": "F2-2",
-      "status": "Source-confirmed open priority: rejected position leaves old position searchable;legal>100 rejected bycozy",
-      "next": "Fail-closed UCI session state;proper high-clock FEN adapter without silently losing actual counters;tests/recovery needed"
+      "status": "Resolved and verified3528392/run49881220959;fail-closed session+actualu64 metadata;drawstrategy unchanged"
     },
     {
       "id": "F2-3",

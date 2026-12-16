@@ -14,21 +14,21 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 
 ## Current Verified Checkpoint
 
-Last fully verified source:79bc5774a08eb006fd1faf5ab0aa2985e4caa4e7.
-Run49871502902, job153682651773, artifact17035418706:SUCCESS.
-1128 Rust test executions;1072 exact frozen depth/nodes/score/bestmove/PV comparisons;strict formatting/Clippy/default/frozen/feature gates.
+Last fully verified source:3528392e9da2009efdd0b093e314bd5c2e31f38b.
+Run49881220959, job153717043590, artifact17041089077:SUCCESS.
+1170 Rust test executions;1072 exact frozen depth/nodes/score/bestmove/PV comparisons;strict formatting/Clippy/default/frozen/feature gates.
 Isolated coach2-eval feature remains defaultOFF and is not called by playing search.
 Verified210 default positions x16 component fields,210 scaling rows,1921JS signed-round cases;retained56x8 material/phase/PST rows,768 table entries,1921symmetric-round cases.
 Six new mate/EP/repetition/input/dead-material boundaries passed in default and optimized contexts.
 See [component result](COACH2-COMPONENTS-RESULT.md) and evidence/coach2-components-20261216.json.
 Evidence/review documentation commit:78b7ed496b139744c7ca38f073dbd076db47f610.
 
-## Pending Work: UCI Position Safety
+## Latest Completed Work: UCI Position Safety
 
 Candidate source:ce10692d48c5bc929723c1220e3ae965a73187fb.
 First run49880288410/job153713733944 FAILED STRICT FORMATTING before runtime tests. Failure retained; no chess correctness conclusion follows.
-Replacement formatted source:3528392e9da2009efdd0b093e314bd5c2e31f38b. Full run49881220959/job153717043590 confirmed IN_PROGRESS when this note was updated. Poll this exact handle before any new source commit. This documentation-only commit is newer than the tested source;do not treat that as a missing source run.
-This fix is NOT fully verified or accepted yet.
+Replacement formatted source:3528392e9da2009efdd0b093e314bd5c2e31f38b. Full run49881220959/job153717043590 completed SUCCESS. No workflow is live at this checkpoint. This documentation-only commit is newer than the tested source;do not treat that as a missing source run.
+Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
 
 Changed behavior:
 - Rejected position marks session unusable after joining the old worker. go returns diagnostic+bestmove0000 until a valid position or ucinewgame. d does not falsely present stale board as current. isready/stop/hash options cannot recover invalid state.
@@ -37,7 +37,7 @@ Changed behavior:
 
 Changed source/tests:src/position.rs,src/uci.rs,tests/uci.rs,new tests/halfmove_metadata.rs. Workflow formatter diagnostics include those files. Search/evaluation/time-budget code is unchanged. Frozen guards were NOT rebaselined.
 Plan:[UCI-POSITION-SAFETY-PLAN.md](UCI-POSITION-SAFETY-PLAN.md).
-Next action:inspect replacement run. Fix genuine test/lint/runtime defects,retain failures,require full frozen/default/strict gates,then record tested result. Do not call it green based only on the formatter.
+Next action:continue isolated mobility port under COACH2-MOBILITY-PLAN.md. No mobility implementation has been committed at this checkpoint. Keep all remaining HCE/search/clock work in scope.
 
 ## Main Port Still To Do
 
@@ -49,7 +49,7 @@ A cheap next independent component is mobility:released evaluateMinorPieceMobili
 
 ## Collaborator Evidence And Open Issues
 
-[Claude checkpoints2/3](PORT-AUDIT23-DECISIONS.md):31674 independent foundation comparisons reported externally;not our rerun. Pinned-EP criticism withdrawn;existing Rust legal EP identity is correct. F2-2 safety fix above pending. F2-4 exact pending-observation allowlist verified. F3-2 root claim-draw return can miss an available mate:separate intentional search-policy task,not addressed by halfmove metadata. HCE/compact-TT mathematical score range must be proved again after fullport;sample maximum9565 is not a bound.
+[Claude checkpoints2/3](PORT-AUDIT23-DECISIONS.md):31674 independent foundation comparisons reported externally;not our rerun. Pinned-EP criticism withdrawn;existing Rust legal EP identity is correct. F2-2 safety fix above verified. F2-4 exact pending-observation allowlist verified. F3-2 root claim-draw return can miss an available mate:separate intentional search-policy task,not addressed by halfmove metadata. HCE/compact-TT mathematical score range must be proved again after fullport;sample maximum9565 is not a bound.
 
 [Muse lab1 receipt](MUSE-REFERENCE-LAB1-RECEIPT.md):447released+447all3 rows internally checked;NOT independently regenerated in cloud yet. SHA manifests are committed,full new archive/corpora are NOT yet committed. Current cloud regenerated reference coverage remains56original+167external rows. Earlier112Muse+13rollback cases are in reference-inputs/ and their limitations are recorded in PORT-AUDIT-REPLAY-RESULT.md.
 New archive provided by Craig:coach3_lab (1).zip,SHA25621512691ac10bf25e1092bcb28648d6c7191861500da4d016dab2326f8df159a. Ask for archive only if needed and unavailable to the new agent;do not invent access or download locations. Two big executable lab patches were NOT applied.

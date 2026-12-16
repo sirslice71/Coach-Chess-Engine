@@ -86,7 +86,9 @@ clock arguments, `go infinite`, `go searchmoves`, `stop`, `quit`, and custom `d`
 UCI options: Hash 1..256 MB (default 32), Threads=1, Move Overhead 0..1000 ms,
 Clear Hash. Actual table capacity rounds down to a power of two within Hash.
 Illegal searchmoves entries are ignored; no legal listed move returns 0000.
-Malformed positions are rejected transactionally. `ponder` and `go mate` are
+Malformed positions are rejected transactionally and block further search until a
+valid position or ucinewgame. Position metadata preserves FEN halfmove counters
+above100 while Cozy's internal rule-50 counter remains capped100. `ponder` and `go mate` are
 explicitly unsupported, rather than silently treated as another search mode.
 Chess960, MultiPV, tablebases and multiple search threads are not implemented.
 

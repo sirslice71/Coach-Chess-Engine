@@ -768,3 +768,7 @@ Safety sourcece10692/run49880288410/job153713733944 failed strict rustfmt before
 ### Formatted Safety Run And Low-Quota Handoff Rule
 
 Formatted source3528392e9da2009efdd0b093e314bd5c2e31f38b submitted to fullrun49881220959/job153717043590,confirmedlive;not yet verified. Handoff records the exact handle. User adds conditional operating rule:checkfive-hour usage periodically/beforemajorwork;ifremaining<5%,no newwork,minimalcheckpoint(aim<=1 extra percentagepoint,never deliberately>2),prominent Claudehandoffneeded message,thenpausegoalunderthisexplicitpermission. Full rule in CONTINUOUS-GOAL.md,HANDOFF.md,portableimplementationgoal. No account usage/identifiers committed;no schedule or takeover dispatched.
+
+### UCI Safety Verified
+
+Source3528392e9da2009efdd0b093e314bd5c2e31f38b;run49881220959/job153717043590/artifact17041089077 PASS:1170Rust testexecutions,1072frozen exact comparisons,strict/default/feature gates and210component/scale checks. New fail-closed/high-halfmove/overflow/recovery/active-worker tests passed. Normal search/eval/timecode unchanged;rootdrawclaim policy remains separate. [Result](UCI-POSITION-SAFETY-RESULT.md). Updatedhandoff to verifiedsource/no livejob. Next [mobility port](COACH2-MOBILITY-PLAN.md) follows exact minor-v-slider pawn-safety distinction;no mobility code committed yet.

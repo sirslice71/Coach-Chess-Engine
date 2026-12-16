@@ -1,0 +1,29 @@
+{
+  "source": "3528392e9da2009efdd0b093e314bd5c2e31f38b",
+  "run": 49881220959,
+  "job": 153717043590,
+  "artifact": 17041089077,
+  "status": "PASS",
+  "rustTestExecutions": 1170,
+  "frozenExactComparisons": 1072,
+  "componentRows": 210,
+  "componentFields": 16,
+  "scalingRows": 210,
+  "jsRoundingCases": 1921,
+  "changedFiles": [
+    "coach3/src/position.rs",
+    "coach3/src/uci.rs",
+    "coach3/tests/uci.rs",
+    "coach3/tests/halfmove_metadata.rs",
+    ".github/workflows/coach3-checks.yml"
+  ],
+  "behavior": "Rejected positions fail closed until valid position/newgame;actualu64 halfmove metadata roundtrips with bounded Cozy counter;overflow is transactional.",
+  "unchanged": "Search/evaluation/time management code and frozen guards;normal legal-position exact search results.",
+  "limitations": "Root claim-draw strategy/FIDE75-move/fivefold automatic policy not implemented by this fix. Complete Coach2 port and strength still unproven.",
+  "priorFailure": {
+    "source": "ce10692d48c5bc929723c1220e3ae965a73187fb",
+    "run": 49880288410,
+    "job": 153713733944,
+    "reason": "strict formatting;stopped before runtime tests;hosted rustfmt applied"
+  }
+}
