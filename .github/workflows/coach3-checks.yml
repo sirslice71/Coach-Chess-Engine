@@ -79,11 +79,19 @@ jobs:
       - name: Aspiration harness preflight
         run: .\scripts\test-aspiration-report.ps1
 
+      - name: Check out fixed aspiration policy oracle
+        if: contains(github.event.head_commit.message, '[coach3-aspiration]')
+        uses: actions/checkout@v6
+        with:
+          ref: 29ce0297a7016b3366e5dcb956cc400beb59721e
+          path: .coach3-aspiration-reference
+          persist-credentials: false
+
       - name: Prepare normalized aspiration policy binaries and strict gates
         if: contains(github.event.head_commit.message, '[coach3-aspiration]')
         run: >
           .\scripts\verify-aspiration.ps1 -Mode Prepare
-          -ReferenceRoot ..\.coach3-previous\coach3
+          -ReferenceRoot ..\.coach3-aspiration-reference\coach3
 
       - name: Formatting and focused packed-ordering oracles
         run: |
@@ -97,6 +105,9 @@ jobs:
           }
           cargo test --release --locked --lib --features profile,pvs,quiet-history,q-source-mask,packed-ordering packed_order_tests -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Packed ordering direct oracles failed' }
+
+      - name: Smoke role isolation preflight
+        run: .\scripts\test-smoke-features.ps1
 
       - name: Default verification
         run: .\scripts\verify.ps1
@@ -157,7 +168,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[coach3-aspiration]')
         run: >
           .\scripts\verify-aspiration.ps1 -Mode Verify
-          -ReferenceRoot ..\.coach3-previous\coach3
+          -ReferenceRoot ..\.coach3-aspiration-reference\coach3
 
       - name: TT denominator diagnostics
         if: contains(github.event.head_commit.message, '[coach3-tt]')
@@ -165,7 +176,7 @@ jobs:
 
       - name: Preregistered paired-color smoke
         if: contains(github.event.head_commit.message, '[coach3-smoke]')
-        run: .\scripts\run-cloud-smoke.ps1
+        run: .\scripts\run-cloud-smoke.ps1 -Experiment packed-ordering
 
       - name: Preserve diagnostic reports
         if: always()

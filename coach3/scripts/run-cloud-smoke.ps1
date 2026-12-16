@@ -1,4 +1,14 @@
+param([ValidateSet('q-legal-probe','packed-ordering')][string]$Experiment='q-legal-probe')
 $ErrorActionPreference = 'Stop'
+function Smoke-Features([string]$Treatment) {
+    $reference=@('q-tactical-ordering','eval-tables','pvs','quiet-history','movetime-overhead')
+    if ($Treatment -eq 'packed-ordering') {
+        $reference=@('q-tactical-ordering','eval-tables','q-legal-probe','q-batch-filter','q-source-mask','pvs','quiet-history','movetime-overhead')
+    } elseif ($Treatment -ne 'q-legal-probe') {
+        throw 'Unsupported single smoke treatment.'
+    }
+    [pscustomobject]@{ reference=$reference; candidate=($reference+@($Treatment)) }
+}
 if ($env:GITHUB_ACTIONS -cne 'true') { throw 'This bounded smoke runner is GitHub Actions only.' }
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $root
@@ -10,11 +20,16 @@ try {
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     if ($manifest.sourceCommit -cne $env:GITHUB_SHA -or $manifest.exactComparisons -ne 992 -or
         -not $manifest.walkValidation -or -not $manifest.normalizedBuildPath -or
-        @($manifest.defaultFeatures).Count -ne 0 -or $manifest.experimentalFeature -ne 'q-legal-probe') {
+        @($manifest.defaultFeatures).Count -ne 0 -or $manifest.experimentalFeature -cne $Experiment) {
         throw 'Verification manifest does not identify the required source/default/exact gate.'
     }
-    $referenceFeatures = @('q-tactical-ordering','eval-tables','pvs','quiet-history','movetime-overhead')
-    $candidateFeatures = $referenceFeatures + @('q-legal-probe')
+    if ($Experiment -eq 'packed-ordering') {
+        $mined=Get-Content -LiteralPath (Join-Path $verification 'mined-verification.json') -Raw | ConvertFrom-Json
+        if ($mined.status -cne 'PASS' -or $mined.additionalMinedExactChecks -ne 80 -or $mined.seed -ne 20261215) { throw 'Packed smoke requires all80 mined exact checks.' }
+    }
+    $features=Smoke-Features $Experiment
+    $referenceFeatures=$features.reference
+    $candidateFeatures=$features.candidate
     function Assert-Features($Actual,$Expected) {
         if (@($Actual).Count -ne $Expected.Count -or
             (@($Actual | Sort-Object) -join ',') -cne (@($Expected | Sort-Object) -join ',')) {
@@ -59,6 +74,10 @@ try {
     & (Join-Path $PSScriptRoot 'match.ps1') -Reference $reference -Candidate $candidate -Lab $lab -CuteChess $managers[0].FullName -Pairs 16 -SecondsPerMove 0.2 -MaxMoves 100 -Seed 20261215 -OpeningPolicy smoke16 -TimeMarginMs 20 -Run -Cloud -DebugProtocol -QuietProtocol -OutputDirectory $output
     [ordered]@{
         sourceCommit=$env:GITHUB_SHA
+        engineSourceCommit=$(if ($Experiment -eq 'packed-ordering') { '500c60871c3f1d763d17d3f5b2e07ca9cfc1eebc' } else { 'c8a9ae2771c95870a14cef698fabb95fef687dc5' })
+        experiment=$Experiment
+        additionalMinedExactComparisons=$(if ($Experiment -eq 'packed-ordering') { 80 } else { 0 })
+        openingReuseNote=$(if ($Experiment -eq 'packed-ordering') { 'Same16 starts as prior q-probe smoke; not a new held-out sample.' } else { 'Original prospective16-start probe policy.' })
         verificationManifestSha256=(Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
         exactComparisons=$manifest.exactComparisons
         defaultFeatures=@()
