@@ -1,0 +1,1034 @@
+{
+  "sourceCommit": "0b6ed36c3e82ca6abe3eaf99746ac8ac2f9f413a",
+  "run": 49868195533,
+  "artifact": 17032753517,
+  "tests": {
+    "priorPython": 6,
+    "auditPython": 5,
+    "node": 10
+  },
+  "originalReferenceRows": 56,
+  "report": {
+    "status": "PASS",
+    "source": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+    "head": "0b6ed36c3e82ca6abe3eaf99746ac8ac2f9f413a",
+    "node": "v24.23.0",
+    "approvalSha256": "c66e32f77d0673ed90c142111749fee65b46effb21dd6008bc7d8da9f7d759c1",
+    "groups": [
+      {
+        "group": "default",
+        "pid": 2484,
+        "rows": 154
+      },
+      {
+        "group": "COACH_STOPPER_CAP",
+        "pid": 1112,
+        "rows": 2
+      },
+      {
+        "group": "COACH_CASTLE_HISTORY_FIX",
+        "pid": 3776,
+        "rows": 3
+      },
+      {
+        "group": "COACH_TRAPPED_ROOK",
+        "pid": 5036,
+        "rows": 2
+      },
+      {
+        "group": "COACH_ENDGAME_SCALING",
+        "pid": 6872,
+        "rows": 3
+      },
+      {
+        "group": "COACH_MINOR_IMBALANCE",
+        "pid": 8888,
+        "rows": 2
+      },
+      {
+        "group": "COACH_MINOR_FOR_PAWNS",
+        "pid": 5868,
+        "rows": 1
+      }
+    ],
+    "defaultRows": 154,
+    "rollbackRows": 13,
+    "rejectedBeforeCoach2": [
+      {
+        "id": "INPUT-ILLEGAL-NONMOVER-IN-CHECK",
+        "status": "REJECTED_BEFORE_COACH2",
+        "boardStatus": 1024
+      }
+    ],
+    "observations": {
+      "checked": [
+        {
+          "id": "SYM-PASSED-SAMERANK",
+          "field": "total",
+          "actual": 20
+        },
+        {
+          "id": "SYM-PASSED-SAMERANK",
+          "field": "flip_total",
+          "actual": -91
+        },
+        {
+          "id": "SYM-PASSED-SAMERANK",
+          "field": "passed_white",
+          "actual": []
+        },
+        {
+          "id": "SYM-PASSED-SAMERANK",
+          "field": "passed_black",
+          "actual": []
+        },
+        {
+          "id": "SYM-PASSED-SAMERANK",
+          "field": "flip_pawns_total",
+          "actual": -71
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-NOPAWNS",
+          "field": "total",
+          "actual": -672
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-NOPAWNS",
+          "field": "flip_total",
+          "actual": 673
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-NOPAWNS",
+          "field": "pawnShield",
+          "actual": -1
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-NOPAWNS",
+          "field": "flip_pawnShield",
+          "actual": 2
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-MIDDLEGAME",
+          "field": "total",
+          "actual": -223
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-MIDDLEGAME",
+          "field": "flip_total",
+          "actual": 224
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-MIDDLEGAME",
+          "field": "pawnShield",
+          "actual": -6
+        },
+        {
+          "id": "SYM-ROUND-SHIELD-MIDDLEGAME",
+          "field": "flip_pawnShield",
+          "actual": 7
+        },
+        {
+          "id": "SYM-PAWN-ATTACK-WRAP",
+          "field": "total",
+          "actual": 17
+        },
+        {
+          "id": "SYM-PAWN-ATTACK-WRAP",
+          "field": "flip_total",
+          "actual": 23
+        },
+        {
+          "id": "SYM-PAWN-ATTACK-WRAP",
+          "field": "stopperQuality",
+          "actual": 58
+        },
+        {
+          "id": "SYM-PAWN-ATTACK-WRAP",
+          "field": "flip_stopperQuality",
+          "actual": -18
+        },
+        {
+          "id": "SYM-PASSED-ADVANCE",
+          "field": "total",
+          "actual": -684
+        },
+        {
+          "id": "SYM-PASSED-ADVANCE",
+          "field": "flip_total",
+          "actual": 751
+        },
+        {
+          "id": "SYM-PASSED-ADVANCE",
+          "field": "passed",
+          "actual": -23
+        },
+        {
+          "id": "SYM-PASSED-ADVANCE",
+          "field": "flip_passed",
+          "actual": 80
+        },
+        {
+          "id": "ROUND-INTDIV-HAZARD",
+          "field": "total",
+          "actual": -895
+        },
+        {
+          "id": "RIGHTS-ONLY-A",
+          "field": "total",
+          "actual": 90
+        },
+        {
+          "id": "RIGHTS-ONLY-A",
+          "field": "castlingLiveReadiness",
+          "actual": -4
+        },
+        {
+          "id": "RIGHTS-ONLY-B",
+          "field": "total",
+          "actual": 46
+        },
+        {
+          "id": "RIGHTS-ONLY-B",
+          "field": "castlingLiveReadiness",
+          "actual": 4
+        },
+        {
+          "id": "CASTLE-REAL-OO",
+          "field": "total",
+          "actual": 64
+        },
+        {
+          "id": "CASTLE-REAL-OO",
+          "field": "castlingCompleteHistory",
+          "actual": 18
+        },
+        {
+          "id": "CASTLE-WALKED-KING-G1",
+          "field": "total",
+          "actual": -4
+        },
+        {
+          "id": "CASTLE-WALKED-KING-G1",
+          "field": "castlingCompleteHistory",
+          "actual": 18
+        },
+        {
+          "id": "CASTLE-FIX-WING-H1",
+          "field": "total",
+          "actual": 103
+        },
+        {
+          "id": "CASTLE-FIX-WING-H1",
+          "field": "castlingAbortedHistory",
+          "actual": -15
+        },
+        {
+          "id": "CASTLE-ABORTED-F1",
+          "field": "total",
+          "actual": -118
+        },
+        {
+          "id": "CASTLE-ABORTED-F1",
+          "field": "castlingAbortedHistory",
+          "actual": -60
+        },
+        {
+          "id": "PROMO-KNN-V-K",
+          "field": "total",
+          "actual": 0
+        },
+        {
+          "id": "PROMO-KNN-V-K",
+          "field": "endgameScale",
+          "actual": 0
+        },
+        {
+          "id": "PROMO-SAME-COLOUR-BISHOPS",
+          "field": "total",
+          "actual": 656
+        },
+        {
+          "id": "PROMO-SAME-COLOUR-BISHOPS",
+          "field": "bishopPair",
+          "actual": 53
+        },
+        {
+          "id": "PROMO-SAME-COLOUR-BISHOPS",
+          "field": "endgameScale",
+          "actual": 64
+        },
+        {
+          "id": "PROMO-PHASE-ABOVE-24",
+          "field": "total",
+          "actual": 1865
+        },
+        {
+          "id": "PROMO-PHASE-ABOVE-24",
+          "field": "phaseUnits",
+          "actual": 25
+        },
+        {
+          "id": "REP-IRRELEVANT-EP",
+          "field": "repetitionCount",
+          "actual": 2
+        },
+        {
+          "id": "REP-IRRELEVANT-EP",
+          "field": "isThreefold",
+          "actual": false
+        },
+        {
+          "id": "REP-RELEVANT-EP-CONTROL",
+          "field": "repetitionCount",
+          "actual": 2
+        },
+        {
+          "id": "REP-RELEVANT-EP-CONTROL",
+          "field": "isThreefold",
+          "actual": false
+        },
+        {
+          "id": "EGSCALE-OCB-WITH-QUEEN",
+          "field": "total",
+          "actual": 645
+        },
+        {
+          "id": "EGSCALE-OCB-WITH-QUEEN",
+          "field": "endgameScale",
+          "actual": 48
+        }
+      ],
+      "pending": [
+        {
+          "id": "ROUND-INTDIV-HAZARD",
+          "field": "total_if_taper_truncates",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "R50-MATE-PRECEDENCE-IN-TREE",
+          "field": "depth3_best",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "R50-MATE-PRECEDENCE-IN-TREE",
+          "field": "score_white_relative",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "R50-MATE-PRECEDENCE-IN-TREE",
+          "field": "same_position_halfmove0",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "R50-ROOT-MATED-CONTROL",
+          "field": "score_white_relative",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "R50-ROOT-MATED-CONTROL",
+          "field": "stopReason",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "ORACLE-FAILHARD-ROOT-ROWS",
+          "field": "depth",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "ORACLE-FAILHARD-ROOT-ROWS",
+          "field": "rows",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "INPUT-ILLEGAL-NONMOVER-IN-CHECK",
+          "field": "accepted",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        },
+        {
+          "id": "INPUT-ILLEGAL-NONMOVER-IN-CHECK",
+          "field": "bestmove",
+          "reason": "Search,shadow-treatment or intentionally invalid-input observation;not executed here"
+        }
+      ]
+    },
+    "museDocumentedTotalsChecked": 6,
+    "rollbackEffects": [
+      {
+        "id": "muse:stopper.passers@COACH_STOPPER_CAP=0",
+        "group": "COACH_STOPPER_CAP",
+        "baseline": "muse:stopper.passers",
+        "baselineTotal": 57,
+        "rollbackTotal": -40,
+        "changed": [
+          "total",
+          "pawns.stopperQuality",
+          "pawns.total"
+        ]
+      },
+      {
+        "id": "muse:stopper.passers.flipfile@COACH_STOPPER_CAP=0",
+        "group": "COACH_STOPPER_CAP",
+        "baseline": "muse:stopper.passers.flipfile",
+        "baselineTotal": -56,
+        "rollbackTotal": 41,
+        "changed": [
+          "total",
+          "pawns.stopperQuality",
+          "pawns.total"
+        ]
+      },
+      {
+        "id": "muse:castlefix.f2@COACH_CASTLE_HISTORY_FIX=0",
+        "group": "COACH_CASTLE_HISTORY_FIX",
+        "baseline": "muse:castlefix.f2",
+        "baselineTotal": 97,
+        "rollbackTotal": 75,
+        "changed": [
+          "total",
+          "opening.castlingAbortedHistory",
+          "opening.castlingHistoricalTotal",
+          "opening.castlingUrgency",
+          "opening.total"
+        ]
+      },
+      {
+        "id": "muse:castlefix.h1@COACH_CASTLE_HISTORY_FIX=0",
+        "group": "COACH_CASTLE_HISTORY_FIX",
+        "baseline": "muse:castlefix.h1",
+        "baselineTotal": -7,
+        "rollbackTotal": -52,
+        "changed": [
+          "total",
+          "opening.castlingAbortedHistory",
+          "opening.castlingHistoricalTotal",
+          "opening.castlingUrgency",
+          "opening.total"
+        ]
+      },
+      {
+        "id": "muse:hist.kingside.walk.castlefix@COACH_CASTLE_HISTORY_FIX=0",
+        "group": "COACH_CASTLE_HISTORY_FIX",
+        "baseline": "muse:hist.kingside.walk.castlefix",
+        "baselineTotal": -169,
+        "rollbackTotal": -199,
+        "changed": [
+          "total",
+          "opening.castlingAbortedHistory",
+          "opening.castlingHistoricalTotal",
+          "opening.castlingUrgency",
+          "opening.total"
+        ]
+      },
+      {
+        "id": "muse:trapped.rV9AUsLH@COACH_TRAPPED_ROOK=0",
+        "group": "COACH_TRAPPED_ROOK",
+        "baseline": "muse:trapped.rV9AUsLH",
+        "baselineTotal": 193,
+        "rollbackTotal": 124,
+        "changed": [
+          "total",
+          "position.openFiles",
+          "position.total"
+        ]
+      },
+      {
+        "id": "muse:trapped.norights@COACH_TRAPPED_ROOK=0",
+        "group": "COACH_TRAPPED_ROOK",
+        "baseline": "muse:trapped.norights",
+        "baselineTotal": 1078,
+        "rollbackTotal": 1109,
+        "changed": [
+          "total",
+          "position.openFiles",
+          "position.total"
+        ]
+      },
+      {
+        "id": "muse:scale.KBK@COACH_ENDGAME_SCALING=0",
+        "group": "COACH_ENDGAME_SCALING",
+        "baseline": "muse:scale.KBK",
+        "baselineTotal": 35,
+        "rollbackTotal": 284,
+        "changed": [
+          "total",
+          "endgameScale"
+        ]
+      },
+      {
+        "id": "muse:scale.ocb.pure@COACH_ENDGAME_SCALING=0",
+        "group": "COACH_ENDGAME_SCALING",
+        "baseline": "muse:scale.ocb.pure",
+        "baselineTotal": 57,
+        "rollbackTotal": 114,
+        "changed": [
+          "total",
+          "endgameScale"
+        ]
+      },
+      {
+        "id": "muse:scale.wrongbishop@COACH_ENDGAME_SCALING=0",
+        "group": "COACH_ENDGAME_SCALING",
+        "baseline": "muse:scale.wrongbishop",
+        "baselineTotal": 0,
+        "rollbackTotal": 603,
+        "changed": [
+          "total",
+          "endgameScale"
+        ]
+      },
+      {
+        "id": "muse:minor.2for1.mg@COACH_MINOR_IMBALANCE=0",
+        "group": "COACH_MINOR_IMBALANCE",
+        "baseline": "muse:minor.2for1.mg",
+        "baselineTotal": -266,
+        "rollbackTotal": -96,
+        "changed": [
+          "total",
+          "material.total"
+        ]
+      },
+      {
+        "id": "muse:minor.2for1.eg@COACH_MINOR_IMBALANCE=0",
+        "group": "COACH_MINOR_IMBALANCE",
+        "baseline": "muse:minor.2for1.eg",
+        "baselineTotal": -114,
+        "rollbackTotal": -64,
+        "changed": [
+          "total",
+          "material.total"
+        ]
+      },
+      {
+        "id": "muse:minor.forpawns.active@COACH_MINOR_FOR_PAWNS=0",
+        "group": "COACH_MINOR_FOR_PAWNS",
+        "baseline": "muse:minor.forpawns.active",
+        "baselineTotal": -184,
+        "rollbackTotal": -87,
+        "changed": [
+          "total",
+          "material.total"
+        ]
+      }
+    ],
+    "pairs": [
+      {
+        "id": "muse:start~flip",
+        "original": "muse:start",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.e4~flip",
+        "original": "muse:open.e4",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.italian.wOO~flip",
+        "original": "muse:open.italian.wOO",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.italian.bothOO~flip",
+        "original": "muse:open.italian.bothOO",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.qgd.bothOOO~flip",
+        "original": "muse:open.qgd.bothOOO",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.sicilian~flip",
+        "original": "muse:open.sicilian",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.scholar.qh5~flip",
+        "original": "muse:open.scholar.qh5",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:open.promo.race~flip",
+        "original": "muse:open.promo.race",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.castle~flip",
+        "original": "muse:hist.castle",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.kingwalk~flip",
+        "original": "muse:hist.kingwalk",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.kingout.back~flip",
+        "original": "muse:hist.kingout.back",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.kingout.back.control~flip",
+        "original": "muse:hist.kingout.back.control",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.rookout.back~flip",
+        "original": "muse:hist.rookout.back",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.transpose.a~flip",
+        "original": "muse:hist.transpose.a",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.transpose.b~flip",
+        "original": "muse:hist.transpose.b",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.nf3.shuffle~flip",
+        "original": "muse:hist.nf3.shuffle",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.kingside.walk.castlefix~flip",
+        "original": "muse:hist.kingside.walk.castlefix",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:hist.king.e2~flip",
+        "original": "muse:hist.king.e2",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:castlefix.f2~flip",
+        "original": "muse:castlefix.f2",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:castlefix.h1~flip",
+        "original": "muse:castlefix.h1",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:castlefix.f1.rookhome~flip",
+        "original": "muse:castlefix.f1.rookhome",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:castlefix.g1rook~flip",
+        "original": "muse:castlefix.g1rook",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:castlefix.calib.e2~flip",
+        "original": "muse:castlefix.calib.e2",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:trapped.rV9AUsLH~flip",
+        "original": "muse:trapped.rV9AUsLH",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:trapped.rV9AUsLH.36~flip",
+        "original": "muse:trapped.rV9AUsLH.36",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:trapped.free~flip",
+        "original": "muse:trapped.free",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:trapped.rights.exempt~flip",
+        "original": "muse:trapped.rights.exempt",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:trapped.norights~flip",
+        "original": "muse:trapped.norights",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:trapped.second.rook~flip",
+        "original": "muse:trapped.second.rook",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:minor.2for1.mg~flip",
+        "original": "muse:minor.2for1.mg",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:minor.forpawns~flip",
+        "original": "muse:minor.forpawns",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:minor.forpawns.active~flip",
+        "original": "muse:minor.forpawns.active",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:minor.2for1.eg~flip",
+        "original": "muse:minor.2for1.eg",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:stopper.passers.flipfile",
+        "original": "muse:stopper.passers",
+        "totalSum": 1,
+        "changed": {
+          "total": 1,
+          "king.pawnShield": 1,
+          "king.total": 1
+        }
+      },
+      {
+        "id": "muse:stopper.rook.blockade~flip",
+        "original": "muse:stopper.rook.blockade",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:passer.a7.race~flip",
+        "original": "muse:passer.a7.race",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:passer.connected~flip",
+        "original": "muse:passer.connected",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:pawns.structure~flip",
+        "original": "muse:pawns.structure",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.KBK~flip",
+        "original": "muse:scale.KBK",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.KNNK~flip",
+        "original": "muse:scale.KNNK",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.KQKR~flip",
+        "original": "muse:scale.KQKR",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.KRKB~flip",
+        "original": "muse:scale.KRKB",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.wrongbishop~flip",
+        "original": "muse:scale.wrongbishop",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.rightbishop~flip",
+        "original": "muse:scale.rightbishop",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.wrongbishop.far~flip",
+        "original": "muse:scale.wrongbishop.far",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.ocb.pure~flip",
+        "original": "muse:scale.ocb.pure",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.ocb.rooks~flip",
+        "original": "muse:scale.ocb.rooks",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:scale.scb~flip",
+        "original": "muse:scale.scb",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:threat.pawn.forks~flip",
+        "original": "muse:threat.pawn.forks",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:outpost.knight~flip",
+        "original": "muse:outpost.knight",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:outpost.knight.challenged~flip",
+        "original": "muse:outpost.knight.challenged",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:mopup.KQK~flip",
+        "original": "muse:mopup.KQK",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:mopup.KQK.corner~flip",
+        "original": "muse:mopup.KQK.corner",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:ksafety.zero~flip",
+        "original": "muse:ksafety.zero",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "muse:round.shield.p20~flip",
+        "original": "muse:round.shield.p20",
+        "totalSum": 1,
+        "changed": {
+          "total": 1,
+          "king.pawnShield": 1,
+          "king.total": 1
+        }
+      },
+      {
+        "id": "muse:round.kingrook.p23~flip",
+        "original": "muse:round.kingrook.p23",
+        "totalSum": 1,
+        "changed": {
+          "total": 1,
+          "position.rookConnection": 1,
+          "position.total": 1
+        }
+      },
+      {
+        "id": "claude:SYM-PASSED-SAMERANK~flip",
+        "original": "claude:SYM-PASSED-SAMERANK",
+        "totalSum": -71,
+        "changed": {
+          "total": -71,
+          "pawns.passed": -20,
+          "pawns.promotionDanger": -35,
+          "pawns.advance": -8,
+          "pawns.distantKing": -8,
+          "pawns.total": -71
+        }
+      },
+      {
+        "id": "claude:SYM-ROUND-SHIELD-NOPAWNS~flip",
+        "original": "claude:SYM-ROUND-SHIELD-NOPAWNS",
+        "totalSum": 1,
+        "changed": {
+          "total": 1,
+          "king.pawnShield": 1,
+          "king.total": 1
+        }
+      },
+      {
+        "id": "claude:SYM-ROUND-SHIELD-MIDDLEGAME~flip",
+        "original": "claude:SYM-ROUND-SHIELD-MIDDLEGAME",
+        "totalSum": 1,
+        "changed": {
+          "total": 1,
+          "king.pawnShield": 1,
+          "king.total": 1
+        }
+      },
+      {
+        "id": "claude:SYM-PAWN-ATTACK-WRAP~flip",
+        "original": "claude:SYM-PAWN-ATTACK-WRAP",
+        "totalSum": 40,
+        "changed": {
+          "total": 40,
+          "pawns.stopperQuality": 40,
+          "pawns.total": 40
+        }
+      },
+      {
+        "id": "claude:SYM-PASSED-ADVANCE~flip",
+        "original": "claude:SYM-PASSED-ADVANCE",
+        "totalSum": 67,
+        "changed": {
+          "total": 67,
+          "pawns.passed": 57,
+          "pawns.advance": 10,
+          "pawns.total": 67
+        }
+      },
+      {
+        "id": "claude:ROUND-INTDIV-HAZARD~flip",
+        "original": "claude:ROUND-INTDIV-HAZARD",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:RIGHTS-ONLY-A~flip",
+        "original": "claude:RIGHTS-ONLY-A",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:RIGHTS-ONLY-B~flip",
+        "original": "claude:RIGHTS-ONLY-B",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:CASTLE-REAL-OO~flip",
+        "original": "claude:CASTLE-REAL-OO",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:CASTLE-WALKED-KING-G1~flip",
+        "original": "claude:CASTLE-WALKED-KING-G1",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:CASTLE-FIX-WING-H1~flip",
+        "original": "claude:CASTLE-FIX-WING-H1",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:CASTLE-ABORTED-F1~flip",
+        "original": "claude:CASTLE-ABORTED-F1",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:PROMO-KNN-V-K~flip",
+        "original": "claude:PROMO-KNN-V-K",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:PROMO-SAME-COLOUR-BISHOPS~flip",
+        "original": "claude:PROMO-SAME-COLOUR-BISHOPS",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:PROMO-PHASE-ABOVE-24~flip",
+        "original": "claude:PROMO-PHASE-ABOVE-24",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:REP-IRRELEVANT-EP~flip",
+        "original": "claude:REP-IRRELEVANT-EP",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:REP-RELEVANT-EP-CONTROL~flip",
+        "original": "claude:REP-RELEVANT-EP-CONTROL",
+        "totalSum": -55,
+        "changed": {
+          "total": -55,
+          "pawns.passed": -20,
+          "pawns.promotionDanger": -35,
+          "pawns.advance": -8,
+          "pawns.distantKing": 8,
+          "pawns.total": -55
+        }
+      },
+      {
+        "id": "claude:R50-MATE-PRECEDENCE-IN-TREE~flip",
+        "original": "claude:R50-MATE-PRECEDENCE-IN-TREE",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:R50-ROOT-MATED-CONTROL~flip",
+        "original": "claude:R50-ROOT-MATED-CONTROL",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:EGSCALE-OCB-WITH-QUEEN~flip",
+        "original": "claude:EGSCALE-OCB-WITH-QUEEN",
+        "totalSum": 0,
+        "changed": {}
+      },
+      {
+        "id": "claude:ORACLE-FAILHARD-ROOT-ROWS~flip",
+        "original": "claude:ORACLE-FAILHARD-ROOT-ROWS",
+        "totalSum": 0,
+        "changed": {}
+      }
+    ],
+    "searchesGamesRustBuilds": 0,
+    "limits": "Regenerated Muse cases,not original112-row full-value or output-byte comparison. Pending observations explicitly listed;no search or shadow fixes."
+  },
+  "independent": {
+    "status": "PASS",
+    "source": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+    "independentRows": 167,
+    "defaultRows": 154,
+    "rollbackRows": 13,
+    "negativeRejectedBeforeCoach2": 1,
+    "searchesGamesRustBuilds": 0,
+    "scope": "Independent legality/material/PST/phase and all recorded rollback/default rows;not original full Muse output-byte comparison"
+  },
+  "limitations": "Search/shadow observations remain pending;not full original Muse output-value comparison;no Rust builds or games."
+}

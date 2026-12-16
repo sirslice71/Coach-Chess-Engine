@@ -730,3 +730,19 @@ Use exact released compatibility oracle and separate corrected treatment;
 do not equate parity with chess correctness. Opening variety OFF and real
 search-info smoke required for future comparisons. No release/tag changes.
 [Decisions and pending validations](PORT-AUDIT1-DECISIONS.md).
+
+### External Port Audit Replay Verified
+
+Source0b6ed36c3e82ca6abe3eaf99746ac8ac2f9f413a;
+[run49868195533](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49868195533)
+passed167 independent rows(154default/13rollback),all6 rollback switches in
+fresh processes,47 Claude observations+6 Muse documented totals,original56
+reference checks,and11Python+10Node tests. Illegal negative rejected before
+Coach2.9/77 nonzero colour pairs include -71/+40/+67cp witnesses.
+10 fields remain explicitly pending search/shadow checks;not full original
+Muse112-row output-byte comparison. No Rust/default/search/release change.
+[Result](PORT-AUDIT-REPLAY-RESULT.md),[JSON](evidence/port-audit-replay-20261216.json).
+
+Next explicit Rust in-tree mate/full-history EP/draw/input oracle gates,
+then remaining evaluation port. Existing pinned-EP key tests already passed,
+so do not change correct Rust repetition behavior based on an unverified claim.
