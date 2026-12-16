@@ -27,7 +27,7 @@ Evidence/review documentation commit:78b7ed496b139744c7ca38f073dbd076db47f610.
 
 Candidate source:ce10692d48c5bc929723c1220e3ae965a73187fb.
 First run49880288410/job153713733944 FAILED STRICT FORMATTING before runtime tests. Failure retained; no chess correctness conclusion follows.
-The commit containing this handoff applies hosted rustfmt output to three files and triggers a new full correctness run. Find that commit's run by exact head SHA; run ID will be updated after it is assigned.
+Replacement formatted source:3528392e9da2009efdd0b093e314bd5c2e31f38b. Full run49881220959/job153717043590 confirmed IN_PROGRESS when this note was updated. Poll this exact handle before any new source commit. This documentation-only commit is newer than the tested source;do not treat that as a missing source run.
 This fix is NOT fully verified or accepted yet.
 
 Changed behavior:
@@ -71,3 +71,15 @@ Read output and distinguish prepared,submitted,tested,accepted. Never claim a jo
 ## Handoff Maintenance Contract
 
 Update this file and the ledger with every substantive code/evidence change and before ending a work turn,especially pending job IDs/failures and exact next action. Keep the full portable goal intact,not narrowed to the current patch. Save all necessary work on the branch;private agent memory is not a deliverable. If usage ends abruptly,Claude starts by revalidating remote source and the saved run,not assuming this note is current.
+
+## Low-Usage Handoff Rule
+
+User-authorized operating rule (2026-12-16), part of this continuous goal:
+
+- While actively executing, read current account limits with get_usage_limits when available about every15minutes, before a substantial new task/workflow, and at major checkpoint boundaries. This is not a background schedule and cannot check while the agent is not executing.
+- Prefer the codex entry in rateLimitsByLimitId and its300-minute window. remainingPercent=clamp(100-usedPercent,0,100). Missing/null data means unavailable,not zero. Account usage can include other chats.
+- If five-hour remainingPercent is BELOW5, begin handoff immediately. Start no new implementation,build,search,match,large analysis or workflow. Do not wait for an already-running hosted job to finish;save its exact source/run/job and observed status.
+- Save only the smallest practical checkpoint:HANDOFF.md+ledger,source/pending state,full-goal link,next safe action and any uncommitted work. Aim to spend at most1 additional percentage point and never deliberately budget more than2. Metering is rounded/shared and future cost cannot be guaranteed;avoid long wrap-up work and prioritize an immediate brief handoff over an exhaustive report.
+- Show a prominent chat message headed **CLAUDE HANDOFF NEEDED: LOW CODEX USAGE**, including last-read remaining percentage/reset time when available,branch,handoff link and pending job. Do not put private account identifiers/tokens or usage snapshots in public Git.
+- This is explicit conditional user authorization to pause the active goal for low usage. After the minimal handoff and visible notification,call update_goal(status=paused),report the returned status and stop goal work. Do not pause early while above the threshold or autonomously resume later;the user can resume after reset or activate Claude takeover.
+- Keep handoff current in advance so abrupt quota exhaustion loses no essential state. If the quota tool is unavailable,report that limitation without inventing usage or claiming the threshold fired.

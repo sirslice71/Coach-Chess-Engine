@@ -764,3 +764,7 @@ Fix invalid-position stale search by marking session unusable until valid positi
 ### Formatting Recovery And Portable Takeover
 
 Safety sourcece10692/run49880288410/job153713733944 failed strict rustfmt before runtime checks. Applied hosted formatter output to position.rs,uci.rs tests andhalfmove_metadata.rs;no oracle waived. Replacement full run pending. [HANDOFF.md](HANDOFF.md) now gives verified/pending source,result/job/artifact IDs,next action,openport gaps and ownership/resource boundaries. [CLAUDE-IMPLEMENTATION-GOAL.md](CLAUDE-IMPLEMENTATION-GOAL.md) preserves the full continuous objective and ready-to-share takeover prompt. README/currentgoal link to handoff;maintenance required at every checkpoint. No takeover dispatched or user engines changed.
+
+### Formatted Safety Run And Low-Quota Handoff Rule
+
+Formatted source3528392e9da2009efdd0b093e314bd5c2e31f38b submitted to fullrun49881220959/job153717043590,confirmedlive;not yet verified. Handoff records the exact handle. User adds conditional operating rule:checkfive-hour usage periodically/beforemajorwork;ifremaining<5%,no newwork,minimalcheckpoint(aim<=1 extra percentagepoint,never deliberately>2),prominent Claudehandoffneeded message,thenpausegoalunderthisexplicitpermission. Full rule in CONTINUOUS-GOAL.md,HANDOFF.md,portableimplementationgoal. No account usage/identifiers committed;no schedule or takeover dispatched.

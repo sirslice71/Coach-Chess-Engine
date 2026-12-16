@@ -27,3 +27,15 @@ The original goal's warning against promising visibility into credits remains ap
 ## Takeover Prompt
 
 Work on sirslice71/Coach-Chess-Engine, branch codex/coach-3.0. I authorize you to take over Coach3 implementation from Codex; do not run concurrent writers. Read coach3/HANDOFF.md, coach3/CLAUDE-IMPLEMENTATION-GOAL.md, coach3/CONTINUOUS-GOAL.md, coach3/COACH2-SUCCESSOR-BASELINE.md and the latest coach3/IMPROVEMENT-LEDGER.md. Verify the current remote head and the pending workflow before making changes. Continue the full parity-first Rust successor goal with its gates and boundaries; checkpoints are not completion. Keep the handoff current and do not ask me for routine next-step approval.
+
+## Low-Usage Handoff Rule
+
+User-authorized operating rule (2026-12-16), part of this continuous goal:
+
+- While actively executing, read current account limits with get_usage_limits when available about every15minutes, before a substantial new task/workflow, and at major checkpoint boundaries. This is not a background schedule and cannot check while the agent is not executing.
+- Prefer the codex entry in rateLimitsByLimitId and its300-minute window. remainingPercent=clamp(100-usedPercent,0,100). Missing/null data means unavailable,not zero. Account usage can include other chats.
+- If five-hour remainingPercent is BELOW5, begin handoff immediately. Start no new implementation,build,search,match,large analysis or workflow. Do not wait for an already-running hosted job to finish;save its exact source/run/job and observed status.
+- Save only the smallest practical checkpoint:HANDOFF.md+ledger,source/pending state,full-goal link,next safe action and any uncommitted work. Aim to spend at most1 additional percentage point and never deliberately budget more than2. Metering is rounded/shared and future cost cannot be guaranteed;avoid long wrap-up work and prioritize an immediate brief handoff over an exhaustive report.
+- Show a prominent chat message headed **CLAUDE HANDOFF NEEDED: LOW CODEX USAGE**, including last-read remaining percentage/reset time when available,branch,handoff link and pending job. Do not put private account identifiers/tokens or usage snapshots in public Git.
+- This is explicit conditional user authorization to pause the active goal for low usage. After the minimal handoff and visible notification,call update_goal(status=paused),report the returned status and stop goal work. Do not pause early while above the threshold or autonomously resume later;the user can resume after reset or activate Claude takeover.
+- Keep handoff current in advance so abrupt quota exhaustion loses no essential state. If the quota tool is unavailable,report that limitation without inventing usage or claiming the threshold fired.
