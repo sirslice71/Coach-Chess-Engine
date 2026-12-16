@@ -18,7 +18,9 @@ First deliverables:
   using existing debug hooks without editing released engine behavior.
   Each row must contain source SHA,settings,initial FEN/full move history,
   expected final FEN/side,history-sensitive state,term outputs,phase and total.
-  Preserve castling history;final FEN alone cannot encode every historical term.
+  Preserve castling rights and full histories. The released evaluation is a
+  function of placement/rights;its castling-history labels are geometric,
+  not hidden flags. Full history is essential to search/draw-rights tests.
   State whether contributions are raw,weighted,tapered or scaled;avoid silently
   attributing aggregate rounding to arbitrary terms.
 - Document true-clock allocation and unfinished-iteration/fallback semantics
@@ -61,3 +63,10 @@ through reviewed commits,not concurrent edits to the same branch.
 
 All three should retain negative evidence,avoid additive Elo claims and treat
 reference/data correctness as a prerequisite to performance or strength claims.
+
+## Deliveries Received
+
+2026-12-16:user supplied Claude Audit1/22fixtures and Muse's125case reference
+pack. Scope/verification limits and next integration are tracked in
+[PORT-AUDIT1-DECISIONS.md](PORT-AUDIT1-DECISIONS.md). Corpus-derived symmetry
+claims are not universal;add the independent passed-pawn/edge witnesses.

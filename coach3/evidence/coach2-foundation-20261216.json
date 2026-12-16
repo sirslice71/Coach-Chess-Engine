@@ -1,0 +1,1308 @@
+{
+  "source": "c7c16d69179e204ebbe2bbaecc41c09379f367bf",
+  "run": 49860986281,
+  "artifact": 17029219485,
+  "rustTestExecutions": 1068,
+  "priorExactComparisons": 1072,
+  "report": {
+    "status": "PASS",
+    "source": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+    "probeSha256": "10e2ce05d80eb5c75f02ba29045e78f3b14681a1f0847c2d9a8fe2d5339b03b1",
+    "positionRows": 56,
+    "tableValues": 768,
+    "roundingCases": 1921,
+    "invalidCommandsRejected": 3,
+    "searchesGames": 0,
+    "comparisons": [
+      {
+        "id": "start",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "start-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "castles",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -15,
+          "endgame": -25,
+          "phase_units": 8,
+          "phase": 8,
+          "piece_squares": -22
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -15,
+          "endgame": -25,
+          "phase_units": 8,
+          "phase": 8,
+          "piece_squares": -22
+        }
+      },
+      {
+        "id": "castles-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 15,
+          "endgame": 25,
+          "phase_units": 8,
+          "phase": 8,
+          "piece_squares": 22
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 15,
+          "endgame": 25,
+          "phase_units": 8,
+          "phase": 8,
+          "piece_squares": 22
+        }
+      },
+      {
+        "id": "twofold",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "twofold-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "castle-development",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -10,
+          "endgame": -69,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -10
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -10,
+          "endgame": -69,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -10
+        }
+      },
+      {
+        "id": "castle-development-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 10,
+          "endgame": 69,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 10
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 10,
+          "endgame": 69,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 10
+        }
+      },
+      {
+        "id": "ep",
+        "expected": {
+          "raw_material": 100,
+          "minor_imbalance": 0,
+          "material": 100,
+          "midgame": 22,
+          "endgame": 29,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 22
+        },
+        "actual": {
+          "raw_material": 100,
+          "minor_imbalance": 0,
+          "material": 100,
+          "midgame": 22,
+          "endgame": 29,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 22
+        }
+      },
+      {
+        "id": "ep-flip",
+        "expected": {
+          "raw_material": -100,
+          "minor_imbalance": 0,
+          "material": -100,
+          "midgame": -22,
+          "endgame": -29,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -22
+        },
+        "actual": {
+          "raw_material": -100,
+          "minor_imbalance": 0,
+          "material": -100,
+          "midgame": -22,
+          "endgame": -29,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -22
+        }
+      },
+      {
+        "id": "underpromotion",
+        "expected": {
+          "raw_material": 300,
+          "minor_imbalance": 0,
+          "material": 300,
+          "midgame": -79,
+          "endgame": -14,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -17
+        },
+        "actual": {
+          "raw_material": 300,
+          "minor_imbalance": 0,
+          "material": 300,
+          "midgame": -79,
+          "endgame": -14,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -17
+        }
+      },
+      {
+        "id": "underpromotion-flip",
+        "expected": {
+          "raw_material": -300,
+          "minor_imbalance": 0,
+          "material": -300,
+          "midgame": 79,
+          "endgame": 14,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 17
+        },
+        "actual": {
+          "raw_material": -300,
+          "minor_imbalance": 0,
+          "material": -300,
+          "midgame": 79,
+          "endgame": 14,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 17
+        }
+      },
+      {
+        "id": "castle-dragged",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 155,
+          "material": 155,
+          "midgame": 47,
+          "endgame": 17,
+          "phase_units": 18,
+          "phase": 18,
+          "piece_squares": 40
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 155,
+          "material": 155,
+          "midgame": 47,
+          "endgame": 17,
+          "phase_units": 18,
+          "phase": 18,
+          "piece_squares": 40
+        }
+      },
+      {
+        "id": "castle-dragged-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": -155,
+          "material": -155,
+          "midgame": -47,
+          "endgame": -17,
+          "phase_units": 18,
+          "phase": 18,
+          "piece_squares": -40
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": -155,
+          "material": -155,
+          "midgame": -47,
+          "endgame": -17,
+          "phase_units": 18,
+          "phase": 18,
+          "piece_squares": -40
+        }
+      },
+      {
+        "id": "castle-wing",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 23,
+          "endgame": -22,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 23
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 23,
+          "endgame": -22,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 23
+        }
+      },
+      {
+        "id": "castle-wing-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -23,
+          "endgame": 22,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -23
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -23,
+          "endgame": 22,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -23
+        }
+      },
+      {
+        "id": "castle-walk",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 9,
+          "endgame": -31,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 9
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 9,
+          "endgame": -31,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 9
+        }
+      },
+      {
+        "id": "castle-walk-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -9,
+          "endgame": 31,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -9
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -9,
+          "endgame": 31,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": -9
+        }
+      },
+      {
+        "id": "stopper",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -29,
+          "endgame": 10,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": -23
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -29,
+          "endgame": 10,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": -23
+        }
+      },
+      {
+        "id": "stopper-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 29,
+          "endgame": -10,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": 23
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 29,
+          "endgame": -10,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": 23
+        }
+      },
+      {
+        "id": "stopper-rook",
+        "expected": {
+          "raw_material": -400,
+          "minor_imbalance": 0,
+          "material": -400,
+          "midgame": -55,
+          "endgame": 47,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 39
+        },
+        "actual": {
+          "raw_material": -400,
+          "minor_imbalance": 0,
+          "material": -400,
+          "midgame": -55,
+          "endgame": 47,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 39
+        }
+      },
+      {
+        "id": "stopper-rook-flip",
+        "expected": {
+          "raw_material": 400,
+          "minor_imbalance": 0,
+          "material": 400,
+          "midgame": 55,
+          "endgame": -47,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": -39
+        },
+        "actual": {
+          "raw_material": 400,
+          "minor_imbalance": 0,
+          "material": 400,
+          "midgame": 55,
+          "endgame": -47,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": -39
+        }
+      },
+      {
+        "id": "minor-mg",
+        "expected": {
+          "raw_material": -10,
+          "minor_imbalance": -170,
+          "material": -180,
+          "midgame": -43,
+          "endgame": -110,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": -54
+        },
+        "actual": {
+          "raw_material": -10,
+          "minor_imbalance": -170,
+          "material": -180,
+          "midgame": -43,
+          "endgame": -110,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": -54
+        }
+      },
+      {
+        "id": "minor-mg-flip",
+        "expected": {
+          "raw_material": 10,
+          "minor_imbalance": 170,
+          "material": 180,
+          "midgame": 43,
+          "endgame": 110,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": 54
+        },
+        "actual": {
+          "raw_material": 10,
+          "minor_imbalance": 170,
+          "material": 180,
+          "midgame": 43,
+          "endgame": 110,
+          "phase_units": 20,
+          "phase": 20,
+          "piece_squares": 54
+        }
+      },
+      {
+        "id": "minor-eg",
+        "expected": {
+          "raw_material": -10,
+          "minor_imbalance": -50,
+          "material": -60,
+          "midgame": -11,
+          "endgame": -50,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": -44
+        },
+        "actual": {
+          "raw_material": -10,
+          "minor_imbalance": -50,
+          "material": -60,
+          "midgame": -11,
+          "endgame": -50,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": -44
+        }
+      },
+      {
+        "id": "minor-eg-flip",
+        "expected": {
+          "raw_material": 10,
+          "minor_imbalance": 50,
+          "material": 60,
+          "midgame": 11,
+          "endgame": 50,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": 44
+        },
+        "actual": {
+          "raw_material": 10,
+          "minor_imbalance": 50,
+          "material": 60,
+          "midgame": 11,
+          "endgame": 50,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": 44
+        }
+      },
+      {
+        "id": "two-knights",
+        "expected": {
+          "raw_material": 600,
+          "minor_imbalance": 0,
+          "material": 600,
+          "midgame": -2,
+          "endgame": 3,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 3
+        },
+        "actual": {
+          "raw_material": 600,
+          "minor_imbalance": 0,
+          "material": 600,
+          "midgame": -2,
+          "endgame": 3,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 3
+        }
+      },
+      {
+        "id": "two-knights-flip",
+        "expected": {
+          "raw_material": -600,
+          "minor_imbalance": 0,
+          "material": -600,
+          "midgame": 2,
+          "endgame": -3,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": -3
+        },
+        "actual": {
+          "raw_material": -600,
+          "minor_imbalance": 0,
+          "material": -600,
+          "midgame": 2,
+          "endgame": -3,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": -3
+        }
+      },
+      {
+        "id": "wrong-bishop",
+        "expected": {
+          "raw_material": 410,
+          "minor_imbalance": 0,
+          "material": 410,
+          "midgame": 51,
+          "endgame": 118,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 115
+        },
+        "actual": {
+          "raw_material": 410,
+          "minor_imbalance": 0,
+          "material": 410,
+          "midgame": 51,
+          "endgame": 118,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 115
+        }
+      },
+      {
+        "id": "wrong-bishop-flip",
+        "expected": {
+          "raw_material": -410,
+          "minor_imbalance": 0,
+          "material": -410,
+          "midgame": -51,
+          "endgame": -118,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -115
+        },
+        "actual": {
+          "raw_material": -410,
+          "minor_imbalance": 0,
+          "material": -410,
+          "midgame": -51,
+          "endgame": -118,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -115
+        }
+      },
+      {
+        "id": "wrong-bishop-defender-pawn",
+        "expected": {
+          "raw_material": 310,
+          "minor_imbalance": 0,
+          "material": 310,
+          "midgame": 11,
+          "endgame": 52,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 50
+        },
+        "actual": {
+          "raw_material": 310,
+          "minor_imbalance": 0,
+          "material": 310,
+          "midgame": 11,
+          "endgame": 52,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 50
+        }
+      },
+      {
+        "id": "wrong-bishop-defender-pawn-flip",
+        "expected": {
+          "raw_material": -310,
+          "minor_imbalance": 0,
+          "material": -310,
+          "midgame": -11,
+          "endgame": -52,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -50
+        },
+        "actual": {
+          "raw_material": -310,
+          "minor_imbalance": 0,
+          "material": -310,
+          "midgame": -11,
+          "endgame": -52,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -50
+        }
+      },
+      {
+        "id": "opposite-bishops",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -12,
+          "endgame": 1,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -12,
+          "endgame": 1,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "opposite-bishops-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 12,
+          "endgame": -1,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 12,
+          "endgame": -1,
+          "phase_units": 2,
+          "phase": 2,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "promoted-phase",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 32,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 32,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "promoted-phase-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 32,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 32,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "rook-ending",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 5,
+          "endgame": -20,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": -16
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 5,
+          "endgame": -20,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": -16
+        }
+      },
+      {
+        "id": "rook-ending-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -5,
+          "endgame": 20,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": 16
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -5,
+          "endgame": 20,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": 16
+        }
+      },
+      {
+        "id": "mop-up",
+        "expected": {
+          "raw_material": 900,
+          "minor_imbalance": 0,
+          "material": 900,
+          "midgame": -19,
+          "endgame": -12,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": -13
+        },
+        "actual": {
+          "raw_material": 900,
+          "minor_imbalance": 0,
+          "material": 900,
+          "midgame": -19,
+          "endgame": -12,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": -13
+        }
+      },
+      {
+        "id": "mop-up-flip",
+        "expected": {
+          "raw_material": -900,
+          "minor_imbalance": 0,
+          "material": -900,
+          "midgame": 19,
+          "endgame": 12,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": 13
+        },
+        "actual": {
+          "raw_material": -900,
+          "minor_imbalance": 0,
+          "material": -900,
+          "midgame": 19,
+          "endgame": 12,
+          "phase_units": 4,
+          "phase": 4,
+          "piece_squares": 13
+        }
+      },
+      {
+        "id": "minor-one-pawn",
+        "expected": {
+          "raw_material": -200,
+          "minor_imbalance": -50,
+          "material": -250,
+          "midgame": 27,
+          "endgame": 33,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 31
+        },
+        "actual": {
+          "raw_material": -200,
+          "minor_imbalance": -50,
+          "material": -250,
+          "midgame": 27,
+          "endgame": 33,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 31
+        }
+      },
+      {
+        "id": "minor-one-pawn-flip",
+        "expected": {
+          "raw_material": 200,
+          "minor_imbalance": 50,
+          "material": 250,
+          "midgame": -27,
+          "endgame": -33,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -31
+        },
+        "actual": {
+          "raw_material": 200,
+          "minor_imbalance": 50,
+          "material": 250,
+          "midgame": -27,
+          "endgame": -33,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -31
+        }
+      },
+      {
+        "id": "minor-two-pawns",
+        "expected": {
+          "raw_material": -100,
+          "minor_imbalance": -50,
+          "material": -150,
+          "midgame": 22,
+          "endgame": 37,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 31
+        },
+        "actual": {
+          "raw_material": -100,
+          "minor_imbalance": -50,
+          "material": -150,
+          "midgame": 22,
+          "endgame": 37,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 31
+        }
+      },
+      {
+        "id": "minor-two-pawns-flip",
+        "expected": {
+          "raw_material": 100,
+          "minor_imbalance": 50,
+          "material": 150,
+          "midgame": -22,
+          "endgame": -37,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -31
+        },
+        "actual": {
+          "raw_material": 100,
+          "minor_imbalance": 50,
+          "material": 150,
+          "midgame": -22,
+          "endgame": -37,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -31
+        }
+      },
+      {
+        "id": "minor-three-pawns",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 19,
+          "endgame": 45,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 35
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 19,
+          "endgame": 45,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 35
+        }
+      },
+      {
+        "id": "minor-three-pawns-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -19,
+          "endgame": -45,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -35
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": -19,
+          "endgame": -45,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -35
+        }
+      },
+      {
+        "id": "minor-no-queens",
+        "expected": {
+          "raw_material": -100,
+          "minor_imbalance": 0,
+          "material": -100,
+          "midgame": 22,
+          "endgame": 37,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 36
+        },
+        "actual": {
+          "raw_material": -100,
+          "minor_imbalance": 0,
+          "material": -100,
+          "midgame": 22,
+          "endgame": 37,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": 36
+        }
+      },
+      {
+        "id": "minor-no-queens-flip",
+        "expected": {
+          "raw_material": 100,
+          "minor_imbalance": 0,
+          "material": 100,
+          "midgame": -22,
+          "endgame": -37,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -36
+        },
+        "actual": {
+          "raw_material": 100,
+          "minor_imbalance": 0,
+          "material": 100,
+          "midgame": -22,
+          "endgame": -37,
+          "phase_units": 1,
+          "phase": 1,
+          "piece_squares": -36
+        }
+      },
+      {
+        "id": "minor-unequal-rooks",
+        "expected": {
+          "raw_material": 400,
+          "minor_imbalance": 0,
+          "material": 400,
+          "midgame": 16,
+          "endgame": 37,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": 27
+        },
+        "actual": {
+          "raw_material": 400,
+          "minor_imbalance": 0,
+          "material": 400,
+          "midgame": 16,
+          "endgame": 37,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": 27
+        }
+      },
+      {
+        "id": "minor-unequal-rooks-flip",
+        "expected": {
+          "raw_material": -400,
+          "minor_imbalance": 0,
+          "material": -400,
+          "midgame": -16,
+          "endgame": -37,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": -27
+        },
+        "actual": {
+          "raw_material": -400,
+          "minor_imbalance": 0,
+          "material": -400,
+          "midgame": -16,
+          "endgame": -37,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": -27
+        }
+      },
+      {
+        "id": "minor-multiple",
+        "expected": {
+          "raw_material": -100,
+          "minor_imbalance": -57,
+          "material": -157,
+          "midgame": 56,
+          "endgame": 74,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": 66
+        },
+        "actual": {
+          "raw_material": -100,
+          "minor_imbalance": -57,
+          "material": -157,
+          "midgame": 56,
+          "endgame": 74,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": 66
+        }
+      },
+      {
+        "id": "minor-multiple-flip",
+        "expected": {
+          "raw_material": 100,
+          "minor_imbalance": 57,
+          "material": 157,
+          "midgame": -56,
+          "endgame": -74,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": -66
+        },
+        "actual": {
+          "raw_material": 100,
+          "minor_imbalance": 57,
+          "material": 157,
+          "midgame": -56,
+          "endgame": -74,
+          "phase_units": 11,
+          "phase": 11,
+          "piece_squares": -66
+        }
+      },
+      {
+        "id": "minor-no-pawns",
+        "expected": {
+          "raw_material": -300,
+          "minor_imbalance": 0,
+          "material": -300,
+          "midgame": 30,
+          "endgame": 30,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 30
+        },
+        "actual": {
+          "raw_material": -300,
+          "minor_imbalance": 0,
+          "material": -300,
+          "midgame": 30,
+          "endgame": 30,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": 30
+        }
+      },
+      {
+        "id": "minor-no-pawns-flip",
+        "expected": {
+          "raw_material": 300,
+          "minor_imbalance": 0,
+          "material": 300,
+          "midgame": -30,
+          "endgame": -30,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -30
+        },
+        "actual": {
+          "raw_material": 300,
+          "minor_imbalance": 0,
+          "material": 300,
+          "midgame": -30,
+          "endgame": -30,
+          "phase_units": 9,
+          "phase": 9,
+          "piece_squares": -30
+        }
+      },
+      {
+        "id": "start-black",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      },
+      {
+        "id": "start-black-flip",
+        "expected": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        },
+        "actual": {
+          "raw_material": 0,
+          "minor_imbalance": 0,
+          "material": 0,
+          "midgame": 0,
+          "endgame": 0,
+          "phase_units": 24,
+          "phase": 24,
+          "piece_squares": 0
+        }
+      }
+    ],
+    "scope": "Material including minor corrections,phase,tuned PSTs only;not full evaluation/search/strength acceptance"
+  }
+}

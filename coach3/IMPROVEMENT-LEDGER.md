@@ -711,3 +711,22 @@ No Rust/default/search/strength change. [Protocol](COACH2-EVALUATION-REFERENCE.m
 
 Next isolated Rust material/phase/tuned-PST foundation,then term-by-term
 evaluation parity. Keep the continuous successor objective active.
+
+### Rust Coach2 Evaluation Foundation
+
+Source c7c16d69179e204ebbe2bbaecc41c09379f367bf;
+[run49860986281](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49860986281)
+passed1068 Rust test executions,all1072 original exact/frozen/default gates,
+56x8 foundation fields,768 tablescalar values and1921 rounding cases.
+New module defaultOFF,no playing/search/eval dispatch change.
+[Result](COACH2-FOUNDATION-RESULT.md),[JSON](evidence/coach2-foundation-20261216.json).
+
+### External Port Audit And Reference Pack Received
+
+Claude22fixtures(including1negative illegalinput),Muse112default+13rollback
+rows received. Read/hashed/inspected,NOT independently regenerated yet.
+Released source confirms passed-index/edge-attack/signed-round hazards.
+Use exact released compatibility oracle and separate corrected treatment;
+do not equate parity with chess correctness. Opening variety OFF and real
+search-info smoke required for future comparisons. No release/tag changes.
+[Decisions and pending validations](PORT-AUDIT1-DECISIONS.md).

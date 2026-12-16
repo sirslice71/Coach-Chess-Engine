@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-16",
+  "reference": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+  "inputs": [
+    {
+      "name": "PORT-AUDIT-1.md",
+      "sha256": "36d336fd939134b21fb27a0df6ed417252051d1381254c1f7d0ea743416f258b",
+      "reviewedBranch": "a567756",
+      "rerunByCodex": false
+    },
+    {
+      "name": "adversarial-fixtures.jsonl",
+      "sha256": "a18710e3d632319fbc223f9129c5c58599f82f7bc651ff3f9f90725dc37142e4",
+      "rows": 22,
+      "negativeIllegalInputs": 1,
+      "rerunByCodex": false
+    },
+    {
+      "name": "coach2_reference_files.zip",
+      "sha256": "478bdef71929fd7cf623ab46df60f99fb2268392125955e91cfd5899b47e6cc7",
+      "defaultRows": 112,
+      "rollbackRows": 13,
+      "cases": 125,
+      "rerunByCodex": false
+    }
+  ],
+  "decision": "Exact released compatibility oracle plus separately gated corrections;independently regenerate before treating collaborators' observations as verified.",
+  "limits": "Source/document review only for external data;hash matches do not prove correctness. No user input files edited or supplied scripts executed."
+}

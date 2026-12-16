@@ -44,6 +44,15 @@ Do not spend the next cycle on unrelated bootstrap-only tuning while accepted
 Coach2 behavior is still missing. A measured,documented alternative is allowed
 if it advances the successor objective better;explain the evidence and tradeoff.
 
+## Compatibility And Correctness
+
+Follow [PORT-AUDIT1-DECISIONS.md](PORT-AUDIT1-DECISIONS.md). Released-score
+parity is a compatibility oracle,not proof that released behavior is correct.
+Retain original Rust correctness gates;separate known reference defects and
+any corrected evaluation treatment. Require independent input legality,
+explicit OpeningVariety=false for Coach2 search comparisons,and bound-aware
+root/mate oracles. Broaden adversarial coverage before claiming symmetry.
+
 ## Evidence And Acceptance
 
 Keep default settings unchanged unless promotion is explicitly authorized.
