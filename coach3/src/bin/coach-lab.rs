@@ -63,12 +63,14 @@ fn run() -> Result<(), String> {
         }
         return Ok(());
     }
-    let walks = args.first().map(String::as_str) == Some("compare-walks");
+    let mode = args.first().map(String::as_str).unwrap_or("");
+    let walks = matches!(mode, "compare-walks" | "compare-policy-walks");
+    let mined = matches!(mode, "compare-mined" | "compare-policy-mined");
     let mut seed = 20261215;
-    let policy = args.first().map(String::as_str) == Some("compare-policy");
+    let policy = matches!(mode, "compare-policy" | "compare-policy-walks" | "compare-policy-mined");
     let exact = args.first().map(String::as_str) == Some("compare");
-    if (!policy && !walks && !exact) || args.len() < 4 {
-        return Err("usage: coach-lab compare|compare-policy|compare-walks REFERENCE CANDIDATE NEW_OUTPUT_DIR [--depth N] [--repeats N] [--idle-confirmed] [--seed N for compare-walks]; or coach-lab openings".into());
+    if (!policy && !walks && !mined && !exact) || args.len() < 4 {
+        return Err("usage: coach-lab compare|compare-walks|compare-mined|compare-policy|compare-policy-walks|compare-policy-mined REFERENCE CANDIDATE NEW_OUTPUT_DIR [--depth N] [--repeats N] [--idle-confirmed] [--seed N for walk modes]; or coach-lab openings".into());
     }
     let mut config = Comparison {
         reference: PathBuf::from(&args[1]),
@@ -109,7 +111,13 @@ fn run() -> Result<(), String> {
             _ => return Err(format!("unknown option: {}", args[i])),
         }
     }
-    let count = if walks {
+    let count = if policy && walks {
+        lab::compare_policy_walks(&config, seed)?
+    } else if policy && mined {
+        lab::compare_policy_mined(&config)?
+    } else if mined {
+        lab::compare_mined(&config)?
+    } else if walks {
         lab::compare_walks(&config, seed)?
     } else if policy {
         lab::compare_policy(&config)?

@@ -43,6 +43,38 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert_eq!(values.len(), columns.len());
         let value = |name| values[index(name)].parse::<u64>().unwrap();
         let probes = value("ttp_probes");
+        let aspiration_fields = [
+            "asp_direct_requests",
+            "asp_direct_interruptions",
+            "asp_narrow_attempts",
+            "asp_narrow_interruptions",
+            "asp_window_successes",
+            "asp_fail_lows",
+            "asp_fail_highs",
+            "asp_full_researches",
+            "asp_research_interruptions",
+            "asp_reported_iterations",
+        ];
+        if cfg!(all(feature = "aspiration", feature = "profile")) {
+            assert_eq!(value("asp_reported_iterations"), value("depth"));
+            assert_eq!(
+                value("asp_direct_requests") - value("asp_direct_interruptions")
+                    + value("asp_window_successes") + value("asp_full_researches")
+                    - value("asp_research_interruptions"),
+                value("asp_reported_iterations")
+            );
+            assert_eq!(
+                value("asp_narrow_attempts"),
+                value("asp_narrow_interruptions") + value("asp_window_successes")
+                    + value("asp_fail_lows") + value("asp_fail_highs")
+            );
+            assert_eq!(
+                value("asp_full_researches"),
+                value("asp_fail_lows") + value("asp_fail_highs")
+            );
+        } else {
+            assert_eq!(aspiration_fields.into_iter().map(value).sum::<u64>(), 0);
+        }
         assert_eq!(
             value("eval_computations") + value("eval_cache_hits"),
             value("eval_calls")

@@ -277,6 +277,35 @@ fn same_policy_score(reference: &Fingerprint, candidate: &Fingerprint) -> bool {
 
 /// Separate from exact-fingerprint comparison: different trees may tie on moves.
 pub fn compare_policy(config: &Comparison) -> Result<usize, String> {
+    let cases: Vec<_> = fixtures::suite().collect();
+    compare_policy_fixtures(config, &cases, "standard-20")
+}
+
+pub fn compare_policy_walks(config: &Comparison, seed: u64) -> Result<usize, String> {
+    let owned = walks::corpus(seed)?;
+    let cases: Vec<_> = owned.iter().map(walks::WalkFixture::fixture).collect();
+    let borrowed: Vec<_> = cases.iter().collect();
+    compare_policy_fixtures(config, &borrowed, &format!("legal-walks-32-seed-{seed}"))
+}
+
+pub fn compare_policy_mined(config: &Comparison) -> Result<usize, String> {
+    let cases: Vec<_> = fixtures::MINED_SMOKE.iter().collect();
+    compare_policy_fixtures(config, &cases, "mined-smoke-10-seed-20261215")
+}
+
+pub fn compare_mined(config: &Comparison) -> Result<usize, String> {
+    if config.repeats != 1 || config.idle_confirmed {
+        return Err("mined coverage requires one repeat and no timing claim".into());
+    }
+    let cases: Vec<_> = fixtures::MINED_SMOKE.iter().collect();
+    compare_fixtures(config, &cases, "mined-smoke-10-seed-20261215")
+}
+
+fn compare_policy_fixtures(
+    config: &Comparison,
+    cases: &[&fixtures::Fixture<'_>],
+    corpus: &str,
+) -> Result<usize, String> {
     if !(1..=6).contains(&config.depth) || config.repeats != 1 || config.idle_confirmed {
         return Err("policy comparison requires depth 1..6, one repeat, no timing claim".into());
     }
@@ -286,9 +315,22 @@ pub fn compare_policy(config: &Comparison) -> Result<usize, String> {
     fs::create_dir(&config.output).map_err(|e| format!("output directory must be new: {e}"))?;
     fs::write(config.output.join("status.txt"), "INCOMPLETE\n").map_err(|e| e.to_string())?;
     fs::write(config.output.join("config.txt"), format!(
-        "policy=equal-depth-and-score; all candidate bestmoves independently forced through reference\nreference={}\ncandidate={}\ndepth={}\nhash_mb=32\nthreads=1\nconcurrency=1\ntiming_eligible=false\n",
+        "corpus={corpus}\npolicy=equal-depth-and-score; all candidate bestmoves independently forced through reference\nreference={}\ncandidate={}\ndepth={}\nhash_mb=32\nthreads=1\nconcurrency=1\ntiming_eligible=false\n",
         config.reference.display(), config.candidate.display(), config.depth
     )).map_err(|e| e.to_string())?;
+    let mut corpus_rows =
+        File::create(config.output.join("corpus.tsv")).map_err(|e| e.to_string())?;
+    writeln!(corpus_rows, "id\tcommand\tfinal_fen").map_err(|e| e.to_string())?;
+    for fixture in cases {
+        writeln!(
+            corpus_rows,
+            "{}\t{}\t{}",
+            fixture.id,
+            fixture.command(),
+            fixture.position()?.board()
+        )
+        .map_err(|e| e.to_string())?;
+    }
     let mut rows = File::create(config.output.join("searches.tsv")).map_err(|e| e.to_string())?;
     writeln!(
         rows,
@@ -306,7 +348,7 @@ pub fn compare_policy(config: &Comparison) -> Result<usize, String> {
     let mut changed_pvs = 0;
     let mut count = 0;
     let mut differences = Vec::new();
-    for (index, fixture) in fixtures::suite().enumerate() {
+    for (index, fixture) in cases.iter().enumerate() {
         let (a, b) = if index % 2 == 0 {
             (
                 reference.search(fixture, config.depth)?,
@@ -522,6 +564,26 @@ mod policy_tests {
         config.repeats = 1;
         config.idle_confirmed = true;
         assert!(compare_walks(&config, 20261215).is_err());
+    }
+
+    #[test]
+    fn all_policy_corpora_reject_timing_and_repetition_before_engine_launch() {
+        let mut config = Comparison {
+            reference: PathBuf::from("unused-reference"),
+            candidate: PathBuf::from("unused-candidate"),
+            output: PathBuf::from("unused-output"),
+            depth: 5,
+            repeats: 2,
+            idle_confirmed: false,
+        };
+        for timing in [false, true] {
+            config.idle_confirmed = timing;
+            config.repeats = if timing { 1 } else { 2 };
+            assert!(compare_policy(&config).is_err());
+            assert!(compare_policy_walks(&config, 20261215).is_err());
+            assert!(compare_policy_mined(&config).is_err());
+            assert!(compare_mined(&config).is_err());
+        }
     }
 
     #[test]

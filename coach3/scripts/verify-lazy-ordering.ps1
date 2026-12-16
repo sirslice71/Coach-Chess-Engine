@@ -319,7 +319,9 @@ try {
     if ($NormalizeBuildPath -and $WalkValidation -and $MeasureDepth -eq 5 -and $exactComparisons -ne 992) { throw 'Normalized comparison count changed.' }
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
+    $aspirationFields=@('asp_direct_requests','asp_direct_interruptions','asp_narrow_attempts','asp_narrow_interruptions','asp_window_successes','asp_fail_lows','asp_fail_highs','asp_full_researches','asp_research_interruptions','asp_reported_iterations')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
+    $counterFields += $aspirationFields
     $counterFields += @('q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty')
     $counterFields += @('eval_computations','eval_cache_hits','eval_cache_misses')
     $counterFields += @('q_filter_checks','q_filter_batches')
@@ -357,7 +359,12 @@ try {
         $profileRows[$name] = @(Suite -Exe $profileExe -Path (Join-Path $OutputDirectory "$name-profile.tsv") -Profile)
         Same-Rows $plainRows[$name] $profileRows[$name] $fingerprint
         $cached = @($variant.features -split ',') -contains 'static-eval-cache'
-        foreach ($row in $profileRows[$name]) { Assert-EvaluationRow $row $cached }
+        foreach ($row in $profileRows[$name]) {
+            Assert-EvaluationRow $row $cached
+            foreach ($field in $aspirationFields) {
+                if ([string]$row.$field -cne '0') { throw 'Transparent pipeline unexpectedly enabled aspiration.' }
+            }
+        }
     }
     if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
         $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
@@ -455,7 +462,7 @@ try {
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.

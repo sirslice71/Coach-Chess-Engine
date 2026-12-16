@@ -309,3 +309,92 @@ mod smoke_tests {
         assert_eq!(paired_smoke_openings(1, 1).unwrap().len(), 1);
     }
 }
+
+// Fixed report-only mined regressions; not benchmark or tuning positions.
+pub const MINED_SMOKE: [Fixture<'static>; 10] = [
+    Fixture {
+        id: "smoke-g05-p058",
+        fen: Some("rnbq1rk1/pp2bppp/2p1pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 1"),
+        moves: "c4d5 e6d5 b1c3 c8f5 a2a4 b8d7 c1f4 a7a5 h2h4 h7h5 f3g5 d8b6 d1d2 e7b4 g1h1 g7g6 f2f3 a8e8 f1e1 c6c5 e2e4 d5e4 f3e4 f5g4 e4e5 c5d4 e5f6 e8e1 d2e1 d4c3 b2c3 b4c5 g5e4 d7f6 a1b1 b6c6 e4c5 c6c5 b1b5 c5c4 b5a5 b7b6 a5b5 c4a4 b5b6 f8e8 e1d2 f6e4 d2d5 g4f5 b6b7 e8e6 c3c4 a4a1 h1h2 a1c3 d5d8",
+    },
+    Fixture {
+        id: "smoke-g09-p024",
+        fen: Some("rn1qkb1r/pp2nppp/4p3/2ppPb2/3P4/5N2/PPP1BPPP/RNBQ1RK1 w kq - 0 1"),
+        moves: "d4c5 d8a5 f3d4 a5c5 d4f5 e6f5 c1e3 c5b4 d1d2 b8c6 d2b4 c6b4 b1a3 b4c6 a3b5 e8d7 f2f4 a7a5 g2g4 a8b8 a1d1 f5g4 e2g4",
+    },
+    Fixture {
+        id: "smoke-g29-p064",
+        fen: Some("r1bqk2r/p1pp1ppp/2p2n2/8/1b2P3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 1"),
+        moves: "f2f3 d7d5 e4e5 f6d7 f3f4 f7f6 e5e6 d7f8 f4f5 d5d4 a2a3 b4a5 b2b4 a5b6 c3e4 g7g6 g2g4 a7a5 c1f4 h7h5 d1f3 e8e7 f5g6 f8e6 f4e5 h8f8 f3f6 e7e8 f6d8 e8d8 g6g7 f8g8 e5f6 d8d7 f6h4 g8g7 e4f6 d7d6 f6e8 d6d7 e8g7 e6g7 g4h5 a5b4 h5h6 g7e6 h6h7 c8b7 h4f6 c6c5 f1b5 c7c6 b5e2 b4a3 a1a3 a8a3 h7h8q a3a1 e2d1 b6a5 e1f2 b7a6 h8h7",
+    },
+    Fixture {
+        id: "smoke-g27-p062",
+        fen: Some("r1bqk2r/pp2ppbp/2np1np1/2p5/4P3/2NP2P1/PPP1NPBP/R1BQK2R w KQkq - 0 1"),
+        moves: "c1e3 c8e6 e2f4 e6d7 h2h4 f6g4 g2h3 f7f5 e4f5 g6f5 e1g1 g4e3 d1h5 e8f8 f2e3 d8c8 g3g4 h8g8 h5h7 g7c3 b2c3 c6e5 h7h6 f8f7 g4g5 a7a5 e3e4 g8h8 g5g6 f7g8 h6g5 e7e6 e4f5 e6f5 f4d5 c8d8 g5f6 d8f6 d5f6 g8g7 f6d7 e5d7 h3f5 d7e5 a1b1 a8a7 b1b6 h8h4 b6d6 a7a6 d6d5 e5g6 d5c5 g6f4 a2a4 a6c6 c5a5 c6c3 f1b1 c3c2 b1b7",
+    },
+    Fixture {
+        id: "smoke-g22-p051",
+        fen: Some("rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP3/2N5/PPP1BPPP/R1BQK2R w KQkq - 0 1"),
+        moves: "d4f5 d6d5 c1g5 d5d4 c3b1 g7g6 f5g3 h7h6 g5c1 b8c6 b1d2 f8c5 e1g1 c8e6 a2a4 h6h5 h2h4 f6h7 d2f3 c5e7 c2c3 e7h4 c3d4 e5d4 f3h4 d8h4 b2b4 h7f6 e2f3 f6g4 f1e1 e6c4 f3e2 c4e2 e1e2 h4h2 g1f1 h5h4 e2b2 g4f2 b2f2 h4g3 f2b2 h2h1 f1e2 h1g2 e2d3 g2h3 c1f4 g3g2",
+    },
+    Fixture {
+        id: "smoke-g15-p038",
+        fen: Some("r1bqkb1r/ppp2ppp/2n5/3p4/3Pn3/3B1N2/PPP2PPP/RNBQK2R w KQkq - 0 1"),
+        moves: "b1d2 c8f5 e1g1 h7h5 f1e1 d8e7 a2a3 c6d8 c2c4 c7c6 f3e5 f7f6 c4d5 f6e5 d3e4 f5e4 e1e4 d8f7 d5c6 e8c8 c6b7 c8b7 d2f3 g7g5 c1g5 f7g5 e4e5 e7d7 e5g5 h5h4 g2g4 h4h3 d1c2 f8e7 g5g7 b7b6 a1e1",
+    },
+    Fixture {
+        id: "smoke-g02-p087",
+        fen: Some("r1bq1rk1/ppp2ppp/2np1n2/1Bb1p3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 1"),
+        moves: "c3a4 c6d4 a4c5 d4b5 a2a4 b5d4 c5b3 c7c5 b3d4 c5d4 c2c3 c8g4 c3d4 e5d4 c1f4 a7a5 h2h4 h7h5 d1b3 g4f3 g2f3 a8a7 b3c4 d8b6 a1b1 f6d7 b2b4 d7e5 f4e5 d6e5 b4a5 b6g6 g1h2 a7a5 b1b7 g6f6 h2g3 f6f4 g3g2 f4h4 b7b5 a5a6 f1e1 a6g6 g2f1 h4h3 f1e2 g6f6 e2d1 f8c8 c4a2 h3f3 a2e2 f3f4 e2d2 f4g4 d2e2 f6f3 b5b3 f3f2 e2g4 h5g4 a4a5 f2a2 b3b5 f7f6 e1e2 a2a1 d1d2 c8a8 b5b2 a8a5 b2c2 a5a2 c2a2 a1a2 d2d1 a2e2 d1e2 g7g6 e2f2 f6f5 e4f5 g6f5 f2f1 g4g3",
+    },
+    Fixture {
+        id: "smoke-g32-p085",
+        fen: Some("r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 0 1"),
+        moves: "b2b4 c5b6 b1d2 d6d5 e4d5 f6d5 b4b5 d5c3 d1e1 c6d4 e1e5 f8e8 e5h5 g7g6 h5g5 d4c2 g5d8 e8d8 c1b2 c3e2 g1h1 c2a1 b2a1 c8f5 f3e5 f5e6 a2a4 e6c4 d2c4 e2f4 f1d1 f7f6 e5g4 f6f5 g4f6 g8f7 f6h7 f4d3 d1d3 d8d3 c4e5 f7g7 e5d3 g7h7 a1e5 a7a6 h2h4 a6b5 a4b5 a8a3 d3b4 a3b3 b4d5 b6f2 d5f6 h7h6 e5f4 h6g7 f6e8 g7f7 e8c7 f2h4 g2g3 h4d8 b5b6 g6g5 f4e5 b3b6 h1g1 f7g6 g1f2 b6c6 c7d5 c6c5 d5f4 g5f4 g3f4 d8f6 e5d6 c5d5 d6a3 b7b5 f2e2 f6c3",
+    },
+    Fixture {
+        id: "smoke-g17-p026",
+        fen: Some("r1bq1rk1/pp1pppbp/2n2np1/2p5/2P5/2N2NP1/PP1PPPBP/R1BQ1RK1 w - - 0 1"),
+        moves: "d2d3 d7d5 c1f4 c8f5 c4d5 f6d5 c3d5 e7e5 f4g5 d8d5 e2e4 f5e4 d3e4 d5e4 g5e3 e4b4 d1d5 b4b2 a1b1 b2c3 b1b7 c6d4 b7f7 d4e2 g1h1",
+    },
+    Fixture {
+        id: "smoke-g11-p050",
+        fen: Some("rn2kbnr/pp3ppp/2p1p3/q4b2/2BP4/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 1"),
+        moves: "c1d2 g8f6 c3d5 a5d8 d5e3 f5e4 c2c3 b7b5 c4e2 b8d7 f3g5 f8d6 a2a4 d8b8 a4b5 c6b5 g5e4 f6e4 a1a5 a7a6 d1a1 e4d2 e1d2 e6e5 a5a6 a8a6 a1a6 e5d4 c3d4 b5b4 h2h4 h7h5 h1c1 d6c7 g2g3 b8b6 a6b6 c7b6 e3d5 b4b3 c1c8 b6d8 e2c4 f7f5 c4b3 h8h6 b3c4 d7b6 c4b5",
+    },
+];
+
+#[cfg(test)]
+mod mined_tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn mined_cases_preserve_complete_legal_history_and_reported_fens() {
+        let expected = [
+            "3Q2k1/1R3p2/4r1p1/5b1p/2P1nB1P/2q3P1/6BK/8 b - - 4 29",
+            "1r3b1r/1p1knppp/2n5/pN1pP3/5PB1/4B3/PPP4P/3R1RK1 b - - 0 12",
+            "8/3k3Q/b1p1nB2/b1p5/3p4/8/2P2K1P/r2B3R b - - 6 32",
+            "8/1R4k1/8/R4B2/P4n1r/3P4/2r5/6K1 b - - 0 31",
+            "r3k2r/1p3p2/p1n3p1/8/PP1pPB2/3K3q/1R4p1/R2Q4 w kq - 0 26",
+            "3r3r/p2qb1R1/1k6/8/3P2P1/P4N1p/1PQ2P1P/4R1K1 b - - 5 19",
+            "6k1/8/8/4pp2/3p4/3P2p1/8/5K2 w - - 0 44",
+            "8/8/6k1/1p1r1p2/5P2/B1b5/4K3/8 w - - 2 43",
+            "r4rk1/p4Rbp/6p1/2pQp3/8/2q1BNP1/P3nPBP/5R1K b - - 2 13",
+            "2Rbk3/6p1/1n5r/1B1N1p1p/3P3P/6P1/1P1K1P2/8 b - - 4 25",
+        ];
+        let mut seen = HashSet::new();
+        for (fixture, fen) in MINED_SMOKE.iter().zip(expected) {
+            let position = fixture.position().unwrap();
+            assert_eq!(position.board().to_string(), fen, "{}", fixture.id);
+            assert_eq!(
+                position.history_keys().len(),
+                fixture.moves.split_whitespace().count() + 1
+            );
+            assert!(position.history_keys().len() >= 16);
+            assert!(seen.insert(fen.split_whitespace().take(4).collect::<Vec<_>>()));
+            assert!(!crate::position::MoveList::new(position.board()).is_empty());
+        }
+        assert_eq!(seen.len(), 10);
+    }
+}

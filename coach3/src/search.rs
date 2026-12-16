@@ -20,6 +20,10 @@ pub const MATE: i32 = 30_000;
 pub const MATE_THRESHOLD: i32 = 29_000;
 pub const MAX_PLY: usize = 96;
 const INF: i32 = 32_000;
+#[cfg(any(feature = "aspiration", test))]
+const ASPIRATION_START_DEPTH: u8 = 5;
+#[cfg(any(feature = "aspiration", test))]
+const ASPIRATION_HALF_WIDTH: i32 = 25;
 
 #[derive(Clone)]
 pub struct Limits {
@@ -106,6 +110,20 @@ pub struct EvaluationProfile {
     pub cache_misses: u64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AspirationProfile {
+    pub direct_requests: u64,
+    pub direct_interruptions: u64,
+    pub narrow_attempts: u64,
+    pub narrow_interruptions: u64,
+    pub window_successes: u64,
+    pub fail_lows: u64,
+    pub fail_highs: u64,
+    pub full_researches: u64,
+    pub research_interruptions: u64,
+    pub reported_iterations: u64,
+}
+
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Bound {
     #[default]
@@ -187,6 +205,8 @@ struct Interrupted;
 
 pub struct Searcher {
     table: Vec<Entry>,
+    #[cfg(all(feature = "aspiration", feature = "profile"))]
+    aspiration_profile: AspirationProfile,
     #[cfg(feature = "static-eval-cache")]
     eval_cache: crate::eval_cache::EvalCache,
     #[cfg(all(feature = "static-eval-cache", feature = "profile"))]
@@ -214,6 +234,8 @@ impl Searcher {
         let entries = 1usize << (usize::BITS - 1 - requested.leading_zeros());
         Self {
             table: vec![Entry::default(); entries],
+            #[cfg(all(feature = "aspiration", feature = "profile"))]
+            aspiration_profile: AspirationProfile::default(),
             #[cfg(feature = "static-eval-cache")]
             eval_cache: crate::eval_cache::EvalCache::new(),
             #[cfg(all(feature = "static-eval-cache", feature = "profile"))]
@@ -292,6 +314,17 @@ impl Searcher {
         #[cfg(not(feature = "static-eval-cache"))]
         {
             0
+        }
+    }
+
+    pub fn aspiration_profile(&self) -> AspirationProfile {
+        #[cfg(all(feature = "aspiration", feature = "profile"))]
+        {
+            self.aspiration_profile
+        }
+        #[cfg(not(all(feature = "aspiration", feature = "profile")))]
+        {
+            AspirationProfile::default()
         }
     }
 
@@ -700,6 +733,7 @@ impl Searcher {
         )
     }
 
+    #[cfg(not(feature = "aspiration"))]
     fn search_selected<const PVS: bool, const HISTORY: bool, const LAZY: bool>(
         &mut self,
         position: &Position,
@@ -798,6 +832,201 @@ impl Searcher {
         }
         result.nodes = self.nodes;
         result.elapsed = self.started.elapsed();
+        result
+    }
+
+    #[cfg(feature = "aspiration")]
+    fn search_selected<const PVS: bool, const HISTORY: bool, const LAZY: bool>(
+        &mut self,
+        position: &Position,
+        limits: Limits,
+        stop: Arc<AtomicBool>,
+        report: impl FnMut(&SearchInfo),
+    ) -> SearchResult {
+        self.search_aspirated::<PVS, HISTORY, LAZY, true>(position, limits, stop, report)
+    }
+
+    #[cfg(any(feature = "aspiration", test))]
+    fn search_aspirated<
+        const PVS: bool,
+        const HISTORY: bool,
+        const LAZY: bool,
+        const ASP: bool,
+    >(
+        &mut self,
+        position: &Position,
+        limits: Limits,
+        stop: Arc<AtomicBool>,
+        mut report: impl FnMut(&SearchInfo),
+    ) -> SearchResult {
+        self.limits = limits;
+        self.stop = stop;
+        self.started = Instant::now();
+        self.nodes = 0;
+        #[cfg(all(feature = "aspiration", feature = "profile"))]
+        {
+            self.aspiration_profile = AspirationProfile::default();
+        }
+        self.profile = SearchProfile::default();
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile = QuiescenceProfile::default();
+            self.tt_profile = TtProfile::default();
+            #[cfg(feature = "static-eval-cache")]
+            {
+                self.eval_profile = EvaluationProfile::default();
+            }
+        }
+        #[cfg(any(feature = "quiet-history", test))]
+        self.quiet_history.clear();
+        self.keys = position.history_keys();
+        self.keys.reserve(MAX_PLY);
+        self.root_best = None;
+        self.pv_len.fill(0);
+        let board = position.board();
+        let moves = self.generate(board);
+        let fallback = moves.as_slice().iter().copied().find(|mv| {
+            self.limits
+                .root_moves
+                .as_ref()
+                .is_none_or(|allowed| allowed.contains(mv))
+        });
+        let score = if moves.is_empty() {
+            if board.checkers().is_empty() {
+                0
+            } else {
+                -MATE
+            }
+        } else {
+            self.static_eval(board)
+        };
+        let mut result = SearchResult {
+            best_move: fallback,
+            score,
+            depth: 0,
+            nodes: 0,
+            elapsed: Duration::ZERO,
+            pv: fallback.into_iter().collect(),
+        };
+        if fallback.is_none() {
+            return result;
+        }
+        let begin = self
+            .keys
+            .len()
+            .saturating_sub(board.halfmove_clock() as usize + 1);
+        let context = self.keys[begin..]
+            .iter()
+            .fold(0, |ctx, &key| next_context(ctx, key));
+        for depth in 1..=self.limits.depth.clamp(1, (MAX_PLY - 1) as u8) {
+            if depth > 1
+                && self
+                    .limits
+                    .soft_time
+                    .is_some_and(|t| self.started.elapsed() >= t)
+            {
+                break;
+            }
+            let searched = if ASP {
+                self.aspiration_root::<PVS, HISTORY, LAZY>(board, depth, result.score, context)
+            } else {
+                self.negamax::<PVS, HISTORY, LAZY>(board, depth, -INF, INF, 0, context)
+            };
+            match searched {
+                Ok(score) => {
+                    let line: Vec<Move> = self.pv[0][..self.pv_len[0]]
+                        .iter()
+                        .flatten()
+                        .copied()
+                        .collect();
+                    result.score = score;
+                    result.depth = depth;
+                    if let Some(&mv) = line.first() {
+                        result.best_move = Some(mv);
+                        result.pv = line;
+                    }
+                    self.root_best = result.best_move;
+                    #[cfg(all(feature = "aspiration", feature = "profile"))]
+                    if ASP {
+                        self.aspiration_profile.reported_iterations += 1;
+                    }
+                    report(&SearchInfo {
+                        depth,
+                        score,
+                        nodes: self.nodes,
+                        elapsed: self.started.elapsed(),
+                        pv: result.pv.clone(),
+                    });
+                }
+                Err(Interrupted) => break,
+            }
+        }
+        result.nodes = self.nodes;
+        result.elapsed = self.started.elapsed();
+        result
+    }
+
+    #[cfg(any(feature = "aspiration", test))]
+    fn aspiration_root<const PVS: bool, const HISTORY: bool, const LAZY: bool>(
+        &mut self,
+        board: &Board,
+        depth: u8,
+        previous_score: i32,
+        context: u64,
+    ) -> Result<i32, Interrupted> {
+        if depth < ASPIRATION_START_DEPTH
+            || previous_score <= -MATE_THRESHOLD
+            || previous_score >= MATE_THRESHOLD
+        {
+            #[cfg(all(feature = "aspiration", feature = "profile"))]
+            {
+                self.aspiration_profile.direct_requests += 1;
+            }
+            let result = self.negamax::<PVS, HISTORY, LAZY>(board, depth, -INF, INF, 0, context);
+            #[cfg(all(feature = "aspiration", feature = "profile"))]
+            if result.is_err() {
+                self.aspiration_profile.direct_interruptions += 1;
+            }
+            return result;
+        }
+        let alpha = previous_score - ASPIRATION_HALF_WIDTH;
+        let beta = previous_score + ASPIRATION_HALF_WIDTH;
+        #[cfg(all(feature = "aspiration", feature = "profile"))]
+        {
+            self.aspiration_profile.narrow_attempts += 1;
+        }
+        let score = match self.negamax::<PVS, HISTORY, LAZY>(board, depth, alpha, beta, 0, context) {
+            Ok(score) => score,
+            Err(error) => {
+                #[cfg(all(feature = "aspiration", feature = "profile"))]
+                {
+                    self.aspiration_profile.narrow_interruptions += 1;
+                }
+                return Err(error);
+            }
+        };
+        if score > alpha && score < beta {
+            #[cfg(all(feature = "aspiration", feature = "profile"))]
+            {
+                self.aspiration_profile.window_successes += 1;
+            }
+            return Ok(score);
+        }
+        #[cfg(all(feature = "aspiration", feature = "profile"))]
+        {
+            if score <= alpha {
+                self.aspiration_profile.fail_lows += 1;
+            } else {
+                self.aspiration_profile.fail_highs += 1;
+            }
+            self.aspiration_profile.full_researches += 1;
+        }
+        // Neither the failed score nor its PV is published. Budgets/TT/history carry on.
+        let result = self.negamax::<PVS, HISTORY, LAZY>(board, depth, -INF, INF, 0, context);
+        #[cfg(all(feature = "aspiration", feature = "profile"))]
+        if result.is_err() {
+            self.aspiration_profile.research_interruptions += 1;
+        }
         result
     }
 
@@ -2893,6 +3122,371 @@ mod q_source_tests {
             assert_eq!(q.q_source_candidates, 0);
             assert!(q.q_source_attack_calls > 0);
             assert_eq!(q.buffered_moves, 0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod aspiration_tests {
+    use super::*;
+    use crate::{position::parse_move, uci::legal_pv};
+
+    fn root_context(position: &Position) -> u64 {
+        let keys = position.history_keys();
+        let begin = keys
+            .len()
+            .saturating_sub(position.board().halfmove_clock() as usize + 1);
+        keys[begin..]
+            .iter()
+            .fold(0, |context, &key| next_context(context, key))
+    }
+
+    fn prepared(position: &Position) -> Searcher {
+        let mut searcher = Searcher::new(1);
+        searcher.keys = position.history_keys();
+        searcher.keys.reserve(MAX_PLY);
+        searcher
+    }
+
+    fn run<const PVS: bool, const HISTORY: bool, const ASP: bool>(
+        position: &Position,
+        limits: Limits,
+    ) -> (SearchResult, Searcher, Vec<SearchInfo>) {
+        let original = position.board().clone();
+        let mut searcher = Searcher::new(1);
+        let mut reports = Vec::new();
+        let result = searcher.search_aspirated::<PVS, HISTORY, false, ASP>(
+            position,
+            limits,
+            Arc::new(AtomicBool::new(false)),
+            |info| reports.push(info.clone()),
+        );
+        assert_eq!(position.board(), &original);
+        assert_eq!(searcher.keys, position.history_keys());
+        assert!(legal_pv(position.board(), &result.pv));
+        if let Some(best) = result.best_move {
+            assert!(position.board().is_legal(best));
+        }
+        (result, searcher, reports)
+    }
+
+    fn compare<const PVS: bool, const HISTORY: bool>(position: &Position, depth: u8) {
+        let limits = Limits { depth, ..Limits::default() };
+        let (reference, _, _) = run::<PVS, HISTORY, false>(position, limits.clone());
+        let (candidate, _, _) = run::<PVS, HISTORY, true>(position, limits);
+        assert_eq!(reference.depth, candidate.depth);
+        assert_eq!(reference.score, candidate.score, "{}", position.board());
+        if let Some(best) = candidate.best_move {
+            let (forced, _, _) = run::<PVS, HISTORY, false>(
+                position,
+                Limits {
+                    depth,
+                    root_moves: Some(vec![best]),
+                    ..Limits::default()
+                },
+            );
+            assert_eq!(reference.score, forced.score, "candidate root not optimal");
+        }
+    }
+
+    #[test]
+    fn aspiration_preserves_raw_scores_and_optimal_roots_on_fixtures_and_mined_histories() {
+        assert_eq!(ASPIRATION_START_DEPTH, 5);
+        assert_eq!(ASPIRATION_HALF_WIDTH, 25);
+        for fixture in crate::fixtures::suite().step_by(4) {
+            let position = fixture.position().unwrap();
+            compare::<true, false>(&position, 5);
+            compare::<true, true>(&position, 5);
+        }
+        for fixture in &crate::fixtures::MINED_SMOKE {
+            compare::<true, true>(&fixture.position().unwrap(), 5);
+        }
+        for fen in [
+            "7k/8/5K2/8/5Q2/8/8/8 w - - 0 1",
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        ] {
+            compare::<false, false>(&Position::from_fen(fen).unwrap(), 5);
+        }
+    }
+
+    #[test]
+    fn failed_and_exact_edge_windows_retry_to_the_full_raw_score() {
+        let position = Position::default();
+        let (reference, _, _) = run::<true, true, false>(
+            &position,
+            Limits { depth: 5, ..Limits::default() },
+        );
+        for offset in [-100, -25, 25, 100] {
+            let mut searcher = prepared(&position);
+            let score = searcher
+                .aspiration_root::<true, true, false>(
+                    position.board(),
+                    5,
+                    reference.score + offset,
+                    root_context(&position),
+                )
+                .unwrap();
+            assert_eq!(score, reference.score);
+            assert_eq!(searcher.keys, position.history_keys());
+            if cfg!(all(feature = "aspiration", feature = "profile")) {
+                let p = searcher.aspiration_profile();
+                assert_eq!(p.narrow_attempts, 1);
+                assert_eq!(p.full_researches, 1);
+                assert_eq!(p.fail_lows, u64::from(offset > 0));
+                assert_eq!(p.fail_highs, u64::from(offset < 0));
+                assert_eq!(p.window_successes, 0);
+            }
+        }
+    }
+
+    #[test]
+    fn retry_budgets_accumulate_and_history_unwinds_on_full_retry_interruption() {
+        let position = Position::default();
+        let (reference, _, _) = run::<true, true, false>(
+            &position,
+            Limits { depth: 5, ..Limits::default() },
+        );
+        let center = reference.score + 100;
+        let context = root_context(&position);
+        let mut calibration = prepared(&position);
+        calibration
+            .negamax::<true, true, false>(
+                position.board(), 5, center - 25, center + 25, 0, context,
+            )
+            .unwrap();
+        let cap = calibration.nodes;
+        let mut searcher = prepared(&position);
+        searcher.limits.nodes = Some(cap);
+        let result = searcher.aspiration_root::<true, true, false>(
+            position.board(), 5, center, context,
+        );
+        assert!(result.is_err());
+        assert_eq!(searcher.nodes, cap);
+        assert_eq!(searcher.keys, position.history_keys());
+        if cfg!(all(feature = "aspiration", feature = "profile")) {
+            let p = searcher.aspiration_profile();
+            assert_eq!(p.fail_lows, 1);
+            assert_eq!(p.full_researches, 1);
+            assert_eq!(p.research_interruptions, 1);
+            assert_eq!(p.reported_iterations, 0);
+        }
+    }
+
+    #[test]
+    fn interrupted_first_narrow_iteration_keeps_last_exact_publication() {
+        let position = Position::default();
+        let (_, _, reports) = run::<true, true, true>(
+            &position,
+            Limits { depth: 5, ..Limits::default() },
+        );
+        let previous = reports.iter().find(|info| info.depth == 4).unwrap();
+        let (result, searcher, bounded_reports) = run::<true, true, true>(
+            &position,
+            Limits {
+                depth: 5,
+                nodes: Some(previous.nodes + 1),
+                ..Limits::default()
+            },
+        );
+        assert_eq!(result.depth, 4);
+        assert_eq!(result.score, previous.score);
+        assert_eq!(result.pv, previous.pv);
+        assert_eq!(bounded_reports.len(), 4);
+        assert_eq!(result.nodes, previous.nodes + 1);
+        if cfg!(all(feature = "aspiration", feature = "profile")) {
+            let p = searcher.aspiration_profile();
+            assert_eq!(p.narrow_interruptions, 1);
+            assert_eq!(p.reported_iterations, 4);
+            assert_eq!(p.full_researches, 0);
+        }
+    }
+
+    #[test]
+    fn mate_scores_and_draw_history_are_not_replaced_by_window_bounds() {
+        for fen in [
+            "7k/8/5K2/8/5Q2/8/8/8 w - - 0 1",
+            "7k/8/5K1Q/8/8/8/8/8 b - - 0 1",
+        ] {
+            let position = Position::from_fen(fen).unwrap();
+            let (reference, _, _) = run::<true, true, false>(
+                &position,
+                Limits { depth: 5, ..Limits::default() },
+            );
+            assert!(reference.score.abs() >= MATE_THRESHOLD);
+            let mut searcher = prepared(&position);
+            let score = searcher
+                .aspiration_root::<true, true, false>(
+                    position.board(), 5, 0, root_context(&position),
+                )
+                .unwrap();
+            assert_eq!(score, reference.score);
+            if cfg!(all(feature = "aspiration", feature = "profile")) {
+                assert_eq!(searcher.aspiration_profile().full_researches, 1);
+            }
+            let mut direct = prepared(&position);
+            let score = direct
+                .aspiration_root::<true, true, false>(
+                    position.board(), 5, reference.score, root_context(&position),
+                )
+                .unwrap();
+            assert_eq!(score, reference.score);
+            if cfg!(all(feature = "aspiration", feature = "profile")) {
+                assert_eq!(direct.aspiration_profile().narrow_attempts, 0);
+                assert_eq!(direct.aspiration_profile().direct_requests, 1);
+            }
+        }
+        for fixture in crate::fixtures::suite().filter(|fixture| {
+            matches!(fixture.id, "rule50" | "history-twofold" | "history-threefold")
+        }) {
+            compare::<true, true>(&fixture.position().unwrap(), 5);
+        }
+    }
+
+    #[test]
+    fn root_filters_empty_roots_and_immediate_stop_keep_safe_fallbacks() {
+        let position = Position::default();
+        for text in ["a2a3", "h2h3", "e2e4"] {
+            let allowed = parse_move(position.board(), text).unwrap();
+            let limits = Limits {
+                depth: 5, root_moves: Some(vec![allowed]), ..Limits::default()
+            };
+            let (reference, _, _) = run::<true, true, false>(&position, limits.clone());
+            let (candidate, _, _) = run::<true, true, true>(&position, limits);
+            assert_eq!(candidate.best_move, Some(allowed));
+            assert_eq!(candidate.score, reference.score);
+        }
+        let (empty, _, reports) = run::<true, true, true>(
+            &position,
+            Limits { root_moves: Some(vec![]), ..Limits::default() },
+        );
+        assert!(empty.best_move.is_none() && reports.is_empty());
+        let mut stopped = Searcher::new(1);
+        let result = stopped.search_aspirated::<true, true, false, true>(
+            &position, Limits::default(), Arc::new(AtomicBool::new(true)), |_| {},
+        );
+        assert_eq!(result.depth, 0);
+        assert!(position.board().is_legal(result.best_move.unwrap()));
+        assert_eq!(stopped.keys, position.history_keys());
+    }
+
+    #[test]
+    fn warm_tables_root_filters_clock_stops_and_recovery_keep_exact_results() {
+        let position = Position::default();
+        let mut full = Searcher::new(1);
+        let mut asp = Searcher::new(1);
+        for root in [None, Some("a2a3"), Some("h2h3"), None] {
+            let allowed = root.map(|text| vec![parse_move(position.board(), text).unwrap()]);
+            let limits = Limits {
+                depth: 5,
+                root_moves: allowed.clone(),
+                ..Limits::default()
+            };
+            let reference = full.search_aspirated::<true, true, false, false>(
+                &position,
+                limits.clone(),
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            let candidate = asp.search_aspirated::<true, true, false, true>(
+                &position,
+                limits,
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(candidate.depth, reference.depth);
+            assert_eq!(candidate.score, reference.score);
+            assert!(legal_pv(position.board(), &candidate.pv));
+            if let Some(moves) = allowed {
+                assert_eq!(candidate.best_move, moves.first().copied());
+            }
+            assert_eq!(asp.keys, position.history_keys());
+        }
+        for (hard, soft, expected_depth) in [
+            (Some(Duration::ZERO), None, 0),
+            (None, Some(Duration::ZERO), 1),
+        ] {
+            let bounded = asp.search_aspirated::<true, true, false, true>(
+                &position,
+                Limits {
+                    depth: 5,
+                    hard_time: hard,
+                    soft_time: soft,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(bounded.depth, expected_depth);
+            assert!(position.board().is_legal(bounded.best_move.unwrap()));
+            assert_eq!(asp.keys, position.history_keys());
+        }
+        asp.clear();
+        let recovered = asp.search_aspirated::<true, true, false, true>(
+            &position,
+            Limits { depth: 5, ..Limits::default() },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        let (fresh, _, _) = run::<true, true, true>(
+            &position,
+            Limits { depth: 5, ..Limits::default() },
+        );
+        assert_eq!(recovered.nodes, fresh.nodes);
+        assert_eq!(recovered.score, fresh.score);
+        assert_eq!(recovered.pv, fresh.pv);
+    }
+
+    #[cfg(not(feature = "aspiration"))]
+    #[test]
+    fn full_mode_is_exact_with_unmodified_disabled_production_dispatch() {
+        for fixture in crate::fixtures::suite().step_by(4) {
+            let position = fixture.position().unwrap();
+            let limits = Limits { depth: 5, ..Limits::default() };
+            let original = Searcher::new(1).search_selected::<true, true, false>(
+                &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+            );
+            let (copy, _, _) = run::<true, true, false>(&position, limits);
+            assert_eq!(original.depth, copy.depth);
+            assert_eq!(original.nodes, copy.nodes);
+            assert_eq!(original.score, copy.score);
+            assert_eq!(original.best_move, copy.best_move);
+            assert_eq!(original.pv, copy.pv);
+        }
+    }
+
+    #[cfg(feature = "aspiration")]
+    #[test]
+    fn production_dispatch_matches_the_opt_in_mode_and_profile_partitions() {
+        let position = Position::default();
+        let limits = Limits { depth: 5, ..Limits::default() };
+        let mut production = Searcher::new(1);
+        let actual = production.search(
+            &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+        );
+        let mut expected_searcher = Searcher::new(1);
+        let expected = expected_searcher.search_aspirated::<
+            { cfg!(feature = "pvs") },
+            { cfg!(feature = "quiet-history") },
+            { cfg!(feature = "lazy-ordering") },
+            true,
+        >(&position, limits, Arc::new(AtomicBool::new(false)), |_| {});
+        assert_eq!(actual.nodes, expected.nodes);
+        assert_eq!(actual.score, expected.score);
+        assert_eq!(actual.best_move, expected.best_move);
+        assert_eq!(actual.pv, expected.pv);
+        if cfg!(feature = "profile") {
+            let p = production.aspiration_profile();
+            assert_eq!(p.reported_iterations, actual.depth as u64);
+            assert_eq!(p.full_researches, p.fail_lows + p.fail_highs);
+            assert_eq!(
+                p.narrow_attempts,
+                p.narrow_interruptions + p.window_successes + p.fail_lows + p.fail_highs
+            );
+            assert_eq!(
+                p.reported_iterations,
+                p.direct_requests - p.direct_interruptions + p.window_successes
+                    + p.full_researches - p.research_interruptions
+            );
         }
     }
 }
