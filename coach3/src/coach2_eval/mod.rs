@@ -58,7 +58,11 @@ pub fn foundation(board: &Board) -> Foundation {
             let count = pieces.len() as i32;
             counts[color as usize][p] = count;
             result.raw_material += sign * MATERIAL[p] * count;
-            if white { result.white_material += MATERIAL[p]*count; } else { result.black_material += MATERIAL[p]*count; }
+            if white {
+                result.white_material += MATERIAL[p] * count;
+            } else {
+                result.black_material += MATERIAL[p] * count;
+            }
             result.phase_units += PHASE_WEIGHT[p] * count;
             for square in pieces {
                 let source_square = square as usize ^ 56;
@@ -132,7 +136,7 @@ mod tests {
         assert_eq!(MATERIAL, [100, 300, 310, 500, 900, 0]);
         assert_eq!(PIECE_VALUES, [100, 300, 310, 500, 900, 30000]);
         let start = foundation(&Board::default());
-        assert_eq!((start.white_material,start.black_material),(3920,3920));
+        assert_eq!((start.white_material, start.black_material), (3920, 3920));
         assert_eq!(
             (
                 start.raw_material,

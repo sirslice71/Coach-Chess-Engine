@@ -25,6 +25,13 @@ function readApproved(path){
  assert.equal(new Set(data.rows.map(r=>r.id)).size,167);
  return data;
 }
+const PENDING=Object.freeze({
+ "ROUND-INTDIV-HAZARD":["total_if_taper_truncates"],
+ "R50-MATE-PRECEDENCE-IN-TREE":["depth3_best","score_white_relative","same_position_halfmove0"],
+ "R50-ROOT-MATED-CONTROL":["score_white_relative","stopReason"],
+ "ORACLE-FAILHARD-ROOT-ROWS":["depth","rows"],
+ "INPUT-ILLEGAL-NONMOVER-IN-CHECK":["accepted","bestmove"]
+});
 export function checkObservations(fixtures,records) {
  const byId=new Map(records.map(r=>[r.id,r])),checked=[],pending=[];
  const paths={total:"score.total",pawnShield:"score.king.pawnShield",stopperQuality:"score.pawns.stopperQuality",
@@ -38,6 +45,7 @@ export function checkObservations(fixtures,records) {
    if(key.startsWith("flip_")){key=key.slice(5);flip=true;}
    const path=paths[key];
    if(!path||fixture.expected_correct?.accepted===false) {
+    assert.ok(PENDING[fixture.id]?.includes(field),"Unknown observation field or unapproved pending claim: "+fixture.id+" "+field);
     pending.push({id:fixture.id,field,reason:"Search,shadow-treatment or intentionally invalid-input observation;not executed here"});continue;
    }
    const id="claude:"+fixture.id+(flip?"~flip":"");
