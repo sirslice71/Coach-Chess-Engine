@@ -181,5 +181,74 @@ class PackedAnalysisTests(unittest.TestCase):
                 analysis.gate_exact_corpora(Path(directory))
 
 
+class KingAuditTests(unittest.TestCase):
+    @staticmethod
+    def row(fen, game=1, ply=16, depth=6, kind="cp", score=0):
+        board = chess.Board(fen)
+        captures = [move for move in board.legal_moves
+                    if board.piece_type_at(move.from_square) == chess.KING
+                    and board.is_capture(move)]
+        played = captures[0] if captures else next(iter(board.legal_moves))
+        return {
+            "command": "position fen " + fen, "fen": board.fen(en_passant="legal"),
+            "player": mining.CANDIDATE, "playedMove": board.uci(played),
+            "game": game, "gamePly": ply, "depth": depth,
+            "scoreKind": kind, "scoreValue": score,
+        }
+
+    def test_current_rule_source_is_the_guarded_tested_source(self):
+        self.assertEqual(analysis.RULE_SOURCE, mining.LAST_TESTED_SOURCE)
+
+    def test_legal_king_queen_and_rook_captures_rank_below_quiets_in_frozen_model(self):
+        for victim, expected in (("q", -1000), ("r", -5000)):
+            fen = f"7k/8/8/8/8/8/3{victim}4/4K3 w - - 0 1"
+            result = analysis.king_capture_audit([self.row(fen)])
+            cap = result["selected"][0]["legalKingCaptures"][0]
+            self.assertEqual(cap["staticPriorityScore"], expected)
+            self.assertGreater(cap["quietsBefore"], 0)
+            self.assertGreater(cap["nonTtModelRankOneBased"], 1)
+            self.assertFalse(result["shouldConsiderOrderingOnlyTrial"])
+
+    def test_ep_and_quiet_promotion_match_original_source_quirks(self):
+        ep = chess.Board("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1")
+        self.assertEqual(-analysis.non_tt_order_key(ep, chess.Move.from_uci("e5d6"))[0], 10900)
+        promotion = chess.Board("7k/P7/8/8/8/8/8/4K3 w - - 0 1")
+        self.assertEqual(-analysis.non_tt_order_key(promotion, chess.Move.from_uci("a7a8q"))[0], 31800)
+        castle = chess.Board("4k3/8/8/8/8/8/8/4K2R w K - 0 1")
+        self.assertEqual(analysis.non_tt_order_key(castle, chess.Move.from_uci("e1g1"))[0], 0)
+
+    def test_selection_is_first_ply_one_per_color_pair_not_score_or_outcome(self):
+        queen = self.row("7k/8/8/8/8/8/3q4/4K3 w - - 0 1", game=1, ply=16, score=-900)
+        rook_same_pair = self.row("7k/8/8/8/8/8/3r4/4K3 w - - 0 1", game=2, ply=16, score=900)
+        rook_other_pair = copy.deepcopy(rook_same_pair)
+        rook_other_pair.update(game=3, gamePly=17)
+        result = analysis.king_capture_audit([rook_other_pair, rook_same_pair, queen])
+        self.assertEqual([row["game"] for row in result["selected"]], [1, 3])
+        self.assertEqual(result["selectedOpeningPairs"], 2)
+        self.assertTrue(result["shouldConsiderOrderingOnlyTrial"])
+
+    def test_shallow_mate_outside_band_and_early_examples_are_not_selected(self):
+        row = self.row("7k/8/8/8/8/8/3q4/4K3 w - - 0 1")
+        for change in ({"depth": 4}, {"scoreKind": "mate"}, {"scoreValue": -1001},
+                       {"gamePly": 15}):
+            self.assertEqual(analysis.king_capture_audit([row | change])["selected"], [])
+
+    def test_single_legal_king_capture_without_quiets_is_not_a_sort_opportunity(self):
+        row = self.row("8/8/8/8/3k4/8/1q6/K7 w - - 0 1")
+        result = analysis.king_capture_audit([row])
+        stats = next(item["counts"] for item in result["groups"]
+                     if item["player"] == "both" and item["scope"] == "all")
+        self.assertEqual(stats["rootsWithLegalKingCapture"], 1)
+        self.assertEqual(stats["rootsWithKingCaptureBehindQuiet"], 0)
+        self.assertEqual(result["selected"], [])
+
+    def test_audit_rejects_changed_position_and_example_policy(self):
+        row = self.row("7k/8/8/8/8/8/3q4/4K3 w - - 0 1")
+        with self.assertRaises(ValueError):
+            analysis.king_capture_audit([row | {"fen": "different"}])
+        with self.assertRaises(ValueError):
+            analysis.king_capture_audit([row], maximum=2)
+
+
 if __name__ == "__main__":
     unittest.main()

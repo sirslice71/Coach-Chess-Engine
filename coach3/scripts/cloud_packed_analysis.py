@@ -222,6 +222,9 @@ def observations(directory, validation):
                 "pieces": len(board.piece_map()), "fen": frame["fen"],
                 "command": frame["positionCommand"], "depth": reply["info"]["depth"],
                 "nodes": reply["info"]["nodes"], "infoMs": reply["info"]["time"],
+                "playedMove": reply["uci"],
+                "scoreKind": reply["info"]["score"]["kind"],
+                "scoreValue": reply["info"]["score"]["value"],
                 "managerMs": reply["managerElapsedMs"],
             })
             index += 1
@@ -242,6 +245,103 @@ def grouped_depths(data):
             reports.append({"player": player, "scope": name,
                             "summary": depth_summary(group) if group else None})
     return reports
+
+
+RULE_SOURCE = "620216d0b14b83e98c08e9fe742ebf6badc3bb13"
+ORDER_VALUES = {chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330,
+                chess.ROOK: 500, chess.QUEEN: 900, chess.KING: 20000}
+
+
+def non_tt_order_key(board, move):
+    """Frozen source rule, not a live TT or quality oracle."""
+    attacker = board.piece_type_at(move.from_square)
+    require(attacker in ORDER_VALUES, "Missing moving piece")
+    tactical = board.is_capture(move) or move.promotion is not None
+    score = 0
+    if tactical:
+        captured = board.piece_type_at(move.to_square)
+        if captured is None or board.color_at(move.to_square) == board.turn:
+            captured = chess.PAWN
+        score += 10000 + ORDER_VALUES[captured] * 10 - ORDER_VALUES[attacker]
+    if move.promotion is not None:
+        score += 20000 + ORDER_VALUES[move.promotion]
+    return (-score, move.from_square, move.to_square, move.promotion or 0)
+
+
+def king_capture_audit(data, maximum=6):
+    require(maximum == 6, "Fixed king audit example cap changed")
+    groups = defaultdict(Counter)
+    eligible = []
+    root_count = 0
+    for row in data:
+        board = validator.position_command(row["command"])
+        require(board.fen(en_passant="legal") == row["fen"], "King audit position/history mismatch")
+        legal = list(board.legal_moves)
+        require(legal, "Archived live root has no legal moves")
+        king_captures = [move for move in legal
+                         if board.piece_type_at(move.from_square) == chess.KING
+                         and board.is_capture(move)]
+        quiets = [move for move in legal if not board.is_capture(move) and move.promotion is None]
+        ordered = sorted(legal, key=lambda move: non_tt_order_key(board, move))
+        cap_rows = []
+        for move in sorted(king_captures, key=lambda move: non_tt_order_key(board, move)):
+            key = non_tt_order_key(board, move)
+            quiets_before = sum(non_tt_order_key(board, quiet)[0] < key[0] for quiet in quiets)
+            cap_rows.append({
+                "uci": board.uci(move), "victim": chess.piece_name(board.piece_type_at(move.to_square)),
+                "staticPriorityScore": -key[0], "quietsBefore": quiets_before,
+                "nonTtModelRankOneBased": ordered.index(move) + 1,
+            })
+        played = board.parse_uci(row["playedMove"])
+        require(played in legal, "King audit played move illegal")
+        behind = bool(cap_rows) and any(item["quietsBefore"] > 0 for item in cap_rows)
+        pieces = len(board.piece_map())
+        material = "pieces-1-8" if pieces <= 8 else "pieces-9-16" if pieces <= 16 else "pieces-17-24" if pieces <= 24 else "pieces-25-32"
+        color = "white" if board.turn else "black"
+        labels = [("both", "all"), (row["player"], "all"), (row["player"], color),
+                  (row["player"], material)]
+        for label in labels:
+            stats = groups[label]
+            stats["roots"] += 1
+            stats["legalMoves"] += len(legal)
+            stats["rootsWithLegalKingCapture"] += bool(king_captures)
+            stats["legalKingCaptureMoves"] += len(king_captures)
+            stats["rootsWithKingCaptureBehindQuiet"] += behind
+            stats["playedKingCaptures"] += played in king_captures
+        root_count += 1
+        if (behind and row["scoreKind"] == "cp" and abs(row["scoreValue"]) <= 1000
+                and row["depth"] >= 5 and row["gamePly"] >= 16):
+            eligible.append({
+                "game": row["game"], "gamePly": row["gamePly"],
+                "openingPair": (row["game"] - 1) // 2 + 1,
+                "player": row["player"], "color": color, "pieces": pieces,
+                "depth": row["depth"], "ownCp": row["scoreValue"],
+                "fen": row["fen"], "canonical": validator.fen_key(board),
+                "positionCommand": row["command"], "playedMove": row["playedMove"],
+                "quietMoves": len(quiets), "legalKingCaptures": cap_rows,
+            })
+    selected, pairs, positions = [], set(), set()
+    for row in sorted(eligible, key=lambda item: (item["gamePly"], item["game"])):
+        if row["openingPair"] in pairs or row["canonical"] in positions:
+            continue
+        selected.append(row)
+        pairs.add(row["openingPair"])
+        positions.add(row["canonical"])
+        if len(selected) == maximum:
+            break
+    return {
+        "ruleSource": RULE_SOURCE,
+        "model": "Frozen nonTT MVV-LVA only. Actual TT priority/history state and node ordering are not reconstructed; quiet/capture priority separation is modeled, not move quality.",
+        "roots": root_count,
+        "groups": [{"player": player, "scope": scope, "counts": dict(stats)}
+                   for (player, scope), stats in sorted(groups.items())],
+        "eligibleRoots": len(eligible),
+        "eligibleOpeningPairs": len({row["openingPair"] for row in eligible}),
+        "selected": selected, "selectedOpeningPairs": len(pairs),
+        "shouldConsiderOrderingOnlyTrial": len(pairs) >= 2,
+        "selection": "CP abs<=1000,depth>=5,gameply>=16,king capture behind quiet; first by ply/game,one per color pair,canonical dedup,cap6,regardless of outcome.",
+        "interpretation": "Priority opportunity, not a proven engine error, oracle preference or strength gain. No source change is justified before independent score/root gates.",
+    }
 
 
 def analyze(root):
@@ -274,6 +374,7 @@ def analyze(root):
         "exactGateRecovery": gate_exact_corpora(manifest_path.parent),
         "profileRecovery": exact_profiles(manifest_path.parent),
         "depthGroups": grouped_depths(joined),
+        "kingCaptureAudit": king_capture_audit(joined),
         "sharedFullHistories": shared_histories(joined),
         "cleanLosses": losses, "rootStability": mining.root_stability(frames),
         "inputSha256": hashes, "engineBuildsSearchesGames": 0,

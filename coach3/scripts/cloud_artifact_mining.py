@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 import statistics
 import subprocess
 
-LAST_TESTED_SOURCE = "3ccb351991b07ccd541ae065619f070da81caf77"
+LAST_TESTED_SOURCE = "620216d0b14b83e98c08e9fe742ebf6badc3bb13"
 SMOKE_SOURCE = "eab389dd47082dbcc8c6b434115ae3adaf23a4ec"
 CACHE_SOURCE = "9953db87d9d3dffba8733e5d1a3df09922aac02e"
 CANDIDATE = "Candidate Coach3"
