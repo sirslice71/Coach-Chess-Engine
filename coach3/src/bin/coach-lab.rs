@@ -67,7 +67,10 @@ fn run() -> Result<(), String> {
     let walks = matches!(mode, "compare-walks" | "compare-policy-walks");
     let mined = matches!(mode, "compare-mined" | "compare-policy-mined");
     let mut seed = 20261215;
-    let policy = matches!(mode, "compare-policy" | "compare-policy-walks" | "compare-policy-mined");
+    let policy = matches!(
+        mode,
+        "compare-policy" | "compare-policy-walks" | "compare-policy-mined"
+    );
     let exact = args.first().map(String::as_str) == Some("compare");
     if (!policy && !walks && !mined && !exact) || args.len() < 4 {
         return Err("usage: coach-lab compare|compare-walks|compare-mined|compare-policy|compare-policy-walks|compare-policy-mined REFERENCE CANDIDATE NEW_OUTPUT_DIR [--depth N] [--repeats N] [--idle-confirmed] [--seed N for walk modes]; or coach-lab openings".into());

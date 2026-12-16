@@ -59,14 +59,17 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
             assert_eq!(value("asp_reported_iterations"), value("depth"));
             assert_eq!(
                 value("asp_direct_requests") - value("asp_direct_interruptions")
-                    + value("asp_window_successes") + value("asp_full_researches")
+                    + value("asp_window_successes")
+                    + value("asp_full_researches")
                     - value("asp_research_interruptions"),
                 value("asp_reported_iterations")
             );
             assert_eq!(
                 value("asp_narrow_attempts"),
-                value("asp_narrow_interruptions") + value("asp_window_successes")
-                    + value("asp_fail_lows") + value("asp_fail_highs")
+                value("asp_narrow_interruptions")
+                    + value("asp_window_successes")
+                    + value("asp_fail_lows")
+                    + value("asp_fail_highs")
             );
             assert_eq!(
                 value("asp_full_researches"),

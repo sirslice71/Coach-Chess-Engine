@@ -847,12 +847,7 @@ impl Searcher {
     }
 
     #[cfg(any(feature = "aspiration", test))]
-    fn search_aspirated<
-        const PVS: bool,
-        const HISTORY: bool,
-        const LAZY: bool,
-        const ASP: bool,
-    >(
+    fn search_aspirated<const PVS: bool, const HISTORY: bool, const LAZY: bool, const ASP: bool>(
         &mut self,
         position: &Position,
         limits: Limits,
@@ -995,7 +990,8 @@ impl Searcher {
         {
             self.aspiration_profile.narrow_attempts += 1;
         }
-        let score = match self.negamax::<PVS, HISTORY, LAZY>(board, depth, alpha, beta, 0, context) {
+        let score = match self.negamax::<PVS, HISTORY, LAZY>(board, depth, alpha, beta, 0, context)
+        {
             Ok(score) => score,
             Err(error) => {
                 #[cfg(all(feature = "aspiration", feature = "profile"))]
@@ -3171,7 +3167,10 @@ mod aspiration_tests {
     }
 
     fn compare<const PVS: bool, const HISTORY: bool>(position: &Position, depth: u8) {
-        let limits = Limits { depth, ..Limits::default() };
+        let limits = Limits {
+            depth,
+            ..Limits::default()
+        };
         let (reference, _, _) = run::<PVS, HISTORY, false>(position, limits.clone());
         let (candidate, _, _) = run::<PVS, HISTORY, true>(position, limits);
         assert_eq!(reference.depth, candidate.depth);
@@ -3214,7 +3213,10 @@ mod aspiration_tests {
         let position = Position::default();
         let (reference, _, _) = run::<true, true, false>(
             &position,
-            Limits { depth: 5, ..Limits::default() },
+            Limits {
+                depth: 5,
+                ..Limits::default()
+            },
         );
         for offset in [-100, -25, 25, 100] {
             let mut searcher = prepared(&position);
@@ -3244,22 +3246,22 @@ mod aspiration_tests {
         let position = Position::default();
         let (reference, _, _) = run::<true, true, false>(
             &position,
-            Limits { depth: 5, ..Limits::default() },
+            Limits {
+                depth: 5,
+                ..Limits::default()
+            },
         );
         let center = reference.score + 100;
         let context = root_context(&position);
         let mut calibration = prepared(&position);
         calibration
-            .negamax::<true, true, false>(
-                position.board(), 5, center - 25, center + 25, 0, context,
-            )
+            .negamax::<true, true, false>(position.board(), 5, center - 25, center + 25, 0, context)
             .unwrap();
         let cap = calibration.nodes;
         let mut searcher = prepared(&position);
         searcher.limits.nodes = Some(cap);
-        let result = searcher.aspiration_root::<true, true, false>(
-            position.board(), 5, center, context,
-        );
+        let result =
+            searcher.aspiration_root::<true, true, false>(position.board(), 5, center, context);
         assert!(result.is_err());
         assert_eq!(searcher.nodes, cap);
         assert_eq!(searcher.keys, position.history_keys());
@@ -3277,7 +3279,10 @@ mod aspiration_tests {
         let position = Position::default();
         let (_, _, reports) = run::<true, true, true>(
             &position,
-            Limits { depth: 5, ..Limits::default() },
+            Limits {
+                depth: 5,
+                ..Limits::default()
+            },
         );
         let previous = reports.iter().find(|info| info.depth == 4).unwrap();
         let (result, searcher, bounded_reports) = run::<true, true, true>(
@@ -3310,13 +3315,19 @@ mod aspiration_tests {
             let position = Position::from_fen(fen).unwrap();
             let (reference, _, _) = run::<true, true, false>(
                 &position,
-                Limits { depth: 5, ..Limits::default() },
+                Limits {
+                    depth: 5,
+                    ..Limits::default()
+                },
             );
             assert!(reference.score.abs() >= MATE_THRESHOLD);
             let mut searcher = prepared(&position);
             let score = searcher
                 .aspiration_root::<true, true, false>(
-                    position.board(), 5, 0, root_context(&position),
+                    position.board(),
+                    5,
+                    0,
+                    root_context(&position),
                 )
                 .unwrap();
             assert_eq!(score, reference.score);
@@ -3326,7 +3337,10 @@ mod aspiration_tests {
             let mut direct = prepared(&position);
             let score = direct
                 .aspiration_root::<true, true, false>(
-                    position.board(), 5, reference.score, root_context(&position),
+                    position.board(),
+                    5,
+                    reference.score,
+                    root_context(&position),
                 )
                 .unwrap();
             assert_eq!(score, reference.score);
@@ -3336,7 +3350,10 @@ mod aspiration_tests {
             }
         }
         for fixture in crate::fixtures::suite().filter(|fixture| {
-            matches!(fixture.id, "rule50" | "history-twofold" | "history-threefold")
+            matches!(
+                fixture.id,
+                "rule50" | "history-twofold" | "history-threefold"
+            )
         }) {
             compare::<true, true>(&fixture.position().unwrap(), 5);
         }
@@ -3348,7 +3365,9 @@ mod aspiration_tests {
         for text in ["a2a3", "h2h3", "e2e4"] {
             let allowed = parse_move(position.board(), text).unwrap();
             let limits = Limits {
-                depth: 5, root_moves: Some(vec![allowed]), ..Limits::default()
+                depth: 5,
+                root_moves: Some(vec![allowed]),
+                ..Limits::default()
             };
             let (reference, _, _) = run::<true, true, false>(&position, limits.clone());
             let (candidate, _, _) = run::<true, true, true>(&position, limits);
@@ -3357,12 +3376,18 @@ mod aspiration_tests {
         }
         let (empty, _, reports) = run::<true, true, true>(
             &position,
-            Limits { root_moves: Some(vec![]), ..Limits::default() },
+            Limits {
+                root_moves: Some(vec![]),
+                ..Limits::default()
+            },
         );
         assert!(empty.best_move.is_none() && reports.is_empty());
         let mut stopped = Searcher::new(1);
         let result = stopped.search_aspirated::<true, true, false, true>(
-            &position, Limits::default(), Arc::new(AtomicBool::new(true)), |_| {},
+            &position,
+            Limits::default(),
+            Arc::new(AtomicBool::new(true)),
+            |_| {},
         );
         assert_eq!(result.depth, 0);
         assert!(position.board().is_legal(result.best_move.unwrap()));
@@ -3423,13 +3448,19 @@ mod aspiration_tests {
         asp.clear();
         let recovered = asp.search_aspirated::<true, true, false, true>(
             &position,
-            Limits { depth: 5, ..Limits::default() },
+            Limits {
+                depth: 5,
+                ..Limits::default()
+            },
             Arc::new(AtomicBool::new(false)),
             |_| {},
         );
         let (fresh, _, _) = run::<true, true, true>(
             &position,
-            Limits { depth: 5, ..Limits::default() },
+            Limits {
+                depth: 5,
+                ..Limits::default()
+            },
         );
         assert_eq!(recovered.nodes, fresh.nodes);
         assert_eq!(recovered.score, fresh.score);
@@ -3441,9 +3472,15 @@ mod aspiration_tests {
     fn full_mode_is_exact_with_unmodified_disabled_production_dispatch() {
         for fixture in crate::fixtures::suite().step_by(4) {
             let position = fixture.position().unwrap();
-            let limits = Limits { depth: 5, ..Limits::default() };
+            let limits = Limits {
+                depth: 5,
+                ..Limits::default()
+            };
             let original = Searcher::new(1).search_selected::<true, true, false>(
-                &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+                &position,
+                limits.clone(),
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
             );
             let (copy, _, _) = run::<true, true, false>(&position, limits);
             assert_eq!(original.depth, copy.depth);
@@ -3458,10 +3495,16 @@ mod aspiration_tests {
     #[test]
     fn production_dispatch_matches_the_opt_in_mode_and_profile_partitions() {
         let position = Position::default();
-        let limits = Limits { depth: 5, ..Limits::default() };
+        let limits = Limits {
+            depth: 5,
+            ..Limits::default()
+        };
         let mut production = Searcher::new(1);
         let actual = production.search(
-            &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+            &position,
+            limits.clone(),
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
         );
         let mut expected_searcher = Searcher::new(1);
         let expected = expected_searcher.search_aspirated::<
@@ -3484,8 +3527,8 @@ mod aspiration_tests {
             );
             assert_eq!(
                 p.reported_iterations,
-                p.direct_requests - p.direct_interruptions + p.window_successes
-                    + p.full_researches - p.research_interruptions
+                p.direct_requests - p.direct_interruptions + p.window_successes + p.full_researches
+                    - p.research_interruptions
             );
         }
     }
