@@ -1,7 +1,10 @@
 //! Isolated released-Coach2 evaluation foundation, not the playing evaluator.
 mod tables;
 mod terms;
-pub use terms::{bishop_pair, endgame_scale, king_terms, taper_js, KingTerms};
+pub use terms::{
+    bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
+    BISHOP_MOBILITY_WEIGHT, KNIGHT_MOBILITY_WEIGHT, QUEEN_MOBILITY_WEIGHT, ROOK_MOBILITY_WEIGHT,
+};
 
 use cozy_chess::{Board, Color, Piece};
 

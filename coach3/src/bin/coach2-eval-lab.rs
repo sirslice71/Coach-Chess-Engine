@@ -1,5 +1,6 @@
 use coach_engine::coach2_eval::{
-    bishop_pair, endgame_scale, foundation, king_terms, taper_js, taper_symmetric, ENDGAME, MIDGAME,
+    bishop_pair, endgame_scale, foundation, king_terms, mobility, taper_js, taper_symmetric,
+    ENDGAME, MIDGAME,
 };
 use cozy_chess::Board;
 use std::process::ExitCode;
@@ -36,9 +37,10 @@ fn run() -> Result<(), String> {
         let board: Board = args[1..].join(" ").parse().map_err(|_| "invalid FEN")?;
         let f = foundation(&board);
         let k = king_terms(&board, f.phase);
-        println!("raw_material\tminor_imbalance\tmaterial\tmidgame\tendgame\tphase_units\tphase\tpiece_squares\twhite_material\tblack_material\tking_castled\tpawn_shield\tking_safety\tmop_up\tking_total\tbishop_pair");
+        let m = mobility(&board);
+        println!("raw_material\tminor_imbalance\tmaterial\tmidgame\tendgame\tphase_units\tphase\tpiece_squares\twhite_material\tblack_material\tking_castled\tpawn_shield\tking_safety\tmop_up\tking_total\tbishop_pair\tmob_knights\tmob_bishops\tmob_rooks\tmob_queens\tmob_total");
         println!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             f.raw_material,
             f.minor_imbalance,
             f.material,
@@ -54,7 +56,20 @@ fn run() -> Result<(), String> {
             k.safety,
             k.mop_up,
             k.total,
-            bishop_pair(&board, f.phase)
+            bishop_pair(&board, f.phase),
+            m.knights,
+            m.bishops,
+            m.rooks,
+            m.queens,
+            m.total
+        );
+    } else if args.first().map(String::as_str) == Some("--mobility") {
+        let board: Board = args[1..].join(" ").parse().map_err(|_| "invalid FEN")?;
+        let m = mobility(&board);
+        println!("knights\tbishops\trooks\tqueens\ttotal");
+        println!(
+            "{}\t{}\t{}\t{}\t{}",
+            m.knights, m.bishops, m.rooks, m.queens, m.total
         );
     } else {
         if args.is_empty() {
