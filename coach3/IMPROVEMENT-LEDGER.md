@@ -362,3 +362,20 @@ instrumented timings cannot justify a speed claim. Keep the frozen default
 layout/body guard. No new matches; completed smoke requires an explicit
 message marker to run again, not every subsequent source commit.
 [Preregistered diagnostic and decision policy](TT-DIAGNOSTICS.md).
+
+
+### TT Denominator Result
+
+Source `f71c4814d80fe2c5588460549966311a7112bf29`; [run 49720303573](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49720303573):
+591 tests, 24 report sentinels and 1152 exact/profile comparisons passed.
+At depth6 history/probe, TT cutoff8.484% per actual probe but only0.627% of
+generation calls (0.788% without Kiwipete); most hits shallow, collisions1.40%.
+Not a CPU-time bound or a broken-TT diagnosis. Deprioritize generation-at-TT-
+cutoff work, keep context-qualified score keys. Preserve full uncertainty and
+preliminary test failures in [evidence](evidence/tt-diagnostics-20261215.json).
+
+Next: independent opt-in tactical batch masks to avoid expanding discarded
+quiet moves; preserve every existing legal/tactical choice and check evasion.
+Require direct sequence oracles, honest check/batch counters and all992 exact/
+strict/profile/pinned/disabled-default/A/A gates. No match or promotion.
+[Preregistered batch plan](Q-BATCH-FILTER.md).

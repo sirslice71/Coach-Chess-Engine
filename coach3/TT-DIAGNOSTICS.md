@@ -1,6 +1,6 @@
 # TT Denominator Diagnostic
 
-Date: 2026-12-15. Status: preregistered implementation, cloud validation pending.
+Date: 2026-12-15. Status: completed; all accounting/exact gates passed.
 
 ## Why This Next
 
@@ -62,3 +62,39 @@ measured bottleneck rather than assume TT changes will help. If promising,
 design a separate narrow opt-in experiment with terminal/draw/history tests
 and exact fingerprints before any timing claim. Preserve the outcome even if
 it closes off this idea. No default promotion is authorized by this diagnostic.
+
+## Result
+
+Source `f71c4814d80fe2c5588460549966311a7112bf29`; [run 49720303573](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49720303573).
+591 engine test executions, 15 independent-validator tests, 24 reporting
+sentinels and all **1152** exact/profile comparisons passed. Frozen ordinary
+body/profile layout, strict gates and all TT partition equalities passed.
+No match ran.
+
+At depth6, history/probe has 419803 actual TT probes, 89733 hits (21.375%),
+35616 cutoffs (8.484% of probes), 52215 too-shallow hits (58.189% of hits),
+and 5859 collisions (1.396% of probes). Those cutoffs follow only **0.627%**
+of all generation calls; without Kiwipete, 0.788%. Base-probe values are
+0.186% / 0.225%. These are operation-count fractions, not CPU-time limits.
+
+The data does not identify a broken TT or justify board-only score reuse.
+Most matching misses are shallow entries from earlier work, not invalid
+bound comparisons. Moving generation at existing TT cutoffs is a smaller
+target than previously unmeasured intuition suggested. Deprioritize it for
+now without deleting history safety.
+
+[Complete derived JSON](evidence/tt-diagnostics-20261215.json) preserves
+whole/without-Kiwipete totals, all eight timing contexts and preliminary
+failures. Ordinary default median0.988887 versus its A/A0.992366 shows
+remaining shared-host/build uncertainty; no zero-regression or speed-acceptance
+claim. Instrumented elapsed values are never speed evidence.
+
+Initial failures were formatting, then a test that wrongly required stores
+even in a warmed all-cutoff search. The corrected test requires cold stores
+and checks reset/probe/partition identities on both searches; no counters,
+engine decisions or thresholds were waived.
+
+Next narrow hypothesis: mask legal move-generator batch destinations before
+expanding them into individual tactical moves. Preserve exact promotion/EP/
+capture order and all check evasions; this is not capture pruning. Continue
+with opt-in sentinels and independent controls, not another smoke rerun.
