@@ -34,6 +34,17 @@ try { Feature-Context -ControlFeatures '' -CandidateFeature 'q-legal-probe' | Ou
 catch { $rejectedProbeControl = $true }
 if (-not $rejectedProbeControl) { throw 'Accepted a legal-probe experiment without its verified control.' }
 
+$batchContext = Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe' -CandidateFeature 'q-batch-filter'
+if ($batchContext.control -ne 'q-tactical-ordering,eval-tables,q-legal-probe' -or $batchContext.candidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter' -or $batchContext.historyCandidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe,pvs,quiet-history,movetime-overhead,q-batch-filter') { throw 'Batch-filter context isolation regression.' }
+foreach ($badContext in @(
+    @{ control='q-tactical-ordering,eval-tables'; candidate='q-batch-filter' },
+    @{ control='q-tactical-ordering,eval-tables,q-legal-probe'; candidate='q-check-eval' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Accepted bundled/redundant batch-filter treatment.' }
+}
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -68,5 +79,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=14; engineProcesses=0
+    cases=17; engineProcesses=0
 } | ConvertTo-Json

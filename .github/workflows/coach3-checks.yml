@@ -63,10 +63,15 @@ jobs:
       - name: Default verification
         run: .\scripts\verify.ps1
 
+      - name: Focused batch-filter instrumentation tests
+        run: >
+          cargo test --locked --lib
+          --features profile,pvs,quiet-history,q-batch-filter q_
+
       - name: Focused TT compatibility tests
         run: >
           cargo test --locked --lib
-          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,reference-ordering
+          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,reference-ordering
           tt_profile_tests
 
       - name: Experimental search lint
@@ -89,17 +94,25 @@ jobs:
       - name: Frozen production-boundary guard
         run: .\scripts\test-default-q-boundary.ps1 -ReferenceRoot ..\.coach3-reference\coach3
 
-      - name: Frozen default and normalized probe verification
+      - name: Check out previous tested batch control
+        uses: actions/checkout@v6
+        with:
+          ref: f71c4814d80fe2c5588460549966311a7112bf29
+          path: .coach3-previous
+          persist-credentials: false
+
+      - name: Frozen default and normalized batch verification
         env:
-          COACH3_REFERENCE_COMMIT: 8955614f62dc195717c0a65777f275bfa1a17e56
+          COACH3_REFERENCE_COMMIT: f71c4814d80fe2c5588460549966311a7112bf29
         run: >
           .\scripts\verify-lazy-ordering.ps1
-          -ReferenceRoot ..\.coach3-reference\coach3
+          -ReferenceRoot ..\.coach3-previous\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment q-legal-probe -ControlFeatures 'q-tactical-ordering,eval-tables'
+          -Experiment q-batch-filter -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
       - name: TT denominator diagnostics
+        if: contains(github.event.head_commit.message, '[coach3-tt]')
         run: .\scripts\run-tt-diagnostics.ps1
 
       - name: Preregistered paired-color smoke
@@ -110,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-tt-diagnostics
+          name: coach3-q-batch-filter
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**

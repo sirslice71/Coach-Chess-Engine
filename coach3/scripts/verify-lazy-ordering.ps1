@@ -4,9 +4,9 @@ param(
     [switch]$Cloud,
     [switch]$WalkValidation,
     [switch]$NormalizeBuildPath,
-    [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables')][string]$ControlFeatures = '',
+    [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
-    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe')]
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter')]
     [string]$Experiment = 'lazy-ordering',
     [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
@@ -18,7 +18,7 @@ if ($DeferredRepair) {
     $Experiment = 'lazy-deferred-repair'
 }
 $DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
-if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -ne 'q-legal-probe')) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
+if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
 $isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
 $candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
 $comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
@@ -27,6 +27,7 @@ $expectedSavings = @(
         'q-tactical-ordering' { @('order_keys') }
         'q-check-eval' { @('eval_calls') }
         'q-legal-probe' { @('buffered_moves') }
+        'q-batch-filter' { @('q_filter_checks') }
         'throughput-experiments' { @('order_keys','eval_calls') }
         default { @() }
     }
@@ -124,10 +125,12 @@ function Median([double[]]$Values) {
 }
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
-    if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables')) { throw 'Unsupported control feature context.' }
-    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe')) { throw 'Unsupported single-treatment feature context.' }
+    if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe')) { throw 'Unsupported control feature context.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter')) { throw 'Unsupported single-treatment feature context.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -notin @('q-check-eval','q-legal-probe')) { throw 'Filter/table control permits only isolated check-eval or legal-probe treatments.' }
     if ($CandidateFeature -eq 'q-legal-probe' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables') { throw 'Legal-probe experiment requires the verified filter/table control.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe' -and $CandidateFeature -ne 'q-batch-filter') { throw 'Probe control permits only the isolated batch-filter treatment.' }
+    if ($CandidateFeature -eq 'q-batch-filter' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe') { throw 'Batch-filter experiment requires the verified filter/table/probe control.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
@@ -216,7 +219,7 @@ try {
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
-    if ($Experiment -eq 'q-legal-probe') {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter')) {
         $ordinary = Build-Engine -Source $root -Features '' -Name 'ordinary'
         $ordinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'ordinary-history'
         $oldOrdinary = Build-Engine -Source $ReferenceRoot -Features '' -Name 'pinned-ordinary'
@@ -239,7 +242,7 @@ try {
             @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
             @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
-        if ($Experiment -eq 'q-legal-probe') {
+        if ($Experiment -in @('q-legal-probe','q-batch-filter')) {
             $walkPairs += @(
                 @{ reference=$oldOrdinary; candidate=$ordinary; name='walk-ordinary-default' },
                 @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
@@ -264,6 +267,7 @@ try {
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
+    $counterFields += @('q_filter_checks','q_filter_batches')
     $counterFields += @('ttp_probes','ttp_empty','ttp_collisions','ttp_root_hits','ttp_depth_rejected','ttp_exact_cutoffs','ttp_lower_cutoffs','ttp_upper_cutoffs','ttp_bound_rejected','ttp_stores','ttp_empty_stores','ttp_same_key_stores','ttp_collision_stores')
     $allowedCounterChanges = @($expectedSavings)
     if ($Experiment -eq 'q-legal-probe') {
@@ -296,7 +300,7 @@ try {
         $profileRows[$name] = @(Suite -Exe $profileExe -Path (Join-Path $OutputDirectory "$name-profile.tsv") -Profile)
         Same-Rows $plainRows[$name] $profileRows[$name] $fingerprint
     }
-    if ($Experiment -eq 'q-legal-probe') {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter')) {
         $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
         $plainRows['ordinary-history'] = @(Suite -Exe $ordinaryHistory -Path (Join-Path $OutputDirectory 'ordinary-history-raw.tsv'))
         $plainRows['pinned-control'] = $plainRows['control']
@@ -391,7 +395,7 @@ try {
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,reference-ordering'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,reference-ordering'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
@@ -408,7 +412,7 @@ try {
             @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
         )
     }
-    if ($Experiment -eq 'q-legal-probe') {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter')) {
         $timingPairs += @(
             @{ name='pinned-control-v-probe'; reference='pinned-control'; candidate='candidate'; referenceExe=$oldControl; candidateExe=$candidate },
             @{ name='pinned-history-control-v-probe'; reference='pinned-history-control'; candidate='history-candidate'; referenceExe=$oldHistoryControl; candidateExe=$historyCandidate },

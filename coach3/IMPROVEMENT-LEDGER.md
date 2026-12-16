@@ -379,3 +379,18 @@ quiet moves; preserve every existing legal/tactical choice and check evasion.
 Require direct sequence oracles, honest check/batch counters and all992 exact/
 strict/profile/pinned/disabled-default/A/A gates. No match or promotion.
 [Preregistered batch plan](Q-BATCH-FILTER.md).
+
+
+### Batch-Filter Implementation Prepared
+
+Opt-in q-batch-filter depends on q-legal-probe and uses public MIT-library
+batch destination masks. Direct raw-sequence comparisons cover2560 legal
+walk positions, fixtures, both EP sides/pins, quiet/capture underpromotions,
+castling and check cases. Honest per-move predicate/batch counters distinguish
+less predicate work from unchanged generated-move inventory/buffer appends.
+
+Require the full992 exact/strict/profile/source-boundary pipeline against
+the previous tested control source, plus pinned disabled-default/A/A
+diagnostics. All non-target counters must match. Original generation stays
+the test oracle; no in-check route, source version or default changes.
+Cloud validation pending; no speed/strength result or new match claimed.

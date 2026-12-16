@@ -91,6 +91,8 @@ pub struct SearchProfile {
 pub struct QuiescenceProfile {
     pub buffered_moves: u64,
     pub q_legal_probes: u64,
+    pub q_filter_checks: u64,
+    pub q_filter_batches: u64,
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -286,6 +288,7 @@ impl Searcher {
         found
     }
 
+    #[cfg(any(not(feature = "q-batch-filter"), test))]
     #[cfg(any(feature = "q-legal-probe", test))]
     fn generate_q_tactical(&mut self, board: &Board) -> MoveList {
         #[cfg(feature = "profile")]
@@ -297,11 +300,55 @@ impl Searcher {
             #[cfg(feature = "profile")]
             {
                 generated += batch.len() as u64;
+                self.q_profile.q_filter_batches += 1;
             }
             for mv in batch {
+                #[cfg(feature = "profile")]
+                {
+                    self.q_profile.q_filter_checks += 1;
+                }
                 if is_tactical(board, mv) {
                     moves.push(mv);
                 }
+            }
+            false
+        });
+        #[cfg(feature = "profile")]
+        {
+            self.profile.generation_calls += 1;
+            self.profile.generated_moves += generated;
+            self.q_profile.buffered_moves += moves.len() as u64;
+            self.profile.generation_ns += start.elapsed().as_nanos();
+        }
+        moves
+    }
+
+    #[cfg(any(feature = "q-batch-filter", test))]
+    fn generate_q_tactical_batched(&mut self, board: &Board) -> MoveList {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        #[cfg(feature = "profile")]
+        let mut generated = 0;
+        let captures = board.colors(!board.side_to_move());
+        let pawns = board.pieces(Piece::Pawn);
+        let promotion_rank = cozy_chess::Rank::Seventh.relative_to(board.side_to_move());
+        let mut moves = MoveList::empty();
+        board.generate_moves(|mut batch| {
+            #[cfg(feature = "profile")]
+            {
+                generated += batch.len() as u64;
+                self.q_profile.q_filter_batches += 1;
+            }
+            if pawns.has(batch.from) {
+                // All legal off-file pawn moves are captures, including en-passant.
+                if batch.from.rank() != promotion_rank {
+                    batch.to &= !batch.from.file().bitboard();
+                }
+            } else {
+                batch.to &= captures;
+            }
+            for mv in batch {
+                moves.push(mv);
             }
             false
         });
@@ -927,7 +974,14 @@ impl Searcher {
             alpha = alpha.max(best);
         }
         if PROBE && !in_check {
-            moves = self.generate_q_tactical(board);
+            #[cfg(feature = "q-batch-filter")]
+            {
+                moves = self.generate_q_tactical_batched(board);
+            }
+            #[cfg(not(feature = "q-batch-filter"))]
+            {
+                moves = self.generate_q_tactical(board);
+            }
         }
         if cfg!(feature = "q-tactical-ordering") && !in_check && !PROBE {
             moves.retain(|mv| is_tactical(board, mv));
@@ -2370,6 +2424,108 @@ mod tt_profile_tests {
             } else {
                 assert_eq!(tt, TtProfile::default());
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod q_batch_tests {
+    use super::*;
+
+    fn check(board: &Board, reference: &mut Searcher, candidate: &mut Searcher) {
+        let mut expected = Vec::new();
+        board.generate_moves(|batch| {
+            for mv in batch {
+                if is_tactical(board, mv) {
+                    expected.push(mv);
+                }
+            }
+            false
+        });
+        let before = reference.generate_q_tactical(board);
+        let after = candidate.generate_q_tactical_batched(board);
+        assert_eq!(before.as_slice(), expected.as_slice(), "{board}");
+        assert_eq!(after.as_slice(), expected.as_slice(), "{board}");
+        if cfg!(feature = "profile") {
+            let left = reference.quiescence_profile();
+            let right = candidate.quiescence_profile();
+            assert_eq!(left.q_filter_batches, right.q_filter_batches);
+            assert_eq!(left.buffered_moves, right.buffered_moves);
+            assert_eq!(right.q_filter_checks, 0);
+            assert_eq!(
+                reference.profile.generated_moves,
+                candidate.profile.generated_moves
+            );
+            assert_eq!(
+                reference.profile.generation_calls,
+                candidate.profile.generation_calls
+            );
+        }
+    }
+
+    #[test]
+    fn batch_masks_match_the_raw_tactical_sequence_on_thousands_of_legal_positions() {
+        let mut tested = 0;
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        for mut state in [1u64, 7, 42, 123, 456, 789, 20261215, 20261216] {
+            let mut board = Board::default();
+            for _ in 0..320 {
+                check(&board, &mut reference, &mut candidate);
+                tested += 1;
+                let moves = MoveList::new(&board);
+                if moves.is_empty() || board.halfmove_clock() >= 100 {
+                    board = Board::default();
+                    continue;
+                }
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                let mv = moves.as_slice()[(state % moves.len() as u64) as usize];
+                board.play_unchecked(mv);
+            }
+        }
+        assert_eq!(tested, 2560);
+    }
+
+    #[test]
+    fn batch_masks_keep_ep_promotions_underpromotions_and_exclude_castling() {
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        for fixture in crate::fixtures::suite().chain(crate::fixtures::SMOKE_OPENINGS.iter()) {
+            check(
+                fixture.position().unwrap().board(),
+                &mut reference,
+                &mut candidate,
+            );
+        }
+        for fen in [
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
+            "1r5k/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/p7/1R5K b - - 0 1",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "4k3/qqqq4/8/8/8/8/QQQQ4/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+        ] {
+            check(&fen.parse().unwrap(), &mut reference, &mut candidate);
+        }
+    }
+
+    #[test]
+    fn batch_masks_remove_quiet_move_predicates_without_claiming_less_generation() {
+        let board = Board::default();
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        assert!(reference.generate_q_tactical(&board).is_empty());
+        assert!(candidate.generate_q_tactical_batched(&board).is_empty());
+        if cfg!(feature = "profile") {
+            assert_eq!(reference.quiescence_profile().q_filter_checks, 20);
+            assert_eq!(candidate.quiescence_profile().q_filter_checks, 0);
+            assert_eq!(reference.profile.generated_moves, 20);
+            assert_eq!(candidate.profile.generated_moves, 20);
+            assert!(candidate.quiescence_profile().q_filter_batches > 0);
         }
     }
 }
