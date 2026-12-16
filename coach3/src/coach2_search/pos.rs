@@ -1,0 +1,507 @@
+//! Released Coach2 board state for the isolated search port.
+//!
+//! Squares use Coach2's a8 = 0 numbering (`js = cozy ^ 56`). Pieces use
+//! Coach2's codes: pawn 1, knight 2, bishop 3, rook 4, queen 5, king 6,
+//! black negative. Legal moves come from cozy-chess; everything Coach2's
+//! search observes (hash, en-passant square, repetition stack, mailbox)
+//! follows the released JavaScript board.
+use cozy_chess::{Board, Color, Move, Piece, Square};
+use std::sync::LazyLock;
+
+pub const EMPTY: i8 = 0;
+pub const PAWN: i8 = 1;
+pub const KNIGHT: i8 = 2;
+pub const BISHOP: i8 = 3;
+pub const ROOK: i8 = 4;
+pub const QUEEN: i8 = 5;
+pub const KING: i8 = 6;
+
+pub const FLAG_CAPTURE: u8 = 1;
+pub const FLAG_EN_PASSANT: u8 = 2;
+pub const FLAG_CASTLE_KING: u8 = 4;
+pub const FLAG_CASTLE_QUEEN: u8 = 8;
+pub const FLAG_PROMOTION: u8 = 16;
+pub const FLAG_DOUBLE_PAWN: u8 = 32;
+
+/// One Coach2 move with the cozy-chess move that plays it.
+#[derive(Clone, Copy, Debug)]
+pub struct JsMove {
+    pub from: u8,
+    pub to: u8,
+    pub piece: i8,
+    pub captured: i8,
+    pub promoted: i8,
+    pub flags: u8,
+    pub cozy: Move,
+    /// Move-ordering score written by the last scoring pass.
+    pub score: i32,
+    /// SEE value cached by capture scoring (`move.seeScore`).
+    pub see: Option<i32>,
+}
+
+impl JsMove {
+    pub fn square_key(&self) -> i32 {
+        (i32::from(self.from) << 6) | i32::from(self.to)
+    }
+
+    pub fn key(&self) -> i32 {
+        let promo = match self.promoted.abs() {
+            KNIGHT => 1,
+            BISHOP => 2,
+            ROOK => 3,
+            QUEEN => 4,
+            _ => 0,
+        };
+        self.square_key() | (promo << 12)
+    }
+
+    pub fn is_capture(&self) -> bool {
+        self.flags & (FLAG_CAPTURE | FLAG_EN_PASSANT) != 0
+    }
+
+    pub fn is_promotion(&self) -> bool {
+        self.flags & FLAG_PROMOTION != 0
+    }
+
+    pub fn is_castle(&self) -> bool {
+        self.flags & (FLAG_CASTLE_KING | FLAG_CASTLE_QUEEN) != 0
+    }
+
+    pub fn is_en_passant(&self) -> bool {
+        self.flags & FLAG_EN_PASSANT != 0
+    }
+
+    /// Coach2 lab UCI text (castling as king two squares).
+    pub fn uci(&self) -> String {
+        let name = |s: u8| {
+            let file = (b'a' + (s & 7)) as char;
+            let rank = (b'8' - (s >> 3)) as char;
+            format!("{file}{rank}")
+        };
+        let mut text = name(self.from) + &name(self.to);
+        match self.promoted.abs() {
+            QUEEN => text.push('q'),
+            ROOK => text.push('r'),
+            BISHOP => text.push('b'),
+            KNIGHT => text.push('n'),
+            _ => {}
+        }
+        text
+    }
+}
+
+pub struct Zobrist {
+    pub pieces: [[u64; 64]; 12],
+    pub side: u64,
+    pub castling: [u64; 16],
+    pub ep: [u64; 8],
+}
+
+pub static ZOBRIST: LazyLock<Zobrist> = LazyLock::new(|| {
+    let mut seed: u32 = 0xC934_5525;
+    let mut next = || {
+        let mut x = seed;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        seed = x;
+        x
+    };
+    let mut random64 = || {
+        let hi = u64::from(next());
+        let lo = u64::from(next());
+        (hi << 32) | lo
+    };
+    let mut pieces = [[0; 64]; 12];
+    for row in &mut pieces {
+        for value in row.iter_mut() {
+            *value = random64();
+        }
+    }
+    let side = random64();
+    let mut castling = [0; 16];
+    for value in &mut castling {
+        *value = random64();
+    }
+    let mut ep = [0; 8];
+    for value in &mut ep {
+        *value = random64();
+    }
+    Zobrist {
+        pieces,
+        side,
+        castling,
+        ep,
+    }
+});
+
+fn piece_index(piece: i8) -> usize {
+    if piece > 0 {
+        (piece - 1) as usize
+    } else {
+        (5 - piece) as usize
+    }
+}
+
+fn js_piece(piece: Piece, color: Color) -> i8 {
+    let code = match piece {
+        Piece::Pawn => PAWN,
+        Piece::Knight => KNIGHT,
+        Piece::Bishop => BISHOP,
+        Piece::Rook => ROOK,
+        Piece::Queen => QUEEN,
+        Piece::King => KING,
+    };
+    if color == Color::White {
+        code
+    } else {
+        -code
+    }
+}
+
+pub fn js_square(square: Square) -> u8 {
+    (square as u8) ^ 56
+}
+
+pub fn cozy_square(js: u8) -> Square {
+    Square::index(usize::from(js ^ 56))
+}
+
+fn castling_index(board: &Board) -> usize {
+    let white = board.castle_rights(Color::White);
+    let black = board.castle_rights(Color::Black);
+    usize::from(white.short.is_some())
+        | (usize::from(white.long.is_some()) << 1)
+        | (usize::from(black.short.is_some()) << 2)
+        | (usize::from(black.long.is_some()) << 3)
+}
+
+#[derive(Clone)]
+pub struct State {
+    pub board: Board,
+    pub sq: [i8; 64],
+    pub ep: i8,
+    pub hash: u64,
+    pub halfmove: u32,
+}
+
+impl State {
+    fn rehash(&mut self) {
+        let z = &*ZOBRIST;
+        let mut hash = 0;
+        for (square, &piece) in self.sq.iter().enumerate() {
+            if piece != EMPTY {
+                hash ^= z.pieces[piece_index(piece)][square];
+            }
+        }
+        if self.board.side_to_move() == Color::Black {
+            hash ^= z.side;
+        }
+        hash ^= z.castling[castling_index(&self.board)];
+        if self.ep >= 0 {
+            hash ^= z.ep[(self.ep & 7) as usize];
+        }
+        self.hash = hash;
+    }
+}
+
+/// Coach2 board: copy-make state stack plus the released repetition stack.
+#[derive(Clone)]
+pub struct Pos {
+    stack: Vec<State>,
+    rep: Vec<u64>,
+    moves_made: usize,
+}
+
+#[derive(Debug)]
+pub struct PosError(pub String);
+
+impl Pos {
+    pub fn from_fen(fen: &str) -> Result<Self, PosError> {
+        let board = Board::from_fen(fen, false).map_err(|e| PosError(format!("{e:?}")))?;
+        let fields: Vec<&str> = fen.split_whitespace().collect();
+        let ep = match fields.get(3) {
+            Some(&"-") | None => -1,
+            Some(text) => {
+                let bytes = text.as_bytes();
+                if bytes.len() != 2 {
+                    return Err(PosError("bad en-passant field".into()));
+                }
+                let file = i8::try_from(bytes[0].wrapping_sub(b'a')).unwrap_or(-1);
+                let rank = i8::try_from(bytes[1].wrapping_sub(b'1')).unwrap_or(-1);
+                if !(0..8).contains(&file) || !(0..8).contains(&rank) {
+                    return Err(PosError("bad en-passant field".into()));
+                }
+                (7 - rank) * 8 + file
+            }
+        };
+        let halfmove = fields
+            .get(4)
+            .and_then(|t| t.parse::<u32>().ok())
+            .unwrap_or(0);
+        let mut sq = [EMPTY; 64];
+        for square in board.occupied() {
+            let piece = board.piece_on(square).expect("occupied");
+            let color = board.color_on(square).expect("occupied");
+            sq[js_square(square) as usize] = js_piece(piece, color);
+        }
+        let mut state = State {
+            board,
+            sq,
+            ep,
+            hash: 0,
+            halfmove,
+        };
+        state.rehash();
+        let rep = vec![state.hash];
+        Ok(Self {
+            stack: vec![state],
+            rep,
+            moves_made: 0,
+        })
+    }
+
+    pub fn startpos() -> Self {
+        Self::from_fen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+            .expect("start position")
+    }
+
+    pub fn state(&self) -> &State {
+        self.stack.last().expect("state")
+    }
+
+    pub fn board(&self) -> &Board {
+        &self.state().board
+    }
+
+    pub fn hash(&self) -> u64 {
+        self.state().hash
+    }
+
+    pub fn at(&self, square: u8) -> i8 {
+        self.state().sq[square as usize]
+    }
+
+    pub fn white_to_move(&self) -> bool {
+        self.board().side_to_move() == Color::White
+    }
+
+    pub fn side_sign(&self) -> i32 {
+        if self.white_to_move() {
+            1
+        } else {
+            -1
+        }
+    }
+
+    pub fn halfmove(&self) -> u32 {
+        self.state().halfmove
+    }
+
+    pub fn moves_made(&self) -> usize {
+        self.moves_made
+    }
+
+    pub fn king_square(&self, white: bool) -> u8 {
+        let color = if white { Color::White } else { Color::Black };
+        js_square(self.board().king(color))
+    }
+
+    pub fn in_check(&self) -> bool {
+        !self.board().checkers().is_empty()
+    }
+
+    /// Coach2 `pieceCount()`: every non-king piece of both colours.
+    pub fn piece_count(&self) -> usize {
+        self.board().occupied().len() as usize - 2
+    }
+
+    pub fn count(&self, white: bool, piece: Piece) -> usize {
+        let color = if white { Color::White } else { Color::Black };
+        self.board().colored_pieces(color, piece).len() as usize
+    }
+
+    pub fn non_pawn_count(&self, white: bool) -> usize {
+        self.count(white, Piece::Knight)
+            + self.count(white, Piece::Bishop)
+            + self.count(white, Piece::Rook)
+            + self.count(white, Piece::Queen)
+    }
+
+    pub fn legal_moves(&self) -> Vec<JsMove> {
+        let state = self.state();
+        let mut moves = Vec::with_capacity(48);
+        state.board.generate_moves(|piece_moves| {
+            for mv in piece_moves {
+                moves.push(convert(state, mv));
+            }
+            false
+        });
+        moves
+    }
+
+    pub fn has_legal_move(&self) -> bool {
+        self.board().generate_moves(|_| true)
+    }
+
+    pub fn make(&mut self, mv: &JsMove) {
+        let mut next = self.state().clone();
+        let white = next.board.side_to_move() == Color::White;
+        next.board.play_unchecked(mv.cozy);
+        let from = mv.from as usize;
+        let to = mv.to as usize;
+        next.sq[from] = EMPTY;
+        let placed = if mv.is_promotion() {
+            mv.promoted
+        } else {
+            mv.piece
+        };
+        next.sq[to] = placed;
+        if mv.is_en_passant() {
+            let victim = if white { to + 8 } else { to - 8 };
+            next.sq[victim] = EMPTY;
+        }
+        if mv.is_castle() {
+            let rook = if white { ROOK } else { -ROOK };
+            let (a, b) = if mv.flags & FLAG_CASTLE_KING != 0 {
+                (from + 3, from + 1)
+            } else {
+                (from - 4, from - 1)
+            };
+            next.sq[a] = EMPTY;
+            next.sq[b] = rook;
+        }
+        next.halfmove = if mv.piece.abs() == PAWN || mv.is_capture() {
+            0
+        } else {
+            next.halfmove + 1
+        };
+        next.ep = -1;
+        if mv.piece == PAWN && mv.from.wrapping_sub(mv.to) == 16 {
+            next.ep = (mv.from - 8) as i8;
+        }
+        if mv.piece == -PAWN && mv.to.wrapping_sub(mv.from) == 16 {
+            next.ep = (mv.from + 8) as i8;
+        }
+        next.rehash();
+        self.rep.push(next.hash);
+        self.stack.push(next);
+        self.moves_made += 1;
+    }
+
+    pub fn undo(&mut self) {
+        self.stack.pop();
+        self.rep.pop();
+        self.moves_made -= 1;
+    }
+
+    /// Coach2 `makeNullMove`: clears en passant, flips side, keeps the
+    /// halfmove clock and pushes nothing on the repetition stack.
+    pub fn make_null(&mut self) {
+        let mut next = self.state().clone();
+        next.board = next
+            .board
+            .null_move()
+            .expect("null move only when not in check");
+        let z = &*ZOBRIST;
+        if next.ep >= 0 {
+            next.hash ^= z.ep[(next.ep & 7) as usize];
+        }
+        next.hash ^= z.side;
+        next.ep = -1;
+        self.stack.push(next);
+    }
+
+    pub fn undo_null(&mut self) {
+        self.stack.pop();
+    }
+
+    /// Coach2 `repetitionCount()` over the released stack layout.
+    pub fn repetition_count(&self) -> usize {
+        let Some(&current) = self.rep.last() else {
+            return 0;
+        };
+        let len = self.rep.len() as i64;
+        let stop = (len - 1 - i64::from(self.halfmove())).max(0);
+        let mut count = 0;
+        let mut i = len - 1;
+        while i >= stop {
+            if self.rep[i as usize] == current {
+                count += 1;
+            }
+            i -= 2;
+        }
+        count
+    }
+
+    pub fn is_rule_draw(&self) -> bool {
+        self.repetition_count() >= 3 || self.halfmove() >= 100
+    }
+
+    pub fn find_uci(&self, text: &str) -> Option<JsMove> {
+        self.legal_moves().into_iter().find(|m| m.uci() == text)
+    }
+
+    pub fn apply_uci(&mut self, text: &str) -> Result<(), PosError> {
+        let mv = self
+            .find_uci(text)
+            .ok_or_else(|| PosError(format!("illegal move {text}")))?;
+        self.make(&mv);
+        Ok(())
+    }
+}
+
+fn convert(state: &State, mv: Move) -> JsMove {
+    let from = js_square(mv.from);
+    let piece = state.sq[from as usize];
+    let us = state.board.side_to_move();
+    if piece.abs() == KING && state.board.colors(us).has(mv.to) {
+        let king_side = mv.to.file() > mv.from.file();
+        return JsMove {
+            from,
+            to: if king_side { from + 2 } else { from - 2 },
+            piece,
+            captured: EMPTY,
+            promoted: EMPTY,
+            flags: if king_side {
+                FLAG_CASTLE_KING
+            } else {
+                FLAG_CASTLE_QUEEN
+            },
+            cozy: mv,
+            score: 0,
+            see: None,
+        };
+    }
+    let to = js_square(mv.to);
+    let mut captured = state.sq[to as usize];
+    let mut flags = 0;
+    if captured != EMPTY {
+        flags |= FLAG_CAPTURE;
+    }
+    if piece.abs() == PAWN {
+        if (from & 7) != (to & 7) && captured == EMPTY {
+            flags |= FLAG_EN_PASSANT;
+            captured = if piece > 0 { -PAWN } else { PAWN };
+        }
+        if from.abs_diff(to) == 16 {
+            flags |= FLAG_DOUBLE_PAWN;
+        }
+    }
+    let mut promoted = EMPTY;
+    if let Some(p) = mv.promotion {
+        promoted = js_piece(p, us);
+        flags |= FLAG_PROMOTION;
+    }
+    JsMove {
+        from,
+        to,
+        piece,
+        captured,
+        promoted,
+        flags,
+        cozy: mv,
+        score: 0,
+        see: None,
+    }
+}

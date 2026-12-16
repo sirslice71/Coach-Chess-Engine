@@ -21,12 +21,18 @@ name = "coach2-eval-lab"
 path = "src/bin/coach2-eval-lab.rs"
 required-features = ["coach2-eval"]
 
+[[bin]]
+name = "coach2-search-lab"
+path = "src/bin/coach2-search-lab.rs"
+required-features = ["coach2-search"]
+
 [dependencies]
 cozy-chess = "=0.3.4"
 
 [features]
 default = []
 coach2-eval = []
+coach2-search = ["coach2-eval"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

@@ -1,0 +1,457 @@
+//! Literal port of released Coach2 `see.js` and the move-ordering
+//! `givesCheck` geometry, on Coach2's a8 = 0 mailbox.
+use super::pos::{JsMove, Pos, BISHOP, EMPTY, KING, KNIGHT, PAWN, QUEEN, ROOK};
+use std::sync::LazyLock;
+
+pub struct Tables {
+    /// `RAY[sq * 8 + d]` in Coach2 direction order.
+    pub ray: Vec<Vec<u8>>,
+    pub knight_from: Vec<Vec<u8>>,
+    pub king_from: Vec<Vec<u8>>,
+    pub pawn_from_white: Vec<Vec<u8>>,
+    pub pawn_from_black: Vec<Vec<u8>>,
+}
+
+pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
+    let on = |r: i32, f: i32| (0..8).contains(&r) && (0..8).contains(&f);
+    let dirs = [
+        (-1, -1),
+        (-1, 1),
+        (1, -1),
+        (1, 1),
+        (-1, 0),
+        (0, -1),
+        (0, 1),
+        (1, 0),
+    ];
+    let mut ray = Vec::with_capacity(512);
+    let mut knight_from = Vec::with_capacity(64);
+    let mut king_from = Vec::with_capacity(64);
+    for sq in 0..64i32 {
+        let (r, f) = (sq >> 3, sq & 7);
+        for (dr, df) in dirs {
+            let mut list = Vec::new();
+            let (mut rr, mut ff) = (r + dr, f + df);
+            while on(rr, ff) {
+                list.push((rr * 8 + ff) as u8);
+                rr += dr;
+                ff += df;
+            }
+            ray.push(list);
+        }
+        let mut kn = Vec::new();
+        for (dr, df) in [
+            (-2, -1),
+            (-2, 1),
+            (-1, -2),
+            (-1, 2),
+            (1, -2),
+            (1, 2),
+            (2, -1),
+            (2, 1),
+        ] {
+            if on(r + dr, f + df) {
+                kn.push(((r + dr) * 8 + f + df) as u8);
+            }
+        }
+        let mut kg = Vec::new();
+        for (dr, df) in dirs {
+            if on(r + dr, f + df) {
+                kg.push(((r + dr) * 8 + f + df) as u8);
+            }
+        }
+        knight_from.push(kn);
+        king_from.push(kg);
+    }
+    // see.js PAWN_FROM: white attackers at sq+7, sq+9; black at sq-7, sq-9.
+    let mut pawn_from_white = Vec::with_capacity(64);
+    let mut pawn_from_black = Vec::with_capacity(64);
+    for sq in 0..64i32 {
+        let mut w = Vec::new();
+        let mut b = Vec::new();
+        for o in [7, 9] {
+            let t = sq + o;
+            if (0..=63).contains(&t) && ((t & 7) - (sq & 7)).abs() == 1 {
+                w.push(t as u8);
+            }
+        }
+        for o in [-7, -9] {
+            let t = sq + o;
+            if (0..=63).contains(&t) && ((t & 7) - (sq & 7)).abs() == 1 {
+                b.push(t as u8);
+            }
+        }
+        pawn_from_white.push(w);
+        pawn_from_black.push(b);
+    }
+    Tables {
+        ray,
+        knight_from,
+        king_from,
+        pawn_from_white,
+        pawn_from_black,
+    }
+});
+
+pub fn piece_value(piece: i8) -> i32 {
+    match piece.abs() {
+        PAWN => 100,
+        KNIGHT => 300,
+        BISHOP => 310,
+        ROOK => 500,
+        QUEEN => 900,
+        KING => 30_000,
+        _ => 0,
+    }
+}
+
+/// `SEE.evaluateCapture`.
+pub fn evaluate_capture(pos: &Pos, mv: &JsMove) -> i32 {
+    if !mv.is_capture() {
+        return 0;
+    }
+    exchange(pos, mv)
+}
+
+/// `SEE.evaluateMove`.
+pub fn evaluate_move(pos: &Pos, mv: &JsMove) -> i32 {
+    exchange(pos, mv)
+}
+
+fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
+    let mut occ = pos.state().sq;
+    let captured = if mv.is_en_passant() {
+        if mv.piece > 0 {
+            -PAWN
+        } else {
+            PAWN
+        }
+    } else if mv.is_capture() {
+        mv.captured
+    } else {
+        EMPTY
+    };
+    let promotion_gain = if mv.is_promotion() {
+        piece_value(mv.promoted) - piece_value(mv.piece)
+    } else {
+        0
+    };
+    let mut gains: Vec<i32> = vec![piece_value(captured) + promotion_gain];
+    let target = mv.to as usize;
+    let mut on_square = if mv.is_promotion() {
+        mv.promoted
+    } else {
+        mv.piece
+    };
+    occ[mv.from as usize] = EMPTY;
+    if mv.is_en_passant() {
+        let pawn_square = if mv.piece > 0 { target + 8 } else { target - 8 };
+        occ[pawn_square] = EMPTY;
+    }
+    occ[target] = on_square;
+    let mut wk = i32::from(pos.king_square(true));
+    let mut bk = i32::from(pos.king_square(false));
+    let mut side: i32 = if mv.piece > 0 { -1 } else { 1 };
+    let mut depth = 0usize;
+    while let Some((square, piece)) = least_valuable_attacker(&mut occ, target, side, wk, bk) {
+        depth += 1;
+        gains.push(piece_value(on_square) - gains[depth - 1]);
+        occ[square] = EMPTY;
+        on_square = piece;
+        if piece == KING {
+            wk = target as i32;
+        } else if piece == -KING {
+            bk = target as i32;
+        }
+        occ[target] = on_square;
+        side = -side;
+    }
+    while depth > 0 {
+        gains[depth - 1] = -((-gains[depth - 1]).max(gains[depth]));
+        depth -= 1;
+    }
+    gains[0]
+}
+
+fn least_valuable_attacker(
+    occ: &mut [i8; 64],
+    square: usize,
+    side: i32,
+    wk: i32,
+    bk: i32,
+) -> Option<(usize, i8)> {
+    let t = &*TABLES;
+    let sign: i8 = if side > 0 { 1 } else { -1 };
+    let pawn = PAWN * sign;
+    let pawns = if side > 0 {
+        &t.pawn_from_white[square]
+    } else {
+        &t.pawn_from_black[square]
+    };
+    for &from in pawns {
+        let from = from as usize;
+        if occ[from] == pawn && !exposes_own_king(occ, from, square, pawn, side, wk, bk) {
+            return Some((from, pawn));
+        }
+    }
+    let knight = KNIGHT * sign;
+    for &from in &t.knight_from[square] {
+        let from = from as usize;
+        if occ[from] == knight && !exposes_own_king(occ, from, square, knight, side, wk, bk) {
+            return Some((from, knight));
+        }
+    }
+    for pass in 0..3 {
+        let piece = match pass {
+            0 => BISHOP,
+            1 => ROOK,
+            _ => QUEEN,
+        } * sign;
+        let d0 = if pass == 1 { 4 } else { 0 };
+        let d1 = if pass == 0 { 4 } else { 8 };
+        for d in d0..d1 {
+            for &from in &t.ray[square * 8 + d] {
+                let from = from as usize;
+                let p = occ[from];
+                if p == EMPTY {
+                    continue;
+                }
+                if p == piece && !exposes_own_king(occ, from, square, piece, side, wk, bk) {
+                    return Some((from, piece));
+                }
+                break;
+            }
+        }
+    }
+    let king = KING * sign;
+    for &from in &t.king_from[square] {
+        if occ[from as usize] == king {
+            return Some((from as usize, king));
+        }
+    }
+    None
+}
+
+fn exposes_own_king(
+    occ: &mut [i8; 64],
+    from: usize,
+    target: usize,
+    piece: i8,
+    side: i32,
+    wk: i32,
+    bk: i32,
+) -> bool {
+    let king = if side > 0 { wk } else { bk };
+    if king < 0 {
+        return false;
+    }
+    let captured = occ[target];
+    occ[from] = EMPTY;
+    occ[target] = piece;
+    let exposed = king_exposed_to_slider(occ, king as usize, side);
+    occ[from] = piece;
+    occ[target] = captured;
+    exposed
+}
+
+fn king_exposed_to_slider(occ: &[i8; 64], king: usize, side: i32) -> bool {
+    let t = &*TABLES;
+    let enemy: i8 = if side > 0 { -1 } else { 1 };
+    for d in 0..8 {
+        let slider = if d < 4 { BISHOP * enemy } else { ROOK * enemy };
+        for &sq in &t.ray[king * 8 + d] {
+            let p = occ[sq as usize];
+            if p == EMPTY {
+                continue;
+            }
+            if p == slider || p == QUEEN * enemy {
+                return true;
+            }
+            break;
+        }
+    }
+    false
+}
+
+// ------------------------------------------------------------ givesCheck
+
+fn step_is_valid(previous: i32, current: i32, direction: i32) -> bool {
+    let (pr, pf) = (previous >> 3, previous & 7);
+    let (cr, cf) = (current >> 3, current & 7);
+    match direction {
+        -1 => cr == pr && cf == pf - 1,
+        1 => cr == pr && cf == pf + 1,
+        -8 => cf == pf && cr == pr - 1,
+        8 => cf == pf && cr == pr + 1,
+        -9 => cr == pr - 1 && cf == pf - 1,
+        -7 => cr == pr - 1 && cf == pf + 1,
+        7 => cr == pr + 1 && cf == pf - 1,
+        9 => cr == pr + 1 && cf == pf + 1,
+        _ => false,
+    }
+}
+
+/// `MoveOrdering.givesCheck`, evaluated on the position before the move.
+pub fn gives_check(pos: &Pos, mv: &JsMove) -> bool {
+    let white = mv.piece > 0;
+    let king = i32::from(pos.king_square(!white));
+    let kind = if mv.promoted != EMPTY {
+        mv.promoted.abs()
+    } else {
+        mv.piece.abs()
+    };
+    let to = i32::from(mv.to);
+    if kind == KNIGHT && is_knight_hop(to, king) {
+        return true;
+    }
+    if kind == PAWN && is_pawn_attack(to, king, white) {
+        return true;
+    }
+    if (kind == BISHOP || kind == ROOK || kind == QUEEN) && ray_connects(pos, to, king, kind) {
+        return true;
+    }
+    gives_discovered_check(pos, mv, king)
+}
+
+fn gives_discovered_check(pos: &Pos, mv: &JsMove, king: i32) -> bool {
+    let from = i32::from(mv.from);
+    let direction = ray_direction_from_king(king, from);
+    if direction == 0 {
+        return false;
+    }
+    if square_blocks_ray(king, i32::from(mv.to), direction, from) {
+        return false;
+    }
+    let mut current = king + direction;
+    while current != from {
+        if !(0..=63).contains(&current)
+            || !step_is_valid(current - direction, current, direction)
+            || pos.at(current as u8) != EMPTY
+        {
+            return false;
+        }
+        current += direction;
+    }
+    current += direction;
+    while (0..=63).contains(&current) && step_is_valid(current - direction, current, direction) {
+        let piece = pos.at(current as u8);
+        if piece == EMPTY {
+            current += direction;
+            continue;
+        }
+        if (piece > 0) != (mv.piece > 0) {
+            return false;
+        }
+        return slider_attacks_along(piece, direction);
+    }
+    false
+}
+
+fn ray_direction_from_king(king: i32, blocker: i32) -> i32 {
+    let rank_delta = (blocker >> 3) - (king >> 3);
+    let file_delta = (blocker & 7) - (king & 7);
+    if rank_delta == 0 && file_delta != 0 {
+        return if file_delta > 0 { 1 } else { -1 };
+    }
+    if file_delta == 0 && rank_delta != 0 {
+        return if rank_delta > 0 { 8 } else { -8 };
+    }
+    if rank_delta.abs() == file_delta.abs() && rank_delta != 0 {
+        if rank_delta > 0 {
+            return if file_delta > 0 { 9 } else { 7 };
+        }
+        return if file_delta > 0 { -7 } else { -9 };
+    }
+    0
+}
+
+fn square_blocks_ray(king: i32, square: i32, direction: i32, stop: i32) -> bool {
+    let mut current = king + direction;
+    while current != stop {
+        if !(0..=63).contains(&current) || !step_is_valid(current - direction, current, direction) {
+            return false;
+        }
+        if current == square {
+            return true;
+        }
+        current += direction;
+    }
+    false
+}
+
+fn slider_attacks_along(piece: i8, direction: i32) -> bool {
+    let kind = piece.abs();
+    if kind == QUEEN {
+        return true;
+    }
+    if matches!(direction, -1 | 1 | -8 | 8) {
+        return kind == ROOK;
+    }
+    kind == BISHOP
+}
+
+fn is_knight_hop(a: i32, b: i32) -> bool {
+    let rd = ((a >> 3) - (b >> 3)).abs();
+    let fd = ((a & 7) - (b & 7)).abs();
+    (rd == 1 && fd == 2) || (rd == 2 && fd == 1)
+}
+
+fn is_pawn_attack(pawn: i32, target: i32, white: bool) -> bool {
+    if ((pawn & 7) - (target & 7)).abs() != 1 {
+        return false;
+    }
+    let step = if white { -1 } else { 1 };
+    (target >> 3) == (pawn >> 3) + step
+}
+
+fn ray_connects(pos: &Pos, from: i32, king: i32, kind: i8) -> bool {
+    let rank_delta = (king >> 3) - (from >> 3);
+    let file_delta = (king & 7) - (from & 7);
+    let direction = if kind != BISHOP && rank_delta == 0 && file_delta != 0 {
+        if file_delta > 0 {
+            1
+        } else {
+            -1
+        }
+    } else if kind != BISHOP && file_delta == 0 && rank_delta != 0 {
+        if rank_delta > 0 {
+            8
+        } else {
+            -8
+        }
+    } else if kind != ROOK && rank_delta.abs() == file_delta.abs() && rank_delta != 0 {
+        if rank_delta > 0 {
+            if file_delta > 0 {
+                9
+            } else {
+                7
+            }
+        } else if file_delta > 0 {
+            -7
+        } else {
+            -9
+        }
+    } else {
+        0
+    };
+    if direction == 0 {
+        return false;
+    }
+    let mut current = from;
+    loop {
+        let previous = current;
+        current += direction;
+        if !(0..=63).contains(&current) {
+            return false;
+        }
+        if !step_is_valid(previous, current, direction) {
+            return false;
+        }
+        if current == king {
+            return true;
+        }
+        if pos.at(current as u8) != EMPTY {
+            return false;
+        }
+    }
+}

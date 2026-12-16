@@ -14,13 +14,20 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 
 ## Current Verified Checkpoint
 
-Last fully verified source:ef05acddd842b0763e61e3d186accc9abbd898dd (Coach2 mobility port).
-Run49898353181, job153777965887 (verify), artifact17048890393:SUCCESS.
-Component parity:210 rows x21 component fields including5 mobility fields,210 scaling rows,1921JS rounding cases all PASS against efc9907. All Rust unit/integration tests, strict rustfmt/Clippy, default/frozen/feature gates passed.
+Last fully verified source:b4216fa37b54c80a0b585b4c834633ffa1788819 (full released static evaluation).
+Run49920906484, job153858974387 (verify), artifact17058735667:SUCCESS.
+Full evaluation parity:all 47 full fields plus the 21 component fields on 210 reference rows against efc9907, scaling and rounding gates, all Rust tests, strict rustfmt/Clippy, default/frozen/feature gates passed.
 Isolated coach2-eval feature remains defaultOFF and is not called by playing search.
-Previous verified source:3528392e9da2009efdd0b093e314bd5c2e31f38b, run49881220959/job153717043590/artifact17041089077 (UCI safety).
+Previous verified source:ef05acddd842b0763e61e3d186accc9abbd898dd, run49898353181/job153777965887/artifact17048890393 (mobility).
 
-## Submitted Work: Full Released Static Evaluation (pending CI)
+## Submitted Work: Isolated Coach2 Search Port (pending CI)
+
+New opt-in feature coach2-search (implies coach2-eval, defaultOFF) in src/coach2_search/: a literal port of released search.js/moveordering.js/see.js/transpositiontable.js/zobrist.js at efc9907 on top of the Rust full evaluator. Covers Coach2 move identity/flags (a8-indexed), zobrist keys, repetition stack, 32MB TT and 8MB qsearch TT with the released replacement rule, staged/lazy picker with SEE capture scoring, killers/history/check bonus, SEE swap, quiescence with qTT, aspiration windows, reverse futility, razoring, null move, LMR table and low-material LMR, SEE and late-move pruning, check and singular extensions, root check bonus/extension, bare-king root extension, root tie verification, plateau stop, partial-iteration adoption, stability and mate stop. Probe:coach2-search-lab (TSV jobs on stdin, JSON per job). Details:[COACH2-SEARCH-PORT-RESULT.md](COACH2-SEARCH-PORT-RESULT.md).
+Local evidence (not CI):identical best move, score, completed depth, nodes, leaf nodes, cutoffs, PV, every root score and bound, stop reason and 8 pruning counters on 341 positions (startpos, 260 random game histories with repetition history at depth 5 and 7, 80 low-material endgames at depth 8).
+CI gate:node scripts/coach2_search_reference.mjs exports 37 fixed jobs (reference-inputs/coach2-search-jobs.tsv) from the frozen checkout; verify_coach2_search.py requires exact equality of every observed field, internal consistency, and that the job set still exercises all 8 counters (including singular). 6 Rust unit tests pin released LMR table, zobrist keys and two full search results.
+Still not done:clock policy (time allocation, soft/hard deadlines, plateau gate defaults, movetime overhead) only has the option plumbing and is not verified; UCI/playing engine does not use this search; no default promotion; no strength claim.
+
+## Previous Work: Full Released Static Evaluation (verified)
 
 Rust now computes every released default evaluation category (opening, position, king, pawns, mobility, tactics, endgame scale, total) in isolated src/coach2_eval/full.rs, a literal a8-indexed port of evaluation.js/trappedrook.js/attack.js at efc9907 with the released quirks kept (raw-index passer test, unguarded defender pawn geometry, Math.round/taperSym/trunc rounding). Probe: coach2-eval-lab --full FEN and --full-batch (FENs on stdin): rawTotal plus 46 leaf/total fields.
 Local evidence (not CI): 0 mismatches over 47 fields on 20,000 random-playout positions generated from the released JS (4 seeds, endgame scale non-64 in 1467) and on the 56 original reference rows. The 154 audit rows need python-chess, not run locally.
@@ -48,8 +55,8 @@ Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), and the full remaining static evaluation (opening/rook/outpost/pawn/tactical terms, Rust rawTotal and scaled total; submitted, see above).
-Continue remaining HCE terms with component-level independent oracles,then accepted Coach2 search (SEE/LMR/null/pruning/singular/root verification) and clock policy. No Coach3-versus-Coach2 strength comparison exists yet.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), and the released fixed-depth search in coach2-search (submitted, see above).
+Next:verify the search port in CI, then port the released clock policy with its own oracle, then an independent Coach2-versus-Coach3 paired comparison. No Coach3-versus-Coach2 strength comparison exists yet.
 
 ## Collaborator Evidence And Open Issues
 
@@ -103,4 +110,4 @@ User-authorized operating rule (2026-12-16, Craig), part of this continuous goal
 
 ## Takeover State
 
-Claude takeover active since 2026-12-16 (Codex paused). Last verified source ef05acd/run49898353181. Full static evaluation port submitted (see Submitted Work); its CI run is the pending handle. Next action: confirm that run, then port the accepted Coach2 search (SEE/LMR/null/pruning/singular/root) and clock policy using the Rust full evaluator behind coach2-eval. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.
+Claude takeover active since 2026-12-16 (Codex paused). Last verified source b4216fa/run49920906484 (full static evaluation). Isolated Coach2 search port submitted (see Submitted Work); its CI run is the pending handle. Next action: confirm that run, then port the released clock policy (allocateMoveTime, soft/hard deadlines, plateau gate, overhead) against the frozen reference, then run the paired Coach2-versus-Coach3 comparison. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.

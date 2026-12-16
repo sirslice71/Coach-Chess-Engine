@@ -1,0 +1,16 @@
+//! Isolated port of released Coach2 v2.0.0 search (opt-in `coach2-search`).
+//!
+//! Not the playing engine: this module reproduces Coach2's fixed-depth
+//! search on top of the ported Coach2 evaluation so its behaviour can be
+//! checked against the frozen JavaScript reference.
+pub mod ordering;
+pub mod pos;
+pub mod search;
+pub mod see;
+pub mod tt;
+
+pub use pos::{JsMove, Pos};
+pub use search::{Options, RootMove, Search, SearchResult, Stats, DEFAULT_HASH_MB};
+
+#[cfg(test)]
+mod tests;

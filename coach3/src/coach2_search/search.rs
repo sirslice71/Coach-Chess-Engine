@@ -1,0 +1,1696 @@
+//! Literal port of the released Coach2 `search.js` default path.
+//!
+//! Default released switches are hard-wired: staged ordering, lazy quiet
+//! generation, quiescence TT, late-move pruning, singular extensions
+//! (mode 1), SEE pruning, stability time, static-eval cache, razoring
+//! (400 + 300 * depth), PV legality guard and mate-aware root ties.
+use super::ordering::{order, resort, History, StagedPicker};
+use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
+use super::see::{evaluate_capture, evaluate_move, gives_check};
+use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
+use crate::coach2_eval;
+use cozy_chess::Piece;
+use std::collections::HashSet;
+use std::sync::LazyLock;
+use std::time::Instant;
+
+const DRAW: i32 = 0;
+const MAX_Q_PLY: i32 = 16;
+const ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH: i32 = 7;
+const ROOT_PLATEAU_EARLY_STOP_MIN_TIED_ROWS: usize = 8;
+const ROOT_PLATEAU_EARLY_STOP_MAX_BAND_CP: i32 = 0;
+const QSEARCH_SEE_PRUNE_THRESHOLD: i32 = -250;
+const MAX_Q_QUIET_FORCING_PLY: i32 = 1;
+const QSEARCH_QUIET_QUEEN_MIN_NON_KING_PIECES: usize = 4;
+const QSEARCH_QUIET_QUEEN_MAX_NON_KING_PIECES: usize = 6;
+const LAZY_QUIET_MIN_NON_KING_PIECES: usize = 10;
+const PVS_MIN_DEPTH: i32 = 3;
+const LMR_MIN_DEPTH: i32 = 3;
+const LMR_MIN_MOVE_INDEX: i32 = 3;
+const LMR_PV_MIN_MOVE_INDEX: i32 = 5;
+const LMR_V1_MIN_DEPTH: i32 = 5;
+const LMR_V1_MIN_MOVE_INDEX: i32 = 4;
+const LMR_V1_REDUCTION: i32 = 1;
+const NULL_MOVE_MIN_DEPTH: i32 = 3;
+const NULL_MOVE_BASE_R: i32 = 3;
+const RAZOR_MAX_DEPTH: i32 = 2;
+const RAZOR_MARGIN_BASE: i32 = 400;
+const RAZOR_MARGIN_PER_DEPTH: i32 = 300;
+const ASPIRATION_WINDOW: i32 = 25;
+const ASPIRATION_MAX_DELTA: i32 = 400;
+const SEE_PRUNE_CAPTURE_MAX_DEPTH: i32 = 6;
+const SEE_PRUNE_CAPTURE_MARGIN: i32 = 100;
+const SEE_PRUNE_QUIET_MAX_DEPTH: i32 = 4;
+const SEE_PRUNE_QUIET_MARGIN: i32 = 50;
+const HISTORY_MAX: i32 = 3000;
+const HISTORY_MAX_BONUS: i32 = 400;
+const NULL_MOVE_DECISIVE_MARGIN: i32 = 500;
+const REVERSE_FUTILITY_DEPTH: i32 = 1;
+const REVERSE_FUTILITY_MARGIN: i32 = 300;
+const LATE_MOVE_PRUNING_DEPTH: i32 = 1;
+const LATE_MOVE_PRUNING_MIN_INDEX: i32 = 7;
+const LATE_MOVE_PRUNING_STATIC_MARGIN: i32 = 200;
+const LATE_MOVE_PRUNING_MIN_NON_KING_PIECES: usize = 10;
+const QSEARCH_TT_MIN_NON_KING_PIECES: usize = 10;
+const QSEARCH_TT_HASH_MIX: u64 = 0x9e37_79b9_7f4a_7c15;
+const MAX_CHECK_EXTENSIONS: i32 = 1;
+const ROOT_CHECK_ORDER_BONUS: i32 = 48_000;
+const ROOT_CHECK_EXTENSION: i32 = 3;
+const ROOT_CHECK_MAX_REPLIES: usize = 8;
+const ROOT_BARE_KING_ROOK_PAWN_MIN_DEPTH: i32 = 8;
+const ROOT_BARE_KING_ROOK_PAWN_MAX_MOVES: usize = 5;
+const ROOT_BARE_KING_ROOK_PAWN_EXTENSION: i32 = 1;
+const CHECK_EXTENSION_MAX_DEPTH: i32 = 3;
+const ROOT_TIE_VERIFY_MIN_DEPTH: i32 = 6;
+const ROOT_TIE_VERIFY_SCORE_FLOOR: i32 = 300;
+const ROOT_PAWN_ENDING_TIE_VERIFY_SCORE_FLOOR: i32 = 150;
+const ROOT_EXTENDED_ENDING_TIE_VERIFY_SCORE_FLOOR: i32 = 1000;
+const ROOT_TIE_VERIFY_MAX_MOVES: usize = 6;
+const ROOT_TIE_VERIFY_LOW_NON_PAWN_MAX_MOVES: usize = 8;
+const ROOT_TIE_VERIFY_SCORE_TOLERANCE: i32 = 10;
+const ROOT_TIE_VERIFY_MAX_NON_PAWN_MATERIAL: usize = 4;
+const STATIC_EVAL_CACHE_ENTRIES: usize = 1 << 17;
+const SINGULAR_MIN_DEPTH: i32 = 6;
+const SINGULAR_TT_DEPTH_SLACK: i32 = 3;
+const SINGULAR_MARGIN: i32 = 2;
+const SE_SLOTS: usize = 256;
+pub const DEFAULT_HASH_MB: usize = 32;
+
+/// `LMR_TABLE[d][m] = floor(0.75 + ln d * ln m / 2.25)` (0 for d < 1 or m = 0).
+pub static LMR_TABLE: LazyLock<[[i32; 64]; 64]> = LazyLock::new(|| {
+    let mut table = [[0; 64]; 64];
+    for (d, row) in table.iter_mut().enumerate() {
+        for (m, value) in row.iter_mut().enumerate().skip(1) {
+            if d >= 1 {
+                *value = (0.75 + (d as f64).ln() * (m as f64).ln() / 2.25).floor() as i32;
+            }
+        }
+    }
+    table
+});
+
+fn lmr_reduction(depth: i32, move_index: i32, pv_node: bool) -> i32 {
+    let r = LMR_TABLE[depth.min(63) as usize][(move_index + 1).min(63) as usize];
+    (r - i32::from(pv_node)).max(0)
+}
+
+pub fn qsearch_table_size_mb(hash_mb: usize) -> usize {
+    (hash_mb / 4).clamp(1, 8)
+}
+
+static CLOCK_ORIGIN: LazyLock<Instant> = LazyLock::new(Instant::now);
+
+/// Milliseconds on a monotonic clock (stands in for `performance.now()`).
+pub fn now_ms() -> f64 {
+    CLOCK_ORIGIN.elapsed().as_secs_f64() * 1000.0
+}
+
+#[derive(Debug)]
+pub struct Timeout;
+
+type Score = Result<i32, Timeout>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bound {
+    Upper,
+    Lower,
+    Exact,
+}
+
+impl Bound {
+    pub fn name(self) -> &'static str {
+        match self {
+            Bound::Upper => "upper",
+            Bound::Lower => "lower",
+            Bound::Exact => "exact",
+        }
+    }
+}
+
+fn root_score_bound(score: i32, alpha: i32, beta: i32) -> Bound {
+    if score <= alpha {
+        Bound::Upper
+    } else if score >= beta {
+        Bound::Lower
+    } else {
+        Bound::Exact
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct RootMove {
+    pub mv: JsMove,
+    pub score: i32,
+    pub bound: Option<Bound>,
+    pub depth: i32,
+}
+
+#[derive(Clone, Debug)]
+struct Iteration {
+    best: Option<JsMove>,
+    score: i32,
+    root_moves: Vec<RootMove>,
+    bound: Option<Bound>,
+    partial_depth: Option<i32>,
+}
+
+struct Partial {
+    depth: i32,
+    root_moves: Vec<RootMove>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PlateauGate {
+    pub score_band_cp: Option<i32>,
+    pub min_stop_ms: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    pub deadline_ms: Option<f64>,
+    pub soft_deadline_ms: Option<f64>,
+    pub mate_stop: bool,
+    pub root_plateau_early_stop: bool,
+    pub plateau_gate: Option<PlateauGate>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Stats {
+    pub nodes: u64,
+    pub leaf_nodes: u64,
+    pub cutoffs: u64,
+    pub killer_cutoffs: u64,
+    pub razor_cutoffs: u64,
+    pub pvs_researches: u64,
+    pub root_pvs_researches: u64,
+    pub lmr_reductions: u64,
+    pub lmr_researches: u64,
+    pub null_attempts: u64,
+    pub null_cutoffs: u64,
+    pub singular_tests: u64,
+    pub singular_extensions: u64,
+    pub reverse_futility_cutoffs: u64,
+    pub qtt_probes: u64,
+    pub qtt_hits: u64,
+    pub qtt_cutoffs: u64,
+    pub late_move_prunes: u64,
+    pub see_prunes: u64,
+    pub aspiration_researches: u64,
+    pub partial_adoptions: u64,
+}
+
+#[derive(Clone, Debug)]
+pub struct SearchResult {
+    pub best: Option<JsMove>,
+    /// White-relative score (`lastSearchScore`).
+    pub score: i32,
+    pub completed_depth: i32,
+    pub interrupted_depth: Option<i32>,
+    pub stop_reason: &'static str,
+    pub plateau_deferred: u32,
+    pub partial_depth: Option<i32>,
+    pub root_bound: Option<Bound>,
+    pub root_moves: Vec<RootMove>,
+    pub pv: Vec<JsMove>,
+    pub stats: Stats,
+}
+
+enum Picker {
+    Staged(StagedPicker),
+    Lazy {
+        captures: StagedPicker,
+        quiets: Option<StagedPicker>,
+    },
+}
+
+pub struct Search {
+    pub pos: Pos,
+    tt: Table,
+    qtt: Table,
+    history: Box<History>,
+    killers: Vec<[i32; 2]>,
+    se_excluded: [i32; SE_SLOTS],
+    se_root_depth: i32,
+    eval_cache: Vec<Option<(u64, i32)>>,
+    deadline: Option<f64>,
+    soft_deadline: Option<f64>,
+    partial: Option<Partial>,
+    pub stats: Stats,
+    pub last_search_score: i32,
+}
+
+impl Search {
+    pub fn new(pos: Pos, hash_mb: usize) -> Self {
+        Self {
+            pos,
+            tt: Table::new(hash_mb),
+            qtt: Table::new(qsearch_table_size_mb(hash_mb)),
+            history: Box::new([[0; 64]; 64]),
+            killers: Vec::new(),
+            se_excluded: [-1; SE_SLOTS],
+            se_root_depth: 0,
+            eval_cache: vec![None; STATIC_EVAL_CACHE_ENTRIES],
+            deadline: None,
+            soft_deadline: None,
+            partial: None,
+            stats: Stats::default(),
+            last_search_score: 0,
+        }
+    }
+
+    fn white_relative_eval(&mut self) -> i32 {
+        let hash = self.pos.hash();
+        let index = (hash as usize) & (STATIC_EVAL_CACHE_ENTRIES - 1);
+        if let Some((key, score)) = self.eval_cache[index] {
+            if key == hash {
+                return score;
+            }
+        }
+        let score = coach2_eval::evaluate(self.pos.board()).total;
+        self.eval_cache[index] = Some((hash, score));
+        score
+    }
+
+    fn side_eval(&mut self) -> i32 {
+        let white = self.white_relative_eval();
+        if self.pos.white_to_move() {
+            white
+        } else {
+            -white
+        }
+    }
+
+    fn has_repetition_history(&self) -> bool {
+        self.pos.repetition_count() > 1
+    }
+
+    fn killers_at(&mut self, ply: i32) -> [i32; 2] {
+        let ply = ply as usize;
+        if self.killers.len() <= ply {
+            self.killers.resize(ply + 1, [-1, -1]);
+        }
+        self.killers[ply]
+    }
+
+    fn check_deadline(&self) -> Result<(), Timeout> {
+        match self.deadline {
+            Some(deadline) if self.stats.nodes & 1023 == 0 && now_ms() >= deadline => Err(Timeout),
+            _ => Ok(()),
+        }
+    }
+
+    fn update_history(&mut self, mv: &JsMove, bonus: i32) {
+        let h = &mut self.history[mv.from as usize][mv.to as usize];
+        // Math.trunc(h * |bonus| / 3000) on exact small integers.
+        *h = *h + bonus - (*h * bonus.abs()) / HISTORY_MAX;
+    }
+
+    fn has_promotion_ready_pawn(&self) -> bool {
+        let white = self.pos.white_to_move();
+        let (pawn, start) = if white { (PAWN, 8u8) } else { (-PAWN, 48u8) };
+        (start..start + 8).any(|sq| self.pos.at(sq) == pawn)
+    }
+
+    fn total_non_pawn(&self) -> usize {
+        self.pos.non_pawn_count(true) + self.pos.non_pawn_count(false)
+    }
+
+    fn is_low_material_ending(&self) -> bool {
+        self.total_non_pawn() <= 2
+    }
+
+    fn side_has_only_king_and_pawns(&self) -> bool {
+        self.pos.non_pawn_count(self.pos.white_to_move()) == 0
+    }
+
+    fn has_reverse_futility_material(&self) -> bool {
+        let white = self.pos.white_to_move();
+        self.pos.count(white, Piece::Rook) + self.pos.count(white, Piece::Queen) > 0
+    }
+
+    fn picker_next(&mut self, picker: &mut Picker, ply: i32) -> Option<JsMove> {
+        let killers = self.killers_at(ply);
+        match picker {
+            Picker::Staged(p) => p.next(&self.pos, killers, &self.history),
+            Picker::Lazy { captures, quiets } => {
+                if let Some(mv) = captures.next(&self.pos, killers, &self.history) {
+                    return Some(mv);
+                }
+                if quiets.is_none() {
+                    let list: Vec<JsMove> = self
+                        .pos
+                        .legal_moves()
+                        .into_iter()
+                        .filter(|m| !m.is_capture())
+                        .collect();
+                    *quiets = Some(StagedPicker::new(list, killers, None, true, false));
+                }
+                quiets
+                    .as_mut()
+                    .expect("quiet picker")
+                    .next(&self.pos, killers, &self.history)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ root
+
+    pub fn best_move(&mut self, depth: i32, options: &Options) -> SearchResult {
+        if !self.pos.has_legal_move() {
+            let score = if self.pos.in_check() { -MATE } else { 0 };
+            self.last_search_score = score * self.pos.side_sign();
+            return SearchResult {
+                best: None,
+                score: self.last_search_score,
+                completed_depth: 0,
+                interrupted_depth: None,
+                stop_reason: "nomoves",
+                plateau_deferred: 0,
+                partial_depth: None,
+                root_bound: None,
+                root_moves: Vec::new(),
+                pv: Vec::new(),
+                stats: Stats::default(),
+            };
+        }
+        self.search_root(depth, options)
+    }
+
+    pub fn search_root(&mut self, max_depth: i32, options: &Options) -> SearchResult {
+        let root_sign = self.pos.side_sign();
+        self.deadline = options.deadline_ms;
+        self.soft_deadline = options.soft_deadline_ms;
+        let stability_start = now_ms();
+        let stability_base_span = self
+            .soft_deadline
+            .map_or(0.0, |soft| (soft - stability_start).max(0.0));
+        let mut stability_best_key: Option<i32> = None;
+        let mut stability_count = 0;
+        let mut stability_prev_score: Option<i32> = None;
+        self.eval_cache.fill(None);
+        self.killers.clear();
+        *self.history = [[0; 64]; 64];
+        self.stats = Stats::default();
+        let mut result: Option<Iteration> = None;
+        let mut completed_depth = 0;
+        let mut interrupted_depth = None;
+        let mut stop_reason = "depth";
+        let mut plateau_deferred = 0;
+        let mut previous_score = 0;
+        let mut previous_plateau_key: Option<i32> = None;
+        let fallback_tt_move = self.pick_fallback_move(true, false);
+        let checkpoint = self.pos.clone();
+
+        for depth in 1..=max_depth {
+            self.partial = None;
+            if depth > 1
+                && result.is_some()
+                && self.soft_deadline.is_some_and(|soft| now_ms() >= soft)
+            {
+                stop_reason = "soft";
+                break;
+            }
+            if self.check_deadline().is_err() {
+                interrupted_depth = Some(depth);
+                break;
+            }
+            self.tt.next_age();
+            self.qtt.next_age();
+            let (mut alpha, mut beta) = (-INFINITY, INFINITY);
+            if depth > 1 {
+                alpha = previous_score - ASPIRATION_WINDOW;
+                beta = previous_score + ASPIRATION_WINDOW;
+            }
+            let mut iteration = match self.search_iteration(depth, alpha, beta) {
+                Ok(it) => it,
+                Err(Timeout) => {
+                    self.recover(&checkpoint);
+                    interrupted_depth = Some(depth);
+                    stop_reason = "hard";
+                    result = self.adopt_partial_iteration(result, depth);
+                    break;
+                }
+            };
+            let (mut asp_alpha, mut asp_beta) = (alpha, beta);
+            let mut asp_delta = ASPIRATION_WINDOW;
+            let mut timed_out = false;
+            while depth > 1 && (iteration.score <= asp_alpha || iteration.score >= asp_beta) {
+                self.stats.aspiration_researches += 1;
+                asp_delta *= 2;
+                if asp_delta > ASPIRATION_MAX_DELTA {
+                    asp_alpha = -INFINITY;
+                    asp_beta = INFINITY;
+                } else if iteration.score <= asp_alpha {
+                    asp_alpha = (-INFINITY).max(iteration.score - asp_delta);
+                } else {
+                    asp_beta = INFINITY.min(iteration.score + asp_delta);
+                }
+                match self.search_iteration(depth, asp_alpha, asp_beta) {
+                    Ok(it) => iteration = it,
+                    Err(Timeout) => {
+                        self.recover(&checkpoint);
+                        interrupted_depth = Some(depth);
+                        stop_reason = "hard";
+                        result = self.adopt_partial_iteration(result, depth);
+                        timed_out = true;
+                        break;
+                    }
+                }
+                if asp_alpha == -INFINITY && asp_beta == INFINITY {
+                    break;
+                }
+            }
+            if timed_out {
+                break;
+            }
+            let prev_iter_score = previous_score;
+            let best_key = iteration.best.map(|m| m.key());
+            let best_score = iteration.score;
+            result = Some(iteration);
+            if self.soft_deadline.is_some() && best_key.is_some() {
+                if best_key == stability_best_key {
+                    stability_count += 1;
+                } else {
+                    stability_count = 0;
+                    stability_best_key = best_key;
+                }
+                let mut factor = if depth <= 1 {
+                    1.0
+                } else if stability_count >= 3 {
+                    0.6
+                } else if stability_count >= 1 {
+                    0.85
+                } else {
+                    1.3
+                };
+                if let Some(prev) = stability_prev_score {
+                    if best_score.abs() < MATE_THRESHOLD && prev - best_score >= 30 {
+                        factor *= 1.25;
+                    }
+                }
+                stability_prev_score = Some(best_score);
+                let mut soft = stability_start + stability_base_span * factor;
+                if let Some(deadline) = self.deadline {
+                    soft = soft.min(deadline);
+                }
+                self.soft_deadline = Some(soft);
+            }
+            previous_score = best_score;
+            completed_depth = depth;
+            if options.mate_stop
+                && best_key.is_some()
+                && best_score >= MATE_THRESHOLD
+                && completed_depth >= 2 * ((MATE - best_score + 1) / 2) + 2
+            {
+                stop_reason = "mate";
+                break;
+            }
+            let rows = &result.as_ref().expect("result").root_moves;
+            if options.root_plateau_early_stop
+                && self.deadline.is_some()
+                && completed_depth >= ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH - 1
+                && best_key.is_some()
+                && is_non_mate_root_plateau(rows)
+            {
+                if completed_depth >= ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH
+                    && previous_plateau_key == best_key
+                {
+                    if self.plateau_gate_allows_stop(options, prev_iter_score, best_score) {
+                        stop_reason = "plateau";
+                        break;
+                    }
+                    plateau_deferred += 1;
+                }
+                previous_plateau_key = best_key;
+            } else {
+                previous_plateau_key = None;
+            }
+        }
+
+        let mut result = match result {
+            Some(r) => r,
+            None => {
+                let fallback = fallback_tt_move.or_else(|| self.pick_fallback_move(false, true));
+                Iteration {
+                    best: fallback,
+                    score: 0,
+                    root_moves: fallback
+                        .map(|mv| RootMove {
+                            mv,
+                            score: 0,
+                            bound: None,
+                            depth: 0,
+                        })
+                        .into_iter()
+                        .collect(),
+                    bound: None,
+                    partial_depth: None,
+                }
+            }
+        };
+        result = self.verify_root_tie(completed_depth, result);
+        let mut pv = if completed_depth > 0 && result.best.is_some() {
+            self.build_pv()
+        } else {
+            result.best.into_iter().collect()
+        };
+        if let Some(best) = result.best {
+            if pv.first().map(|m| m.key()) != Some(best.key()) {
+                pv = vec![best];
+            }
+        }
+        self.last_search_score = result.score * root_sign;
+        self.deadline = None;
+        self.soft_deadline = None;
+        SearchResult {
+            best: result.best,
+            score: self.last_search_score,
+            completed_depth,
+            interrupted_depth,
+            stop_reason,
+            plateau_deferred,
+            partial_depth: result.partial_depth,
+            root_bound: result.bound,
+            root_moves: result.root_moves,
+            pv,
+            stats: self.stats,
+        }
+    }
+
+    fn recover(&mut self, checkpoint: &Pos) {
+        self.pos = checkpoint.clone();
+        self.se_excluded = [-1; SE_SLOTS];
+    }
+
+    fn plateau_gate_allows_stop(&self, options: &Options, prev: i32, score: i32) -> bool {
+        let Some(gate) = options.plateau_gate else {
+            return true;
+        };
+        if let Some(band) = gate.score_band_cp {
+            if (score - prev).abs() > band {
+                return false;
+            }
+        }
+        if let Some(min_stop) = gate.min_stop_ms {
+            let cap = self.soft_deadline.unwrap_or(f64::INFINITY);
+            if now_ms() < min_stop.min(cap) {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn search_iteration(
+        &mut self,
+        depth: i32,
+        mut alpha: i32,
+        beta: i32,
+    ) -> Result<Iteration, Timeout> {
+        self.se_root_depth = depth;
+        let mut best: Option<JsMove> = None;
+        let mut best_score = -INFINITY;
+        let alpha_original = alpha;
+        self.partial = Some(Partial {
+            depth,
+            root_moves: Vec::new(),
+        });
+        let mut moves = self.pos.legal_moves();
+        let tt_entry = if self.has_repetition_history() {
+            None
+        } else {
+            self.tt.probe(self.pos.hash())
+        };
+        let tt_key = tt_entry.and_then(|e| e.mv).map(|m| m.key());
+        order(
+            &self.pos,
+            &mut moves,
+            [-1, -1],
+            tt_key,
+            Some(&self.history),
+            false,
+        );
+        let white = self.pos.white_to_move();
+        let pawn = if white { PAWN } else { -PAWN };
+        let start = if white { 8u8 } else { 48u8 };
+        let root_has_pawn_on_seventh = (start..start + 8).any(|sq| self.pos.at(sq) == pawn);
+        let bare_king_conversion =
+            depth >= ROOT_BARE_KING_ROOK_PAWN_MIN_DEPTH && self.is_bare_king_rook_pawn_root(&moves);
+        let mut forcing_check_key: Option<i32> = None;
+        if root_has_pawn_on_seventh {
+            let mut count = 0;
+            for mv in &moves {
+                if !mv.is_capture() && !mv.is_promotion() && gives_check(&self.pos, mv) {
+                    count += 1;
+                    forcing_check_key = Some(mv.key());
+                    if count > 1 {
+                        forcing_check_key = None;
+                        break;
+                    }
+                }
+            }
+        }
+        if let Some(key) = forcing_check_key {
+            for mv in moves.iter_mut() {
+                if mv.key() == key {
+                    mv.score += ROOT_CHECK_ORDER_BONUS;
+                }
+            }
+            resort(&mut moves);
+        }
+        for (index, mv) in moves.iter().enumerate() {
+            self.check_deadline()?;
+            self.pos.make(mv);
+            let window_alpha = alpha;
+            let gives = self.pos.in_check();
+            let quiet_check = gives
+                && Some(mv.key()) == forcing_check_key
+                && !mv.is_capture()
+                && !mv.is_promotion();
+            let reply_count = if quiet_check {
+                self.pos.legal_moves().len()
+            } else {
+                usize::MAX
+            };
+            let child_depth = depth - 1
+                + if quiet_check && reply_count <= ROOT_CHECK_MAX_REPLIES {
+                    ROOT_CHECK_EXTENSION
+                } else {
+                    0
+                }
+                + if bare_king_conversion {
+                    ROOT_BARE_KING_ROOK_PAWN_EXTENSION
+                } else {
+                    0
+                };
+            let score = if index > 0 && depth >= 2 {
+                let mut s = -self.negamax(
+                    child_depth,
+                    -alpha - 1,
+                    -alpha,
+                    1,
+                    false,
+                    MAX_CHECK_EXTENSIONS,
+                    true,
+                )?;
+                if s > alpha && s < beta {
+                    self.stats.root_pvs_researches += 1;
+                    s = -self.negamax(
+                        child_depth,
+                        -beta,
+                        -alpha,
+                        1,
+                        false,
+                        MAX_CHECK_EXTENSIONS,
+                        true,
+                    )?;
+                }
+                s
+            } else {
+                -self.negamax(
+                    child_depth,
+                    -beta,
+                    -alpha,
+                    1,
+                    false,
+                    MAX_CHECK_EXTENSIONS,
+                    true,
+                )?
+            };
+            self.pos.undo();
+            let row = RootMove {
+                mv: *mv,
+                score,
+                bound: Some(root_score_bound(score, window_alpha, beta)),
+                depth,
+            };
+            self.partial.as_mut().expect("partial").root_moves.push(row);
+            if score > best_score {
+                best_score = score;
+                best = Some(*mv);
+                if score > alpha {
+                    alpha = score;
+                }
+            }
+            if alpha >= beta {
+                break;
+            }
+        }
+        let mut root_moves = self.partial.as_ref().expect("partial").root_moves.clone();
+        root_moves.sort_by_key(|m| std::cmp::Reverse(m.score));
+        let flag = if best_score <= alpha_original {
+            Flag::Upper
+        } else if best_score >= beta {
+            Flag::Lower
+        } else {
+            Flag::Exact
+        };
+        if !self.has_repetition_history() {
+            self.tt.store(
+                self.pos.hash(),
+                depth,
+                score_to_tt(best_score, 0),
+                flag,
+                best,
+            );
+        }
+        Ok(Iteration {
+            best,
+            score: best_score,
+            root_moves,
+            bound: Some(match flag {
+                Flag::Exact => Bound::Exact,
+                Flag::Lower => Bound::Lower,
+                Flag::Upper => Bound::Upper,
+            }),
+            partial_depth: None,
+        })
+    }
+
+    fn is_bare_king_rook_pawn_root(&self, moves: &[JsMove]) -> bool {
+        if moves.len() > ROOT_BARE_KING_ROOK_PAWN_MAX_MOVES {
+            return false;
+        }
+        let white = self.pos.white_to_move();
+        let side = self.pos.count(white, Piece::Pawn) + self.pos.non_pawn_count(white);
+        if side != 0 {
+            return false;
+        }
+        let them = !white;
+        self.pos.count(them, Piece::Rook) == 1
+            && self.pos.count(them, Piece::Pawn) > 0
+            && self.pos.count(them, Piece::Knight) == 0
+            && self.pos.count(them, Piece::Bishop) == 0
+            && self.pos.count(them, Piece::Queen) == 0
+    }
+
+    fn adopt_partial_iteration(
+        &mut self,
+        result: Option<Iteration>,
+        depth: i32,
+    ) -> Option<Iteration> {
+        let partial = self.partial.take();
+        let Some(p) = partial.filter(|p| p.depth == depth && !p.root_moves.is_empty()) else {
+            return result;
+        };
+        let sorted = || {
+            let mut rows = p.root_moves.clone();
+            rows.sort_by_key(|m| std::cmp::Reverse(m.score));
+            rows
+        };
+        let Some(current) = result.as_ref().filter(|r| r.best.is_some()) else {
+            let mut candidate: Option<RootMove> = None;
+            for row in &p.root_moves {
+                if row.bound == Some(Bound::Exact) && candidate.is_none_or(|c| row.score > c.score)
+                {
+                    candidate = Some(*row);
+                }
+            }
+            let Some(c) = candidate else {
+                return result;
+            };
+            self.stats.partial_adoptions += 1;
+            return Some(Iteration {
+                best: Some(c.mv),
+                score: c.score,
+                root_moves: sorted(),
+                bound: c.bound,
+                partial_depth: Some(depth),
+            });
+        };
+        if p.root_moves.len() < 2 {
+            return result;
+        }
+        let first = p.root_moves[0];
+        if Some(first.mv.key()) != current.best.map(|m| m.key())
+            || first.bound != Some(Bound::Exact)
+        {
+            return result;
+        }
+        let mut candidate: Option<RootMove> = None;
+        for row in &p.root_moves[1..] {
+            if matches!(row.bound, Some(Bound::Exact | Bound::Lower))
+                && row.score > first.score
+                && candidate.is_none_or(|c| row.score > c.score)
+            {
+                candidate = Some(*row);
+            }
+        }
+        let Some(c) = candidate else {
+            return result;
+        };
+        self.stats.partial_adoptions += 1;
+        let searched: HashSet<i32> = p.root_moves.iter().map(|r| r.mv.key()).collect();
+        let mut rows = sorted();
+        rows.extend(
+            current
+                .root_moves
+                .iter()
+                .filter(|r| !searched.contains(&r.mv.key()))
+                .copied(),
+        );
+        Some(Iteration {
+            best: Some(c.mv),
+            score: c.score,
+            root_moves: rows,
+            bound: c.bound,
+            partial_depth: Some(depth),
+        })
+    }
+
+    fn root_tie_floor(&self) -> Option<i32> {
+        let non_pawn = self.total_non_pawn();
+        let pawns = self.pos.count(true, Piece::Pawn) + self.pos.count(false, Piece::Pawn);
+        if non_pawn == 0 && pawns > 0 {
+            return Some(ROOT_PAWN_ENDING_TIE_VERIFY_SCORE_FLOOR);
+        }
+        if non_pawn <= 2 {
+            return Some(ROOT_TIE_VERIFY_SCORE_FLOOR);
+        }
+        if non_pawn <= ROOT_TIE_VERIFY_MAX_NON_PAWN_MATERIAL {
+            return Some(ROOT_EXTENDED_ENDING_TIE_VERIFY_SCORE_FLOOR);
+        }
+        None
+    }
+
+    fn verify_root_tie(&mut self, depth: i32, result: Iteration) -> Iteration {
+        let floor = self.root_tie_floor();
+        let non_pawn = self.total_non_pawn();
+        let Some(best_move) = result.best else {
+            return result;
+        };
+        let Some(floor) = floor else {
+            return result;
+        };
+        if depth < ROOT_TIE_VERIFY_MIN_DEPTH
+            || result.root_moves.len() < 2
+            || result.score.abs() < floor
+            || non_pawn > ROOT_TIE_VERIFY_MAX_NON_PAWN_MATERIAL
+        {
+            return result;
+        }
+        let top = result.root_moves[0].score;
+        let max_moves = if non_pawn <= 1 {
+            ROOT_TIE_VERIFY_LOW_NON_PAWN_MAX_MOVES
+        } else {
+            ROOT_TIE_VERIFY_MAX_MOVES
+        };
+        let tied: Vec<RootMove> = result
+            .root_moves
+            .iter()
+            .filter(|r| r.score == top)
+            .take(max_moves)
+            .copied()
+            .collect();
+        if tied.len() < 2 {
+            return result;
+        }
+        let mut best_row = tied[0];
+        let mut best_verified = -INFINITY;
+        let mut verified: Vec<(i32, i32)> = Vec::new();
+        let isolated = non_pawn <= 1;
+        let checkpoint = self.pos.clone();
+        for row in &tied {
+            let saved = if isolated {
+                let mut tt = Table::new(self.tt.size_mb);
+                tt.age = self.tt.age;
+                let mut qtt = Table::new(self.qtt.size_mb);
+                qtt.age = self.qtt.age;
+                Some((
+                    std::mem::replace(&mut self.tt, tt),
+                    std::mem::replace(&mut self.qtt, qtt),
+                ))
+            } else {
+                None
+            };
+            self.pos.make(&row.mv);
+            let outcome = self.negamax(
+                depth,
+                -INFINITY,
+                INFINITY,
+                1,
+                false,
+                MAX_CHECK_EXTENSIONS,
+                true,
+            );
+            if let Some((tt, qtt)) = saved {
+                self.tt = tt;
+                self.qtt = qtt;
+            }
+            let score = match outcome {
+                Ok(s) => {
+                    self.pos.undo();
+                    -s
+                }
+                Err(Timeout) => {
+                    self.recover(&checkpoint);
+                    return result;
+                }
+            };
+            verified.push((row.mv.key(), score));
+            let delta = score - best_verified;
+            let tolerance =
+                if score.abs() >= MATE_THRESHOLD || best_verified.abs() >= MATE_THRESHOLD {
+                    0
+                } else {
+                    ROOT_TIE_VERIFY_SCORE_TOLERANCE
+                };
+            if delta > tolerance
+                || (delta.abs() <= tolerance
+                    && root_tie_preference(&row.mv) > root_tie_preference(&best_row.mv))
+            {
+                best_row = *row;
+                best_verified = score;
+            }
+        }
+        if best_row.mv.key() != best_move.key() || best_verified != result.score {
+            let lookup = |key: i32| verified.iter().find(|(k, _)| *k == key).map(|(_, s)| *s);
+            let mut rows: Vec<RootMove> = result
+                .root_moves
+                .iter()
+                .map(|r| match lookup(r.mv.key()) {
+                    Some(score) => RootMove {
+                        score,
+                        bound: Some(Bound::Exact),
+                        ..*r
+                    },
+                    None => *r,
+                })
+                .collect();
+            rows.sort_by_key(|m| std::cmp::Reverse(m.score));
+            if !self.has_repetition_history() {
+                self.tt.store(
+                    self.pos.hash(),
+                    depth,
+                    score_to_tt(best_verified, 0),
+                    Flag::Exact,
+                    Some(best_row.mv),
+                );
+            }
+            return Iteration {
+                best: Some(best_row.mv),
+                score: best_verified,
+                root_moves: rows,
+                ..result
+            };
+        }
+        result
+    }
+
+    fn build_pv(&mut self) -> Vec<JsMove> {
+        let mut pv = Vec::new();
+        let start = self.pos.moves_made();
+        let mut visited = HashSet::new();
+        visited.insert(self.pos.hash());
+        for _ in 0..64 {
+            let Some(entry) = self.tt.probe(self.pos.hash()) else {
+                break;
+            };
+            let Some(mv) = entry.mv else {
+                break;
+            };
+            let Some(legal) = self
+                .pos
+                .legal_moves()
+                .into_iter()
+                .find(|m| m.key() == mv.key())
+            else {
+                break;
+            };
+            pv.push(mv);
+            self.pos.make(&legal);
+            if !visited.insert(self.pos.hash()) {
+                break;
+            }
+        }
+        while self.pos.moves_made() > start {
+            self.pos.undo();
+        }
+        pv
+    }
+
+    fn pick_fallback_move(&mut self, use_tt: bool, use_static: bool) -> Option<JsMove> {
+        let mut moves = self.pos.legal_moves();
+        if moves.is_empty() {
+            return None;
+        }
+        if use_tt && !self.has_repetition_history() {
+            if let Some(key) = self
+                .tt
+                .probe(self.pos.hash())
+                .and_then(|e| e.mv)
+                .map(|m| m.key())
+            {
+                if let Some(mv) = moves.iter().find(|m| m.key() == key) {
+                    return Some(*mv);
+                }
+            }
+        }
+        if !use_static {
+            return None;
+        }
+        order(
+            &self.pos,
+            &mut moves,
+            [-1, -1],
+            None,
+            Some(&self.history),
+            false,
+        );
+        let root_white = self.pos.white_to_move();
+        let mut best = moves[0];
+        let mut best_score = -INFINITY;
+        for mv in &moves {
+            self.pos.make(mv);
+            let white = self.white_relative_eval();
+            self.pos.undo();
+            let mut score = if root_white { white } else { -white };
+            if mv.is_capture() && mv.see.unwrap_or(0) < 0 {
+                score += mv.see.unwrap_or(0);
+            }
+            if score > best_score {
+                best_score = score;
+                best = *mv;
+            }
+        }
+        Some(best)
+    }
+
+    // --------------------------------------------------------- interior
+
+    #[allow(clippy::too_many_arguments)]
+    fn negamax(
+        &mut self,
+        depth: i32,
+        mut alpha: i32,
+        mut beta: i32,
+        ply: i32,
+        is_root: bool,
+        extensions_left: i32,
+        null_allowed: bool,
+    ) -> Score {
+        self.check_deadline()?;
+        self.stats.nodes += 1;
+        if self.pos.is_rule_draw() {
+            return Ok(DRAW);
+        }
+        let alpha_original = alpha;
+        let repetition_history = self.has_repetition_history();
+        let se_excluded_key = if (ply as usize) < SE_SLOTS {
+            self.se_excluded[ply as usize]
+        } else {
+            -1
+        };
+        let tt_entry = if repetition_history || se_excluded_key >= 0 {
+            None
+        } else {
+            self.tt.probe(self.pos.hash())
+        };
+        let tt_move = tt_entry.and_then(|e| e.mv);
+        if let Some(entry) = tt_entry {
+            if !is_root && entry.depth >= depth {
+                let tt_score = score_from_tt(entry.score, ply);
+                match entry.flag {
+                    Flag::Exact => return Ok(tt_score),
+                    Flag::Lower => alpha = alpha.max(tt_score),
+                    Flag::Upper => beta = beta.min(tt_score),
+                }
+                if alpha >= beta {
+                    return Ok(tt_score);
+                }
+            }
+        }
+        if depth == 0 {
+            return self.quiescence(alpha, beta, ply, 0);
+        }
+        let in_check = self.pos.in_check();
+        let mut static_eval: Option<i32> = None;
+        macro_rules! static_eval {
+            () => {{
+                if static_eval.is_none() {
+                    static_eval = Some(self.side_eval());
+                }
+                static_eval.expect("static eval")
+            }};
+        }
+        if se_excluded_key < 0
+            && !is_root
+            && depth == REVERSE_FUTILITY_DEPTH
+            && beta == alpha + 1
+            && !in_check
+            && alpha.abs() < MATE_THRESHOLD
+            && beta.abs() < MATE_THRESHOLD
+            && self.has_reverse_futility_material()
+            && !self.is_low_material_ending()
+            && static_eval!() - REVERSE_FUTILITY_MARGIN >= beta
+        {
+            self.stats.reverse_futility_cutoffs += 1;
+            return Ok(beta);
+        }
+        if !is_root
+            && !in_check
+            && depth <= RAZOR_MAX_DEPTH
+            && se_excluded_key < 0
+            && beta == alpha + 1
+            && alpha.abs() < MATE_THRESHOLD
+            && beta.abs() < MATE_THRESHOLD
+            && static_eval!() + RAZOR_MARGIN_BASE + RAZOR_MARGIN_PER_DEPTH * depth < alpha
+        {
+            let razor = self.quiescence(alpha, alpha + 1, ply, 0)?;
+            if razor <= alpha {
+                self.stats.razor_cutoffs += 1;
+                return Ok(razor);
+            }
+        }
+        if !is_root
+            && null_allowed
+            && !in_check
+            && beta == alpha + 1
+            && depth >= NULL_MOVE_MIN_DEPTH
+            && beta > -NULL_MOVE_DECISIVE_MARGIN
+            && beta.abs() < MATE_THRESHOLD
+        {
+            let has_piece = self.pos.non_pawn_count(self.pos.white_to_move()) > 0;
+            if has_piece && static_eval!() >= beta {
+                self.stats.null_attempts += 1;
+                let eval = static_eval!();
+                self.pos.make_null();
+                let r = NULL_MOVE_BASE_R + depth / 4 + 3.min((eval - beta).div_euclid(200));
+                let null_score = -self.negamax(
+                    (depth - r).max(0),
+                    -beta,
+                    -beta + 1,
+                    ply + 1,
+                    false,
+                    extensions_left,
+                    false,
+                )?;
+                self.pos.undo_null();
+                if null_score >= beta {
+                    self.stats.null_cutoffs += 1;
+                    return Ok(beta);
+                }
+            }
+        }
+        let tt_is_capture = tt_move.is_some_and(|m| m.is_capture());
+        let lazy = !in_check
+            && self.pos.piece_count() >= LAZY_QUIET_MIN_NON_KING_PIECES
+            && (tt_move.is_none() || tt_is_capture)
+            && !self.has_promotion_ready_pawn();
+        let tt_key = tt_move.map(|m| m.key());
+        let killers = self.killers_at(ply);
+        let mut picker = if lazy {
+            let captures: Vec<JsMove> = self
+                .pos
+                .legal_moves()
+                .into_iter()
+                .filter(JsMove::is_capture)
+                .collect();
+            Picker::Lazy {
+                captures: StagedPicker::new(captures, killers, tt_key, true, false),
+                quiets: None,
+            }
+        } else {
+            let moves = self.pos.legal_moves();
+            if moves.is_empty() {
+                return Ok(if in_check { -MATE + ply } else { DRAW });
+            }
+            Picker::Staged(StagedPicker::new(moves, killers, tt_key, true, false))
+        };
+        let mut se_tt_score = 0;
+        let se_candidate = !is_root
+            && se_excluded_key < 0
+            && !in_check
+            && tt_move.is_some()
+            && !self.is_low_material_ending()
+            && tt_entry.is_some()
+            && depth >= SINGULAR_MIN_DEPTH
+            && ply < 2 * self.se_root_depth
+            && ply < 250
+            && tt_entry.is_some_and(|e| {
+                matches!(e.flag, Flag::Lower | Flag::Exact)
+                    && e.depth >= depth - SINGULAR_TT_DEPTH_SLACK
+            })
+            && {
+                se_tt_score = score_from_tt(tt_entry.expect("entry").score, ply);
+                se_tt_score.abs() < MATE_THRESHOLD
+            };
+        let mut best_score = -INFINITY;
+        let mut best_move: Option<JsMove> = None;
+        let mut move_index = 0;
+        let mut quiets_tried: Vec<JsMove> = Vec::new();
+        while let Some(mv) = self.picker_next(&mut picker, ply) {
+            if mv.key() == se_excluded_key {
+                continue;
+            }
+            let mut se_extend = 0;
+            if se_candidate && Some(mv.key()) == tt_key {
+                let s_beta = se_tt_score - SINGULAR_MARGIN * depth;
+                let s_depth = (depth - 1) >> 1;
+                self.se_excluded[ply as usize] = mv.key();
+                let s_score = self.negamax(
+                    s_depth,
+                    s_beta - 1,
+                    s_beta,
+                    ply,
+                    false,
+                    extensions_left,
+                    false,
+                )?;
+                self.se_excluded[ply as usize] = -1;
+                self.stats.singular_tests += 1;
+                if s_score < s_beta {
+                    se_extend = 1;
+                    self.stats.singular_extensions += 1;
+                }
+            }
+            let killers = self.killers_at(ply);
+            let see_prune = self.can_see_prune(
+                depth, alpha, beta, is_root, in_check, move_index, &mv, killers,
+            );
+            let lmp = see_prune || {
+                depth == LATE_MOVE_PRUNING_DEPTH
+                    && beta == alpha + 1
+                    && !is_root
+                    && !in_check
+                    && !repetition_history
+                    && beta.abs() < MATE_THRESHOLD
+                    && move_index >= LATE_MOVE_PRUNING_MIN_INDEX
+                    && !mv.is_capture()
+                    && !mv.is_promotion()
+                    && mv.key() != killers[0]
+                    && mv.key() != killers[1]
+                    && self.pos.piece_count() >= LATE_MOVE_PRUNING_MIN_NON_KING_PIECES
+                    && !self.has_promotion_ready_pawn()
+                    && static_eval!() + LATE_MOVE_PRUNING_STATIC_MARGIN <= alpha
+            };
+            self.pos.make(&mv);
+            let gives_check = self.pos.in_check();
+            let extend =
+                i32::from(gives_check && extensions_left > 0 && depth <= CHECK_EXTENSION_MAX_DEPTH);
+            let child_depth = depth - 1 + extend.max(se_extend);
+            let child_extensions = extensions_left - extend;
+            if lmp && !gives_check {
+                if see_prune {
+                    self.stats.see_prunes += 1;
+                } else {
+                    self.stats.late_move_prunes += 1;
+                }
+                self.pos.undo();
+                move_index += 1;
+                continue;
+            }
+            let use_scout = move_index > 0 && !in_check && depth >= PVS_MIN_DEPTH;
+            let score = if use_scout {
+                let pv_node = beta - alpha > 1;
+                let low_material = self.is_low_material_ending();
+                let r = if low_material {
+                    LMR_V1_REDUCTION
+                } else {
+                    lmr_reduction(depth, move_index, pv_node)
+                };
+                let min_depth = if low_material {
+                    LMR_V1_MIN_DEPTH
+                } else {
+                    LMR_MIN_DEPTH
+                };
+                let min_index = if low_material {
+                    LMR_V1_MIN_MOVE_INDEX
+                } else if pv_node {
+                    LMR_PV_MIN_MOVE_INDEX
+                } else {
+                    LMR_MIN_MOVE_INDEX
+                };
+                let reduce = r > 0
+                    && depth >= min_depth
+                    && move_index >= min_index
+                    && !mv.is_capture()
+                    && !mv.is_promotion()
+                    && mv.key() != killers[0]
+                    && mv.key() != killers[1]
+                    && !gives_check;
+                let mut s;
+                if reduce {
+                    self.stats.lmr_reductions += 1;
+                    s = -self.negamax(
+                        (child_depth - r).max(1),
+                        -alpha - 1,
+                        -alpha,
+                        ply + 1,
+                        false,
+                        child_extensions,
+                        true,
+                    )?;
+                    if s > alpha {
+                        self.stats.lmr_researches += 1;
+                        s = -self.negamax(
+                            child_depth,
+                            -alpha - 1,
+                            -alpha,
+                            ply + 1,
+                            false,
+                            child_extensions,
+                            true,
+                        )?;
+                    }
+                } else {
+                    s = -self.negamax(
+                        child_depth,
+                        -alpha - 1,
+                        -alpha,
+                        ply + 1,
+                        false,
+                        child_extensions,
+                        true,
+                    )?;
+                }
+                if s > alpha && s < beta {
+                    self.stats.pvs_researches += 1;
+                    s = -self.negamax(
+                        child_depth,
+                        -beta,
+                        -alpha,
+                        ply + 1,
+                        false,
+                        child_extensions,
+                        true,
+                    )?;
+                }
+                s
+            } else {
+                -self.negamax(
+                    child_depth,
+                    -beta,
+                    -alpha,
+                    ply + 1,
+                    false,
+                    child_extensions,
+                    true,
+                )?
+            };
+            self.pos.undo();
+            if !mv.is_capture() && !mv.is_promotion() {
+                quiets_tried.push(mv);
+            }
+            move_index += 1;
+            if score > best_score {
+                best_score = score;
+                best_move = Some(mv);
+            }
+            if score > alpha {
+                alpha = score;
+            }
+            if alpha >= beta {
+                self.stats.cutoffs += 1;
+                if !mv.is_capture() {
+                    self.stats.killer_cutoffs += 1;
+                    let key = mv.key();
+                    let slot = &mut self.killers[ply as usize];
+                    if slot[0] != key {
+                        slot[1] = slot[0];
+                        slot[0] = key;
+                    }
+                    if !mv.is_promotion() {
+                        let bonus = HISTORY_MAX_BONUS.min(depth * depth);
+                        self.update_history(&mv, bonus);
+                        for quiet in &quiets_tried {
+                            if quiet.key() != key {
+                                self.update_history(quiet, -bonus);
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        if se_excluded_key >= 0 && move_index == 0 {
+            return Ok(alpha);
+        }
+        if move_index == 0 {
+            return Ok(if in_check { -MATE + ply } else { DRAW });
+        }
+        let flag = if best_score <= alpha_original {
+            Flag::Upper
+        } else if best_score >= beta {
+            Flag::Lower
+        } else {
+            Flag::Exact
+        };
+        if !repetition_history && se_excluded_key < 0 {
+            self.tt.store(
+                self.pos.hash(),
+                depth,
+                score_to_tt(best_score, ply),
+                flag,
+                best_move,
+            );
+        }
+        Ok(best_score)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn can_see_prune(
+        &self,
+        depth: i32,
+        alpha: i32,
+        beta: i32,
+        is_root: bool,
+        in_check: bool,
+        move_index: i32,
+        mv: &JsMove,
+        killers: [i32; 2],
+    ) -> bool {
+        if is_root
+            || in_check
+            || move_index == 0
+            || beta != alpha + 1
+            || mv.is_promotion()
+            || alpha.abs() >= MATE_THRESHOLD
+            || beta.abs() >= MATE_THRESHOLD
+        {
+            return false;
+        }
+        if mv.is_capture() {
+            if depth > SEE_PRUNE_CAPTURE_MAX_DEPTH {
+                return false;
+            }
+            let see = mv.see.unwrap_or_else(|| evaluate_capture(&self.pos, mv));
+            return see < -SEE_PRUNE_CAPTURE_MARGIN * depth;
+        }
+        if depth > SEE_PRUNE_QUIET_MAX_DEPTH
+            || mv.key() == killers[0]
+            || mv.key() == killers[1]
+            || mv.piece.abs() == KING
+            || mv.is_castle()
+        {
+            return false;
+        }
+        evaluate_move(&self.pos, mv) < -SEE_PRUNE_QUIET_MARGIN * depth * depth
+    }
+
+    fn quiescence(&mut self, alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {
+        self.check_deadline()?;
+        self.stats.leaf_nodes += 1;
+        if self.pos.is_rule_draw() {
+            return Ok(DRAW);
+        }
+        let alpha_original = alpha;
+        let eligible = !self.has_repetition_history()
+            && self.pos.piece_count() >= QSEARCH_TT_MIN_NON_KING_PIECES;
+        let key = if eligible {
+            let context = (q_ply as u64 + 1) | ((u64::from(self.pos.halfmove()) + 1) << 8);
+            self.pos.hash() ^ context.wrapping_mul(QSEARCH_TT_HASH_MIX)
+        } else {
+            0
+        };
+        if eligible {
+            self.stats.qtt_probes += 1;
+            if let Some(entry) = self.qtt.probe(key) {
+                self.stats.qtt_hits += 1;
+                let score = score_from_tt(entry.score, ply);
+                match entry.flag {
+                    Flag::Exact => {
+                        self.stats.qtt_cutoffs += 1;
+                        return Ok(score);
+                    }
+                    Flag::Lower if score >= beta => {
+                        self.stats.qtt_cutoffs += 1;
+                        return Ok(beta);
+                    }
+                    Flag::Upper if score <= alpha => {
+                        self.stats.qtt_cutoffs += 1;
+                        return Ok(alpha);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let score = self.quiescence_node(alpha, beta, ply, q_ply)?;
+        if eligible {
+            let flag = if score <= alpha_original {
+                Flag::Upper
+            } else if score >= beta {
+                Flag::Lower
+            } else {
+                Flag::Exact
+            };
+            self.qtt.store(key, 0, score_to_tt(score, ply), flag, None);
+        }
+        Ok(score)
+    }
+
+    fn quiescence_node(&mut self, mut alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {
+        let in_check = self.pos.in_check();
+        if !in_check {
+            let stand_pat = self.side_eval();
+            if stand_pat >= beta {
+                return Ok(beta);
+            }
+            if q_ply >= MAX_Q_PLY
+                && self.side_has_only_king_and_pawns()
+                && !self.pos.has_legal_move()
+            {
+                return Ok(DRAW);
+            }
+            if stand_pat > alpha {
+                alpha = stand_pat;
+            }
+            if q_ply >= MAX_Q_PLY {
+                return Ok(alpha);
+            }
+        }
+        let moves = if in_check {
+            self.pos.legal_moves()
+        } else {
+            self.quiescence_moves(q_ply)
+        };
+        if in_check && moves.is_empty() {
+            return Ok(-MATE + ply);
+        }
+        if !in_check && moves.is_empty() && !self.pos.has_legal_move() {
+            return Ok(DRAW);
+        }
+        if in_check && q_ply >= MAX_Q_PLY {
+            return Ok(self.side_eval());
+        }
+        let (killers, evasion) = if in_check {
+            (self.killers_at(ply), true)
+        } else {
+            ([-1, -1], false)
+        };
+        let mut picker = StagedPicker::new(moves, killers, None, in_check, evasion);
+        loop {
+            let current = if in_check {
+                self.killers_at(ply)
+            } else {
+                [-1, -1]
+            };
+            let Some(mv) = picker.next(&self.pos, current, &self.history) else {
+                break;
+            };
+            if !in_check
+                && mv.is_capture()
+                && !mv.is_promotion()
+                && mv.see.is_some_and(|s| s < QSEARCH_SEE_PRUNE_THRESHOLD)
+            {
+                if alpha >= beta {
+                    return Ok(beta);
+                }
+                continue;
+            }
+            self.pos.make(&mv);
+            let score = -self.quiescence(-beta, -alpha, ply + 1, q_ply + 1)?;
+            self.pos.undo();
+            if score >= beta {
+                return Ok(beta);
+            }
+            if score > alpha {
+                alpha = score;
+            }
+        }
+        Ok(alpha)
+    }
+
+    fn quiescence_moves(&mut self, q_ply: i32) -> Vec<JsMove> {
+        let all = self.pos.legal_moves();
+        let mut captures: Vec<JsMove> = all.iter().filter(|m| m.is_capture()).copied().collect();
+        if q_ply >= MAX_Q_QUIET_FORCING_PLY {
+            return captures;
+        }
+        let white = self.pos.white_to_move();
+        let enemy_king = i32::from(self.pos.king_square(!white));
+        let (kf, kr) = (enemy_king & 7, enemy_king >> 3);
+        let piece_count = self.pos.piece_count();
+        let mut forcing = Vec::new();
+        for mv in all.iter().filter(|m| !m.is_capture()) {
+            let promotion = mv.is_promotion();
+            let mut candidate = promotion || mv.is_castle();
+            if !candidate {
+                let (from, to) = (i32::from(mv.from), i32::from(mv.to));
+                let (fdf, fdr) = (((from & 7) - kf).abs(), ((from >> 3) - kr).abs());
+                if fdf == 0 || fdr == 0 || fdf == fdr {
+                    candidate = true;
+                } else {
+                    let (tf, tr) = (to & 7, to >> 3);
+                    let (df, dr) = ((tf - kf).abs(), (tr - kr).abs());
+                    candidate = match mv.piece.abs() {
+                        2 => (df == 1 && dr == 2) || (df == 2 && dr == 1),
+                        1 => df == 1 && if white { kr == tr - 1 } else { kr == tr + 1 },
+                        3 => df == dr,
+                        4 => df == 0 || dr == 0,
+                        5 => df == 0 || dr == 0 || df == dr,
+                        _ => false,
+                    };
+                }
+            }
+            if !candidate {
+                continue;
+            }
+            if promotion {
+                forcing.push(*mv);
+                continue;
+            }
+            self.pos.make(mv);
+            let gives_check = self.pos.in_check();
+            self.pos.undo();
+            if gives_check
+                && !(mv.piece.abs() == QUEEN
+                    && (QSEARCH_QUIET_QUEEN_MIN_NON_KING_PIECES
+                        ..=QSEARCH_QUIET_QUEEN_MAX_NON_KING_PIECES)
+                        .contains(&piece_count))
+            {
+                forcing.push(*mv);
+            }
+        }
+        captures.extend(forcing);
+        captures
+    }
+}
+
+fn root_tie_preference(mv: &JsMove) -> i32 {
+    if mv.is_promotion() {
+        4
+    } else if mv.is_capture() {
+        3
+    } else if mv.piece.abs() == KING {
+        2
+    } else if mv.piece.abs() != PAWN {
+        1
+    } else {
+        0
+    }
+}
+
+fn is_non_mate_root_plateau(rows: &[RootMove]) -> bool {
+    if rows.len() < ROOT_PLATEAU_EARLY_STOP_MIN_TIED_ROWS {
+        return false;
+    }
+    let top = &rows[..ROOT_PLATEAU_EARLY_STOP_MIN_TIED_ROWS];
+    let top_score = top[0].score;
+    if top_score.abs() >= MATE_THRESHOLD || top.iter().any(|r| r.score.abs() >= MATE_THRESHOLD) {
+        return false;
+    }
+    let band = top[0].score - top[top.len() - 1].score;
+    band <= ROOT_PLATEAU_EARLY_STOP_MAX_BAND_CP
+        && rows.iter().filter(|r| r.score == top_score).count()
+            >= ROOT_PLATEAU_EARLY_STOP_MIN_TIED_ROWS
+}

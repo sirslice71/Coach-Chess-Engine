@@ -3,6 +3,8 @@
 pub mod bench;
 #[cfg(feature = "coach2-eval")]
 pub mod coach2_eval;
+#[cfg(feature = "coach2-search")]
+pub mod coach2_search;
 #[cfg(any(feature = "static-eval-cache", test))]
 mod eval_cache;
 pub mod fixtures;
