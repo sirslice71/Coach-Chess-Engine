@@ -30,6 +30,7 @@ impl MoveList {
         list
     }
 
+    #[cfg(any(feature = "q-legal-probe", test))]
     pub(crate) fn empty() -> Self {
         Self {
             moves: [EMPTY_MOVE; MAX_MOVES],
@@ -37,6 +38,7 @@ impl MoveList {
         }
     }
 
+    #[cfg(any(feature = "q-legal-probe", test))]
     pub(crate) fn push(&mut self, mv: Move) {
         assert!(self.len < MAX_MOVES, "legal move buffer exhausted");
         self.moves[self.len] = mv;

@@ -3,6 +3,7 @@ param(
     [string]$OutputDirectory,
     [switch]$Cloud,
     [switch]$WalkValidation,
+    [switch]$NormalizeBuildPath,
     [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
     [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe')]
@@ -17,6 +18,7 @@ if ($DeferredRepair) {
     $Experiment = 'lazy-deferred-repair'
 }
 $DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
+if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -ne 'q-legal-probe')) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
 $isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
 $candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
 $comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
@@ -34,6 +36,16 @@ $ReferenceRoot = (Resolve-Path -LiteralPath $ReferenceRoot).Path
 if (-not (Test-Path -LiteralPath (Join-Path $ReferenceRoot 'Cargo.toml'))) { throw 'ReferenceRoot must contain the pinned Rust source.' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root ('artifacts\lazy-ordering\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fffffff')) }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
+if ($NormalizeBuildPath) {
+    $tokens=$null; $errors=$null
+    $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'verify-q-ablation.ps1'),[ref]$tokens,[ref]$errors)
+    if ($errors.Count) { throw 'Normalized-build helper parse failure.' }
+    $functions=@($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Assert-Child','Source-Inventory') },$true))
+    if ($functions.Count -ne 2) { throw 'Normalized-build helper definitions missing/duplicated.' }
+    . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
+    Assert-Child $OutputDirectory (Join-Path $root 'artifacts')
+}
+$normalizedInputs=@()
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'A new output directory is required.' }
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $binaries = Join-Path $OutputDirectory 'binaries'
@@ -64,7 +76,27 @@ function Build-Engine([string]$Source, [string]$Features, [string]$Name, [switch
         Invoke-Cargo -Arguments (@('test','--release','--locked','--manifest-path',$manifest) + $featureArgs) -Log "$Name-tests.log"
         Invoke-Cargo -Arguments (@('clippy','--all-targets','--locked','--manifest-path',$manifest) + $featureArgs + @('--','-D','warnings')) -Log "$Name-clippy.log"
     }
-    Invoke-Cargo -Arguments (@('build','--release','--locked','--manifest-path',$manifest,'--bin','coach','--bin','coach-lab') + $featureArgs) -Log "$Name-build.log"
+    if ($NormalizeBuildPath) {
+        $stage=Join-Path $OutputDirectory 'build-source'
+        Assert-Child $stage $OutputDirectory
+        Assert-Child $env:CARGO_TARGET_DIR (Join-Path $root 'target')
+        if (Test-Path -LiteralPath $stage) {
+            if ((Get-Item -LiteralPath $stage).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Build staging cannot be a link.' }
+            Remove-Item -LiteralPath $stage -Recurse -Force
+        }
+        New-Item -ItemType Directory -Path $stage | Out-Null
+        foreach ($file in @('Cargo.toml','Cargo.lock','src')) { Copy-Item -LiteralPath (Join-Path $Source $file) -Destination $stage -Recurse }
+        $expected=@(Source-Inventory $Source)
+        $staged=@(Source-Inventory $stage)
+        if (@(Compare-Object $expected $staged -Property path,sha256).Count) { throw 'Normalized source inventory mismatch.' }
+        $manifest=Join-Path $stage 'Cargo.toml'
+        Invoke-Cargo -Arguments @('clean','--manifest-path',$manifest,'-p','coach-engine') -Log "$Name-clean.log"
+        $script:normalizedInputs += [pscustomobject]@{ name=$Name; source=$Source; features=$Features; manifestPath=$manifest; files=$staged }
+        Invoke-Cargo -Arguments (@('build','--release','--locked','--manifest-path',$manifest,'--bin','coach') + $featureArgs) -Log "$Name-build.log"
+    }
+    else {
+        Invoke-Cargo -Arguments (@('build','--release','--locked','--manifest-path',$manifest,'--bin','coach','--bin','coach-lab') + $featureArgs) -Log "$Name-build.log"
+    }
     $exe = Join-Path $binaries "$Name.exe"
     Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach.exe') -Destination $exe
     return $exe
@@ -151,10 +183,18 @@ try {
     if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = Join-Path $root 'target\lazy-ordering' }
     $env:CARGO_TARGET_DIR = [IO.Path]::GetFullPath($env:CARGO_TARGET_DIR)
     Write-Output "Artifacts: $OutputDirectory"
+    if ($NormalizeBuildPath) {
+        Assert-Child $env:CARGO_TARGET_DIR (Join-Path $root 'target')
+        Invoke-Cargo -Arguments @('build','--release','--locked','--manifest-path',(Join-Path $root 'Cargo.toml'),'--bin','coach-lab') -Log 'driver-build.log'
+        $lab=Join-Path $binaries 'coach-lab.exe'
+        Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach-lab.exe') -Destination $lab
+    }
     $features = Feature-Context -ControlFeatures $ControlFeatures -CandidateFeature $candidateFeature
     $control = Build-Engine -Source $root -Features $features.control -Name 'control' -Tests
-    $lab = Join-Path $binaries 'coach-lab.exe'
-    Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach-lab.exe') -Destination $lab
+    if (-not $NormalizeBuildPath) {
+        $lab = Join-Path $binaries 'coach-lab.exe'
+        Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach-lab.exe') -Destination $lab
+    }
     $historyControl = Build-Engine -Source $root -Features $features.historyControl -Name 'history-control' -Tests
     $candidate = Build-Engine -Source $root -Features $features.candidate -Name 'candidate' -Tests
     $historyCandidate = Build-Engine -Source $root -Features $features.historyCandidate -Name 'history-candidate' -Tests
@@ -184,6 +224,13 @@ try {
         Compare-Exact $oldOrdinary $ordinary 'ordinary-default-preservation'
         Compare-Exact $oldOrdinaryHistory $ordinaryHistory 'ordinary-history-preservation'
         $exactComparisons += 2 * 20 * $comparisonDepths.Count
+        if ($NormalizeBuildPath) {
+            $repeatOrdinary = Build-Engine -Source $root -Features '' -Name 'repeat-ordinary'
+            $repeatOrdinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'repeat-ordinary-history'
+            Compare-Exact $ordinary $repeatOrdinary 'aa-ordinary'
+            Compare-Exact $ordinaryHistory $repeatOrdinaryHistory 'aa-ordinary-history'
+            $exactComparisons += 2 * 20 * $comparisonDepths.Count
+        }
     }
     if ($WalkValidation) {
         $walkPairs = @(
@@ -198,6 +245,12 @@ try {
                 @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
             )
         }
+        if ($NormalizeBuildPath) {
+            $walkPairs += @(
+                @{ reference=$ordinary; candidate=$repeatOrdinary; name='walk-aa-ordinary' },
+                @{ reference=$ordinaryHistory; candidate=$repeatOrdinaryHistory; name='walk-aa-ordinary-history' }
+            )
+        }
         foreach ($pair in $walkPairs) {
             foreach ($depth in @(4,5)) {
                 $directory = Join-Path $OutputDirectory "$($pair.name)-d$depth"
@@ -207,6 +260,7 @@ try {
             }
         }
     }
+    if ($NormalizeBuildPath -and $WalkValidation -and $MeasureDepth -eq 5 -and $exactComparisons -ne 992) { throw 'Normalized comparison count changed.' }
     Write-Output "$exactComparisons exact depth/node/score/bestmove/PV comparisons PASS."
     $fingerprint = @('id','depth','nodes','score','bestmove','pv')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
@@ -248,6 +302,10 @@ try {
         $plainRows['pinned-history-control'] = $plainRows['history-control']
         $plainRows['pinned-ordinary'] = $plainRows['ordinary']
         $plainRows['pinned-ordinary-history'] = $plainRows['ordinary-history']
+        if ($NormalizeBuildPath) {
+            $plainRows['repeat-ordinary'] = $plainRows['ordinary']
+            $plainRows['repeat-ordinary-history'] = $plainRows['ordinary-history']
+        }
     }
     Same-Rows $profileRows['control'] $profileRows['candidate'] $counterFields
     Same-Rows $profileRows['history-control'] $profileRows['history-candidate'] $counterFields
@@ -357,6 +415,12 @@ try {
             @{ name='ordinary-history-preservation'; reference='pinned-ordinary-history'; candidate='ordinary-history'; referenceExe=$oldOrdinaryHistory; candidateExe=$ordinaryHistory }
         )
     }
+    if ($NormalizeBuildPath) {
+        $timingPairs += @(
+            @{ name='aa-ordinary'; reference='ordinary'; candidate='repeat-ordinary'; referenceExe=$ordinary; candidateExe=$repeatOrdinary },
+            @{ name='aa-ordinary-history'; reference='ordinary-history'; candidate='repeat-ordinary-history'; referenceExe=$ordinaryHistory; candidateExe=$repeatOrdinaryHistory }
+        )
+    }
     foreach ($pair in $timingPairs) {
         $rounds = @()
         $positionSamples = @{}
@@ -406,6 +470,7 @@ try {
         recordedUtc=[DateTime]::UtcNow.ToString('o')
         cloud=[bool]$Cloud
         timingEligible=$false
+        normalizedBuildPath=[bool]$NormalizeBuildPath
         depth=$MeasureDepth
         measuredRepeats=6
         excludedWarmups=1
@@ -420,6 +485,8 @@ try {
         exactComparisons=$exactComparisons
         walkValidation=[bool]$WalkValidation
         walkSeed=$(if ($WalkValidation) { 20261215 } else { $null })
+        normalizedBuildPath=[bool]$NormalizeBuildPath
+        normalizedInputs=$normalizedInputs
         defaultFeatures=@()
         controlFeatures=@($features.control -split ',' | Where-Object { $_ })
         historyControlFeatures=@($features.historyControl -split ',' | Where-Object { $_ })

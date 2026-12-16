@@ -188,6 +188,7 @@ impl Searcher {
         moves
     }
 
+    #[cfg(any(feature = "q-legal-probe", test))]
     fn q_legal_probe(&mut self, board: &Board) -> bool {
         #[cfg(feature = "profile")]
         let start = Instant::now();
@@ -212,6 +213,7 @@ impl Searcher {
         found
     }
 
+    #[cfg(any(feature = "q-legal-probe", test))]
     fn generate_q_tactical(&mut self, board: &Board) -> MoveList {
         #[cfg(feature = "profile")]
         let start = Instant::now();
@@ -726,6 +728,70 @@ impl Searcher {
         Ok(best)
     }
 
+    #[cfg(not(feature = "q-legal-probe"))]
+    fn quiescence(
+        &mut self,
+        board: &Board,
+        mut alpha: i32,
+        beta: i32,
+        ply: usize,
+    ) -> Result<i32, Interrupted> {
+        self.visit(ply)?;
+        #[cfg(feature = "profile")]
+        {
+            self.profile.quiescence_nodes += 1;
+        }
+        let mut moves = self.generate(board);
+        let in_check = !board.checkers().is_empty();
+        if moves.is_empty() {
+            return Ok(if in_check { -MATE + ply as i32 } else { 0 });
+        }
+        if self.drawn(board) {
+            return Ok(0);
+        }
+        // In-check stand pat is unused, except at the maximum-ply fallback.
+        let static_score = if cfg!(feature = "q-check-eval") && in_check && ply + 1 < MAX_PLY {
+            0
+        } else {
+            self.static_eval(board)
+        };
+        if ply + 1 >= MAX_PLY {
+            return Ok(static_score);
+        }
+        let mut best = if in_check { -INF } else { static_score };
+        if !in_check {
+            if best >= beta {
+                return Ok(best);
+            }
+            alpha = alpha.max(best);
+        }
+        if cfg!(feature = "q-tactical-ordering") && !in_check {
+            moves.retain(|mv| is_tactical(board, mv));
+        }
+        self.order(board, &mut moves, None);
+        for &mv in moves.as_slice() {
+            if !in_check && !is_tactical(board, mv) {
+                continue;
+            }
+            let mut child = board.clone();
+            child.play_unchecked(mv);
+            self.keys.push(repetition_key(&child));
+            let searched = self.quiescence(&child, -beta, -alpha, ply + 1);
+            self.keys.pop();
+            let score = -searched?;
+            if score > best {
+                best = score;
+                self.update_pv(ply, mv);
+            }
+            alpha = alpha.max(score);
+            if alpha >= beta {
+                break;
+            }
+        }
+        Ok(best)
+    }
+
+    #[cfg(feature = "q-legal-probe")]
     fn quiescence(
         &mut self,
         board: &Board,
@@ -733,9 +799,10 @@ impl Searcher {
         beta: i32,
         ply: usize,
     ) -> Result<i32, Interrupted> {
-        self.quiescence_impl::<{ cfg!(feature = "q-legal-probe") }>(board, alpha, beta, ply)
+        self.quiescence_impl::<true>(board, alpha, beta, ply)
     }
 
+    #[cfg(any(feature = "q-legal-probe", test))]
     fn quiescence_impl<const PROBE: bool>(
         &mut self,
         board: &Board,
@@ -1991,6 +2058,28 @@ mod q_probe_tests {
             assert!(probe_q.buffered_moves <= full_q.buffered_moves);
             if cfg!(feature = "q-tactical-ordering") {
                 assert_eq!(full.profile.ordering_keys, probe.profile.ordering_keys);
+            }
+        }
+    }
+
+    #[test]
+    fn production_dispatch_matches_full_mode_scores_and_history() {
+        for position in positions().iter().step_by(9) {
+            for budget in [None, Some(7)] {
+                let ply = MAX_PLY - 4;
+                let (expected, full) = run::<false>(position, ply, -INF, INF, budget, false);
+                let mut production = Searcher::new(1);
+                production.keys = position.history_keys();
+                production.limits.nodes = budget;
+                let actual = production.quiescence(position.board(), -INF, INF, ply);
+                assert_eq!(actual.is_err(), expected.is_err());
+                assert_eq!(actual.ok(), expected.ok(), "{}", position.board());
+                assert_eq!(production.nodes, full.nodes);
+                assert_eq!(production.keys, position.history_keys());
+                assert_eq!(
+                    &production.pv[ply][..production.pv_len[ply]],
+                    &full.pv[ply][..full.pv_len[ply]]
+                );
             }
         }
     }

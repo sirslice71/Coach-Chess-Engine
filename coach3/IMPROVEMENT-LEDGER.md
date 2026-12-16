@@ -295,3 +295,14 @@ Next: restore the frozen ordinary production quiescence entry point and gate
 experimental code at compile time; retain shared test oracles and normalized
 controls with A/A rebuild checks. No more unchanged form/host reruns.
 [Full result](Q-SAME-HOST-ABLATION.md), [derived JSON](evidence/q-normalized-ablation-20261215.json).
+
+## Next Change - Frozen Ordinary Production Boundary
+
+Restore the entire ordinary quiescence body from the pinned reference behind
+an absent-feature gate. Compile probe/generic helpers only for opt-in/tests;
+add a production-entry/full-oracle dispatcher sentinel and literal source guard.
+Keep original profile layout, weights, clocks, defaults and versions.
+Normalize measurement build paths with verified source copies and package-only
+cleanup; add ordinary A/A rebuilds. Require 992 exact comparisons, all prior
+counter/strict/release gates and eight diagnostic pairs before any conclusion.
+No promotion or match. [Full protocol](Q-PRODUCTION-BOUNDARY.md).

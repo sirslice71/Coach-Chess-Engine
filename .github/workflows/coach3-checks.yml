@@ -41,7 +41,7 @@ jobs:
       - name: Cloud reporting preflight
         run: .\scripts\test-cloud-reporting.ps1
 
-      - name: Ablation plan and safety preflight
+      - name: Normalized build helper preflight
         run: .\scripts\test-q-ablation.ps1
 
       - name: Default verification
@@ -57,72 +57,34 @@ jobs:
           cargo test --release --locked
           --features pvs,quiet-history,movetime-overhead
 
-      - name: Current probe and compatibility gates
-        run: |
-          $features = 'q-tactical-ordering,eval-tables,pvs,quiet-history,movetime-overhead,q-legal-probe'
-          cargo clippy --all-targets --locked --features $features -- -D warnings
-          if ($LASTEXITCODE -ne 0) { throw 'Probe lint failed' }
-          cargo test --release --locked --features $features
-          if ($LASTEXITCODE -ne 0) { throw 'Probe release tests failed' }
-          $all = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,reference-ordering'
-          cargo clippy --all-targets --locked --features $all -- -D warnings
-          if ($LASTEXITCODE -ne 0) { throw 'Compatibility lint failed' }
-          cargo test --locked --lib --features $all
-          if ($LASTEXITCODE -ne 0) { throw 'Compatibility tests failed' }
-
-      - name: Check out reference source
+      - name: Check out frozen pre-experiment reference
         uses: actions/checkout@v6
         with:
           ref: 8955614f62dc195717c0a65777f275bfa1a17e56
           path: .coach3-reference
           persist-credentials: false
 
-      - name: Check out preprobe source
-        uses: actions/checkout@v6
-        with:
-          ref: 6e1498aa16291d9959b0f1079482979f0fe5682b
-          path: .coach3-preprobe
-          persist-credentials: false
+      - name: Frozen production-boundary guard
+        run: .\scripts\test-default-q-boundary.ps1 -ReferenceRoot ..\.coach3-reference\coach3
 
-      - name: Check out option source
-        uses: actions/checkout@v6
-        with:
-          ref: 361b4b81e61c1ee315570069e959079e9f2df158
-          path: .coach3-option
-          persist-credentials: false
-
-      - name: Check out plain source
-        uses: actions/checkout@v6
-        with:
-          ref: 214523a97ca770618a92ef2cde840b5327cf330b
-          path: .coach3-plain
-          persist-credentials: false
-
-      - name: Check out isolated source
-        uses: actions/checkout@v6
-        with:
-          ref: 422e88b94ebd0529e95f22e56008c4a59b46c1c8
-          path: .coach3-isolated
-          persist-credentials: false
-
-      - name: Same-host normalized-path source ablation
+      - name: Frozen default and normalized probe verification
+        env:
+          COACH3_REFERENCE_COMMIT: 8955614f62dc195717c0a65777f275bfa1a17e56
         run: >
-          .\scripts\verify-q-ablation.ps1 -Cloud
+          .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-reference\coach3
-          -PreProbeRoot ..\.coach3-preprobe\coach3
-          -OptionRoot ..\.coach3-option\coach3
-          -PlainRoot ..\.coach3-plain\coach3
-          -IsolatedRoot ..\.coach3-isolated\coach3
-          -OutputDirectory artifacts\q-ablation
+          -OutputDirectory artifacts\throughput-cloud -Cloud
+          -Experiment q-legal-probe -ControlFeatures 'q-tactical-ordering,eval-tables'
+          -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
-      - name: Preserve ablation reports
+      - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-normalized-q-ablation
+          name: coach3-q-production-boundary
           path: |
-            coach3/artifacts/q-ablation/**
-            !coach3/artifacts/q-ablation/binaries/**
-            !coach3/artifacts/q-ablation/source/**
+            coach3/artifacts/throughput-cloud/**
+            !coach3/artifacts/throughput-cloud/binaries/**
+            !coach3/artifacts/throughput-cloud/build-source/**
           retention-days: 7
           if-no-files-found: ignore
