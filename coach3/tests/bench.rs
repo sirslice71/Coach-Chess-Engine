@@ -25,3 +25,46 @@ fn benchmark_rejects_unbounded_or_invalid_depths() {
     assert!(bench::run(0, &mut Vec::new()).is_err());
     assert!(bench::run(11, &mut Vec::new()).is_err());
 }
+
+
+#[test]
+fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
+    let mut bytes = Vec::new();
+    bench::run_suite(2, cfg!(feature = "profile"), &mut bytes).unwrap();
+    let text = String::from_utf8(bytes).unwrap();
+    let mut lines = text.lines();
+    let columns: Vec<_> = lines.next().unwrap().split('\t').collect();
+    let index = |name| columns.iter().position(|&column| column == name).unwrap();
+    let mut total_probes = 0;
+    let mut rows = 0;
+    for line in lines {
+        rows += 1;
+        let values: Vec<_> = line.split('\t').collect();
+        assert_eq!(values.len(), columns.len());
+        let value = |name| values[index(name)].parse::<u64>().unwrap();
+        let probes = value("ttp_probes");
+        total_probes += probes;
+        assert_eq!(
+            probes,
+            [
+                "ttp_empty",
+                "ttp_collisions",
+                "ttp_root_hits",
+                "ttp_depth_rejected",
+                "ttp_exact_cutoffs",
+                "ttp_lower_cutoffs",
+                "ttp_upper_cutoffs",
+                "ttp_bound_rejected",
+            ]
+            .into_iter()
+            .map(value)
+            .sum::<u64>()
+        );
+        assert_eq!(
+            value("ttp_stores"),
+            value("ttp_empty_stores") + value("ttp_same_key_stores") + value("ttp_collision_stores")
+        );
+    }
+    assert_eq!(rows, 20);
+    assert_eq!(total_probes > 0, cfg!(feature = "profile"));
+}

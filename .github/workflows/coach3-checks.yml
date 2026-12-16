@@ -57,6 +57,9 @@ jobs:
       - name: Normalized build helper preflight
         run: .\scripts\test-q-ablation.ps1
 
+      - name: TT report helper preflight
+        run: .\scripts\test-tt-report.ps1
+
       - name: Default verification
         run: .\scripts\verify.ps1
 
@@ -90,18 +93,23 @@ jobs:
           -Experiment q-legal-probe -ControlFeatures 'q-tactical-ordering,eval-tables'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
+      - name: TT denominator diagnostics
+        run: .\scripts\run-tt-diagnostics.ps1
+
       - name: Preregistered paired-color smoke
+        if: contains(github.event.head_commit.message, '[coach3-smoke]')
         run: .\scripts\run-cloud-smoke.ps1
 
       - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-q-probe-smoke
+          name: coach3-tt-diagnostics
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**
             !coach3/artifacts/throughput-cloud/build-source/**
             coach3/artifacts/cloud-smoke/**
+            coach3/artifacts/tt-cloud/**
           retention-days: 7
           if-no-files-found: ignore

@@ -111,6 +111,64 @@ struct Entry {
     best: Option<Move>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TtProfile {
+    pub probes: u64,
+    pub empty: u64,
+    pub collisions: u64,
+    pub root_hits: u64,
+    pub depth_rejected: u64,
+    pub exact_cutoffs: u64,
+    pub lower_cutoffs: u64,
+    pub upper_cutoffs: u64,
+    pub bound_rejected: u64,
+    pub stores: u64,
+    pub empty_stores: u64,
+    pub same_key_stores: u64,
+    pub collision_stores: u64,
+}
+
+#[cfg(any(feature = "profile", test))]
+impl TtProfile {
+    fn record_probe(&mut self, entry: Entry, key: u64, depth: u8, ply: usize, window: (i32, i32)) {
+        self.probes += 1;
+        if entry.bound == Bound::Empty {
+            self.empty += 1;
+            return;
+        }
+        if entry.key != key {
+            self.collisions += 1;
+            return;
+        }
+        if ply == 0 {
+            self.root_hits += 1;
+            return;
+        }
+        if entry.depth < depth {
+            self.depth_rejected += 1;
+            return;
+        }
+        let score = score_from_tt(entry.score, ply);
+        match entry.bound {
+            Bound::Exact => self.exact_cutoffs += 1,
+            Bound::Lower if score >= window.1 => self.lower_cutoffs += 1,
+            Bound::Upper if score <= window.0 => self.upper_cutoffs += 1,
+            _ => self.bound_rejected += 1,
+        }
+    }
+
+    fn record_store(&mut self, previous: Entry, key: u64) {
+        self.stores += 1;
+        if previous.bound == Bound::Empty {
+            self.empty_stores += 1;
+        } else if previous.key == key {
+            self.same_key_stores += 1;
+        } else {
+            self.collision_stores += 1;
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Interrupted;
 
@@ -127,6 +185,8 @@ pub struct Searcher {
     profile: SearchProfile,
     #[cfg(feature = "profile")]
     q_profile: QuiescenceProfile,
+    #[cfg(feature = "profile")]
+    tt_profile: TtProfile,
     #[cfg(any(feature = "quiet-history", test))]
     quiet_history: QuietHistory,
 }
@@ -148,6 +208,8 @@ impl Searcher {
             profile: SearchProfile::default(),
             #[cfg(feature = "profile")]
             q_profile: QuiescenceProfile::default(),
+            #[cfg(feature = "profile")]
+            tt_profile: TtProfile::default(),
             #[cfg(any(feature = "quiet-history", test))]
             quiet_history: QuietHistory::default(),
         }
@@ -171,6 +233,17 @@ impl Searcher {
         #[cfg(not(feature = "profile"))]
         {
             QuiescenceProfile::default()
+        }
+    }
+
+    pub fn tt_profile(&self) -> TtProfile {
+        #[cfg(feature = "profile")]
+        {
+            self.tt_profile
+        }
+        #[cfg(not(feature = "profile"))]
+        {
+            TtProfile::default()
         }
     }
 
@@ -413,6 +486,7 @@ impl Searcher {
         #[cfg(feature = "profile")]
         {
             self.q_profile = QuiescenceProfile::default();
+            self.tt_profile = TtProfile::default();
         }
         #[cfg(any(feature = "quiet-history", test))]
         self.quiet_history.clear();
@@ -572,6 +646,8 @@ impl Searcher {
             ^ (board.halfmove_clock() as u64).wrapping_mul(0x9e3779b97f4a7c15);
         let index = key as usize & (self.table.len() - 1);
         let entry = self.table[index];
+        #[cfg(feature = "profile")]
+        self.tt_profile.record_probe(entry, key, depth, ply, (alpha, beta));
         let hit = entry.bound != Bound::Empty && entry.key == key;
         #[cfg(feature = "profile")]
         if hit {
@@ -717,6 +793,8 @@ impl Searcher {
             } else {
                 Bound::Exact
             };
+            #[cfg(feature = "profile")]
+            self.tt_profile.record_store(self.table[index], key);
             self.table[index] = Entry {
                 key,
                 score: score_to_tt(best, ply),
@@ -2161,6 +2239,132 @@ mod q_probe_tests {
             assert_eq!(probe_q.buffered_moves, full_q.buffered_moves);
             assert!(probe_q.buffered_moves > 0);
             assert_eq!(probe.profile.evaluation_calls, 1);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tt_profile_tests {
+    use super::*;
+    use crate::uci::legal_pv;
+
+    fn check_partitions(tt: TtProfile) {
+        assert_eq!(
+            tt.probes,
+            tt.empty
+                + tt.collisions
+                + tt.root_hits
+                + tt.depth_rejected
+                + tt.exact_cutoffs
+                + tt.lower_cutoffs
+                + tt.upper_cutoffs
+                + tt.bound_rejected
+        );
+        assert_eq!(
+            tt.stores,
+            tt.empty_stores + tt.same_key_stores + tt.collision_stores
+        );
+    }
+
+    #[test]
+    fn tt_diagnostics_classify_every_probe_without_reusing_root_or_shallow_scores() {
+        let base = Entry {
+            key: 7,
+            depth: 4,
+            score: score_to_tt(30, 3),
+            bound: Bound::Exact,
+            best: None,
+        };
+        let collision = Entry { key: 8, ..base };
+        let with_bound = |bound, score| Entry {
+            bound,
+            score,
+            ..base
+        };
+        let mut tt = TtProfile::default();
+        for (entry, depth, ply) in [
+            (Entry::default(), 4, 3),
+            (collision, 4, 3),
+            (base, 4, 0),
+            (base, 5, 3),
+            (base, 4, 3),
+            (with_bound(Bound::Lower, 30), 4, 3),
+            (with_bound(Bound::Upper, -30), 4, 3),
+            (with_bound(Bound::Lower, 0), 4, 3),
+            (with_bound(Bound::Upper, 0), 4, 3),
+        ] {
+            tt.record_probe(entry, 7, depth, ply, (-20, 20));
+        }
+        assert_eq!(tt.probes, 9);
+        for value in [
+            tt.empty,
+            tt.collisions,
+            tt.root_hits,
+            tt.depth_rejected,
+            tt.exact_cutoffs,
+            tt.lower_cutoffs,
+            tt.upper_cutoffs,
+        ] {
+            assert_eq!(value, 1);
+        }
+        assert_eq!(tt.bound_rejected, 2);
+        check_partitions(tt);
+    }
+
+    #[test]
+    fn tt_diagnostics_use_mate_normalization_and_current_replacement_slot() {
+        let mut tt = TtProfile::default();
+        let entry = Entry {
+            key: 7,
+            depth: 4,
+            score: score_to_tt(MATE - 10, 3),
+            bound: Bound::Lower,
+            best: None,
+        };
+        tt.record_probe(entry, 7, 4, 6, (MATE - 15, MATE - 12));
+        assert_eq!(tt.bound_rejected, 1);
+        tt.record_store(Entry::default(), 7);
+        tt.record_store(entry, 7);
+        tt.record_store(Entry { key: 8, ..entry }, 7);
+        assert_eq!(tt.empty_stores, 1);
+        assert_eq!(tt.same_key_stores, 1);
+        assert_eq!(tt.collision_stores, 1);
+        check_partitions(tt);
+    }
+
+    #[test]
+    fn tt_diagnostics_partition_real_searches_reset_and_match_legacy_counters() {
+        let position = Position::default();
+        let mut searcher = Searcher::new(1);
+        for _ in 0..2 {
+            #[cfg(feature = "profile")]
+            {
+                searcher.tt_profile.probes = u64::MAX;
+            }
+            let result = searcher.search(
+                &position,
+                Limits {
+                    depth: 4,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert!(legal_pv(position.board(), &result.pv));
+            let tt = searcher.tt_profile();
+            check_partitions(tt);
+            if cfg!(feature = "profile") {
+                let p = searcher.profile();
+                assert!(tt.probes > 0 && tt.stores > 0);
+                assert_eq!(p.tt_hits, tt.probes - tt.empty - tt.collisions);
+                assert_eq!(
+                    p.tt_cutoffs,
+                    tt.exact_cutoffs + tt.lower_cutoffs + tt.upper_cutoffs
+                );
+                assert!(tt.probes <= result.nodes - p.quiescence_nodes);
+            } else {
+                assert_eq!(tt, TtProfile::default());
+            }
         }
     }
 }

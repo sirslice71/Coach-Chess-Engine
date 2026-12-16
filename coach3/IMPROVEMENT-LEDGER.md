@@ -350,3 +350,15 @@ pooled host ratios or favorable-opening retry. Two pre-game harness failures
 Next: read the previously unmeasured TT denominators/rejection classes at
 deeper fixed depth before changing score keys or history safety. This is a
 profile-only diagnostic, not a board-only score-reuse patch or another match.
+
+
+## Next Diagnostic - TT Probe Denominators
+
+Add profile-only probe/rejection/bound/store partitions without changing TT
+keys, history safety, replacement or production decisions. Require the full
+992 comparison gate and 160 extra depth4/6 plain/profile fingerprints in four
+contexts. Report actual-probe rates and whole/without-Kiwipete aggregates;
+instrumented timings cannot justify a speed claim. Keep the frozen default
+layout/body guard. No new matches; completed smoke requires an explicit
+message marker to run again, not every subsequent source commit.
+[Preregistered diagnostic and decision policy](TT-DIAGNOSTICS.md).
