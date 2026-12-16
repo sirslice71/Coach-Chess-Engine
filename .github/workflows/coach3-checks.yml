@@ -63,6 +63,12 @@ jobs:
       - name: Default verification
         run: .\scripts\verify.ps1
 
+      - name: Focused TT compatibility tests
+        run: >
+          cargo test --locked --lib
+          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,reference-ordering
+          tt_profile_tests
+
       - name: Experimental search lint
         run: >
           cargo clippy --all-targets --locked

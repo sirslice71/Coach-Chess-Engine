@@ -2337,7 +2337,7 @@ mod tt_profile_tests {
     fn tt_diagnostics_partition_real_searches_reset_and_match_legacy_counters() {
         let position = Position::default();
         let mut searcher = Searcher::new(1);
-        for _ in 0..2 {
+        for round in 0..2 {
             #[cfg(feature = "profile")]
             {
                 searcher.tt_profile.probes = u64::MAX;
@@ -2356,7 +2356,11 @@ mod tt_profile_tests {
             check_partitions(tt);
             if cfg!(feature = "profile") {
                 let p = searcher.profile();
-                assert!(tt.probes > 0 && tt.stores > 0);
+                assert!(tt.probes > 0);
+                if round == 0 {
+                    assert!(tt.stores > 0);
+                }
+                // A warm search may finish entirely through existing score cutoffs.
                 assert_eq!(p.tt_hits, tt.probes - tt.empty - tt.collisions);
                 assert_eq!(
                     p.tt_cutoffs,
