@@ -655,3 +655,19 @@ optimal-root policy gates,all1072 original exact checks OFF,1536 total lab
 checks plus raw/profile probes,secondary flags OFF. No outcome-based rank
 tuning,match/default promotion or local work.
 [Prospective protocol](KING-CAPTURE-ORDERING-PLAN.md).
+
+### King Capture Ordering Outcome
+
+Source `446cfecb039bf762b184cf2abf41701ced3a2576`;
+[run49822931048](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49822931048)
+passed1458 test executions,1536 lab checks,160 raw-score/120 profile checks.
+Same-source ratios1.380781base/1.170917history;all6rounds/all11non-short fixtures
+faster,pinned1.379285/1.163957,disabled1.000477/1.003381.
+Intentional tree ordering,not NPS/Elo/default acceptance;king rank1000 only.
+Setup/oracle/harness failures retained,not speed rerolls.
+[Result](KING-CAPTURE-ORDERING-RESULT.md),[JSON](evidence/king-capture-ordering-20261216.json).
+
+Next one32game paired smoke on primary history/full-packed stack,only kingflag
+different. Same16oldstarts explicitly reused,not held-out evidence;fixedseed/
+200ms/20msmargin,no reroll. Full gates and independent legal/clock validation.
+[Preregistered smoke](KING-ORDERING-SMOKE-PLAN.md).
