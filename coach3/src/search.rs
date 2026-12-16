@@ -2662,7 +2662,7 @@ mod ordering_tests {
     }
 
     #[test]
-    fn cached_keys_preserve_the_original_comparator_on_legal_walks() {
+    fn cached_keys_match_original_comparator_with_only_opt_in_king_delta() {
         let mut checked = 0;
         for fixture in crate::fixtures::suite() {
             let mut board = fixture.position().unwrap().board().clone();
@@ -2686,6 +2686,11 @@ mod ordering_tests {
                                 .unwrap_or(Piece::Pawn);
                             score += 10_000 + piece_value(captured) * 10
                                 - piece_value(board.piece_on(mv.from).unwrap());
+                            if cfg!(feature = "king-capture-ordering")
+                                && board.piece_on(mv.from) == Some(Piece::King)
+                            {
+                                score += 19_000;
+                            }
                         }
                         if let Some(piece) = mv.promotion {
                             score += 20_000 + piece_value(piece);
