@@ -1,6 +1,6 @@
 # Quiescence Legal-Probe / Deferred Buffering Plan
 
-Status: first correctness gate passed; disabled-default timing concern under investigation. Not accepted.
+Status: correctness verified; conditional history-context timing signal only. Disabled and not accepted.
 
 ## Evidence and Hypothesis
 
@@ -188,3 +188,40 @@ This isolates profiling storage rather than changing move policy, source
 buffer representation, seeds, depths or thresholds. The cause of the disabled
 slowdown remains unproven. Rerun all 744 comparisons and the same six timing
 contexts; keep the feature disabled and unaccepted until this concern is resolved.
+
+## Profiling-Storage Isolation Result
+
+- Source `422e88b94ebd0529e95f22e56008c4a59b46c1c8`; [run 49688181243](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49688181243)
+  passed 540 engine test executions, 14 preflight cases, all 744 exact
+  comparisons, strict formatting/Clippy and every profile/inventory gate.
+- Append and generator inventories match the preceding probe runs exactly.
+  The original SearchProfile definition was restored; new storage is compiled
+  only with profiling. Zero/reset assertions passed.
+- Same-source control/candidate ratios: 1.043723 base / 1.107317 history,
+  faster6/6 each. These do not replace the pinned-baseline check.
+- Pinned controls: base ratio 1.006413, range 0.997664-1.032804, faster5/6;
+  only eight per-position medians faster and 12 slower. Approximately flat,
+  mixed diagnostic evidence, not an accepted general speedup.
+- Pinned PVS/history control: median ratio 1.082593, range 1.069428-1.124873,
+  faster6/6; 14 per-position medians faster and six slower. A promising
+  context-specific signal, not an Elo or universal engine-speed claim.
+- Disabled-default median ratios: 0.995191 / 0.995144, faster1/6 each;
+  ranges cross one (0.976987-1.006150 and 0.988913-1.013783). Near-flat
+  aggregates on this host do not prove no regression, particularly given
+  the per-position skew. No threshold is invented after seeing these results.
+- Do not infer that profiling storage caused the earlier slowdown or that its
+  removal fixed it: those runs used different hosted machines/scheduling.
+- Durable [derived JSON](evidence/q-legal-probe-profile-isolation-20261215.json)
+  preserves all six timing contexts and inventories. Expiring report-only
+  [artifact 16950935995](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49688181243/artifacts/16950935995)
+  excludes executables.
+- Decision: retain the feature disabled/unaccepted. The filter/table stack
+  remains the better-supported generic candidate. For this probe, the next
+  useful evidence is a preregistered, same-host ablation of reference,
+  pre-probe, Option/plain and profile-storage forms in the history context,
+  plus disabled-default controls. Do not repeat an unchanged run, cherry-pick
+  hosts, or relax preservation gates. Hardware-sensitive acceptance waits.
+
+This result was recorded during an explicit manual continuation. The automatic
+Codex goal remains usage-limited; recording does not restart it or schedule
+unbounded cloud work. No new workflow was launched for this evidence-only edit.

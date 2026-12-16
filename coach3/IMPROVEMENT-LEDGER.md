@@ -254,3 +254,19 @@ representation speed delta. Feature remains disabled/unaccepted.
 Next isolate the two counters into profile-only storage, restoring the original
 SearchProfile layout for ordinary builds. Keep every gate and timing context.
 [Derived follow-up evidence](evidence/q-legal-probe-plain-20261215.json).
+
+### Profiling-Storage Isolation Outcome
+
+Source `422e88b94ebd0529e95f22e56008c4a59b46c1c8`; [run 49688181243](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49688181243)
+passed 540 engine tests, 14 preflight cases, 744 exact comparisons and all
+strict/counter gates. Pinned-base probe timing is essentially flat/mixed
+(1.006413; 8 faster versus 12 slower position medians), while the pinned
+history context remains promising (1.082593; faster6/6 rounds). Disabled
+default medians are near 0.995 with ranges crossing one, not proof of zero
+regression. Do not infer causality by comparing different hosted runs.
+Keep probe disabled/unaccepted; filter+tables remain the better-supported
+generic candidate. Next evidence: preregistered same-host form ablation with
+history and disabled-default controls, not an unchanged rerun or a match.
+[Full analysis](Q-LEGAL-PROBE-PLAN.md), [durable JSON](evidence/q-legal-probe-profile-isolation-20261215.json).
+Automatic goal still usage-limited; this explicit manual continuation only
+records the completed run. No new workflow or default promotion.
