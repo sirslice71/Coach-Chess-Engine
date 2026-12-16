@@ -43,6 +43,33 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert_eq!(values.len(), columns.len());
         let value = |name| values[index(name)].parse::<u64>().unwrap();
         let probes = value("ttp_probes");
+        let scratch_fields = [
+            "scratch_sorts",
+            "scratch_small_sorts",
+            "scratch_large_sorts",
+            "scratch_moves",
+            "scratch_small_moves",
+            "scratch_large_moves",
+            "scratch_logical_scratch_slots",
+        ];
+        if cfg!(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering"))) {
+            assert_eq!(value("scratch_sorts"), value("scratch_small_sorts") + value("scratch_large_sorts"));
+            assert_eq!(value("scratch_moves"), value("scratch_small_moves") + value("scratch_large_moves"));
+            assert_eq!(
+                value("scratch_logical_scratch_slots"),
+                value("scratch_small_sorts") * 16 + value("scratch_large_sorts") * 256
+            );
+            assert!(value("scratch_sorts") <= value("order_calls"));
+            if !cfg!(feature = "lazy-ordering") {
+                assert_eq!(value("scratch_moves"), value("order_keys"));
+            }
+            if !cfg!(feature = "packed-small-scratch") {
+                assert_eq!(value("scratch_small_sorts"), 0);
+                assert_eq!(value("scratch_logical_scratch_slots"), value("scratch_sorts") * 256);
+            }
+        } else {
+            assert_eq!(scratch_fields.into_iter().map(value).sum::<u64>(), 0);
+        }
         let aspiration_fields = [
             "asp_direct_requests",
             "asp_direct_interruptions",

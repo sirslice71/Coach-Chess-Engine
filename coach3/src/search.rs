@@ -124,6 +124,17 @@ pub struct AspirationProfile {
     pub reported_iterations: u64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OrderingScratchProfile {
+    pub sorts: u64,
+    pub small_sorts: u64,
+    pub large_sorts: u64,
+    pub moves: u64,
+    pub small_moves: u64,
+    pub large_moves: u64,
+    pub logical_scratch_slots: u64,
+}
+
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Bound {
     #[default]
@@ -204,6 +215,8 @@ impl TtProfile {
 struct Interrupted;
 
 pub struct Searcher {
+    #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+    scratch_profile: OrderingScratchProfile,
     table: Vec<Entry>,
     #[cfg(all(feature = "aspiration", feature = "profile"))]
     aspiration_profile: AspirationProfile,
@@ -234,6 +247,8 @@ impl Searcher {
         let entries = 1usize << (usize::BITS - 1 - requested.leading_zeros());
         Self {
             table: vec![Entry::default(); entries],
+            #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+            scratch_profile: OrderingScratchProfile::default(),
             #[cfg(all(feature = "aspiration", feature = "profile"))]
             aspiration_profile: AspirationProfile::default(),
             #[cfg(feature = "static-eval-cache")]
@@ -260,6 +275,10 @@ impl Searcher {
 
     pub fn clear(&mut self) {
         self.table.fill(Entry::default());
+        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        {
+            self.scratch_profile = OrderingScratchProfile::default();
+        }
         #[cfg(feature = "static-eval-cache")]
         self.eval_cache.clear();
         #[cfg(any(feature = "quiet-history", test))]
@@ -325,6 +344,36 @@ impl Searcher {
         #[cfg(not(all(feature = "aspiration", feature = "profile")))]
         {
             AspirationProfile::default()
+        }
+    }
+
+    pub fn ordering_scratch_profile(&self) -> OrderingScratchProfile {
+        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        {
+            self.scratch_profile
+        }
+        #[cfg(not(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering"))))]
+        {
+            OrderingScratchProfile::default()
+        }
+    }
+
+    #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+    fn record_ordering_scratch(&mut self, len: usize) {
+        if len < 2 {
+            return;
+        }
+        let capacity = packed_scratch_capacity(len);
+        let profile = &mut self.scratch_profile;
+        profile.sorts += 1;
+        profile.moves += len as u64;
+        profile.logical_scratch_slots += capacity as u64;
+        if capacity == 16 {
+            profile.small_sorts += 1;
+            profile.small_moves += len as u64;
+        } else {
+            profile.large_sorts += 1;
+            profile.large_moves += len as u64;
         }
     }
 
@@ -593,6 +642,8 @@ impl Searcher {
         #[cfg(feature = "profile")]
         let start = Instant::now();
         let _keys = order_moves(board, moves, tt_move);
+        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        self.record_ordering_scratch(moves.len());
         #[cfg(feature = "profile")]
         {
             self.profile.ordering_calls += 1;
@@ -612,6 +663,8 @@ impl Searcher {
             #[cfg(feature = "profile")]
             let start = Instant::now();
             let _keys = order_moves_with_history(board, moves, tt_move, &self.quiet_history);
+            #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+            self.record_ordering_scratch(moves.len());
             #[cfg(feature = "profile")]
             {
                 self.profile.ordering_calls += 1;
@@ -706,6 +759,10 @@ impl Searcher {
         stop: Arc<AtomicBool>,
         report: impl FnMut(&SearchInfo),
     ) -> SearchResult {
+        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        {
+            self.scratch_profile = OrderingScratchProfile::default();
+        }
         self.search_impl::<{ cfg!(feature = "pvs") }>(position, limits, stop, report)
     }
 
@@ -1521,6 +1578,7 @@ fn unpack_move(key: u64) -> Move {
     all(feature = "packed-ordering", not(feature = "reference-ordering")),
     test
 ))]
+#[cfg(not(feature = "packed-small-scratch"))]
 fn order_packed(list: &mut MoveList, mut key: impl FnMut(Move) -> u64) -> u64 {
     let len = list.len();
     if len < 2 {
@@ -1528,6 +1586,55 @@ fn order_packed(list: &mut MoveList, mut key: impl FnMut(Move) -> u64) -> u64 {
     }
     // Scalar keys include the complete move: no parallel move rows or heap allocation.
     let mut scored = [0u64; crate::position::MAX_MOVES];
+    for (slot, &mv) in scored.iter_mut().zip(list.as_slice()) {
+        *slot = key(mv);
+    }
+    scored[..len].sort_unstable();
+    for (slot, &value) in list.as_mut_slice().iter_mut().zip(&scored[..len]) {
+        *slot = unpack_move(value);
+    }
+    len as u64
+}
+
+#[cfg(all(
+    feature = "packed-small-scratch",
+    any(not(feature = "reference-ordering"), test)
+))]
+fn order_packed(list: &mut MoveList, key: impl FnMut(Move) -> u64) -> u64 {
+    if list.len() < 2 {
+        return 0;
+    }
+    if packed_scratch_capacity(list.len()) == 16 {
+        sort_packed_with_capacity::<16>(list, key)
+    } else {
+        sort_packed_with_capacity::<{ crate::position::MAX_MOVES }>(list, key)
+    }
+}
+
+#[cfg(any(
+    all(feature = "packed-small-scratch", not(feature = "reference-ordering")),
+    all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")),
+    test
+))]
+fn packed_scratch_capacity(len: usize) -> usize {
+    if cfg!(feature = "packed-small-scratch") && len <= 16 {
+        16
+    } else {
+        crate::position::MAX_MOVES
+    }
+}
+
+#[cfg(all(
+    feature = "packed-small-scratch",
+    any(not(feature = "reference-ordering"), test)
+))]
+fn sort_packed_with_capacity<const CAPACITY: usize>(
+    list: &mut MoveList,
+    mut key: impl FnMut(Move) -> u64,
+) -> u64 {
+    let len = list.len();
+    assert!(len <= CAPACITY);
+    let mut scored = [0u64; CAPACITY];
     for (slot, &mv) in scored.iter_mut().zip(list.as_slice()) {
         *slot = key(mv);
     }
@@ -3773,5 +3880,97 @@ mod packed_order_tests {
         let packed = std::mem::size_of::<[u64; crate::position::MAX_MOVES]>();
         assert!(packed < ordinary && packed < history);
         println!("packed_scratch ordinary_bytes={ordinary} history_bytes={history} packed_bytes={packed}");
+    }
+}
+
+#[cfg(test)]
+mod small_scratch_tests {
+    use super::*;
+    use cozy_chess::Square;
+
+    fn synthetic(len: usize) -> MoveList {
+        let mut list = MoveList::empty();
+        for index in (0..len).rev() {
+            list.push(Move {
+                from: Square::ALL[index / 64],
+                to: Square::ALL[index % 64],
+                promotion: None,
+            });
+        }
+        list
+    }
+
+    #[test]
+    fn short_route_boundaries_preserve_all_moves_and_key_call_counts() {
+        for len in [0, 1, 2, 15, 16, 17, 255, 256] {
+            let mut list = synthetic(len);
+            let mut expected = list.as_slice().to_vec();
+            expected.sort_unstable_by_key(|mv| (mv.from as u8, mv.to as u8));
+            let mut calls = 0;
+            let returned = order_packed(&mut list, |mv| {
+                calls += 1;
+                packed_key(0, 0, mv)
+            });
+            assert_eq!(list.as_slice(), expected.as_slice());
+            let expected_calls = if len < 2 { 0 } else { len };
+            assert_eq!(calls, expected_calls);
+            assert_eq!(returned, expected_calls as u64);
+            let capacity = if cfg!(feature = "packed-small-scratch") && len <= 16 {
+                16
+            } else {
+                256
+            };
+            assert_eq!(packed_scratch_capacity(len), capacity);
+        }
+    }
+
+    #[cfg(feature = "packed-small-scratch")]
+    #[test]
+    fn undersized_generic_buffer_refuses_instead_of_truncating() {
+        let mut list = synthetic(17);
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            sort_packed_with_capacity::<16>(&mut list, |mv| packed_key(0, 0, mv));
+        })).is_err());
+    }
+
+    #[test]
+    fn instrumentation_partitions_and_search_clear_reset_are_exact() {
+        let position = Position::default();
+        let limits = Limits { depth: 3, ..Limits::default() };
+        let mut searcher = Searcher::new(1);
+        searcher.search(
+            &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+        );
+        let first = searcher.ordering_scratch_profile();
+        if cfg!(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering"))) {
+            assert!(first.sorts > 0);
+            assert_eq!(first.sorts, first.small_sorts + first.large_sorts);
+            assert_eq!(first.moves, first.small_moves + first.large_moves);
+            assert_eq!(first.logical_scratch_slots, first.small_sorts * 16 + first.large_sorts * 256);
+            assert!(first.sorts <= searcher.profile().ordering_calls);
+            if !cfg!(feature = "lazy-ordering") {
+                assert_eq!(first.moves, searcher.profile().ordering_keys);
+            }
+            if !cfg!(feature = "packed-small-scratch") {
+                assert_eq!(first.small_sorts, 0);
+                assert_eq!(first.logical_scratch_slots, first.sorts * 256);
+            }
+        } else {
+            assert_eq!(first, OrderingScratchProfile::default());
+        }
+        searcher.clear();
+        assert_eq!(searcher.ordering_scratch_profile(), OrderingScratchProfile::default());
+        searcher.search(
+            &position, limits, Arc::new(AtomicBool::new(false)), |_| {},
+        );
+        assert_eq!(searcher.ordering_scratch_profile(), first);
+        let capped = searcher.search(
+            &position,
+            Limits { nodes: Some(0), ..Limits::default() },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_eq!(capped.depth, 0);
+        assert_eq!(searcher.ordering_scratch_profile(), OrderingScratchProfile::default());
     }
 }

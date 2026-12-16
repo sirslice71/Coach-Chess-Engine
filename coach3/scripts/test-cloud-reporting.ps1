@@ -7,9 +7,9 @@ if ($errors.Count) { throw "Harness parse errors: $errors" }
 $functions = @($ast.FindAll({
     param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows')
+        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows','Assert-ScratchRow')
 },$true))
-if ($functions.Count -ne 5) { throw 'Reporting helper definitions missing or duplicated.' }
+if ($functions.Count -ne 6) { throw 'Reporting helper definitions missing or duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
 $baseContext = Feature-Context -ControlFeatures '' -CandidateFeature 'eval-tables'
 if ($baseContext.control -ne '' -or $baseContext.candidate -ne 'eval-tables' -or $baseContext.historyControl -ne 'pvs,quiet-history,movetime-overhead' -or $baseContext.historyCandidate -ne 'pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Unflagged feature-context regression.' }
@@ -123,6 +123,64 @@ foreach ($badContext in @(
     if (-not $rejected) { throw 'Packed ordering bundled/redundant treatment accepted.' }
 }
 
+$shortControl='q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering'
+$shortContext=Feature-Context -ControlFeatures $shortControl -CandidateFeature 'packed-small-scratch'
+if ($shortContext.control -ne $shortControl -or $shortContext.candidate -ne "$shortControl,packed-small-scratch" -or $shortContext.historyCandidate -ne "$shortControl,pvs,quiet-history,movetime-overhead,packed-small-scratch") { throw 'Short scratch context isolation failed.' }
+foreach ($badContext in @(
+    @{ control=''; candidate='packed-small-scratch' },
+    @{ control=$packedControl; candidate='packed-small-scratch' },
+    @{ control=$shortControl; candidate='packed-ordering' },
+    @{ control=$shortControl; candidate='aspiration' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Unisolated scratch treatment accepted.' }
+}
+$zeroScratch=[pscustomobject]@{
+    scratch_sorts=0; scratch_small_sorts=0; scratch_large_sorts=0
+    scratch_moves=0; scratch_small_moves=0; scratch_large_moves=0; scratch_logical_scratch_slots=0
+    order_calls=0; order_keys=0
+}
+Assert-ScratchRow $zeroScratch $false $false
+$fullScratch=[pscustomobject]@{
+    scratch_sorts=10; scratch_small_sorts=0; scratch_large_sorts=10
+    scratch_moves=100; scratch_small_moves=0; scratch_large_moves=100; scratch_logical_scratch_slots=2560
+    order_calls=12; order_keys=100
+}
+Assert-ScratchRow $fullScratch $true $false
+$shortScratch=[pscustomobject]@{
+    scratch_sorts=10; scratch_small_sorts=8; scratch_large_sorts=2
+    scratch_moves=100; scratch_small_moves=64; scratch_large_moves=36; scratch_logical_scratch_slots=640
+    order_calls=12; order_keys=100
+}
+Assert-ScratchRow $shortScratch $true $true
+foreach ($change in @(
+    @{ field='scratch_sorts'; value=11 },
+    @{ field='scratch_small_moves'; value=65 },
+    @{ field='scratch_logical_scratch_slots'; value=641 },
+    @{ field='order_calls'; value=9 },
+    @{ field='order_keys'; value=99 },
+    @{ field='scratch_small_sorts'; value=-1 },
+    @{ field='scratch_large_moves'; value='NaN' }
+)) {
+    $bad=$shortScratch | Select-Object *
+    $bad.($change.field)=$change.value
+    $rejected=$false
+    try { Assert-ScratchRow $bad $true $true } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Invalid scratch accounting accepted.' }
+}
+$bad=$shortScratch | Select-Object *
+$bad.scratch_small_moves=15; $bad.scratch_large_moves=85
+$rejected=$false
+try { Assert-ScratchRow $bad $true $true } catch { $rejected=$true }
+if (-not $rejected) { throw 'Impossible short-list length total accepted.' }
+$rejected=$false
+try { Assert-ScratchRow $shortScratch $true $false } catch { $rejected=$true }
+if (-not $rejected) { throw 'Control recorded short sorts.' }
+$rejected=$false
+try { Assert-ScratchRow $fullScratch $false $false } catch { $rejected=$true }
+if (-not $rejected) { throw 'Disabled packed sort recorded activity.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -157,5 +215,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=47; engineProcesses=0
+    cases=65; engineProcesses=0
 } | ConvertTo-Json

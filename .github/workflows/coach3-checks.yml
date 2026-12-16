@@ -68,15 +68,25 @@ jobs:
       - name: Check out pinned pre-aspiration control
         uses: actions/checkout@v6
         with:
-          ref: dab9b6f222a89602cce581e7c371ceebad909625
+          ref: 500c60871c3f1d763d17d3f5b2e07ca9cfc1eebc
           path: .coach3-previous
           persist-credentials: false
 
       - name: Disabled root-boundary guard
         run: .\scripts\test-default-root-boundary.ps1 -ReferenceRoot ..\.coach3-previous\coach3
 
+      - name: Check out frozen original tuple ordering
+        uses: actions/checkout@v6
+        with:
+          ref: dab9b6f222a89602cce581e7c371ceebad909625
+          path: .coach3-sort-reference
+          persist-credentials: false
+
       - name: Disabled ordering boundary guard
-        run: .\scripts\test-packed-order-boundary.ps1 -ReferenceRoot ..\.coach3-previous\coach3
+        run: .\scripts\test-packed-order-boundary.ps1 -ReferenceRoot ..\.coach3-sort-reference\coach3
+
+      - name: Disabled full packed scratch boundary guard
+        run: .\scripts\test-small-scratch-boundary.ps1 -ReferenceRoot ..\.coach3-previous\coach3
 
       - name: Aspiration harness preflight
         run: .\scripts\test-aspiration-report.ps1
@@ -101,11 +111,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
-            $data=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd 'src/search.rs')))
-            Write-Host ('PACKED_FORMAT_BEGIN'+$data+'PACKED_FORMAT_END')
+            $reports=@()
+            foreach ($file in @('src/search.rs','src/bench.rs','tests/bench.rs')) {
+              $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
+            }
+            Write-Host ('SMALL_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'SMALL_FORMAT_END')
             throw 'Strict formatting gate failed; diagnostic formatted source printed'
           }
-          cargo test --release --locked --lib --features profile,pvs,quiet-history,q-source-mask,packed-ordering packed_order_tests -- --nocapture
+          cargo test --release --locked --lib --features profile,pvs,quiet-history,q-source-mask,packed-small-scratch scratch_tests -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Packed ordering direct oracles failed' }
 
       - name: Smoke role isolation preflight
@@ -156,14 +169,14 @@ jobs:
       - name: Frozen production-boundary guard
         run: .\scripts\test-default-q-boundary.ps1 -ReferenceRoot ..\.coach3-reference\coach3
 
-      - name: Frozen default and normalized packed-ordering verification
+      - name: Frozen default and normalized short-scratch verification
         env:
-          COACH3_REFERENCE_COMMIT: dab9b6f222a89602cce581e7c371ceebad909625
+          COACH3_REFERENCE_COMMIT: 500c60871c3f1d763d17d3f5b2e07ca9cfc1eebc
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-previous\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment packed-ordering -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask'
+          -Experiment packed-small-scratch -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
       - name: Aspiration policy raw-score root-verification and diagnostic timings
@@ -184,7 +197,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-packed-ordering
+          name: coach3-small-scratch
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**
