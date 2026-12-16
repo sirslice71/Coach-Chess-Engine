@@ -1909,22 +1909,6 @@ fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8,
     )
 }
 
-#[cfg(any(feature = "q-pawn-source", test))]
-fn pawn_capture_sources(
-    pawns: cozy_chess::BitBoard,
-    targets: cozy_chess::BitBoard,
-    color: cozy_chess::Color,
-) -> cozy_chess::BitBoard {
-    let left = (targets & !cozy_chess::File::A.bitboard()).0;
-    let right = (targets & !cozy_chess::File::H.bitboard()).0;
-    let origins = if color == cozy_chess::Color::White {
-        cozy_chess::BitBoard((left >> 9) | (right >> 7))
-    } else {
-        cozy_chess::BitBoard((left << 7) | (right << 9))
-    };
-    pawns & origins
-}
-
 fn piece_value(piece: Piece) -> i32 {
     match piece {
         Piece::Pawn => 100,
@@ -4300,3 +4284,20 @@ mod q_pawn_source_tests {
         }
     }
 }
+
+#[cfg(any(feature = "q-pawn-source", test))]
+fn pawn_capture_sources(
+    pawns: cozy_chess::BitBoard,
+    targets: cozy_chess::BitBoard,
+    color: cozy_chess::Color,
+) -> cozy_chess::BitBoard {
+    let left = (targets & !cozy_chess::File::A.bitboard()).0;
+    let right = (targets & !cozy_chess::File::H.bitboard()).0;
+    let origins = if color == cozy_chess::Color::White {
+        cozy_chess::BitBoard((left >> 9) | (right >> 7))
+    } else {
+        cozy_chess::BitBoard((left << 7) | (right << 9))
+    };
+    pawns & origins
+}
+
