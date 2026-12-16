@@ -101,9 +101,14 @@ impl Position {
             Board::from_fen(&fields.join(" "), false)
         } else {
             Board::from_fen(fen, false)
-        }.map_err(|error| error.to_string())?;
+        }
+        .map_err(|error| error.to_string())?;
         let halfmove_clock = extended.unwrap_or(u64::from(board.halfmove_clock()));
-        Ok(Self { board, previous: Vec::new(), halfmove_clock })
+        Ok(Self {
+            board,
+            previous: Vec::new(),
+            halfmove_clock,
+        })
     }
     /// Original FEN counter, not Cozy's bounded rule-50 counter.
     pub fn halfmove_clock(&self) -> u64 {
@@ -128,11 +133,16 @@ impl Position {
         let reversible = self.board.piece_on(mv.from) != Some(Piece::Pawn)
             && !self.board.colors(!self.board.side_to_move()).has(mv.to);
         let next_clock = if reversible {
-            self.halfmove_clock.checked_add(1).ok_or("halfmove counter overflow")?
+            self.halfmove_clock
+                .checked_add(1)
+                .ok_or("halfmove counter overflow")?
         } else {
             0
         };
-        self.previous.push(PositionSnapshot { board: self.board.clone(), halfmove_clock: self.halfmove_clock });
+        self.previous.push(PositionSnapshot {
+            board: self.board.clone(),
+            halfmove_clock: self.halfmove_clock,
+        });
         self.board.play_unchecked(mv);
         self.halfmove_clock = next_clock;
         Ok(mv)
@@ -158,7 +168,11 @@ impl Position {
         let keys = self.history_keys();
         keys.iter()
             .rev()
-            .take(usize::try_from(self.halfmove_clock).unwrap_or(usize::MAX).saturating_add(1))
+            .take(
+                usize::try_from(self.halfmove_clock)
+                    .unwrap_or(usize::MAX)
+                    .saturating_add(1),
+            )
             .filter(|&&key| key == *keys.last().unwrap())
             .count()
             >= 3

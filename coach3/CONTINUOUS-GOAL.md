@@ -92,3 +92,13 @@ not standing permission for further release edits.
 
 Do not assume external collaborators have started work.
 See [COLLABORATION-BRIEFS.md](COLLABORATION-BRIEFS.md) for proposed separate roles.
+
+## Durable Handoff
+
+Maintain [HANDOFF.md](HANDOFF.md) and IMPROVEMENT-LEDGER.md after each substantive
+code/evidence change and before ending a working turn. Record source SHA,live
+run/job IDs,actual outcomes,failures,pending work and exact next action. Keep
+[CLAUDE-IMPLEMENTATION-GOAL.md](CLAUDE-IMPLEMENTATION-GOAL.md) aligned with the
+full objective for a user-authorized takeover;do not narrow it to the current
+checkpoint. Never depend on private chat memory. A takeover requires coordination,
+not concurrent Codex/Claude writers. Revalidate remote head and saved job first.

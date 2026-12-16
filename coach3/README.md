@@ -1,5 +1,9 @@
 # Coach 3.0 - Independent Rust Foundation
 
+**Resuming or taking over:** start with [HANDOFF.md](HANDOFF.md), then the
+[portable implementation goal](CLAUDE-IMPLEMENTATION-GOAL.md). Verify current
+remote source and live checks; do not assume this branch is a complete port.
+
 Development identity: **Coach 3.0.0-dev.1**, author **Sir Slice (USA)**.
 This is a playable bootstrap engine, not a released successor to Coach 2.0.
 No rating, strength gain, or speed comparison against Coach 2.0 is claimed.

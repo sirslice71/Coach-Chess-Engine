@@ -760,3 +760,7 @@ Next safety fix follows [prospective plan](UCI-POSITION-SAFETY-PLAN.md),then res
 ### UCI Position Safety Candidate Submitted
 
 Fix invalid-position stale search by marking session unusable until valid position/newgame. Preserve actualu64 halfmove metadata while Cozy's internal board counter remains capped100. Add metadata roundtrip/quiet/reset/castle/undo/overflow tests and protocol rejection/recovery/active-worker/high-clock gates. Search/evaluation/time-budget code unchanged;root claim-draw strategy intentionally separate. Verification pending;not an accepted result. [Plan](UCI-POSITION-SAFETY-PLAN.md).
+
+### Formatting Recovery And Portable Takeover
+
+Safety sourcece10692/run49880288410/job153713733944 failed strict rustfmt before runtime checks. Applied hosted formatter output to position.rs,uci.rs tests andhalfmove_metadata.rs;no oracle waived. Replacement full run pending. [HANDOFF.md](HANDOFF.md) now gives verified/pending source,result/job/artifact IDs,next action,openport gaps and ownership/resource boundaries. [CLAUDE-IMPLEMENTATION-GOAL.md](CLAUDE-IMPLEMENTATION-GOAL.md) preserves the full continuous objective and ready-to-share takeover prompt. README/currentgoal link to handoff;maintenance required at every checkpoint. No takeover dispatched or user engines changed.

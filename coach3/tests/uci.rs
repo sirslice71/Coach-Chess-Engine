@@ -211,23 +211,25 @@ fn invalid_position_is_transactional_but_go_is_fail_closed_until_recovery() {
     engine.until("info string no valid position;");
     for command in ["go depth 2", "go nodes nonsense", "go ponder"] {
         engine.send(command);
-        let lines=engine.until("bestmove ");
-        assert_eq!(lines.last().unwrap(),"bestmove 0000");
+        let lines = engine.until("bestmove ");
+        assert_eq!(lines.last().unwrap(), "bestmove 0000");
         assert!(!lines.iter().any(|line| line.starts_with("info depth ")));
     }
     engine.send("setoption name Clear Hash");
     engine.send("setoption name Hash value 1");
-    engine.send("isready");engine.until("readyok");
-    engine.send("go depth 1");assert_eq!(engine.best(),"0000");
+    engine.send("isready");
+    engine.until("readyok");
+    engine.send("go depth 1");
+    assert_eq!(engine.best(), "0000");
     engine.send("position startpos moves d2d4");
     engine.send("go depth 2");
-    let p=parse_position(&["startpos","moves","d2d4"]).unwrap();
-    assert!(parse_move(p.board(),&engine.best()).is_ok());
+    let p = parse_position(&["startpos", "moves", "d2d4"]).unwrap();
+    assert!(parse_move(p.board(), &engine.best()).is_ok());
     engine.send("position fen 8/8/8/8/8/8/8/8 w - - 0 1");
     engine.until("info string position rejected:");
     engine.send("ucinewgame");
     engine.send("go depth 1");
-    assert!(parse_move(&Board::default(),&engine.best()).is_ok());
+    assert!(parse_move(&Board::default(), &engine.best()).is_ok());
 }
 
 #[test]
@@ -339,44 +341,54 @@ fn repeated_launch_search_quit_leaves_no_engine_process() {
 
 #[test]
 fn high_halfmove_fens_use_the_requested_position_and_preserve_displayed_counter() {
-    let mut engine=Engine::new();
-    for clock in [101_u64,120,150,1000,u64::MAX] {
-        let fen=format!("8/8/8/8/8/5K1k/8/7R b - - {clock} 80");
+    let mut engine = Engine::new();
+    for clock in [101_u64, 120, 150, 1000, u64::MAX] {
+        let fen = format!("8/8/8/8/8/5K1k/8/7R b - - {clock} 80");
         engine.send(&format!("position fen {fen}"));
         engine.send("d");
-        assert_eq!(engine.until("info string fen ").last().unwrap(),&format!("info string fen {fen}"));
-        engine.send("go depth 2");assert_eq!(engine.best(),"0000");
+        assert_eq!(
+            engine.until("info string fen ").last().unwrap(),
+            &format!("info string fen {fen}")
+        );
+        engine.send("go depth 2");
+        assert_eq!(engine.best(), "0000");
     }
-    let fen="4k3/8/8/8/8/8/8/R3K3 w - - 120 90";
+    let fen = "4k3/8/8/8/8/8/8/R3K3 w - - 120 90";
     engine.send(&format!("position fen {fen}"));
     engine.send("go depth 2");
-    let normalized:Board="4k3/8/8/8/8/8/8/R3K3 w - - 100 90".parse().unwrap();
-    assert!(parse_move(&normalized,&engine.best()).is_ok());
+    let normalized: Board = "4k3/8/8/8/8/8/8/R3K3 w - - 100 90".parse().unwrap();
+    assert!(parse_move(&normalized, &engine.best()).is_ok());
     engine.send(&format!("position fen {fen} moves a1a2"));
     engine.send("d");
-    let displayed=engine.until("info string fen ");
+    let displayed = engine.until("info string fen ");
     assert!(displayed.last().unwrap().contains("121 90"));
 }
 
 #[test]
 fn rejected_position_during_search_stops_old_worker_and_requires_recovery() {
-    let mut engine=Engine::new();
+    let mut engine = Engine::new();
     engine.send("position startpos");
     engine.send("go infinite");
     engine.until("info depth 1 ");
     engine.send("position fen 8/8/8/8/8/8/8/8 w - - 0 1");
-    let lines=engine.until("info string position rejected:");
-    assert_eq!(lines.iter().filter(|line|line.starts_with("bestmove ")).count(),1);
+    let lines = engine.until("info string position rejected:");
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|line| line.starts_with("bestmove "))
+            .count(),
+        1
+    );
     engine.send("go infinite");
-    assert_eq!(engine.best(),"0000");
+    assert_eq!(engine.best(), "0000");
     engine.send("position startpos");
     engine.send("go depth 1");
-    assert!(parse_move(&Board::default(),&engine.best()).is_ok());
+    assert!(parse_move(&Board::default(), &engine.best()).is_ok());
 }
 
 #[test]
 fn high_counter_normalization_does_not_make_illegal_positions_valid() {
-    let mut engine=Engine::new();
+    let mut engine = Engine::new();
     for fen in [
         "8/8/8/8/8/8/8/8 w - - 101 1",
         "7k/8/5QK1/8/8/8/8/8 w - - 120 1",
@@ -385,6 +397,7 @@ fn high_counter_normalization_does_not_make_illegal_positions_valid() {
     ] {
         engine.send(&format!("position fen {fen}"));
         engine.until("info string position rejected:");
-        engine.send("go depth 1");assert_eq!(engine.best(),"0000");
+        engine.send("go depth 1");
+        assert_eq!(engine.best(), "0000");
     }
 }

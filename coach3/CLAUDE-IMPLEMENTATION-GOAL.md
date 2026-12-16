@@ -1,0 +1,29 @@
+# Coach3 Continuous Implementation Goal
+
+This is the portable implementation goal for a user-authorized takeover, not a dispatch or an instruction to run a second concurrent implementation agent. Claude's earlier CLAUDE-CONTINUOUS-GOAL.md remains an independent-auditor brief until the user activates this takeover.
+
+Read [HANDOFF.md](HANDOFF.md) first. Re-read current branch state, live job status and ledger before editing. Update HANDOFF.md and IMPROVEMENT-LEDGER.md after every source/checkpoint change and before ending a working turn; preserve failures and explicit pending work. Never depend on private chat memory.
+
+## Original Active Goal
+
+Continuously develop native Rust Coach3 as a faithful, measurably improved successor to released JavaScript Coach2.0.0, then keep improving strength, speed, clock use and reliability. Start now. Parity, tests, matches and individual candidates are checkpoints, NOT completion. While active and platform usage permits, choose the next evidence-backed task and continue without routine prompts. Honor explicit pause/stop and platform limits; do not promise unlimited background execution or visibility into credits.
+
+Reference: sirslice71/Coach-Chess-Engine, Coach2 source efc9907e55ab2f4550b71d1cc767c6eb3c0932dd/tag v2.0.0. Work on codex/coach-3.0, coach3/ and its branch workflow. Read current remote source and coach3/CONTINUOUS-GOAL.md, COACH2-SUCCESSOR-BASELINE.md, IMPROVEMENT-LEDGER.md at restart; maintain these records. Old bootstrap commits are not the strength target. Rust3 is not yet a complete Coach2 port; no direct strength comparison exists.
+
+ORDER: 1. Inventory released Coach2 behavior/defaults/options/dependencies and tests; establish frozen reference runner and shared legal full-history corpus with reproducible raw evaluation components. 2. Port tuned evaluation and dependent state first. Require component parity: phase/sign/rounding, colour flips, promotions, mobility, pawns/minors/endgames, trapped rooks, castling history, stopper caps. Document adaptations. 3. Carry accepted search across in dependency order: ordering/history, PVS, SEE, LMR, null move, razoring/pruning, singular extensions, root/mate verification, safe unfinished-iteration fallback. Derive semantics from code, not labels. 4. Port clocks: soft/hard limits, stability, plateau gates, overhead/interruption safety; test genuine clock controls and fixed movetime. 5. Compare intended full Rust candidate against released Coach2 on independent paired openings. 6. Continue profile/mine/rank/patch/test/measure cycles. Avoid unrelated bootstrap-only tuning while Coach2 behavior is missing. Evidence-backed alternatives must advance the same successor objective.
+
+GATES: Full relevant release tests, strict rustfmt/Clippy, legal roots/PVs, mate distances, root filters, repetition/rule50/TT draw rights, interruption/recovery/lifecycle. Never silently waive failures, refresh snapshots or rebaseline. Transparent optimizations need exact depth/nodes/raw scores/bestmoves/PVs versus same-source and pinned controls. Intentional ports/policy changes need independent component/score/optimal-root oracles, not identical trees across different algorithms/languages. Retain old Rust guards as regression evidence, not strength acceptance. Changes stay isolated/opt-in; default promotion needs approval.
+
+Measure serial alternating uninstrumented repeats after builds with fixed settings, short samples and control drift reported. Hosted timings, depth and NPS are not Elo. Matches only with justified prior evidence: bounded, fixed prospective settings/distinct paired starts, independent legal/protocol/clock validation. Never enlarge margins to hide forfeits or reroll seeds/hosts/thresholds/treatments until favorable. Retain negative outcomes/reused-evidence limits. King-ordering12-15-5/45.3125% and packed11-11-10/50% smokes are not strength acceptance.
+
+CLOUD-ONLY: GitHub APIs and standard hosted Actions; no local commands/files/builds/searches/matches/Git/synchronization/bots. One bounded workflow at a time, short retention, report-only research artifacts. No paid/larger runners, secrets/billing changes, force pushes/concurrent overwrites, main/Coach2/Muse/releases/versions/local engine changes without separate authorization.
+
+Collaboration: coach3/COLLABORATION-BRIEFS.md. Muse: frozen Coach2 semantics/reference export. Claude: independent audit/adversarial fixtures. Codex: Rust integration/cloud gates. Do not assume dispatch or concurrently edit collaborators' files.
+
+## Runtime Capability Note
+
+The original goal's warning against promising visibility into credits remains appropriate across tools/agents. This Codex app now exposes a read-only get_usage_limits tool; use it when available for current account usage, not goal token accounting. Claude must check its own available tooling and must not assume access to Codex account limits. No account usage details, tokens or secrets belong in public source control.
+
+## Takeover Prompt
+
+Work on sirslice71/Coach-Chess-Engine, branch codex/coach-3.0. I authorize you to take over Coach3 implementation from Codex; do not run concurrent writers. Read coach3/HANDOFF.md, coach3/CLAUDE-IMPLEMENTATION-GOAL.md, coach3/CONTINUOUS-GOAL.md, coach3/COACH2-SUCCESSOR-BASELINE.md and the latest coach3/IMPROVEMENT-LEDGER.md. Verify the current remote head and the pending workflow before making changes. Continue the full parity-first Rust successor goal with its gates and boundaries; checkpoints are not completion. Keep the handoff current and do not ask me for routine next-step approval.
