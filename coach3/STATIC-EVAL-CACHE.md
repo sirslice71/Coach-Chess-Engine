@@ -1,6 +1,6 @@
 # Exact-Identity Static-Evaluation Cache
 
-Date: 2026-12-15. Status: implemented for cloud validation, no results yet.
+Date: 2026-12-15. Status: correct, but not supported as a broad generic speed improvement; keep disabled.
 
 ## Hypothesis and Boundary
 
@@ -81,3 +81,29 @@ cache_misses must satisfy request partitions; only computations and the
 explicit new cache-activity counters may differ between candidate/control.
 Actual entry/table bytes will be recorded from the completed build, not
 assumed from an ABI estimate.
+
+## Completed Result
+
+Source `9953db87d9d3dffba8733e5d1a3df09922aac02e`; [run 49730284642](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49730284642).
+661 engine test executions, all992 exact comparisons, strict/profile/
+compatibility/partition and literal frozen evaluator/quiescence/layout guards
+passed. No failed preliminary run, no match, resize or default promotion.
+
+Fresh computations fell2296027 ->1562322 (31.9554%) base and1145231 ->755756
+(34.0084%) history; requests, fingerprints and all non-target work matched.
+Cache hits are733705 /389475 by the verified request partitions. The fixed8192
+allocation stayed<=1MiB and is exported as actual eval_cache_bytes in raw TSVs.
+
+Same-source hosted median ratios only1.009000 /1.005421 with ranges crossing1;
+positions mixed. Among non-short cases, **6/11 base and7/9 history were slower**.
+Kiwipete improved about2.7% /2.4% and contributes48.6% /53.6% of totals. Thus a
+positive corpus median is not a broad improvement. Pinned ratios1.011817 /
+1.012546 do not fix that problem or justify acceptance.
+
+[Complete derived evidence](evidence/static-eval-cache-20261215.json) retains
+all eight contexts, repetitions and per-position outcomes. Keep cache out of
+the preferred stack; no favorable-size/seed/host rerun or match. Correctness
+and less HCE work alone do not justify its copying/lookups/memory costs.
+
+Next use cache-OFF batch controls to test conservative tactical source masks
+before the legal generator, keeping all legal-existence/check-evasion paths.

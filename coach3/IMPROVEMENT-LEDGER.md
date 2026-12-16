@@ -426,3 +426,22 @@ features empty, separate profile-only cache counters and the full992 exact/
 strict/pinned/normalized/default/A/A pipeline. Record memory and actual
 computations separately from evaluation requests. Validation pending; no
 speed/strength result, resize, match, promotion or release claimed.
+
+
+### Evaluation Cache Outcome
+
+Source `9953db87d9d3dffba8733e5d1a3df09922aac02e`; [run 49730284642](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49730284642):
+661 tests and all992 exact/strict/profile/frozen/partition gates passed.
+Fresh HCE computations down31.96%/34.01%, requests/nodes/roots/scores/PVs unchanged.
+But same-source hosted medians only1.009000/1.005421, and6/11 base plus7/9
+history non-short fixtures slower; Kiwipete favors cache and dominates totals.
+Correct but not a supported broad speed candidate. Keep it disabled/out of
+preferred stack; no resize/reroll, match or promotion.
+[Full analysis](STATIC-EVAL-CACHE.md), [JSON](evidence/static-eval-cache-20261215.json).
+
+Next conservative tactical source masks over the cache-OFF batch stack:
+use public attack geometry only to overinclude potential tactical origins,
+then proven legal generate_moves_for and existing destination filtering.
+Count extra scans/attacks honestly, keep legal-existence/check routes intact,
+and require all992 exact/default/pinned/A/A gates before any timing claim.
+[Preregistered source-mask plan](Q-SOURCE-MASK.md).
