@@ -452,7 +452,10 @@ mod tt_score_range_tests {
             "7k/8/8/8/8/P7/PPPPPPPP/3K4 w - - 0 1",
             "7k/8/8/8/8/8/8/P2K4 w - - 0 1",
         ] {
-            assert!(fen.parse::<Board>().is_err(), "accepted unsupported material: {fen}");
+            assert!(
+                fen.parse::<Board>().is_err(),
+                "accepted unsupported material: {fen}"
+            );
         }
     }
 }

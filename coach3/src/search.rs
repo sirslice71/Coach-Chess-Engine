@@ -4375,8 +4375,7 @@ fn tt_decode_score(score: StoredTtScore) -> i32 {
 
 fn tt_entry_count(hash_mb: usize) -> usize {
     // Keep the wide-control capacity/indexing, not extra entries from packing.
-    let requested = hash_mb.clamp(1, 256) * 1024 * 1024
-        / std::mem::size_of::<EntryData<i32>>();
+    let requested = hash_mb.clamp(1, 256) * 1024 * 1024 / std::mem::size_of::<EntryData<i32>>();
     1usize << (usize::BITS - 1 - requested.leading_zeros())
 }
 
@@ -4416,14 +4415,20 @@ mod tt_compact_tests {
         #[cfg(target_pointer_width = "64")]
         {
             assert_eq!(wide_bytes, 24);
-            assert_eq!(actual_bytes, if cfg!(feature = "tt-compact") { 16 } else { 24 });
+            assert_eq!(
+                actual_bytes,
+                if cfg!(feature = "tt-compact") { 16 } else { 24 }
+            );
         }
         for hash in 1..=256 {
             let requested = hash * 1024 * 1024 / wide_bytes;
             let expected = 1usize << (usize::BITS - 1 - requested.leading_zeros());
             assert_eq!(tt_entry_count(hash), expected);
             for key in [0u64, 1, 7, 0x1234_5678_9abc_def0, u64::MAX] {
-                assert_eq!(key as usize & (tt_entry_count(hash) - 1), key as usize & (expected - 1));
+                assert_eq!(
+                    key as usize & (tt_entry_count(hash) - 1),
+                    key as usize & (expected - 1)
+                );
             }
         }
         assert_eq!(tt_entry_count(0), tt_entry_count(1));
@@ -4434,8 +4439,10 @@ mod tt_compact_tests {
         assert_eq!(info.table_bytes, info.entries * actual_bytes as u64);
         assert_eq!(info.reference_entry_bytes, wide_bytes as u64);
         assert_eq!(searcher.table.capacity(), searcher.table.len());
-        println!("tt_layout entries={} entry_bytes={} reference_entry_bytes={} table_bytes={}",
-            info.entries, info.entry_bytes, info.reference_entry_bytes, info.table_bytes);
+        println!(
+            "tt_layout entries={} entry_bytes={} reference_entry_bytes={} table_bytes={}",
+            info.entries, info.entry_bytes, info.reference_entry_bytes, info.table_bytes
+        );
     }
 
     #[test]
@@ -4449,7 +4456,11 @@ mod tt_compact_tests {
                 for from in cozy_chess::Square::ALL {
                     for to in cozy_chess::Square::ALL {
                         for promotion in std::iter::once(None).chain(Piece::ALL.map(Some)) {
-                            let mv = Move { from, to, promotion };
+                            let mv = Move {
+                                from,
+                                to,
+                                promotion,
+                            };
                             let entry = Entry {
                                 key,
                                 score: tt_encode_score(score_to_tt(-MATE + 5, 3)),
