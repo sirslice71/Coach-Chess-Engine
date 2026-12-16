@@ -7,9 +7,9 @@ if ($errors.Count) { throw "Harness parse errors: $errors" }
 $functions = @($ast.FindAll({
     param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows','Assert-ScratchRow','Assert-PawnRows')
+        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows','Assert-ScratchRow','Assert-PawnRows','Assert-TtLayoutRows')
 },$true))
-if ($functions.Count -ne 7) { throw 'Reporting helper definitions missing or duplicated.' }
+if ($functions.Count -ne 8) { throw 'Reporting helper definitions missing or duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
 $baseContext = Feature-Context -ControlFeatures '' -CandidateFeature 'eval-tables'
 if ($baseContext.control -ne '' -or $baseContext.candidate -ne 'eval-tables' -or $baseContext.historyControl -ne 'pvs,quiet-history,movetime-overhead' -or $baseContext.historyCandidate -ne 'pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Unflagged feature-context regression.' }
@@ -219,6 +219,44 @@ $rejected=$false
 try { Assert-PawnRows @($pawnBefore) @($pawnBefore) | Out-Null } catch { $rejected=$true }
 if (-not $rejected) { throw 'Unexercised pawn maps accepted.' }
 
+$ttContext=Feature-Context -ControlFeatures $shortControl -CandidateFeature 'tt-compact'
+if ($ttContext.candidate -ne "$shortControl,tt-compact" -or $ttContext.historyCandidate -ne "$shortControl,pvs,quiet-history,movetime-overhead,tt-compact") { throw 'Compact TT feature isolation failed.' }
+foreach ($badContext in @(
+    @{ control=''; candidate='tt-compact' },
+    @{ control=$packedControl; candidate='tt-compact' },
+    @{ control=$shortControl; candidate='quiet-history' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Unisolated TT storage treatment accepted.' }
+}
+$wideTt=[pscustomobject]@{ tt_entries='1048576'; tt_entry_bytes='24'; tt_reference_entry_bytes='24'; tt_table_bytes='25165824' }
+$compactTt=[pscustomobject]@{ tt_entries='1048576'; tt_entry_bytes='16'; tt_reference_entry_bytes='24'; tt_table_bytes='16777216' }
+$layout=Assert-TtLayoutRows (@($wideTt)*20) (@($compactTt)*20)
+if ($layout.entries -ne 1048576 -or $layout.controlTableBytes -ne 25165824 -or $layout.candidateTableBytes -ne 16777216 -or [Math]::Abs($layout.reductionPercent-100.0/3) -gt 0.000001) { throw 'TT allocation summary arithmetic failed.' }
+foreach ($change in @(
+    @{ field='tt_entries'; value='2097152' },
+    @{ field='tt_entry_bytes'; value='24' },
+    @{ field='tt_reference_entry_bytes'; value='16' },
+    @{ field='tt_table_bytes'; value='1' },
+    @{ field='tt_table_bytes'; value='NaN' },
+    @{ field='tt_entries'; value='0' }
+)) {
+    $bad=$compactTt | Select-Object *
+    $bad.($change.field)=$change.value
+    $rejected=$false
+    try { Assert-TtLayoutRows (@($wideTt)*20) (@($bad)*20) | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Invalid TT memory accounting accepted.' }
+}
+$bad=$wideTt | Select-Object *
+$bad.tt_entry_bytes='16'; $bad.tt_table_bytes='16777216'
+$rejected=$false
+try { Assert-TtLayoutRows (@($bad)*20) (@($compactTt)*20) | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Control representation silently narrowed.' }
+$rejected=$false
+try { Assert-TtLayoutRows (@($wideTt)*19) (@($compactTt)*20) | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Incomplete TT memory corpus accepted.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -253,5 +291,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=78; engineProcesses=0
+    cases=91; engineProcesses=0
 } | ConvertTo-Json

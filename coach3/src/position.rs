@@ -407,3 +407,52 @@ mod evaluation_tests {
         assert!(checked >= 200);
     }
 }
+
+#[cfg(test)]
+mod tt_score_range_tests {
+    use super::*;
+
+    #[test]
+    fn frozen_tables_and_bishop_bonus_prove_static_score_below_mate_threshold() {
+        let mut nonking_bound = 0;
+        let mut king_bound = 0;
+        for piece in Piece::ALL {
+            for (mid, end) in EVAL_TABLES[piece as usize] {
+                let bound = mid.abs().max(end.abs());
+                if piece == Piece::King {
+                    king_bound = king_bound.max(bound);
+                } else {
+                    nonking_bound = nonking_bound.max(bound);
+                }
+            }
+        }
+        assert_eq!(nonking_bound, 924);
+        assert_eq!(king_bound, 60);
+        let bound = 2 * (15 * nonking_bound + king_bound + 35);
+        assert_eq!(bound, 27910);
+        assert!(bound < crate::search::MATE_THRESHOLD);
+        assert!(bound + (crate::search::MAX_PLY as i32) < i32::from(i16::MAX));
+    }
+
+    #[test]
+    fn locked_parser_enforces_piece_limits_and_high_promoted_material_stays_in_range() {
+        for fen in [
+            "7k/8/8/8/8/QQQQQQQQ/QQQQQQQ1/K7 b - - 0 1",
+            "7k/1qqqqqqq/qqqqqqqq/8/8/8/8/K7 w - - 0 1",
+        ] {
+            let board: Board = fen.parse().unwrap();
+            assert!(evaluate(&board).abs() < crate::search::MATE_THRESHOLD);
+            for color in [Color::White, Color::Black] {
+                assert!(board.colors(color).len() <= 16);
+                assert!(board.colored_pieces(color, Piece::Pawn).len() <= 8);
+            }
+        }
+        for fen in [
+            "7k/8/8/8/8/QQQQQQQQ/QQQQQQQQ/K7 b - - 0 1",
+            "7k/8/8/8/8/P7/PPPPPPPP/3K4 w - - 0 1",
+            "7k/8/8/8/8/8/8/P2K4 w - - 0 1",
+        ] {
+            assert!(fen.parse::<Board>().is_err(), "accepted unsupported material: {fen}");
+        }
+    }
+}

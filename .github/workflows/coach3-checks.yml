@@ -68,7 +68,7 @@ jobs:
       - name: Check out pinned pre-aspiration control
         uses: actions/checkout@v6
         with:
-          ref: 4347da81958cfaab626491d8bd9559750e340fc1
+          ref: 5a405a27aa99dfce8f8736f6163828abeed68f3a
           path: .coach3-previous
           persist-credentials: false
 
@@ -95,8 +95,15 @@ jobs:
       - name: Disabled full packed scratch boundary guard
         run: .\scripts\test-small-scratch-boundary.ps1 -ReferenceRoot ..\.coach3-packed-reference\coach3
 
+      - name: Check out frozen per-pawn source loop
+        uses: actions/checkout@v6
+        with:
+          ref: 4347da81958cfaab626491d8bd9559750e340fc1
+          path: .coach3-pawn-reference
+          persist-credentials: false
+
       - name: Disabled pawn-source boundary guard
-        run: .\scripts\test-pawn-source-boundary.ps1 -ReferenceRoot ..\.coach3-previous\coach3
+        run: .\scripts\test-pawn-source-boundary.ps1 -ReferenceRoot ..\.coach3-pawn-reference\coach3
 
       - name: Aspiration harness preflight
         run: .\scripts\test-aspiration-report.ps1
@@ -115,21 +122,23 @@ jobs:
           .\scripts\verify-aspiration.ps1 -Mode Prepare
           -ReferenceRoot ..\.coach3-aspiration-reference\coach3
 
-      - name: Formatting and focused exact pawn-source oracles
+      - name: Formatting TT score range and representation proofs
         run: |
           cargo fmt --all -- --check
           if ($LASTEXITCODE -ne 0) {
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
-            Write-Host ('PAWN_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'PAWN_FORMAT_END')
+            Write-Host ('COMPACT_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'COMPACT_FORMAT_END')
             throw 'Strict formatting gate failed; diagnostic formatted source printed'
           }
-          cargo test --release --locked --lib --features profile,pvs,quiet-history,packed-ordering,q-pawn-source q_pawn_source_tests -- --nocapture
-          if ($LASTEXITCODE -ne 0) { throw 'Packed ordering direct oracles failed' }
+          cargo test --release --locked --lib tt_score_range_tests -- --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Locked board/evaluation score range proof failed' }
+          cargo test --release --locked --lib --features profile,pvs,quiet-history,q-source-mask,packed-ordering,tt-compact tt_compact_tests -- --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'TT compact representation proof failed' }
 
       - name: Smoke role isolation preflight
         run: .\scripts\test-smoke-features.ps1
@@ -179,14 +188,14 @@ jobs:
       - name: Frozen production-boundary guard
         run: .\scripts\test-default-q-boundary.ps1 -ReferenceRoot ..\.coach3-reference\coach3
 
-      - name: Frozen default and normalized pawn-source verification
+      - name: Frozen default and normalized compact TT verification
         env:
-          COACH3_REFERENCE_COMMIT: 4347da81958cfaab626491d8bd9559750e340fc1
+          COACH3_REFERENCE_COMMIT: 5a405a27aa99dfce8f8736f6163828abeed68f3a
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-previous\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment q-pawn-source -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering'
+          -Experiment tt-compact -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
       - name: Aspiration policy raw-score root-verification and diagnostic timings
@@ -207,7 +216,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-q-pawn-source
+          name: coach3-tt-compact
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**

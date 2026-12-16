@@ -23,6 +23,7 @@ cozy-chess = "=0.3.4"
 default = []
 pext = ["cozy-chess/pext"]
 profile = []
+tt-compact = []
 reference-ordering = []
 q-tactical-ordering = []
 q-check-eval = []

@@ -43,6 +43,13 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert_eq!(values.len(), columns.len());
         let value = |name| values[index(name)].parse::<u64>().unwrap();
         let probes = value("ttp_probes");
+        assert!(value("tt_entries").is_power_of_two());
+        assert_eq!(value("tt_table_bytes"), value("tt_entries") * value("tt_entry_bytes"));
+        if cfg!(feature = "tt-compact") {
+            assert!(value("tt_entry_bytes") < value("tt_reference_entry_bytes"));
+        } else {
+            assert_eq!(value("tt_entry_bytes"), value("tt_reference_entry_bytes"));
+        }
         assert!(value("q_pawn_maps") <= value("q_source_masks"));
         assert!(value("q_pawn_maps") <= value("q_pawn_origins"));
         assert!(value("q_pawn_origins") <= 64 * value("q_pawn_maps"));

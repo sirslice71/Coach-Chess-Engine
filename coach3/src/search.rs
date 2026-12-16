@@ -146,13 +146,28 @@ enum Bound {
     Upper,
 }
 
+#[cfg(not(feature = "tt-compact"))]
+type StoredTtScore = i32;
+#[cfg(feature = "tt-compact")]
+type StoredTtScore = i16;
+
 #[derive(Clone, Copy, Default)]
-struct Entry {
+struct EntryData<Score> {
     key: u64,
-    score: i32,
+    score: Score,
     depth: u8,
     bound: Bound,
     best: Option<Move>,
+}
+
+type Entry = EntryData<StoredTtScore>;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TtTableInfo {
+    pub entries: u64,
+    pub entry_bytes: u64,
+    pub reference_entry_bytes: u64,
+    pub table_bytes: u64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -192,7 +207,7 @@ impl TtProfile {
             self.depth_rejected += 1;
             return;
         }
-        let score = score_from_tt(entry.score, ply);
+        let score = score_from_tt(tt_decode_score(entry.score), ply);
         match entry.bound {
             Bound::Exact => self.exact_cutoffs += 1,
             Bound::Lower if score >= window.1 => self.lower_cutoffs += 1,
@@ -249,8 +264,7 @@ pub struct Searcher {
 
 impl Searcher {
     pub fn new(hash_mb: usize) -> Self {
-        let requested = hash_mb.clamp(1, 256) * 1024 * 1024 / std::mem::size_of::<Entry>();
-        let entries = 1usize << (usize::BITS - 1 - requested.leading_zeros());
+        let entries = tt_entry_count(hash_mb);
         Self {
             table: vec![Entry::default(); entries],
             #[cfg(all(
@@ -311,6 +325,16 @@ impl Searcher {
         #[cfg(not(feature = "profile"))]
         {
             QuiescenceProfile::default()
+        }
+    }
+
+    pub fn tt_table_info(&self) -> TtTableInfo {
+        debug_assert_eq!(self.table.capacity(), self.table.len());
+        TtTableInfo {
+            entries: self.table.len() as u64,
+            entry_bytes: std::mem::size_of::<Entry>() as u64,
+            reference_entry_bytes: std::mem::size_of::<EntryData<i32>>() as u64,
+            table_bytes: (self.table.capacity() * std::mem::size_of::<Entry>()) as u64,
         }
     }
 
@@ -1332,7 +1356,7 @@ impl Searcher {
             None
         };
         if hit && ply != 0 && entry.depth >= depth {
-            let score = score_from_tt(entry.score, ply);
+            let score = score_from_tt(tt_decode_score(entry.score), ply);
             if entry.bound == Bound::Exact
                 || (entry.bound == Bound::Lower && score >= beta)
                 || (entry.bound == Bound::Upper && score <= alpha)
@@ -1468,7 +1492,7 @@ impl Searcher {
             self.tt_profile.record_store(self.table[index], key);
             self.table[index] = Entry {
                 key,
-                score: score_to_tt(best, ply),
+                score: tt_encode_score(score_to_tt(best, ply)),
                 depth,
                 bound,
                 best: best_move,
@@ -3087,7 +3111,7 @@ mod tt_profile_tests {
         let base = Entry {
             key: 7,
             depth: 4,
-            score: score_to_tt(30, 3),
+            score: tt_encode_score(score_to_tt(30, 3)),
             bound: Bound::Exact,
             best: None,
         };
@@ -3133,7 +3157,7 @@ mod tt_profile_tests {
         let entry = Entry {
             key: 7,
             depth: 4,
-            score: score_to_tt(MATE - 10, 3),
+            score: tt_encode_score(score_to_tt(MATE - 10, 3)),
             bound: Bound::Lower,
             best: None,
         };
@@ -4323,4 +4347,126 @@ fn pawn_capture_sources(
         cozy_chess::BitBoard((left << 7) | (right << 9))
     };
     pawns & origins
+}
+
+#[inline]
+fn tt_encode_score(score: i32) -> StoredTtScore {
+    #[cfg(feature = "tt-compact")]
+    {
+        i16::try_from(score).expect("TT score exceeds the proven signed16 range")
+    }
+    #[cfg(not(feature = "tt-compact"))]
+    {
+        score
+    }
+}
+
+#[inline]
+fn tt_decode_score(score: StoredTtScore) -> i32 {
+    #[cfg(feature = "tt-compact")]
+    {
+        i32::from(score)
+    }
+    #[cfg(not(feature = "tt-compact"))]
+    {
+        score
+    }
+}
+
+fn tt_entry_count(hash_mb: usize) -> usize {
+    // Keep the wide-control capacity/indexing, not extra entries from packing.
+    let requested = hash_mb.clamp(1, 256) * 1024 * 1024
+        / std::mem::size_of::<EntryData<i32>>();
+    1usize << (usize::BITS - 1 - requested.leading_zeros())
+}
+
+#[cfg(test)]
+mod tt_compact_tests {
+    use super::*;
+
+    #[test]
+    fn every_supported_score_and_ply_normalizes_losslessly_to_signed16() {
+        for score in -INF..=INF {
+            for ply in 0..MAX_PLY {
+                let normalized = score_to_tt(score, ply);
+                assert!(i16::try_from(normalized).is_ok());
+                let stored = tt_encode_score(normalized);
+                assert_eq!(tt_decode_score(stored), normalized);
+                assert_eq!(score_from_tt(tt_decode_score(stored), ply), score);
+            }
+        }
+    }
+
+    #[test]
+    fn checked_score_encoding_refuses_outside_range_without_clipping() {
+        for score in [i32::MIN, -40000, 40000, i32::MAX] {
+            let result = std::panic::catch_unwind(|| tt_encode_score(score));
+            if cfg!(feature = "tt-compact") {
+                assert!(result.is_err());
+            } else {
+                assert_eq!(tt_decode_score(result.unwrap()), score);
+            }
+        }
+    }
+
+    #[test]
+    fn all_hash_counts_and_indices_use_wide_capacity_while_real_bytes_shrink() {
+        let wide_bytes = std::mem::size_of::<EntryData<i32>>();
+        let actual_bytes = std::mem::size_of::<Entry>();
+        #[cfg(target_pointer_width = "64")]
+        {
+            assert_eq!(wide_bytes, 24);
+            assert_eq!(actual_bytes, if cfg!(feature = "tt-compact") { 16 } else { 24 });
+        }
+        for hash in 1..=256 {
+            let requested = hash * 1024 * 1024 / wide_bytes;
+            let expected = 1usize << (usize::BITS - 1 - requested.leading_zeros());
+            assert_eq!(tt_entry_count(hash), expected);
+            for key in [0u64, 1, 7, 0x1234_5678_9abc_def0, u64::MAX] {
+                assert_eq!(key as usize & (tt_entry_count(hash) - 1), key as usize & (expected - 1));
+            }
+        }
+        assert_eq!(tt_entry_count(0), tt_entry_count(1));
+        assert_eq!(tt_entry_count(usize::MAX), tt_entry_count(256));
+        let searcher = Searcher::new(1);
+        let info = searcher.tt_table_info();
+        assert_eq!(info.entries, tt_entry_count(1) as u64);
+        assert_eq!(info.table_bytes, info.entries * actual_bytes as u64);
+        assert_eq!(info.reference_entry_bytes, wide_bytes as u64);
+        assert_eq!(searcher.table.capacity(), searcher.table.len());
+        println!("tt_layout entries={} entry_bytes={} reference_entry_bytes={} table_bytes={}",
+            info.entries, info.entry_bytes, info.reference_entry_bytes, info.table_bytes);
+    }
+
+    #[test]
+    fn entry_fields_default_zero_keys_bounds_and_all_move_forms_roundtrip() {
+        let empty = Entry::default();
+        assert_eq!(empty.key, 0);
+        assert_eq!(tt_decode_score(empty.score), 0);
+        assert!(empty.bound == Bound::Empty && empty.best.is_none());
+        for key in [0u64, 1, 8, u64::MAX] {
+            for bound in [Bound::Empty, Bound::Exact, Bound::Lower, Bound::Upper] {
+                for from in cozy_chess::Square::ALL {
+                    for to in cozy_chess::Square::ALL {
+                        for promotion in std::iter::once(None).chain(Piece::ALL.map(Some)) {
+                            let mv = Move { from, to, promotion };
+                            let entry = Entry {
+                                key,
+                                score: tt_encode_score(score_to_tt(-MATE + 5, 3)),
+                                depth: 255,
+                                bound,
+                                best: Some(mv),
+                            };
+                            let copied = entry;
+                            assert_eq!(copied.key, key);
+                            assert_eq!(copied.best, Some(mv));
+                            assert_eq!(copied.depth, 255);
+                            assert!(copied.bound == bound);
+                            assert_eq!(score_from_tt(tt_decode_score(copied.score), 3), -MATE + 5);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

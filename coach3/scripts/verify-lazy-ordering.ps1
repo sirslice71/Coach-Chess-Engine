@@ -6,7 +6,7 @@ param(
     [switch]$NormalizeBuildPath,
     [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
-    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')]
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')]
     [string]$Experiment = 'lazy-ordering',
     [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
@@ -18,7 +18,7 @@ if ($DeferredRepair) {
     $Experiment = 'lazy-deferred-repair'
 }
 $DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
-if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
+if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
 $isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
 $candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
 $comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
@@ -130,7 +130,7 @@ function Median([double[]]$Values) {
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering')) { throw 'Unsupported control feature context.' }
-    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) { throw 'Unsupported single-treatment feature context.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')) { throw 'Unsupported single-treatment feature context.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -notin @('q-check-eval','q-legal-probe')) { throw 'Filter/table control permits only isolated check-eval or legal-probe treatments.' }
     if ($CandidateFeature -eq 'q-legal-probe' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables') { throw 'Legal-probe experiment requires the verified filter/table control.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe' -and $CandidateFeature -ne 'q-batch-filter') { throw 'Probe control permits only the isolated batch-filter treatment.' }
@@ -140,9 +140,10 @@ function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($CandidateFeature -eq 'q-source-mask' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter') { throw 'Source-mask experiment requires the verified cache-OFF batch control.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask' -and $CandidateFeature -ne 'packed-ordering') { throw 'Source-mask control permits only isolated packed ordering.' }
     if ($CandidateFeature -eq 'packed-ordering' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask') { throw 'Packed ordering requires the verified source-mask control.' }
-    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering' -and $CandidateFeature -notin @('packed-small-scratch','q-pawn-source')) { throw 'Packed control permits only isolated short scratch or pawn batching.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering' -and $CandidateFeature -notin @('packed-small-scratch','q-pawn-source','tt-compact')) { throw 'Packed control permits only an isolated scratch, pawn-source or TT storage treatment.' }
     if ($CandidateFeature -eq 'packed-small-scratch' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering') { throw 'Short scratch requires the verified packed control.' }
     if ($CandidateFeature -eq 'q-pawn-source' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering') { throw 'Pawn source batching requires the verified full packed control.' }
+    if ($CandidateFeature -eq 'tt-compact' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering') { throw 'Compact TT requires the verified full packed control.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
@@ -184,6 +185,40 @@ function Assert-ScratchRow($Row,[bool]$Packed,[bool]$Small) {
     if ([long]$Row.scratch_small_moves -lt 2L*[long]$Row.scratch_small_sorts -or [long]$Row.scratch_small_moves -gt 16L*[long]$Row.scratch_small_sorts) { throw 'Short route move range differs.' }
     $minimum=if ($Small) { 17L } else { 2L }
     if ([long]$Row.scratch_large_moves -lt $minimum*[long]$Row.scratch_large_sorts -or [long]$Row.scratch_large_moves -gt 256L*[long]$Row.scratch_large_sorts) { throw 'Full route move range differs.' }
+}
+
+function Assert-TtLayoutRows($Before,$After) {
+    if ($Before.Count -ne 20 -or $After.Count -ne 20) { throw 'TT layout corpus size mismatch.' }
+    foreach ($rows in @($Before,$After)) {
+        foreach ($row in $rows) {
+            foreach ($field in @('tt_entries','tt_entry_bytes','tt_reference_entry_bytes','tt_table_bytes')) {
+                if ([string]$row.$field -notmatch '^\d+$') { throw "Invalid TT memory field: $field" }
+                [long]::Parse([string]$row.$field) | Out-Null
+            }
+            if ([long]$row.tt_entries -le 0 -or ([long]$row.tt_entries -band ([long]$row.tt_entries-1)) -ne 0) { throw 'TT count is not a positive power of two.' }
+            if ([long]$row.tt_table_bytes -ne [long]$row.tt_entries*[long]$row.tt_entry_bytes) { throw 'TT backing capacity differs from reported entry count.' }
+        }
+    }
+    $a=$Before[0]; $b=$After[0]
+    foreach ($row in $Before) {
+        foreach ($field in @('tt_entries','tt_entry_bytes','tt_reference_entry_bytes','tt_table_bytes')) {
+            if ($row.$field -cne $a.$field) { throw 'Control table memory changed between fixtures.' }
+        }
+    }
+    foreach ($row in $After) {
+        foreach ($field in @('tt_entries','tt_entry_bytes','tt_reference_entry_bytes','tt_table_bytes')) {
+            if ($row.$field -cne $b.$field) { throw 'Candidate table memory changed between fixtures.' }
+        }
+    }
+    if ([long]$a.tt_entries -ne [long]$b.tt_entries -or [long]$a.tt_entries -ne 1048576) { throw 'Hash32 entry count/index policy changed.' }
+    if ([long]$a.tt_entry_bytes -ne 24 -or [long]$a.tt_reference_entry_bytes -ne 24 -or [long]$b.tt_reference_entry_bytes -ne 24 -or [long]$b.tt_entry_bytes -ne 16) { throw 'Unexpected pinned x64 TT layout.' }
+    [ordered]@{
+        entries=[long]$a.tt_entries; controlEntryBytes=[long]$a.tt_entry_bytes
+        candidateEntryBytes=[long]$b.tt_entry_bytes
+        controlTableBytes=[long]$a.tt_table_bytes; candidateTableBytes=[long]$b.tt_table_bytes
+        reductionPercent=(100.0*([long]$a.tt_table_bytes-[long]$b.tt_table_bytes)/[long]$a.tt_table_bytes)
+        interpretation='Per-engine backing buffer footprint, not 20 simultaneous tables, extra entries, allocator overhead or CPU/Elo proof.'
+    }
 }
 
 function Assert-PawnRows($Before,$After) {
@@ -324,7 +359,7 @@ try {
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')) {
         $ordinary = Build-Engine -Source $root -Features '' -Name 'ordinary'
         $ordinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'ordinary-history'
         $oldOrdinary = Build-Engine -Source $ReferenceRoot -Features '' -Name 'pinned-ordinary'
@@ -347,7 +382,7 @@ try {
             @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
             @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
-        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
+        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')) {
             $walkPairs += @(
                 @{ reference=$oldOrdinary; candidate=$ordinary; name='walk-ordinary-default' },
                 @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
@@ -374,6 +409,7 @@ try {
     $aspirationFields=@('asp_direct_requests','asp_direct_interruptions','asp_narrow_attempts','asp_narrow_interruptions','asp_window_successes','asp_fail_lows','asp_fail_highs','asp_full_researches','asp_research_interruptions','asp_reported_iterations')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
     $scratchFields=@('scratch_sorts','scratch_small_sorts','scratch_large_sorts','scratch_moves','scratch_small_moves','scratch_large_moves','scratch_logical_scratch_slots')
+    $counterFields += @('tt_entries','tt_entry_bytes','tt_reference_entry_bytes','tt_table_bytes')
     $counterFields += @('q_pawn_maps','q_pawn_origins')
     $counterFields += $scratchFields
     $counterFields += $aspirationFields
@@ -382,6 +418,7 @@ try {
     $counterFields += @('q_filter_checks','q_filter_batches')
     $counterFields += @('ttp_probes','ttp_empty','ttp_collisions','ttp_root_hits','ttp_depth_rejected','ttp_exact_cutoffs','ttp_lower_cutoffs','ttp_upper_cutoffs','ttp_bound_rejected','ttp_stores','ttp_empty_stores','ttp_same_key_stores','ttp_collision_stores')
     $allowedCounterChanges = @($expectedSavings)
+    if ($Experiment -eq 'tt-compact') { $allowedCounterChanges += @('tt_entry_bytes','tt_table_bytes') }
     if ($Experiment -eq 'q-pawn-source') { $allowedCounterChanges += @('q_pawn_maps','q_pawn_origins') }
     if ($Experiment -eq 'packed-small-scratch') { $allowedCounterChanges += @('scratch_small_sorts','scratch_large_sorts','scratch_small_moves','scratch_large_moves') }
     if ($Experiment -eq 'packed-ordering') { $allowedCounterChanges += $scratchFields }
@@ -425,7 +462,7 @@ try {
             }
         }
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')) {
         $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
         $plainRows['ordinary-history'] = @(Suite -Exe $ordinaryHistory -Path (Join-Path $OutputDirectory 'ordinary-history-raw.tsv'))
         $plainRows['pinned-control'] = $plainRows['control']
@@ -501,6 +538,8 @@ try {
             $generatorInventory = $null
             $scratchInventory = $null
             $pawnInventory = $null
+            $ttInventory = $null
+            if ($Experiment -eq 'tt-compact') { $ttInventory = Assert-TtLayoutRows $before $after }
             if ($Experiment -eq 'q-pawn-source') { $pawnInventory = Assert-PawnRows $before $after }
             if ($Experiment -eq 'packed-small-scratch') {
                 $controlScratch=[ordered]@{}; $candidateScratch=[ordered]@{}
@@ -527,13 +566,13 @@ try {
             }
             $work += [ordered]@{
                 experiment=$Experiment; reference=$pair.reference; candidate=$pair.candidate
-                depth=$MeasureDepth; targetedWork=$savings; generatorInventory=$generatorInventory; scratchInventory=$scratchInventory; pawnInventory=$pawnInventory
+                depth=$MeasureDepth; targetedWork=$savings; generatorInventory=$generatorInventory; scratchInventory=$scratchInventory; pawnInventory=$pawnInventory; ttInventory=$ttInventory
                 interpretation='Exact search fingerprints and non-targeted counters preserved. Operation savings are not speed or Elo proof.'
             }
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    if ($Experiment -in @('packed-ordering','packed-small-scratch','q-pawn-source')) {
+    if ($Experiment -in @('packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')) {
         $minedComparisons=0
         foreach ($pair in @(
             @{ reference=$oldControl; candidate=$control; name='mined-control' },
@@ -552,7 +591,7 @@ try {
         [ordered]@{ status='PASS'; additionalMinedExactChecks=$minedComparisons; seed=20261215 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
         Get-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
     }
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering,packed-small-scratch,q-pawn-source'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering,packed-small-scratch,q-pawn-source,tt-compact'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
@@ -569,7 +608,7 @@ try {
             @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
         )
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source','tt-compact')) {
         $timingPairs += @(
             @{ name="pinned-control-v-$Experiment"; reference='pinned-control'; candidate='candidate'; referenceExe=$oldControl; candidateExe=$candidate },
             @{ name="pinned-history-control-v-$Experiment"; reference='pinned-history-control'; candidate='history-candidate'; referenceExe=$oldHistoryControl; candidateExe=$historyCandidate },

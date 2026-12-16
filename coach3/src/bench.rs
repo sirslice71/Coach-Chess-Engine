@@ -104,7 +104,7 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
     if profile && !cfg!(feature = "profile") {
         return Err("rebuild with --features profile for counters/timers".into());
     }
-    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves\tbuffered_moves\tq_legal_probes\tttp_probes\tttp_empty\tttp_collisions\tttp_root_hits\tttp_depth_rejected\tttp_exact_cutoffs\tttp_lower_cutoffs\tttp_upper_cutoffs\tttp_bound_rejected\tttp_stores\tttp_empty_stores\tttp_same_key_stores\tttp_collision_stores\tq_filter_checks\tq_filter_batches\teval_computations\teval_cache_hits\teval_cache_misses\teval_cache_bytes\tq_source_masks\tq_source_attack_calls\tq_source_candidates\tq_source_empty\tasp_direct_requests\tasp_direct_interruptions\tasp_narrow_attempts\tasp_narrow_interruptions\tasp_window_successes\tasp_fail_lows\tasp_fail_highs\tasp_full_researches\tasp_research_interruptions\tasp_reported_iterations\tscratch_sorts\tscratch_small_sorts\tscratch_large_sorts\tscratch_moves\tscratch_small_moves\tscratch_large_moves\tscratch_logical_scratch_slots\tq_pawn_maps\tq_pawn_origins").map_err(io_error)?;
+    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves\tbuffered_moves\tq_legal_probes\tttp_probes\tttp_empty\tttp_collisions\tttp_root_hits\tttp_depth_rejected\tttp_exact_cutoffs\tttp_lower_cutoffs\tttp_upper_cutoffs\tttp_bound_rejected\tttp_stores\tttp_empty_stores\tttp_same_key_stores\tttp_collision_stores\tq_filter_checks\tq_filter_batches\teval_computations\teval_cache_hits\teval_cache_misses\teval_cache_bytes\tq_source_masks\tq_source_attack_calls\tq_source_candidates\tq_source_empty\tasp_direct_requests\tasp_direct_interruptions\tasp_narrow_attempts\tasp_narrow_interruptions\tasp_window_successes\tasp_fail_lows\tasp_fail_highs\tasp_full_researches\tasp_research_interruptions\tasp_reported_iterations\tscratch_sorts\tscratch_small_sorts\tscratch_large_sorts\tscratch_moves\tscratch_small_moves\tscratch_large_moves\tscratch_logical_scratch_slots\tq_pawn_maps\tq_pawn_origins\ttt_entries\ttt_entry_bytes\ttt_reference_entry_bytes\ttt_table_bytes").map_err(io_error)?;
     for fixture in crate::fixtures::suite() {
         let position = fixture.position()?;
         let mut searcher = Searcher::new(32);
@@ -135,9 +135,10 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
         let e = searcher.evaluation_profile();
         let a = searcher.aspiration_profile();
         let scratch = searcher.ordering_scratch_profile();
+        let table = searcher.tt_table_info();
         writeln!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             fixture.id,
             result.depth,
             result.nodes,
@@ -209,7 +210,11 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
             scratch.large_moves,
             scratch.logical_scratch_slots,
             q.q_pawn_maps,
-            q.q_pawn_origins
+            q.q_pawn_origins,
+            table.entries,
+            table.entry_bytes,
+            table.reference_entry_bytes,
+            table.table_bytes
         )
         .map_err(io_error)?;
     }
