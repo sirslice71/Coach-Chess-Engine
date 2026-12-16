@@ -772,3 +772,7 @@ Formatted source3528392e9da2009efdd0b093e314bd5c2e31f38b submitted to fullrun498
 ### UCI Safety Verified
 
 Source3528392e9da2009efdd0b093e314bd5c2e31f38b;run49881220959/job153717043590/artifact17041089077 PASS:1170Rust testexecutions,1072frozen exact comparisons,strict/default/feature gates and210component/scale checks. New fail-closed/high-halfmove/overflow/recovery/active-worker tests passed. Normal search/eval/timecode unchanged;rootdrawclaim policy remains separate. [Result](UCI-POSITION-SAFETY-RESULT.md). Updatedhandoff to verifiedsource/no livejob. Next [mobility port](COACH2-MOBILITY-PLAN.md) follows exact minor-v-slider pawn-safety distinction;no mobility code committed yet.
+
+### Low-Usage Handoff Checkpoint
+
+User-authorized low-usage rule triggered. Codex hands off from verifiedsource3528392/run49881220959 SUCCESS;no runningjobs/no unpublishedsource/no mobility implementation. Next COACH2-MOBILITY-PLAN.md;full continuous objective preserved in CLAUDE-IMPLEMENTATION-GOAL.md. HANDOFF.md updated before goal pause. No main/release/default/local changes.
