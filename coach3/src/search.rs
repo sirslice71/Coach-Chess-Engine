@@ -1951,8 +1951,14 @@ mod q_probe_tests {
         assert_eq!(left_pv, right_pv, "{}", position.board());
         assert!(legal_pv(position.board(), &right_pv));
         if cfg!(feature = "profile") {
-            assert_eq!(full.profile.evaluation_calls, probe.profile.evaluation_calls);
-            assert_eq!(full.profile.quiescence_nodes, probe.profile.quiescence_nodes);
+            assert_eq!(
+                full.profile.evaluation_calls,
+                probe.profile.evaluation_calls
+            );
+            assert_eq!(
+                full.profile.quiescence_nodes,
+                probe.profile.quiescence_nodes
+            );
             assert!(probe.profile.buffered_moves <= full.profile.buffered_moves);
             if cfg!(feature = "q-tactical-ordering") {
                 assert_eq!(full.profile.ordering_keys, probe.profile.ordering_keys);

@@ -116,3 +116,11 @@ The manifest records all complete feature contexts, source hashes (including
 `position.rs`) and binaries. Default features remain empty; no version,
 clock, weights, Coach 2.0, main or local files change. First cloud validation
 must pass before any outcome or speed claim.
+
+## Initial Gate Repair
+
+Source `cf5ee06d04b2a9ba666c9d6ae460520e8a8c3133`,
+[run 49662163582](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49662163582),
+stopped at rustfmt wrapping for two new profile assertions. Apply the exact
+reported layout and rerun all gates. No assertion, seed or comparison was
+changed or waived; no runtime/timing result exists from that stopped run.
