@@ -726,17 +726,17 @@ impl Searcher {
             self.profile.quiescence_nodes += 1;
         }
         let in_check = !board.checkers().is_empty();
-        let moves = if PROBE && !in_check {
+        let mut moves = if PROBE && !in_check {
             if !self.q_legal_probe(board) {
                 return Ok(0);
             }
-            None
+            MoveList::empty()
         } else {
             let moves = self.generate(board);
             if moves.is_empty() {
                 return Ok(if in_check { -MATE + ply as i32 } else { 0 });
             }
-            Some(moves)
+            moves
         };
         if self.drawn(board) {
             return Ok(0);
@@ -757,7 +757,9 @@ impl Searcher {
             }
             alpha = alpha.max(best);
         }
-        let mut moves = moves.unwrap_or_else(|| self.generate_q_tactical(board));
+        if PROBE && !in_check {
+            moves = self.generate_q_tactical(board);
+        }
         if cfg!(feature = "q-tactical-ordering") && !in_check && !PROBE {
             moves.retain(|mv| is_tactical(board, mv));
         }

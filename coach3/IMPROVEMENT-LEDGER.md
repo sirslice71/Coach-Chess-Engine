@@ -230,3 +230,16 @@ Also measure pinned controls versus candidate and disabled defaults versus
 pinned defaults, preventing a refactor-induced slower control from creating
 a false gain. Six diagnostic pairs; all source/default invariants remain.
 Cloud validation pending; no correctness/performance result or promotion yet.
+
+### Legal-Probe First Result and Disabled-Default Concern
+
+- Source `361b4b81e61c1ee315570069e959079e9f2df158`; [run 49680165652](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49680165652)
+  passed 540 tests, 14 preflight cases, 744 exact comparisons and all counters.
+- Buffer appends fell 91.79% / 91.13%; generator calls increased as reported.
+  Pinned-control timing ratios 1.258144 / 1.304449, faster6/6 each, promising.
+- Disabled defaults nevertheless had ratios 0.964915 / 0.967899, faster0/6.
+  Do not accept or hide that consistent shared-host regression.
+- Next narrow hypothesis: remove Option buffer representation, keep the plain
+  false-mode shape and rerun every unchanged gate/diagnostic context. Cause
+  remains unproven; no default promotion or match.
+- [Detailed result/plan](Q-LEGAL-PROBE-PLAN.md), [durable first-run JSON](evidence/q-legal-probe-first-20261215.json).

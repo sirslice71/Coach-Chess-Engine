@@ -1,6 +1,6 @@
 # Quiescence Legal-Probe / Deferred Buffering Plan
 
-Status: opt-in implementation prepared; cloud validation pending, not accepted.
+Status: first correctness gate passed; disabled-default timing concern under investigation. Not accepted.
 
 ## Evidence and Hypothesis
 
@@ -124,3 +124,37 @@ Source `cf5ee06d04b2a9ba666c9d6ae460520e8a8c3133`,
 stopped at rustfmt wrapping for two new profile assertions. Apply the exact
 reported layout and rerun all gates. No assertion, seed or comparison was
 changed or waived; no runtime/timing result exists from that stopped run.
+
+## First Completed Gate and Bias Concern
+
+- Source `361b4b81e61c1ee315570069e959079e9f2df158`; [run 49680165652](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49680165652) passed 540 engine test
+  executions, 14 preflight cases, strict lint/format, all 744 exact comparisons
+  and all profile/append gates. No legal/search/history/PV change was found.
+- Buffer appends fell 91.79% base / 91.13% history, without a per-fixture
+  increase. Generator calls rose (2398328 to 3319498 base; 1211206 to 1570343
+  history), while callback move inventories fell. These are different metrics.
+- Same-source diagnostic median ratios: 1.318268 base / 1.372753 history.
+  Pinned-control/candidate ratios: 1.258144 / 1.304449, faster6/6 each.
+- Crucially, disabled ordinary-default ratios were 0.964915 / 0.967899,
+  candidate faster0/6 each. This is a consistent roughly 3-4% hosted slowdown,
+  despite exact behavior. Shared-VM limits do not justify ignoring the guard.
+- Decision: correctness verified, not accepted. A faster refactored baseline
+  must not be assumed, and the larger same-source ratios cannot stand alone.
+  Keep the new feature disabled and investigate the optional buffer representation.
+- Full first-run [derived evidence](evidence/q-legal-probe-first-20261215.json)
+  includes all six comparisons and inventories; expiring report-only
+  [artifact 16946917796](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49680165652/artifacts/16946917796)
+  contains no executable files.
+
+## Representation Follow-Up
+
+Replace the shared implementation's `Option<MoveList>` with a plain MoveList.
+The false compile-time mode then has the original direct full-buffer path,
+without the optional tag/unwrap. The true mode still probes first and fills
+only the tactical buffer after stand-pat/ply checks; safe empty storage is not
+counted as an append or assumed free at the machine-code level. No unsafe
+uninitialized storage, semantic change, seed/depth adjustment or gate waiver.
+
+Rerun the same 744 comparisons, all suites/counters and six paired timing
+contexts. This is a testable representation hypothesis, not a confirmed cause
+or an accepted fix for the disabled-default diagnostic slowdown.
