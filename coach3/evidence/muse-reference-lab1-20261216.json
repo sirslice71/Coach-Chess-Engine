@@ -1,0 +1,191 @@
+{
+  "releasedRows": 447,
+  "shadowRows": 447,
+  "sourceMismatches": 0,
+  "pairMismatches": 0,
+  "suppliedCheckInconsistencies": 0,
+  "groupAndScaleArithmeticFailures": 0,
+  "historyMoves": 8983,
+  "releasedAsymmetricRows": 93,
+  "shadowAsymmetricRows": 0,
+  "shadowChangedRows": 61,
+  "shadowMaxAbsoluteDelta": 257,
+  "shadowMeanAbsoluteDelta": 69.73770491803279,
+  "families": [
+    {
+      "family": "castling",
+      "count": 13
+    },
+    {
+      "family": "history",
+      "count": 1
+    },
+    {
+      "family": "invariance",
+      "count": 6
+    },
+    {
+      "family": "passed",
+      "count": 4
+    },
+    {
+      "family": "phase",
+      "count": 2
+    },
+    {
+      "family": "random",
+      "count": 200
+    },
+    {
+      "family": "scaling",
+      "count": 17
+    },
+    {
+      "family": "walk",
+      "count": 204
+    }
+  ],
+  "dualComparisons": [
+    {
+      "variant": "passed_rank",
+      "rows": 48,
+      "maxAbsoluteDelta": 257,
+      "meanAbsoluteDelta": 82.6875
+    },
+    {
+      "variant": "edge_wrap",
+      "rows": 6,
+      "maxAbsoluteDelta": 40,
+      "meanAbsoluteDelta": 23.666666666666668
+    },
+    {
+      "variant": "signed_round",
+      "rows": 8,
+      "maxAbsoluteDelta": 1,
+      "meanAbsoluteDelta": 1
+    },
+    {
+      "variant": "all3",
+      "rows": 61,
+      "maxAbsoluteDelta": 257,
+      "meanAbsoluteDelta": 69.73770491803279
+    }
+  ],
+  "judgedRows": 56,
+  "judgedClasses": [
+    {
+      "class": "A unchanged | target still missed (plays mined bad move)",
+      "count": 3
+    },
+    {
+      "class": "B historical: same move, score text drift",
+      "count": 17
+    },
+    {
+      "class": "B historical: same move, score text drift | target still missed",
+      "count": 3
+    },
+    {
+      "class": "B historical: same move, score text drift | target still missed (plays mined bad move)",
+      "count": 17
+    },
+    {
+      "class": "C historical: moved TO mined target (fixed)",
+      "count": 4
+    },
+    {
+      "class": "D historical: different move, SF-equal/better (<=30cp)",
+      "count": 2
+    },
+    {
+      "class": "D historical: different move, SF-equal/better (<=30cp) | target still missed",
+      "count": 8
+    },
+    {
+      "class": "D historical: different move, SF-equal/better (<=30cp) | target still missed (plays mined bad move)",
+      "count": 1
+    },
+    {
+      "class": "E historical: different move; SF d26 all moves mate, b7b8 mate-10 outlasts old b7a7 mate-7 (d18 flagged it; deeper check clears it) | target still missed",
+      "count": 1
+    }
+  ],
+  "files": [
+    {
+      "name": "coach3_lab/01/0001-lab-reference-exporter-audit-broadened-corpus-447-ro.patch",
+      "bytes": 2544108,
+      "sha256": "5d663fafdb92b481e6708b49bc5fcc6f4f312fa9c47b3cc559582d002dc990c7"
+    },
+    {
+      "name": "coach3_lab/01/edge_wrap.patch",
+      "bytes": 574,
+      "sha256": "595a8a67099500047fe9b15435970488783d28985fde6b6c3130fd41759d5ed3"
+    },
+    {
+      "name": "coach3_lab/01/passed_rank.patch",
+      "bytes": 803,
+      "sha256": "0634e23e4bb17c8b750863114a86d796cd4a13159793efb28d6ad75f059eaf4d"
+    },
+    {
+      "name": "coach3_lab/01/signed_round.patch",
+      "bytes": 975,
+      "sha256": "cd6413d1b34fd331f915d739d169141deb3077804976786afa2663c615ecc23c"
+    },
+    {
+      "name": "coach3_lab/01/dual_all3.jsonl",
+      "bytes": 76913,
+      "sha256": "b69e7761a98406eb040c4c4b8f45695e83d4b5bd94e4e170a62f6eea80763440"
+    },
+    {
+      "name": "coach3_lab/01/dual_edge_wrap.jsonl",
+      "bytes": 6134,
+      "sha256": "f701161aa54cc78551f6c5dd471609042dafd896d4c1d6f5f689461accb32273"
+    },
+    {
+      "name": "coach3_lab/01/dual_passed_rank.jsonl",
+      "bytes": 64669,
+      "sha256": "2e9a6bb30029d5642bbdf5caaac65e7e38ccf3586a3e262b44ec0e71eefbb73a"
+    },
+    {
+      "name": "coach3_lab/01/dual_signed_round.jsonl",
+      "bytes": 9583,
+      "sha256": "7c4df3dba13078a1877cc9ae320b16f02d3e671ee971c7074e581e3a24f59f54"
+    },
+    {
+      "name": "coach3_lab/01/released_v2.0.0.jsonl",
+      "bytes": 1131271,
+      "sha256": "423124bb0aa653c3f588ebdb9b9e7e19034114204ba5e9333593b25bbc793292"
+    },
+    {
+      "name": "coach3_lab/01/shadow_all3.jsonl",
+      "bytes": 1164070,
+      "sha256": "ea527acdbba5f6ebbf94990c26e3f23f0eedbfd3d92b01d7d4cf9beb6ca11d4d"
+    },
+    {
+      "name": "coach3_lab/01/01_corpus_and_shadows.md",
+      "bytes": 4693,
+      "sha256": "fab84fcafac35d04bd953c93809d3992bce302eff20019dce09efffc7d43d8d9"
+    },
+    {
+      "name": "coach3_lab/02/0001-lab-slow-sentinel-classifier-Stockfish-judge-eval-ro.patch",
+      "bytes": 91467,
+      "sha256": "9dbab1548ee31a6f0f4fe5cab104730bbd5a35339d3d20542405096f238aa6f5"
+    },
+    {
+      "name": "coach3_lab/02/02_sentinels_and_rollbacks.md",
+      "bytes": 5063,
+      "sha256": "e34f2075c7db02d52972e4eb4639b89112eefd490a9c17f41894c73dec3389b3"
+    },
+    {
+      "name": "coach3_lab/02/judged_v200.json",
+      "bytes": 65447,
+      "sha256": "cb5810fa43e0fa238f4af4ba08073e2aa3eebb65cf41d80c73177c92c583e3f9"
+    },
+    {
+      "name": "coach3_lab/02/rollbacks.txt",
+      "bytes": 2161,
+      "sha256": "64d1a6115017cddfb8e2116a79be921ed6e9efa9b5c6ca7eabb91676beed1be3"
+    }
+  ],
+  "verificationScope": "Read-only data integrity/arithmetic checks of supplied files only; no engine, generator, SF or patch was executed; no independent legality or export rerun."
+}

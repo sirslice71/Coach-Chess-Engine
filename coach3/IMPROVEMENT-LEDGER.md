@@ -746,3 +746,13 @@ Muse112-row output-byte comparison. No Rust/default/search/release change.
 Next explicit Rust in-tree mate/full-history EP/draw/input oracle gates,
 then remaining evaluation port. Existing pinned-EP key tests already passed,
 so do not change correct Rust repetition behavior based on an unverified claim.
+
+### King, Bishop, Scale Components And Audit Checkpoints
+
+Source79bc5774a08eb006fd1faf5ab0aa2985e4caa4e7;run49871502902 passed1128 Rust test executions,1072 original exact checks,210x16 component fields/210 scales/1921JS-round cases,retained56x8/768PST/1921sym-round and strict/default/frozen gates. Six normative boundaries and exact audit pending allowlist verified. DefaultOFF,not complete HCE or strength acceptance. [Result](COACH2-COMPONENTS-RESULT.md).
+
+Claude checkpoints2/3:source-confirmed rejected-position stale-search safety issue prioritized;raw high halfmove metadata must be preserved without changing draw strategy. Independent31674-position confirmation is Claude's run,not ours. Pinned-EP concern withdrawn. [Decisions](PORT-AUDIT23-DECISIONS.md).
+
+Muse lab1 received:447released+447all3 rows,read-only data integrity/arithmetic checked;61changed byall3,max257cp,0/447 shadowflip totals versus93/447 released. External24.8%random-game asymmetry/sentinel classifications are not our rerun or strength proof. Released compatibility stays separate from three shadow fixes. STOPPER_CAP=0 is rollback;FRACTION=0 removes penalty. [Receipt/policy](MUSE-REFERENCE-LAB1-RECEIPT.md).
+
+Next safety fix follows [prospective plan](UCI-POSITION-SAFETY-PLAN.md),then resume remaining tuned evaluation port. No release/main/Muse/local engine change.

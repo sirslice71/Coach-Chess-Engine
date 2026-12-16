@@ -1,0 +1,63 @@
+{
+  "reference": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+  "reviewedRangeByClaude": "a567756..0b6ed36",
+  "latestAuditDocsReviewed": "a58d664",
+  "inputs": [
+    {
+      "name": "AUDIT-CHECKPOINT-2.md",
+      "sha256": "8f111128133c4b4d8e7f33208662982e97699385d9306e80d220f651a0a11027"
+    },
+    {
+      "name": "AUDIT-CHECKPOINT-3.md",
+      "sha256": "193f4403899a97f401bda88c9cd676f7a6a6ae229d546a876990e4518c3d7ff3"
+    },
+    {
+      "name": "fixtures-checkpoint2.jsonl",
+      "sha256": "9409dcb2a78699f3f77792cf6b2e5a145e2229e7f594f46ec5fe403911288faf",
+      "rows": 44
+    },
+    {
+      "name": "proposed-uci-tests.patch",
+      "sha256": "47772c368616118f52d03c0cb47f51ae8b42447ba1361e096dedbbf9040b93bb",
+      "applied": false
+    }
+  ],
+  "findings": [
+    {
+      "id": "F2-1",
+      "status": "Claude independently reports31674 foundation positions with0mismatches;Codex did not rerun that set"
+    },
+    {
+      "id": "F2-2",
+      "status": "Source-confirmed open priority: rejected position leaves old position searchable;legal>100 rejected bycozy",
+      "next": "Fail-closed UCI session state;proper high-clock FEN adapter without silently losing actual counters;tests/recovery needed"
+    },
+    {
+      "id": "F2-3",
+      "status": "Independent legality gate already prevents importing illegal9pawn corpus Kiwipete;do not use rawsourcecorp unchecked"
+    },
+    {
+      "id": "F2-4",
+      "status": "Verified in79bc577/run49871502902: exact pending allowlist and typo/unknown-field sentinels pass"
+    },
+    {
+      "id": "F2-5",
+      "status": "Sample maximum9565 is not a mathematical bound;re-prove full evaluator/compactTT thresholds beforeintegration"
+    },
+    {
+      "id": "F3-1",
+      "status": "Claude independently confirms in-tree mate precedence;newRust normative sentinels in a052558/79bc577 being tested"
+    },
+    {
+      "id": "F3-2",
+      "status": "Root claim-draw policy open separate intentional treatment;do not silently change draw search while porting eval"
+    }
+  ],
+  "corrections": [
+    "Claude withdraws pinnedEP pseudoLegal claim",
+    "Claude legal-seed symmetry counts1801/10631 replace prior samplecounts;not independentlyrerun",
+    "Discarded immediatequit probes don't support a specific stale bestmove;stale-position finding remains valid"
+  ],
+  "limits": "Inputs read-only;no supplied patch or probes blindly applied;checkpoint2fixtures not yet independently replayed.",
+  "pendingResultDoc": false
+}

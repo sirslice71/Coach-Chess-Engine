@@ -1,0 +1,27 @@
+{
+  "source": "79bc5774a08eb006fd1faf5ab0aa2985e4caa4e7",
+  "run": 49871502902,
+  "job": 153682651773,
+  "artifact": 17035418706,
+  "status": "PASS",
+  "rustTestExecutions": 1128,
+  "frozenExactComparisons": 1072,
+  "defaultFeatureUnchanged": true,
+  "newFeature": "coach2-eval",
+  "newFeatureDefault": false,
+  "components": {
+    "rows": 210,
+    "fields": 16,
+    "scalingRows": 210,
+    "jsRoundingCases": 1921
+  },
+  "foundation": {
+    "rows": 56,
+    "fields": 8,
+    "tableScalarValues": 768,
+    "symmetricRoundingCases": 1921
+  },
+  "normativeTests": 6,
+  "pendingObservationAllowlistTests": 5,
+  "limits": "Component compatibility only; complete HCE/search port and strength not established. Existing descriptive TT timings are not a new candidate or strength claim."
+}
