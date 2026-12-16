@@ -2,7 +2,7 @@
 use crate::history::QuietHistory;
 #[cfg(any(feature = "lazy-ordering", test))]
 use crate::picker::LazyMovePicker;
-#[cfg(not(feature = "reference-ordering"))]
+#[cfg(all(not(feature = "reference-ordering"), not(feature = "packed-ordering")))]
 use crate::position::MAX_MOVES;
 use crate::position::{
     evaluate, insufficient_material, is_tactical, repetition_key, MoveList, Position,
