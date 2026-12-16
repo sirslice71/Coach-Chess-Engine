@@ -158,3 +158,33 @@ uninitialized storage, semantic change, seed/depth adjustment or gate waiver.
 Rerun the same 744 comparisons, all suites/counters and six paired timing
 contexts. This is a testable representation hypothesis, not a confirmed cause
 or an accepted fix for the disabled-default diagnostic slowdown.
+
+## Plain-Buffer Follow-Up Result
+
+- Source `214523a97ca770618a92ef2cde840b5327cf330b`; [run 49684005948](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49684005948) passed the same 540 tests,
+  14 preflight cases, 744 exact comparisons and every counter gate.
+- Identical deterministic append/generator inventories to the first run.
+  New hosted same-source ratios: 1.066325 / 1.111999; pinned-control ratios
+  1.043203 / 1.085731, faster6/6. Base Italian was effectively flat against
+  pinned control. Do not compare these host-specific ratios with the first
+  run as if they isolated a representation effect on the same machine.
+- Disabled-default ratios remain 0.982357 / 0.985165 (faster0/6 and 1/6),
+  roughly 1.5-1.8% slower. This is still a diagnostic concern, not acceptance.
+- Full [derived evidence](evidence/q-legal-probe-plain-20261215.json) and
+  expiring [artifact 16948687804](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49684005948/artifacts/16948687804)
+  preserve all six paired contexts. No default or feature promotion.
+
+## Next Isolation - Profiling Storage
+
+The two new counters had enlarged the always-present SearchProfile even in
+uninstrumented ordinary builds, potentially changing hot Searcher layout.
+Restore the original SearchProfile definition exactly and keep the extension
+in a separate QuiescenceProfile field compiled only with `profile`. Its
+getter returns zero values outside instrumentation; benchmark columns and
+counter semantics stay unchanged. Add reset/zero-state assertions to the
+existing profiling sentinel. No per-node uninstrumented instrumentation state.
+
+This isolates profiling storage rather than changing move policy, source
+buffer representation, seeds, depths or thresholds. The cause of the disabled
+slowdown remains unproven. Rerun all 744 comparisons and the same six timing
+contexts; keep the feature disabled and unaccepted until this concern is resolved.

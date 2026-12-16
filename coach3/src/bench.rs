@@ -130,6 +130,7 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
             .best_move
             .map_or_else(|| "0000".into(), |mv| move_text(position.board(), mv));
         let p = searcher.profile();
+        let q = searcher.quiescence_profile();
         writeln!(
             out,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -161,8 +162,8 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
             p.lazy_ordering_picks,
             p.lazy_ordering_comparisons,
             p.lazy_unselected_moves,
-            p.buffered_moves,
-            p.q_legal_probes
+            q.buffered_moves,
+            q.q_legal_probes
         )
         .map_err(io_error)?;
     }

@@ -243,3 +243,14 @@ Cloud validation pending; no correctness/performance result or promotion yet.
   false-mode shape and rerun every unchanged gate/diagnostic context. Cause
   remains unproven; no default promotion or match.
 - [Detailed result/plan](Q-LEGAL-PROBE-PLAN.md), [durable first-run JSON](evidence/q-legal-probe-first-20261215.json).
+
+### Plain-Buffer Follow-Up and Profiling Storage Hypothesis
+
+Run [49684005948](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49684005948),
+source `214523a97ca770618a92ef2cde840b5327cf330b`, passed all 540 tests/744 comparisons and unchanged
+inventories. Pinned candidate ratios 1.043203 / 1.085731, but disabled defaults
+still 0.982357 / 0.985165. Different hosted run: do not infer a controlled
+representation speed delta. Feature remains disabled/unaccepted.
+Next isolate the two counters into profile-only storage, restoring the original
+SearchProfile layout for ordinary builds. Keep every gate and timing context.
+[Derived follow-up evidence](evidence/q-legal-probe-plain-20261215.json).

@@ -69,8 +69,6 @@ pub struct SearchProfile {
     pub ordering_calls: u64,
     pub ordering_keys: u64,
     pub generated_moves: u64,
-    pub buffered_moves: u64,
-    pub q_legal_probes: u64,
     pub quiescence_nodes: u64,
     pub tt_hits: u64,
     pub tt_cutoffs: u64,
@@ -87,6 +85,12 @@ pub struct SearchProfile {
     pub generation_ns: u128,
     pub evaluation_ns: u128,
     pub ordering_ns: u128,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct QuiescenceProfile {
+    pub buffered_moves: u64,
+    pub q_legal_probes: u64,
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -121,6 +125,8 @@ pub struct Searcher {
     pv_len: [usize; MAX_PLY],
     root_best: Option<Move>,
     profile: SearchProfile,
+    #[cfg(feature = "profile")]
+    q_profile: QuiescenceProfile,
     #[cfg(any(feature = "quiet-history", test))]
     quiet_history: QuietHistory,
 }
@@ -140,6 +146,8 @@ impl Searcher {
             pv_len: [0; MAX_PLY],
             root_best: None,
             profile: SearchProfile::default(),
+            #[cfg(feature = "profile")]
+            q_profile: QuiescenceProfile::default(),
             #[cfg(any(feature = "quiet-history", test))]
             quiet_history: QuietHistory::default(),
         }
@@ -155,6 +163,17 @@ impl Searcher {
         &self.profile
     }
 
+    pub fn quiescence_profile(&self) -> QuiescenceProfile {
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile
+        }
+        #[cfg(not(feature = "profile"))]
+        {
+            QuiescenceProfile::default()
+        }
+    }
+
     fn generate(&mut self, board: &Board) -> MoveList {
         #[cfg(feature = "profile")]
         let start = Instant::now();
@@ -163,7 +182,7 @@ impl Searcher {
         {
             self.profile.generation_calls += 1;
             self.profile.generated_moves += moves.len() as u64;
-            self.profile.buffered_moves += moves.len() as u64;
+            self.q_profile.buffered_moves += moves.len() as u64;
             self.profile.generation_ns += start.elapsed().as_nanos();
         }
         moves
@@ -187,7 +206,7 @@ impl Searcher {
         {
             self.profile.generation_calls += 1;
             self.profile.generated_moves += generated;
-            self.profile.q_legal_probes += 1;
+            self.q_profile.q_legal_probes += 1;
             self.profile.generation_ns += start.elapsed().as_nanos();
         }
         found
@@ -215,7 +234,7 @@ impl Searcher {
         {
             self.profile.generation_calls += 1;
             self.profile.generated_moves += generated;
-            self.profile.buffered_moves += moves.len() as u64;
+            self.q_profile.buffered_moves += moves.len() as u64;
             self.profile.generation_ns += start.elapsed().as_nanos();
         }
         moves
@@ -389,6 +408,10 @@ impl Searcher {
         self.started = Instant::now();
         self.nodes = 0;
         self.profile = SearchProfile::default();
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile = QuiescenceProfile::default();
+        }
         #[cfg(any(feature = "quiet-history", test))]
         self.quiet_history.clear();
         self.keys = position.history_keys();
@@ -1660,10 +1683,12 @@ mod ordering_tests {
             run(&mut fresh, 1);
             assert_eq!(current.ordering_keys, fresh.profile().ordering_keys);
             assert_eq!(current.generation_calls, fresh.profile().generation_calls);
+            assert_eq!(searcher.quiescence_profile(), fresh.quiescence_profile());
         } else {
             assert_eq!(current.ordering_keys, 0);
             assert_eq!(current.generation_ns, 0);
             assert_eq!(current.evaluation_calls, 0);
+            assert_eq!(searcher.quiescence_profile(), QuiescenceProfile::default());
         }
     }
 }
@@ -1953,6 +1978,8 @@ mod q_probe_tests {
         assert_eq!(left_pv, right_pv, "{}", position.board());
         assert!(legal_pv(position.board(), &right_pv));
         if cfg!(feature = "profile") {
+            let full_q = full.quiescence_profile();
+            let probe_q = probe.quiescence_profile();
             assert_eq!(
                 full.profile.evaluation_calls,
                 probe.profile.evaluation_calls
@@ -1961,7 +1988,7 @@ mod q_probe_tests {
                 full.profile.quiescence_nodes,
                 probe.profile.quiescence_nodes
             );
-            assert!(probe.profile.buffered_moves <= full.profile.buffered_moves);
+            assert!(probe_q.buffered_moves <= full_q.buffered_moves);
             if cfg!(feature = "q-tactical-ordering") {
                 assert_eq!(full.profile.ordering_keys, probe.profile.ordering_keys);
             }
@@ -1984,8 +2011,9 @@ mod q_probe_tests {
             let actual = searcher.generate_q_tactical(board);
             assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
             if cfg!(feature = "profile") {
-                assert_eq!(searcher.profile.buffered_moves, expected.len() as u64);
-                assert_eq!(searcher.profile.q_legal_probes, 1);
+                let q = searcher.quiescence_profile();
+                assert_eq!(q.buffered_moves, expected.len() as u64);
+                assert_eq!(q.q_legal_probes, 1);
                 assert_eq!(searcher.profile.generation_calls, 2);
             }
         }
@@ -2027,18 +2055,22 @@ mod q_probe_tests {
         assert_eq!(left.unwrap(), right.unwrap());
         assert_eq!(full.nodes, probe.nodes);
         if cfg!(feature = "profile") {
-            assert!(full.profile.buffered_moves > 0);
-            assert_eq!(probe.profile.buffered_moves, 0);
-            assert_eq!(probe.profile.q_legal_probes, 1);
+            let full_q = full.quiescence_profile();
+            let probe_q = probe.quiescence_profile();
+            assert!(full_q.buffered_moves > 0);
+            assert_eq!(probe_q.buffered_moves, 0);
+            assert_eq!(probe_q.q_legal_probes, 1);
         }
         let checked = Position::from_fen("4k3/8/8/8/8/8/8/r3K3 w - - 0 1").unwrap();
         let (left, full) = run::<false>(&checked, MAX_PLY - 1, -INF, INF, None, false);
         let (right, probe) = run::<true>(&checked, MAX_PLY - 1, -INF, INF, None, false);
         assert_eq!(left.unwrap(), right.unwrap());
         if cfg!(feature = "profile") {
-            assert_eq!(probe.profile.q_legal_probes, 0);
-            assert_eq!(probe.profile.buffered_moves, full.profile.buffered_moves);
-            assert!(probe.profile.buffered_moves > 0);
+            let full_q = full.quiescence_profile();
+            let probe_q = probe.quiescence_profile();
+            assert_eq!(probe_q.q_legal_probes, 0);
+            assert_eq!(probe_q.buffered_moves, full_q.buffered_moves);
+            assert!(probe_q.buffered_moves > 0);
             assert_eq!(probe.profile.evaluation_calls, 1);
         }
     }
