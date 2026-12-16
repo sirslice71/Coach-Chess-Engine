@@ -623,3 +623,19 @@ opportunity in historydepth6 with/withoutKiwipete and>=6 non-short fixtures,
 before any deferred-tail implementation. Full packed control, secondary flags
 OFF. No sort/policy/clock/default change.
 [Prospective audit](TT-FIRST-DIAGNOSTIC-PLAN.md).
+
+### TT-First Ordering Audit Outcome
+
+Source `620216d0b14b83e98c08e9fe742ebf6badc3bb13`; [run 49801476696](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49801476696)
+passed895 tests,1072 prior+160 profile exact checks,64 new sentinels/all gates.
+Historydepth6unusedTTtail keys7.761920%whole/8.196382%withoutKiwipete,below
+fixed10%threshold;11non-shortfixtures had opportunities. Do not implement,
+lower thresholds or reroll. History mutation also requires snapshot cost if
+key generation is ever deferred. [Result](TT-FIRST-DIAGNOSTIC-RESULT.md),
+[JSON](evidence/tt-first-diagnostic-20261216.json).
+
+Next distinct report-only king-capture ordering audit on the fixed packed
+match. Frozen nonTT king attacker penalty20000 ranks legal captures below
+quiets; measure prevalence/select<=6 examples from different opening pairs,
+not losses/scores. Require>=2pairs before a future ordering-only trial. No
+engine changes/oracle-error claims yet. [Prospective policy](KING-CAPTURE-AUDIT-PLAN.md).

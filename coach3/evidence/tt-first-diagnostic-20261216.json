@@ -1,0 +1,2060 @@
+{
+  "date": "2026-12-16",
+  "status": "VALID_DIAGNOSTIC_GATE_FAILED_DO_NOT_IMPLEMENT",
+  "sourceCommit": "620216d0b14b83e98c08e9fe742ebf6badc3bb13",
+  "referenceCommit": "213f190ba0ef8938b82f94a7faee25777479529b",
+  "runId": 49801476696,
+  "jobId": 153434472827,
+  "artifactId": 17004002297,
+  "verification": {
+    "engineTestExecutions": 895,
+    "totalPriorExactChecks": 1072,
+    "additionalProfilePlainChecks": 160,
+    "opportunityReportSentinels": 64,
+    "otherReportingSentinels": 91,
+    "aspirationReporterSentinels": 69,
+    "smokeRoleSentinels": 14,
+    "validatorTests": 15,
+    "originalMinerTests": 12,
+    "packedMinerTests": 16,
+    "allAlgorithmFlagsAndBehaviorUnchanged": true,
+    "strictCompatibilityFrozenGates": true
+  },
+  "report": {
+    "status": "PASS",
+    "sourceCommit": "620216d0b14b83e98c08e9fe742ebf6badc3bb13",
+    "exactProfileComparisons": 160,
+    "existingExactChecks": 1072,
+    "engineBuilds": 0,
+    "newGames": 0,
+    "primaryDecision": {
+      "shouldImplementDeferredTtTail": false,
+      "requiredPercent": 10,
+      "requiredNonShortFixtures": 6,
+      "wholePercent": 7.761920023800513,
+      "withoutKiwipetePercent": 8.196381835709676,
+      "nonShortFixtures": 11,
+      "policy": "Fixed prospective prioritization rule, not performance/strength acceptance; no outcome-based threshold change."
+    },
+    "roles": [
+      {
+        "role": "control",
+        "primary": true,
+        "depth": 4,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 330575,
+            "order_keys": 1292338,
+            "ttord_main_sorts": 17702,
+            "ttord_main_moves": 580515,
+            "ttord_tt_first_eligible": 1666,
+            "ttord_tt_first_cutoffs": 1032,
+            "ttord_tt_first_tail_keys": 30659,
+            "ttord_root_eligible": 57,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 0,
+            "ttord_null_cutoffs": 0
+          },
+          "nonMainOrderingKeys": 711823,
+          "tailKeyOpportunityPercent": 2.3723669813934127,
+          "mainKeySharePercent": 44.919750096337026,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 194723,
+            "order_keys": 777400,
+            "ttord_main_sorts": 15158,
+            "ttord_main_moves": 468820,
+            "ttord_tt_first_eligible": 1484,
+            "ttord_tt_first_cutoffs": 903,
+            "ttord_tt_first_tail_keys": 24928,
+            "ttord_root_eligible": 54,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 0,
+            "ttord_null_cutoffs": 0
+          },
+          "nonMainOrderingKeys": 308580,
+          "tailKeyOpportunityPercent": 3.206586056084384,
+          "mainKeySharePercent": 60.30614870079753,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 7,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 25.753,
+            "short": false,
+            "totalOrderingKeys": 154617,
+            "mainMoves": 64886,
+            "ttFirstEligible": 137,
+            "ttFirstCutoffs": 67,
+            "unusedTailKeys": 2233
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 17.548,
+            "short": false,
+            "totalOrderingKeys": 117200,
+            "mainMoves": 66799,
+            "ttFirstEligible": 135,
+            "ttFirstCutoffs": 83,
+            "unusedTailKeys": 2536
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 4.935,
+            "short": true,
+            "totalOrderingKeys": 50024,
+            "mainMoves": 40515,
+            "ttFirstEligible": 127,
+            "ttFirstCutoffs": 89,
+            "unusedTailKeys": 3280
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 10.004,
+            "short": false,
+            "totalOrderingKeys": 95259,
+            "mainMoves": 70904,
+            "ttFirstEligible": 134,
+            "ttFirstCutoffs": 86,
+            "unusedTailKeys": 3079
+          },
+          {
+            "id": "english",
+            "plainMs": 7.369,
+            "short": true,
+            "totalOrderingKeys": 60362,
+            "mainMoves": 40550,
+            "ttFirstEligible": 117,
+            "ttFirstCutoffs": 73,
+            "unusedTailKeys": 2251
+          },
+          {
+            "id": "french",
+            "plainMs": 12.724,
+            "short": false,
+            "totalOrderingKeys": 94354,
+            "mainMoves": 60077,
+            "ttFirstEligible": 149,
+            "ttFirstCutoffs": 100,
+            "unusedTailKeys": 3229
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 12.034,
+            "short": false,
+            "totalOrderingKeys": 81272,
+            "mainMoves": 32915,
+            "ttFirstEligible": 112,
+            "ttFirstCutoffs": 78,
+            "unusedTailKeys": 2199
+          },
+          {
+            "id": "slav",
+            "plainMs": 10.787,
+            "short": false,
+            "totalOrderingKeys": 75766,
+            "mainMoves": 46756,
+            "ttFirstEligible": 130,
+            "ttFirstCutoffs": 68,
+            "unusedTailKeys": 1922
+          },
+          {
+            "id": "startpos",
+            "plainMs": 1.127,
+            "short": true,
+            "totalOrderingKeys": 12387,
+            "mainMoves": 12197,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 78.758,
+            "short": false,
+            "totalOrderingKeys": 514938,
+            "mainMoves": 111695,
+            "ttFirstEligible": 182,
+            "ttFirstCutoffs": 129,
+            "unusedTailKeys": 5731
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 0.773,
+            "short": true,
+            "totalOrderingKeys": 6270,
+            "mainMoves": 4860,
+            "ttFirstEligible": 46,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 373
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.141,
+            "short": true,
+            "totalOrderingKeys": 1437,
+            "mainMoves": 1437,
+            "ttFirstEligible": 42,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 234
+          },
+          {
+            "id": "promotion",
+            "plainMs": 0.177,
+            "short": true,
+            "totalOrderingKeys": 1178,
+            "mainMoves": 859,
+            "ttFirstEligible": 25,
+            "ttFirstCutoffs": 13,
+            "unusedTailKeys": 47
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 0.138,
+            "short": true,
+            "totalOrderingKeys": 802,
+            "mainMoves": 760,
+            "ttFirstEligible": 29,
+            "ttFirstCutoffs": 12,
+            "unusedTailKeys": 70
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 0.3,
+            "short": true,
+            "totalOrderingKeys": 1776,
+            "mainMoves": 1516,
+            "ttFirstEligible": 35,
+            "ttFirstCutoffs": 17,
+            "unusedTailKeys": 155
+          },
+          {
+            "id": "castling",
+            "plainMs": 0.545,
+            "short": true,
+            "totalOrderingKeys": 10555,
+            "mainMoves": 9998,
+            "ttFirstEligible": 83,
+            "ttFirstCutoffs": 49,
+            "unusedTailKeys": 1078
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 0.407,
+            "short": true,
+            "totalOrderingKeys": 1694,
+            "mainMoves": 1534,
+            "ttFirstEligible": 16,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.015,
+            "short": true,
+            "totalOrderingKeys": 60,
+            "mainMoves": 60,
+            "ttFirstEligible": 3,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 1.2,
+            "short": true,
+            "totalOrderingKeys": 12387,
+            "mainMoves": 12197,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.006,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "control",
+        "primary": true,
+        "depth": 6,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 6446733,
+            "order_keys": 30199158,
+            "ttord_main_sorts": 521400,
+            "ttord_main_moves": 17505670,
+            "ttord_tt_first_eligible": 54108,
+            "ttord_tt_first_cutoffs": 39577,
+            "ttord_tt_first_tail_keys": 1301232,
+            "ttord_root_eligible": 95,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 176,
+            "ttord_null_cutoffs": 87
+          },
+          "nonMainOrderingKeys": 12693488,
+          "tailKeyOpportunityPercent": 4.30883536554231,
+          "mainKeySharePercent": 57.96741087946889,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 4818283,
+            "order_keys": 23127576,
+            "ttord_main_sorts": 463126,
+            "ttord_main_moves": 14921758,
+            "ttord_tt_first_eligible": 46143,
+            "ttord_tt_first_cutoffs": 33337,
+            "ttord_tt_first_tail_keys": 1019133,
+            "ttord_root_eligible": 90,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 176,
+            "ttord_null_cutoffs": 87
+          },
+          "nonMainOrderingKeys": 8205818,
+          "tailKeyOpportunityPercent": 4.406570753458988,
+          "mainKeySharePercent": 64.5193339760293,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 11,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 749.471,
+            "short": false,
+            "totalOrderingKeys": 4605503,
+            "mainMoves": 1943546,
+            "ttFirstEligible": 4755,
+            "ttFirstCutoffs": 3314,
+            "unusedTailKeys": 113645
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 305.664,
+            "short": false,
+            "totalOrderingKeys": 2530960,
+            "mainMoves": 1611681,
+            "ttFirstEligible": 4674,
+            "ttFirstCutoffs": 3398,
+            "unusedTailKeys": 108649
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 157.628,
+            "short": false,
+            "totalOrderingKeys": 1543262,
+            "mainMoves": 1209797,
+            "ttFirstEligible": 4314,
+            "ttFirstCutoffs": 3258,
+            "unusedTailKeys": 110828
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 244.551,
+            "short": false,
+            "totalOrderingKeys": 2444998,
+            "mainMoves": 1876171,
+            "ttFirstEligible": 6184,
+            "ttFirstCutoffs": 4871,
+            "unusedTailKeys": 167748
+          },
+          {
+            "id": "english",
+            "plainMs": 531.637,
+            "short": false,
+            "totalOrderingKeys": 4213248,
+            "mainMoves": 2742430,
+            "ttFirstEligible": 3929,
+            "ttFirstCutoffs": 2775,
+            "unusedTailKeys": 90481
+          },
+          {
+            "id": "french",
+            "plainMs": 237.304,
+            "short": false,
+            "totalOrderingKeys": 2428883,
+            "mainMoves": 1767529,
+            "ttFirstEligible": 5218,
+            "ttFirstCutoffs": 3888,
+            "unusedTailKeys": 129611
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 185.833,
+            "short": false,
+            "totalOrderingKeys": 1536190,
+            "mainMoves": 892713,
+            "ttFirstEligible": 3895,
+            "ttFirstCutoffs": 3083,
+            "unusedTailKeys": 102261
+          },
+          {
+            "id": "slav",
+            "plainMs": 275.442,
+            "short": false,
+            "totalOrderingKeys": 2197418,
+            "mainMoves": 1429279,
+            "ttFirstEligible": 5201,
+            "ttFirstCutoffs": 4036,
+            "unusedTailKeys": 120400
+          },
+          {
+            "id": "startpos",
+            "plainMs": 69.604,
+            "short": false,
+            "totalOrderingKeys": 680388,
+            "mainMoves": 607138,
+            "ttFirstEligible": 1986,
+            "ttFirstCutoffs": 1097,
+            "unusedTailKeys": 23389
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 1008.777,
+            "short": false,
+            "totalOrderingKeys": 7071582,
+            "mainMoves": 2583912,
+            "ttFirstEligible": 7965,
+            "ttFirstCutoffs": 6240,
+            "unusedTailKeys": 282099
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 9.779,
+            "short": true,
+            "totalOrderingKeys": 88079,
+            "mainMoves": 70294,
+            "ttFirstEligible": 705,
+            "ttFirstCutoffs": 463,
+            "unusedTailKeys": 8514
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.917,
+            "short": true,
+            "totalOrderingKeys": 10925,
+            "mainMoves": 10925,
+            "ttFirstEligible": 401,
+            "ttFirstCutoffs": 268,
+            "unusedTailKeys": 2166
+          },
+          {
+            "id": "promotion",
+            "plainMs": 2.14,
+            "short": true,
+            "totalOrderingKeys": 20409,
+            "mainMoves": 17567,
+            "ttFirstEligible": 336,
+            "ttFirstCutoffs": 203,
+            "unusedTailKeys": 1124
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 1.102,
+            "short": true,
+            "totalOrderingKeys": 7777,
+            "mainMoves": 7157,
+            "ttFirstEligible": 271,
+            "ttFirstCutoffs": 127,
+            "unusedTailKeys": 748
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 4.022,
+            "short": true,
+            "totalOrderingKeys": 29991,
+            "mainMoves": 24804,
+            "ttFirstEligible": 397,
+            "ttFirstCutoffs": 295,
+            "unusedTailKeys": 2050
+          },
+          {
+            "id": "castling",
+            "plainMs": 2.777,
+            "short": true,
+            "totalOrderingKeys": 64894,
+            "mainMoves": 62623,
+            "ttFirstEligible": 942,
+            "ttFirstCutoffs": 611,
+            "unusedTailKeys": 13231
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 8.587,
+            "short": true,
+            "totalOrderingKeys": 44792,
+            "mainMoves": 41270,
+            "ttFirstEligible": 941,
+            "ttFirstCutoffs": 552,
+            "unusedTailKeys": 879
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.02,
+            "short": true,
+            "totalOrderingKeys": 90,
+            "mainMoves": 90,
+            "ttFirstEligible": 5,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 69.805,
+            "short": false,
+            "totalOrderingKeys": 679769,
+            "mainMoves": 606744,
+            "ttFirstEligible": 1989,
+            "ttFirstCutoffs": 1098,
+            "unusedTailKeys": 23409
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.007,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "history-control",
+        "primary": true,
+        "depth": 4,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 103575,
+            "order_keys": 713802,
+            "ttord_main_sorts": 15957,
+            "ttord_main_moves": 521567,
+            "ttord_tt_first_eligible": 1745,
+            "ttord_tt_first_cutoffs": 1053,
+            "ttord_tt_first_tail_keys": 31325,
+            "ttord_root_eligible": 57,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 1576,
+            "ttord_null_cutoffs": 1053
+          },
+          "nonMainOrderingKeys": 192235,
+          "tailKeyOpportunityPercent": 4.388471873152499,
+          "mainKeySharePercent": 73.06886223350453,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 79858,
+            "order_keys": 516313,
+            "ttord_main_sorts": 13412,
+            "ttord_main_moves": 409819,
+            "ttord_tt_first_eligible": 1562,
+            "ttord_tt_first_cutoffs": 924,
+            "ttord_tt_first_tail_keys": 25594,
+            "ttord_root_eligible": 54,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 1400,
+            "ttord_null_cutoffs": 924
+          },
+          "nonMainOrderingKeys": 106494,
+          "tailKeyOpportunityPercent": 4.957070614142971,
+          "mainKeySharePercent": 79.37413933021249,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 1,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 8.117,
+            "short": true,
+            "totalOrderingKeys": 73438,
+            "mainMoves": 49828,
+            "ttFirstEligible": 137,
+            "ttFirstCutoffs": 68,
+            "unusedTailKeys": 2268
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 5.131,
+            "short": true,
+            "totalOrderingKeys": 57376,
+            "mainMoves": 46910,
+            "ttFirstEligible": 139,
+            "ttFirstCutoffs": 84,
+            "unusedTailKeys": 2569
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 3.415,
+            "short": true,
+            "totalOrderingKeys": 44554,
+            "mainMoves": 39682,
+            "ttFirstEligible": 132,
+            "ttFirstCutoffs": 89,
+            "unusedTailKeys": 3280
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 5.741,
+            "short": true,
+            "totalOrderingKeys": 62304,
+            "mainMoves": 53654,
+            "ttFirstEligible": 148,
+            "ttFirstCutoffs": 98,
+            "unusedTailKeys": 3475
+          },
+          {
+            "id": "english",
+            "plainMs": 5.454,
+            "short": true,
+            "totalOrderingKeys": 52374,
+            "mainMoves": 39438,
+            "ttFirstEligible": 143,
+            "ttFirstCutoffs": 75,
+            "unusedTailKeys": 2307
+          },
+          {
+            "id": "french",
+            "plainMs": 5.29,
+            "short": true,
+            "totalOrderingKeys": 70550,
+            "mainMoves": 59174,
+            "ttFirstEligible": 151,
+            "ttFirstCutoffs": 101,
+            "unusedTailKeys": 3260
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 6.314,
+            "short": true,
+            "totalOrderingKeys": 55490,
+            "mainMoves": 32631,
+            "ttFirstEligible": 113,
+            "ttFirstCutoffs": 79,
+            "unusedTailKeys": 2227
+          },
+          {
+            "id": "slav",
+            "plainMs": 4.689,
+            "short": true,
+            "totalOrderingKeys": 52072,
+            "mainMoves": 42981,
+            "ttFirstEligible": 131,
+            "ttFirstCutoffs": 71,
+            "unusedTailKeys": 2011
+          },
+          {
+            "id": "startpos",
+            "plainMs": 0.83,
+            "short": true,
+            "totalOrderingKeys": 12692,
+            "mainMoves": 12556,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 20.605,
+            "short": false,
+            "totalOrderingKeys": 197489,
+            "mainMoves": 111748,
+            "ttFirstEligible": 183,
+            "ttFirstCutoffs": 129,
+            "unusedTailKeys": 5731
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 0.658,
+            "short": true,
+            "totalOrderingKeys": 5892,
+            "mainMoves": 4868,
+            "ttFirstEligible": 47,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 373
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.132,
+            "short": true,
+            "totalOrderingKeys": 1437,
+            "mainMoves": 1437,
+            "ttFirstEligible": 42,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 234
+          },
+          {
+            "id": "promotion",
+            "plainMs": 0.176,
+            "short": true,
+            "totalOrderingKeys": 1144,
+            "mainMoves": 831,
+            "ttFirstEligible": 25,
+            "ttFirstCutoffs": 13,
+            "unusedTailKeys": 47
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 0.138,
+            "short": true,
+            "totalOrderingKeys": 960,
+            "mainMoves": 902,
+            "ttFirstEligible": 45,
+            "ttFirstCutoffs": 10,
+            "unusedTailKeys": 55
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 0.236,
+            "short": true,
+            "totalOrderingKeys": 1677,
+            "mainMoves": 1341,
+            "ttFirstEligible": 38,
+            "ttFirstCutoffs": 19,
+            "unusedTailKeys": 168
+          },
+          {
+            "id": "castling",
+            "plainMs": 0.568,
+            "short": true,
+            "totalOrderingKeys": 9907,
+            "mainMoves": 9436,
+            "ttFirstEligible": 88,
+            "ttFirstCutoffs": 49,
+            "unusedTailKeys": 1078
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 0.405,
+            "short": true,
+            "totalOrderingKeys": 1694,
+            "mainMoves": 1534,
+            "ttFirstEligible": 16,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.015,
+            "short": true,
+            "totalOrderingKeys": 60,
+            "mainMoves": 60,
+            "ttFirstEligible": 3,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 0.848,
+            "short": true,
+            "totalOrderingKeys": 12692,
+            "mainMoves": 12556,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.005,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "history-control",
+        "primary": true,
+        "depth": 6,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 2119303,
+            "order_keys": 17048372,
+            "ttord_main_sorts": 380741,
+            "ttord_main_moves": 13064548,
+            "ttord_tt_first_eligible": 53941,
+            "ttord_tt_first_cutoffs": 40264,
+            "ttord_tt_first_tail_keys": 1323281,
+            "ttord_root_eligible": 95,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 53307,
+            "ttord_null_cutoffs": 40256
+          },
+          "nonMainOrderingKeys": 3983824,
+          "tailKeyOpportunityPercent": 7.761920023800513,
+          "mainKeySharePercent": 76.63223209817336,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 1551610,
+            "order_keys": 12666589,
+            "ttord_main_sorts": 322174,
+            "ttord_main_moves": 10466905,
+            "ttord_tt_first_eligible": 45832,
+            "ttord_tt_first_cutoffs": 33965,
+            "ttord_tt_first_tail_keys": 1038202,
+            "ttord_root_eligible": 90,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 45243,
+            "ttord_null_cutoffs": 33959
+          },
+          "nonMainOrderingKeys": 2199684,
+          "tailKeyOpportunityPercent": 8.196381835709676,
+          "mainKeySharePercent": 82.63396720300943,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 11,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 188.733,
+            "short": false,
+            "totalOrderingKeys": 1836046,
+            "mainMoves": 1245219,
+            "ttFirstEligible": 4476,
+            "ttFirstCutoffs": 3346,
+            "unusedTailKeys": 115386
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 130.091,
+            "short": false,
+            "totalOrderingKeys": 1548709,
+            "mainMoves": 1339739,
+            "ttFirstEligible": 4616,
+            "ttFirstCutoffs": 3452,
+            "unusedTailKeys": 110586
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 95.251,
+            "short": false,
+            "totalOrderingKeys": 1156954,
+            "mainMoves": 988825,
+            "ttFirstEligible": 4200,
+            "ttFirstCutoffs": 3200,
+            "unusedTailKeys": 109640
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 154.25,
+            "short": false,
+            "totalOrderingKeys": 1654492,
+            "mainMoves": 1438002,
+            "ttFirstEligible": 6253,
+            "ttFirstCutoffs": 4970,
+            "unusedTailKeys": 171112
+          },
+          {
+            "id": "english",
+            "plainMs": 112.068,
+            "short": false,
+            "totalOrderingKeys": 1247490,
+            "mainMoves": 1029553,
+            "ttFirstEligible": 3467,
+            "ttFirstCutoffs": 2574,
+            "unusedTailKeys": 84428
+          },
+          {
+            "id": "french",
+            "plainMs": 144.894,
+            "short": false,
+            "totalOrderingKeys": 2043701,
+            "mainMoves": 1788825,
+            "ttFirstEligible": 5519,
+            "ttFirstCutoffs": 3929,
+            "unusedTailKeys": 131160
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 109.743,
+            "short": false,
+            "totalOrderingKeys": 1143930,
+            "mainMoves": 845914,
+            "ttFirstEligible": 4071,
+            "ttFirstCutoffs": 3169,
+            "unusedTailKeys": 105512
+          },
+          {
+            "id": "slav",
+            "plainMs": 118.422,
+            "short": false,
+            "totalOrderingKeys": 1311367,
+            "mainMoves": 1103595,
+            "ttFirstEligible": 5604,
+            "ttFirstCutoffs": 4324,
+            "unusedTailKeys": 128587
+          },
+          {
+            "id": "startpos",
+            "plainMs": 17.142,
+            "short": false,
+            "totalOrderingKeys": 244123,
+            "mainMoves": 234898,
+            "ttFirstEligible": 1762,
+            "ttFirstCutoffs": 1233,
+            "unusedTailKeys": 26442
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 465.106,
+            "short": false,
+            "totalOrderingKeys": 4381783,
+            "mainMoves": 2597643,
+            "ttFirstEligible": 8109,
+            "ttFirstCutoffs": 6299,
+            "unusedTailKeys": 285079
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 6.18,
+            "short": true,
+            "totalOrderingKeys": 71349,
+            "mainMoves": 62669,
+            "ttFirstEligible": 738,
+            "ttFirstCutoffs": 454,
+            "unusedTailKeys": 8283
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 1.089,
+            "short": true,
+            "totalOrderingKeys": 12778,
+            "mainMoves": 12778,
+            "ttFirstEligible": 425,
+            "ttFirstCutoffs": 268,
+            "unusedTailKeys": 2198
+          },
+          {
+            "id": "promotion",
+            "plainMs": 2.216,
+            "short": true,
+            "totalOrderingKeys": 19398,
+            "mainMoves": 16670,
+            "ttFirstEligible": 314,
+            "ttFirstCutoffs": 183,
+            "unusedTailKeys": 930
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 0.719,
+            "short": true,
+            "totalOrderingKeys": 5804,
+            "mainMoves": 5412,
+            "ttFirstEligible": 274,
+            "ttFirstCutoffs": 148,
+            "unusedTailKeys": 869
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 2.5,
+            "short": true,
+            "totalOrderingKeys": 20405,
+            "mainMoves": 18204,
+            "ttFirstEligible": 457,
+            "ttFirstCutoffs": 315,
+            "unusedTailKeys": 2486
+          },
+          {
+            "id": "castling",
+            "plainMs": 3.085,
+            "short": true,
+            "totalOrderingKeys": 65073,
+            "mainMoves": 63570,
+            "ttFirstEligible": 948,
+            "ttFirstCutoffs": 613,
+            "unusedTailKeys": 13241
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 8.779,
+            "short": true,
+            "totalOrderingKeys": 41242,
+            "mainMoves": 38433,
+            "ttFirstEligible": 942,
+            "ttFirstCutoffs": 553,
+            "unusedTailKeys": 880
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.021,
+            "short": true,
+            "totalOrderingKeys": 90,
+            "mainMoves": 90,
+            "ttFirstEligible": 5,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 17.059,
+            "short": false,
+            "totalOrderingKeys": 243638,
+            "mainMoves": 234509,
+            "ttFirstEligible": 1761,
+            "ttFirstCutoffs": 1234,
+            "unusedTailKeys": 26462
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.008,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "candidate",
+        "primary": false,
+        "depth": 4,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 330575,
+            "order_keys": 1292338,
+            "ttord_main_sorts": 17702,
+            "ttord_main_moves": 580515,
+            "ttord_tt_first_eligible": 1666,
+            "ttord_tt_first_cutoffs": 1032,
+            "ttord_tt_first_tail_keys": 30659,
+            "ttord_root_eligible": 57,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 0,
+            "ttord_null_cutoffs": 0
+          },
+          "nonMainOrderingKeys": 711823,
+          "tailKeyOpportunityPercent": 2.3723669813934127,
+          "mainKeySharePercent": 44.919750096337026,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 194723,
+            "order_keys": 777400,
+            "ttord_main_sorts": 15158,
+            "ttord_main_moves": 468820,
+            "ttord_tt_first_eligible": 1484,
+            "ttord_tt_first_cutoffs": 903,
+            "ttord_tt_first_tail_keys": 24928,
+            "ttord_root_eligible": 54,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 0,
+            "ttord_null_cutoffs": 0
+          },
+          "nonMainOrderingKeys": 308580,
+          "tailKeyOpportunityPercent": 3.206586056084384,
+          "mainKeySharePercent": 60.30614870079753,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 7,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 25.503,
+            "short": false,
+            "totalOrderingKeys": 154617,
+            "mainMoves": 64886,
+            "ttFirstEligible": 137,
+            "ttFirstCutoffs": 67,
+            "unusedTailKeys": 2233
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 17.684,
+            "short": false,
+            "totalOrderingKeys": 117200,
+            "mainMoves": 66799,
+            "ttFirstEligible": 135,
+            "ttFirstCutoffs": 83,
+            "unusedTailKeys": 2536
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 4.922,
+            "short": true,
+            "totalOrderingKeys": 50024,
+            "mainMoves": 40515,
+            "ttFirstEligible": 127,
+            "ttFirstCutoffs": 89,
+            "unusedTailKeys": 3280
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 10.423,
+            "short": false,
+            "totalOrderingKeys": 95259,
+            "mainMoves": 70904,
+            "ttFirstEligible": 134,
+            "ttFirstCutoffs": 86,
+            "unusedTailKeys": 3079
+          },
+          {
+            "id": "english",
+            "plainMs": 7.568,
+            "short": true,
+            "totalOrderingKeys": 60362,
+            "mainMoves": 40550,
+            "ttFirstEligible": 117,
+            "ttFirstCutoffs": 73,
+            "unusedTailKeys": 2251
+          },
+          {
+            "id": "french",
+            "plainMs": 13.073,
+            "short": false,
+            "totalOrderingKeys": 94354,
+            "mainMoves": 60077,
+            "ttFirstEligible": 149,
+            "ttFirstCutoffs": 100,
+            "unusedTailKeys": 3229
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 12.622,
+            "short": false,
+            "totalOrderingKeys": 81272,
+            "mainMoves": 32915,
+            "ttFirstEligible": 112,
+            "ttFirstCutoffs": 78,
+            "unusedTailKeys": 2199
+          },
+          {
+            "id": "slav",
+            "plainMs": 10.78,
+            "short": false,
+            "totalOrderingKeys": 75766,
+            "mainMoves": 46756,
+            "ttFirstEligible": 130,
+            "ttFirstCutoffs": 68,
+            "unusedTailKeys": 1922
+          },
+          {
+            "id": "startpos",
+            "plainMs": 1.136,
+            "short": true,
+            "totalOrderingKeys": 12387,
+            "mainMoves": 12197,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 82.123,
+            "short": false,
+            "totalOrderingKeys": 514938,
+            "mainMoves": 111695,
+            "ttFirstEligible": 182,
+            "ttFirstCutoffs": 129,
+            "unusedTailKeys": 5731
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 0.773,
+            "short": true,
+            "totalOrderingKeys": 6270,
+            "mainMoves": 4860,
+            "ttFirstEligible": 46,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 373
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.119,
+            "short": true,
+            "totalOrderingKeys": 1437,
+            "mainMoves": 1437,
+            "ttFirstEligible": 42,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 234
+          },
+          {
+            "id": "promotion",
+            "plainMs": 0.17,
+            "short": true,
+            "totalOrderingKeys": 1178,
+            "mainMoves": 859,
+            "ttFirstEligible": 25,
+            "ttFirstCutoffs": 13,
+            "unusedTailKeys": 47
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 0.131,
+            "short": true,
+            "totalOrderingKeys": 802,
+            "mainMoves": 760,
+            "ttFirstEligible": 29,
+            "ttFirstCutoffs": 12,
+            "unusedTailKeys": 70
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 0.231,
+            "short": true,
+            "totalOrderingKeys": 1776,
+            "mainMoves": 1516,
+            "ttFirstEligible": 35,
+            "ttFirstCutoffs": 17,
+            "unusedTailKeys": 155
+          },
+          {
+            "id": "castling",
+            "plainMs": 0.527,
+            "short": true,
+            "totalOrderingKeys": 10555,
+            "mainMoves": 9998,
+            "ttFirstEligible": 83,
+            "ttFirstCutoffs": 49,
+            "unusedTailKeys": 1078
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 0.373,
+            "short": true,
+            "totalOrderingKeys": 1694,
+            "mainMoves": 1534,
+            "ttFirstEligible": 16,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.014,
+            "short": true,
+            "totalOrderingKeys": 60,
+            "mainMoves": 60,
+            "ttFirstEligible": 3,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 1.197,
+            "short": true,
+            "totalOrderingKeys": 12387,
+            "mainMoves": 12197,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.004,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "candidate",
+        "primary": false,
+        "depth": 6,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 6446733,
+            "order_keys": 30199158,
+            "ttord_main_sorts": 521400,
+            "ttord_main_moves": 17505670,
+            "ttord_tt_first_eligible": 54108,
+            "ttord_tt_first_cutoffs": 39577,
+            "ttord_tt_first_tail_keys": 1301232,
+            "ttord_root_eligible": 95,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 176,
+            "ttord_null_cutoffs": 87
+          },
+          "nonMainOrderingKeys": 12693488,
+          "tailKeyOpportunityPercent": 4.30883536554231,
+          "mainKeySharePercent": 57.96741087946889,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 4818283,
+            "order_keys": 23127576,
+            "ttord_main_sorts": 463126,
+            "ttord_main_moves": 14921758,
+            "ttord_tt_first_eligible": 46143,
+            "ttord_tt_first_cutoffs": 33337,
+            "ttord_tt_first_tail_keys": 1019133,
+            "ttord_root_eligible": 90,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 176,
+            "ttord_null_cutoffs": 87
+          },
+          "nonMainOrderingKeys": 8205818,
+          "tailKeyOpportunityPercent": 4.406570753458988,
+          "mainKeySharePercent": 64.5193339760293,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 11,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 696.378,
+            "short": false,
+            "totalOrderingKeys": 4605503,
+            "mainMoves": 1943546,
+            "ttFirstEligible": 4755,
+            "ttFirstCutoffs": 3314,
+            "unusedTailKeys": 113645
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 292.629,
+            "short": false,
+            "totalOrderingKeys": 2530960,
+            "mainMoves": 1611681,
+            "ttFirstEligible": 4674,
+            "ttFirstCutoffs": 3398,
+            "unusedTailKeys": 108649
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 142.808,
+            "short": false,
+            "totalOrderingKeys": 1543262,
+            "mainMoves": 1209797,
+            "ttFirstEligible": 4314,
+            "ttFirstCutoffs": 3258,
+            "unusedTailKeys": 110828
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 237.943,
+            "short": false,
+            "totalOrderingKeys": 2444998,
+            "mainMoves": 1876171,
+            "ttFirstEligible": 6184,
+            "ttFirstCutoffs": 4871,
+            "unusedTailKeys": 167748
+          },
+          {
+            "id": "english",
+            "plainMs": 499.328,
+            "short": false,
+            "totalOrderingKeys": 4213248,
+            "mainMoves": 2742430,
+            "ttFirstEligible": 3929,
+            "ttFirstCutoffs": 2775,
+            "unusedTailKeys": 90481
+          },
+          {
+            "id": "french",
+            "plainMs": 224.636,
+            "short": false,
+            "totalOrderingKeys": 2428883,
+            "mainMoves": 1767529,
+            "ttFirstEligible": 5218,
+            "ttFirstCutoffs": 3888,
+            "unusedTailKeys": 129611
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 170.726,
+            "short": false,
+            "totalOrderingKeys": 1536190,
+            "mainMoves": 892713,
+            "ttFirstEligible": 3895,
+            "ttFirstCutoffs": 3083,
+            "unusedTailKeys": 102261
+          },
+          {
+            "id": "slav",
+            "plainMs": 257.732,
+            "short": false,
+            "totalOrderingKeys": 2197418,
+            "mainMoves": 1429279,
+            "ttFirstEligible": 5201,
+            "ttFirstCutoffs": 4036,
+            "unusedTailKeys": 120400
+          },
+          {
+            "id": "startpos",
+            "plainMs": 64.941,
+            "short": false,
+            "totalOrderingKeys": 680388,
+            "mainMoves": 607138,
+            "ttFirstEligible": 1986,
+            "ttFirstCutoffs": 1097,
+            "unusedTailKeys": 23389
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 948.843,
+            "short": false,
+            "totalOrderingKeys": 7071582,
+            "mainMoves": 2583912,
+            "ttFirstEligible": 7965,
+            "ttFirstCutoffs": 6240,
+            "unusedTailKeys": 282099
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 9.33,
+            "short": true,
+            "totalOrderingKeys": 88079,
+            "mainMoves": 70294,
+            "ttFirstEligible": 705,
+            "ttFirstCutoffs": 463,
+            "unusedTailKeys": 8514
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.855,
+            "short": true,
+            "totalOrderingKeys": 10925,
+            "mainMoves": 10925,
+            "ttFirstEligible": 401,
+            "ttFirstCutoffs": 268,
+            "unusedTailKeys": 2166
+          },
+          {
+            "id": "promotion",
+            "plainMs": 2.009,
+            "short": true,
+            "totalOrderingKeys": 20409,
+            "mainMoves": 17567,
+            "ttFirstEligible": 336,
+            "ttFirstCutoffs": 203,
+            "unusedTailKeys": 1124
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 1.031,
+            "short": true,
+            "totalOrderingKeys": 7777,
+            "mainMoves": 7157,
+            "ttFirstEligible": 271,
+            "ttFirstCutoffs": 127,
+            "unusedTailKeys": 748
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 3.658,
+            "short": true,
+            "totalOrderingKeys": 29991,
+            "mainMoves": 24804,
+            "ttFirstEligible": 397,
+            "ttFirstCutoffs": 295,
+            "unusedTailKeys": 2050
+          },
+          {
+            "id": "castling",
+            "plainMs": 2.563,
+            "short": true,
+            "totalOrderingKeys": 64894,
+            "mainMoves": 62623,
+            "ttFirstEligible": 942,
+            "ttFirstCutoffs": 611,
+            "unusedTailKeys": 13231
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 8.063,
+            "short": true,
+            "totalOrderingKeys": 44792,
+            "mainMoves": 41270,
+            "ttFirstEligible": 941,
+            "ttFirstCutoffs": 552,
+            "unusedTailKeys": 879
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.018,
+            "short": true,
+            "totalOrderingKeys": 90,
+            "mainMoves": 90,
+            "ttFirstEligible": 5,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 64.496,
+            "short": false,
+            "totalOrderingKeys": 679769,
+            "mainMoves": 606744,
+            "ttFirstEligible": 1989,
+            "ttFirstCutoffs": 1098,
+            "unusedTailKeys": 23409
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.005,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "history-candidate",
+        "primary": false,
+        "depth": 4,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 103575,
+            "order_keys": 713802,
+            "ttord_main_sorts": 15957,
+            "ttord_main_moves": 521567,
+            "ttord_tt_first_eligible": 1745,
+            "ttord_tt_first_cutoffs": 1053,
+            "ttord_tt_first_tail_keys": 31325,
+            "ttord_root_eligible": 57,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 1576,
+            "ttord_null_cutoffs": 1053
+          },
+          "nonMainOrderingKeys": 192235,
+          "tailKeyOpportunityPercent": 4.388471873152499,
+          "mainKeySharePercent": 73.06886223350453,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 79858,
+            "order_keys": 516313,
+            "ttord_main_sorts": 13412,
+            "ttord_main_moves": 409819,
+            "ttord_tt_first_eligible": 1562,
+            "ttord_tt_first_cutoffs": 924,
+            "ttord_tt_first_tail_keys": 25594,
+            "ttord_root_eligible": 54,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 1400,
+            "ttord_null_cutoffs": 924
+          },
+          "nonMainOrderingKeys": 106494,
+          "tailKeyOpportunityPercent": 4.957070614142971,
+          "mainKeySharePercent": 79.37413933021249,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 1,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 7.797,
+            "short": true,
+            "totalOrderingKeys": 73438,
+            "mainMoves": 49828,
+            "ttFirstEligible": 137,
+            "ttFirstCutoffs": 68,
+            "unusedTailKeys": 2268
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 4.866,
+            "short": true,
+            "totalOrderingKeys": 57376,
+            "mainMoves": 46910,
+            "ttFirstEligible": 139,
+            "ttFirstCutoffs": 84,
+            "unusedTailKeys": 2569
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 3.339,
+            "short": true,
+            "totalOrderingKeys": 44554,
+            "mainMoves": 39682,
+            "ttFirstEligible": 132,
+            "ttFirstCutoffs": 89,
+            "unusedTailKeys": 3280
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 5.683,
+            "short": true,
+            "totalOrderingKeys": 62304,
+            "mainMoves": 53654,
+            "ttFirstEligible": 148,
+            "ttFirstCutoffs": 98,
+            "unusedTailKeys": 3475
+          },
+          {
+            "id": "english",
+            "plainMs": 5.673,
+            "short": true,
+            "totalOrderingKeys": 52374,
+            "mainMoves": 39438,
+            "ttFirstEligible": 143,
+            "ttFirstCutoffs": 75,
+            "unusedTailKeys": 2307
+          },
+          {
+            "id": "french",
+            "plainMs": 5.453,
+            "short": true,
+            "totalOrderingKeys": 70550,
+            "mainMoves": 59174,
+            "ttFirstEligible": 151,
+            "ttFirstCutoffs": 101,
+            "unusedTailKeys": 3260
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 6.367,
+            "short": true,
+            "totalOrderingKeys": 55490,
+            "mainMoves": 32631,
+            "ttFirstEligible": 113,
+            "ttFirstCutoffs": 79,
+            "unusedTailKeys": 2227
+          },
+          {
+            "id": "slav",
+            "plainMs": 4.554,
+            "short": true,
+            "totalOrderingKeys": 52072,
+            "mainMoves": 42981,
+            "ttFirstEligible": 131,
+            "ttFirstCutoffs": 71,
+            "unusedTailKeys": 2011
+          },
+          {
+            "id": "startpos",
+            "plainMs": 0.833,
+            "short": true,
+            "totalOrderingKeys": 12692,
+            "mainMoves": 12556,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 20.129,
+            "short": false,
+            "totalOrderingKeys": 197489,
+            "mainMoves": 111748,
+            "ttFirstEligible": 183,
+            "ttFirstCutoffs": 129,
+            "unusedTailKeys": 5731
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 0.599,
+            "short": true,
+            "totalOrderingKeys": 5892,
+            "mainMoves": 4868,
+            "ttFirstEligible": 47,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 373
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.124,
+            "short": true,
+            "totalOrderingKeys": 1437,
+            "mainMoves": 1437,
+            "ttFirstEligible": 42,
+            "ttFirstCutoffs": 27,
+            "unusedTailKeys": 234
+          },
+          {
+            "id": "promotion",
+            "plainMs": 0.17,
+            "short": true,
+            "totalOrderingKeys": 1144,
+            "mainMoves": 831,
+            "ttFirstEligible": 25,
+            "ttFirstCutoffs": 13,
+            "unusedTailKeys": 47
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 0.134,
+            "short": true,
+            "totalOrderingKeys": 960,
+            "mainMoves": 902,
+            "ttFirstEligible": 45,
+            "ttFirstCutoffs": 10,
+            "unusedTailKeys": 55
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 0.217,
+            "short": true,
+            "totalOrderingKeys": 1677,
+            "mainMoves": 1341,
+            "ttFirstEligible": 38,
+            "ttFirstCutoffs": 19,
+            "unusedTailKeys": 168
+          },
+          {
+            "id": "castling",
+            "plainMs": 0.531,
+            "short": true,
+            "totalOrderingKeys": 9907,
+            "mainMoves": 9436,
+            "ttFirstEligible": 88,
+            "ttFirstCutoffs": 49,
+            "unusedTailKeys": 1078
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 0.392,
+            "short": true,
+            "totalOrderingKeys": 1694,
+            "mainMoves": 1534,
+            "ttFirstEligible": 16,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.013,
+            "short": true,
+            "totalOrderingKeys": 60,
+            "mainMoves": 60,
+            "ttFirstEligible": 3,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 0.791,
+            "short": true,
+            "totalOrderingKeys": 12692,
+            "mainMoves": 12556,
+            "ttFirstEligible": 82,
+            "ttFirstCutoffs": 57,
+            "unusedTailKeys": 1121
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.004,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      },
+      {
+        "role": "history-candidate",
+        "primary": false,
+        "depth": 6,
+        "whole": {
+          "positions": 20,
+          "counters": {
+            "order_calls": 2119303,
+            "order_keys": 17048372,
+            "ttord_main_sorts": 380741,
+            "ttord_main_moves": 13064548,
+            "ttord_tt_first_eligible": 53941,
+            "ttord_tt_first_cutoffs": 40264,
+            "ttord_tt_first_tail_keys": 1323281,
+            "ttord_root_eligible": 95,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 53307,
+            "ttord_null_cutoffs": 40256
+          },
+          "nonMainOrderingKeys": 3983824,
+          "tailKeyOpportunityPercent": 7.761920023800513,
+          "mainKeySharePercent": 76.63223209817336,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "withoutKiwipete": {
+          "positions": 19,
+          "counters": {
+            "order_calls": 1551610,
+            "order_keys": 12666589,
+            "ttord_main_sorts": 322174,
+            "ttord_main_moves": 10466905,
+            "ttord_tt_first_eligible": 45832,
+            "ttord_tt_first_cutoffs": 33965,
+            "ttord_tt_first_tail_keys": 1038202,
+            "ttord_root_eligible": 90,
+            "ttord_root_cutoffs": 0,
+            "ttord_root_tail_keys": 0,
+            "ttord_null_eligible": 45243,
+            "ttord_null_cutoffs": 33959
+          },
+          "nonMainOrderingKeys": 2199684,
+          "tailKeyOpportunityPercent": 8.196381835709676,
+          "mainKeySharePercent": 82.63396720300943,
+          "interpretation": "Eager main-v-q keys and unused-tail exposure, not a CPU-time bound or expected speedup."
+        },
+        "nonShortPositionsWithOpportunities": 11,
+        "positions": [
+          {
+            "id": "italian",
+            "plainMs": 176.51,
+            "short": false,
+            "totalOrderingKeys": 1836046,
+            "mainMoves": 1245219,
+            "ttFirstEligible": 4476,
+            "ttFirstCutoffs": 3346,
+            "unusedTailKeys": 115386
+          },
+          {
+            "id": "queens-gambit",
+            "plainMs": 109.012,
+            "short": false,
+            "totalOrderingKeys": 1548709,
+            "mainMoves": 1339739,
+            "ttFirstEligible": 4616,
+            "ttFirstCutoffs": 3452,
+            "unusedTailKeys": 110586
+          },
+          {
+            "id": "sicilian",
+            "plainMs": 86.559,
+            "short": false,
+            "totalOrderingKeys": 1156954,
+            "mainMoves": 988825,
+            "ttFirstEligible": 4200,
+            "ttFirstCutoffs": 3200,
+            "unusedTailKeys": 109640
+          },
+          {
+            "id": "caro-kann",
+            "plainMs": 124.746,
+            "short": false,
+            "totalOrderingKeys": 1654492,
+            "mainMoves": 1438002,
+            "ttFirstEligible": 6253,
+            "ttFirstCutoffs": 4970,
+            "unusedTailKeys": 171112
+          },
+          {
+            "id": "english",
+            "plainMs": 101.805,
+            "short": false,
+            "totalOrderingKeys": 1247490,
+            "mainMoves": 1029553,
+            "ttFirstEligible": 3467,
+            "ttFirstCutoffs": 2574,
+            "unusedTailKeys": 84428
+          },
+          {
+            "id": "french",
+            "plainMs": 140.494,
+            "short": false,
+            "totalOrderingKeys": 2043701,
+            "mainMoves": 1788825,
+            "ttFirstEligible": 5519,
+            "ttFirstCutoffs": 3929,
+            "unusedTailKeys": 131160
+          },
+          {
+            "id": "ruy-lopez",
+            "plainMs": 96.556,
+            "short": false,
+            "totalOrderingKeys": 1143930,
+            "mainMoves": 845914,
+            "ttFirstEligible": 4071,
+            "ttFirstCutoffs": 3169,
+            "unusedTailKeys": 105512
+          },
+          {
+            "id": "slav",
+            "plainMs": 106.022,
+            "short": false,
+            "totalOrderingKeys": 1311367,
+            "mainMoves": 1103595,
+            "ttFirstEligible": 5604,
+            "ttFirstCutoffs": 4324,
+            "unusedTailKeys": 128587
+          },
+          {
+            "id": "startpos",
+            "plainMs": 15.157,
+            "short": false,
+            "totalOrderingKeys": 244123,
+            "mainMoves": 234898,
+            "ttFirstEligible": 1762,
+            "ttFirstCutoffs": 1233,
+            "unusedTailKeys": 26442
+          },
+          {
+            "id": "kiwipete",
+            "plainMs": 413.824,
+            "short": false,
+            "totalOrderingKeys": 4381783,
+            "mainMoves": 2597643,
+            "ttFirstEligible": 8109,
+            "ttFirstCutoffs": 6299,
+            "unusedTailKeys": 285079
+          },
+          {
+            "id": "rook-ending",
+            "plainMs": 5.535,
+            "short": true,
+            "totalOrderingKeys": 71349,
+            "mainMoves": 62669,
+            "ttFirstEligible": 738,
+            "ttFirstCutoffs": 454,
+            "unusedTailKeys": 8283
+          },
+          {
+            "id": "pawn-race",
+            "plainMs": 0.959,
+            "short": true,
+            "totalOrderingKeys": 12778,
+            "mainMoves": 12778,
+            "ttFirstEligible": 425,
+            "ttFirstCutoffs": 268,
+            "unusedTailKeys": 2198
+          },
+          {
+            "id": "promotion",
+            "plainMs": 1.932,
+            "short": true,
+            "totalOrderingKeys": 19398,
+            "mainMoves": 16670,
+            "ttFirstEligible": 314,
+            "ttFirstCutoffs": 183,
+            "unusedTailKeys": 930
+          },
+          {
+            "id": "legal-ep",
+            "plainMs": 0.621,
+            "short": true,
+            "totalOrderingKeys": 5804,
+            "mainMoves": 5412,
+            "ttFirstEligible": 274,
+            "ttFirstCutoffs": 148,
+            "unusedTailKeys": 869
+          },
+          {
+            "id": "pinned-ep",
+            "plainMs": 2.26,
+            "short": true,
+            "totalOrderingKeys": 20405,
+            "mainMoves": 18204,
+            "ttFirstEligible": 457,
+            "ttFirstCutoffs": 315,
+            "unusedTailKeys": 2486
+          },
+          {
+            "id": "castling",
+            "plainMs": 2.681,
+            "short": true,
+            "totalOrderingKeys": 65073,
+            "mainMoves": 63570,
+            "ttFirstEligible": 948,
+            "ttFirstCutoffs": 613,
+            "unusedTailKeys": 13241
+          },
+          {
+            "id": "mate-one",
+            "plainMs": 7.686,
+            "short": true,
+            "totalOrderingKeys": 41242,
+            "mainMoves": 38433,
+            "ttFirstEligible": 942,
+            "ttFirstCutoffs": 553,
+            "unusedTailKeys": 880
+          },
+          {
+            "id": "rule50",
+            "plainMs": 0.018,
+            "short": true,
+            "totalOrderingKeys": 90,
+            "mainMoves": 90,
+            "ttFirstEligible": 5,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          },
+          {
+            "id": "history-twofold",
+            "plainMs": 15.505,
+            "short": false,
+            "totalOrderingKeys": 243638,
+            "mainMoves": 234509,
+            "ttFirstEligible": 1761,
+            "ttFirstCutoffs": 1234,
+            "unusedTailKeys": 26462
+          },
+          {
+            "id": "history-threefold",
+            "plainMs": 0.005,
+            "short": true,
+            "totalOrderingKeys": 0,
+            "mainMoves": 0,
+            "ttFirstEligible": 0,
+            "ttFirstCutoffs": 0,
+            "unusedTailKeys": 0
+          }
+        ]
+      }
+    ],
+    "interpretation": "Profile-only main-order work opportunities. All algorithm/default policies unchanged; secondary compact parity roles are not independent evidence and never select the decision. Repeated source-gate timings do not replace original compact-TT evidence."
+  },
+  "historySnapshotCaveat": {
+    "issue": "A child search mutates global quiet history. Deferring tail KEY GENERATION until after searching the TT move can change tail order and therefore the tree. Exact deferred sorting must freeze the original keys/history before entering that child, or use another rigorously tested snapshot mechanism.",
+    "recommendedIfGatePasses": "Trial deferring SORTING ONLY: precompute the complete original scalar keys before the first child, stage a legal TT move at index0, and sort/decode the frozen tail only when loop index1 is reached. A first-child cutoff then skips the tail sort but not key generation. Handle excluded root TT moves, absent/illegal TT moves, lazy/reference precedence, interrupt/budget/TT/history lifecycle.",
+    "accounting": "Existing OrderingScratchProfile describes actual packed sort calls and logical scratch for those sorts. Do not fake unchanged scratch counters for a skipped staged sort. New separate stage preparation/tail-sort/skipped-sort/buffer counters must partition with existing fallback scratch counters; keys/ordering_calls remain semantically clear. Adjust only targeted accounting assertions with explicit arithmetic, never broadly waive counters.",
+    "futurePlanRequirement": "Record history-snapshot hazard and sorting-only scope prospectively before implementation, retaining diagnostic threshold and unused-tail-key-volume meaning. Do not claim those keys are avoided if they still must be frozen."
+  },
+  "assessment": "Prospective>=10% historydepth6 tail-key opportunity gate failed:7.761920% whole,8.196382% withoutKiwipete;11 non-short fixtures had opportunities. No deferred-tail implementation, threshold reduction or reroll. Main keys76.63% oftotal supports looking outside a narrowly TT-specific selector.",
+  "next": "Guarded report-only king-capture ordering audit of exact archived packed match, fixed source-rule model and opportunity examples before any engine modification.",
+  "failures": [
+    {
+      "commit": "eab1472eb35425bbcdb37fc3df91c4e834b2a85c",
+      "runId": 49800869734,
+      "reason": "Strict rustfmt rejected new profile-only code; applied pinned hosted formatter output."
+    }
+  ],
+  "localResourcesUsed": false,
+  "mainVersionReleaseChanged": false
+}
