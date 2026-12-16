@@ -1,15 +1,20 @@
 //! Isolated released-Coach2 evaluation foundation, not the playing evaluator.
 mod tables;
+mod terms;
+pub use terms::{bishop_pair, endgame_scale, king_terms, taper_js, KingTerms};
 
 use cozy_chess::{Board, Color, Piece};
 
 pub use tables::{ENDGAME, MIDGAME};
 pub const SOURCE: &str = "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd";
-pub const MATERIAL: [i32; 6] = [100, 300, 310, 500, 900, 30_000];
+pub const MATERIAL: [i32; 6] = [100, 300, 310, 500, 900, 0];
+pub const PIECE_VALUES: [i32; 6] = [100, 300, 310, 500, 900, 30_000];
 pub const PHASE_WEIGHT: [i32; 6] = [0, 1, 1, 2, 4, 0];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Foundation {
+    pub white_material: i32,
+    pub black_material: i32,
     pub raw_material: i32,
     pub minor_imbalance: i32,
     pub material: i32,
@@ -32,6 +37,8 @@ pub fn taper_symmetric(midgame: i32, endgame: i32, phase: i32) -> i32 {
 /// Static material/phase/PST only. The full Coach2 evaluation is not ported yet.
 pub fn foundation(board: &Board) -> Foundation {
     let mut result = Foundation {
+        white_material: 0,
+        black_material: 0,
         raw_material: 0,
         minor_imbalance: 0,
         material: 0,
@@ -51,6 +58,7 @@ pub fn foundation(board: &Board) -> Foundation {
             let count = pieces.len() as i32;
             counts[color as usize][p] = count;
             result.raw_material += sign * MATERIAL[p] * count;
+            if white { result.white_material += MATERIAL[p]*count; } else { result.black_material += MATERIAL[p]*count; }
             result.phase_units += PHASE_WEIGHT[p] * count;
             for square in pieces {
                 let source_square = square as usize ^ 56;
@@ -121,8 +129,10 @@ mod tests {
         );
         assert_eq!(cozy_chess::Square::A1 as usize, 0);
         assert_eq!(cozy_chess::Square::A8 as usize, 56);
-        assert_eq!(MATERIAL, [100, 300, 310, 500, 900, 30000]);
+        assert_eq!(MATERIAL, [100, 300, 310, 500, 900, 0]);
+        assert_eq!(PIECE_VALUES, [100, 300, 310, 500, 900, 30000]);
         let start = foundation(&Board::default());
+        assert_eq!((start.white_material,start.black_material),(3920,3920));
         assert_eq!(
             (
                 start.raw_material,

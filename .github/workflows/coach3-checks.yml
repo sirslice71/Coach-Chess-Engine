@@ -134,7 +134,7 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/lib.rs','src/coach2_eval/mod.rs','src/coach2_eval/tables.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/lib.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
@@ -171,6 +171,8 @@ jobs:
         run: |
           python scripts/test_coach2_reference.py
           if ($LASTEXITCODE -ne 0) { throw 'Reference validator sentinels failed' }
+          python scripts/test_coach2_components.py
+          if ($LASTEXITCODE -ne 0) { throw 'Component reporter sentinels failed' }
           python scripts/test_coach2_foundation.py
           if ($LASTEXITCODE -ne 0) { throw 'Rust foundation reporter sentinels failed' }
           node --test --test-reporter=tap scripts/test_coach2_reference.mjs
@@ -181,10 +183,25 @@ jobs:
           python scripts/validate_coach2_reference.py --input artifacts/coach2-reference-cloud --reference ../.coach2-reference
           if ($LASTEXITCODE -ne 0) { throw 'Expanded independent reference validation failed' }
 
+      - name: Recreate validated adversarial and rollback reference rows
+        run: |
+          python scripts/test_port_audit.py
+          if ($LASTEXITCODE -ne 0) { throw 'Audit input tests failed' }
+          node --test --test-reporter=tap scripts/test_port_audit_replay.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Audit isolation tests failed' }
+          python scripts/validate_port_audit.py prepare --muse reference-inputs/muse-port1-cases.json --claude reference-inputs/claude-port1-fixtures.json --approved artifacts/port-audit-input/approved.json
+          if ($LASTEXITCODE -ne 0) { throw 'Independent audit input approval failed' }
+          node scripts/port_audit_replay.mjs run ../.coach2-reference artifacts/port-audit-input/approved.json reference-inputs/claude-port1-fixtures.json artifacts/port-audit-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Audit compatibility observations failed' }
+          python scripts/validate_port_audit.py verify --approved artifacts/port-audit-input/approved.json --output artifacts/port-audit-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Independent audit reconstruction failed' }
+
       - name: Isolated Coach2 foundation release tests lint and prepared probe
         run: |
           cargo test --release --locked --features coach2-eval
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation release tests failed' }
+          cargo test --release --locked --test coach2_oracle_boundaries --features pvs,quiet-history,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering
+          if ($LASTEXITCODE -ne 0) { throw 'Optimized normative boundary tests failed' }
           cargo test --release --locked --lib --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering coach2_eval
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation feature compatibility failed' }
           cargo clippy --all-targets --locked --features coach2-eval -- -D warnings
@@ -281,6 +298,8 @@ jobs:
         run: |
           python scripts/verify_coach2_foundation.py --executable artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe --input artifacts/coach2-reference-cloud
           if ($LASTEXITCODE -ne 0) { throw 'Rust foundation parity failed' }
+          python scripts/verify_coach2_components.py --executable artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe --reference artifacts/coach2-reference-cloud --reference artifacts/port-audit-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Rust king/bishop/scale component parity failed' }
 
       - name: Preserve diagnostic reports
         if: always()
@@ -290,6 +309,9 @@ jobs:
           path: |
             coach3/artifacts/coach2-reference-cloud/*.json
             coach3/artifacts/coach2-reference-cloud/*.jsonl
+            coach3/artifacts/port-audit-cloud/*.json
+            coach3/artifacts/port-audit-cloud/*.jsonl
+            coach3/artifacts/port-audit-input/*.json
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**
             !coach3/artifacts/throughput-cloud/build-source/**

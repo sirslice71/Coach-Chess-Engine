@@ -289,6 +289,7 @@ export function recordFixture(r,fixture) {
  id:fixture.id,flipOf:fixture.flipOf??null,source:SOURCE,initialFen:fixture.fen,moves:fixture.moves,
  finalFen,sideToMove:finalFen.split(" ")[1],scoreConvention:"white-relative centipawns",
  phase:e.gamePhase(),phaseUnits:b.phaseUnits,psqMG:b.psqMG,psqEG:b.psqEG,
+ whiteMaterial:b.whiteMaterial,blackMaterial:b.blackMaterial,
  rawMaterial:b.whiteMaterial-b.blackMaterial,minorImbalance:e.minorImbalance(),
  rawTotal,score,leaves:numericLeaves(score),legalMoves,
  repetitionCount:b.repetitionCount(),isThreefold:b.isThreefoldRepetition(),
