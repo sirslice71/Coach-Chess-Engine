@@ -544,3 +544,18 @@ stack, only packed-ordering differs. Reuse prior16 starts honestly as reused,
 not held-out; seed20261215,20ms manager margin never raised,max100fullmoves,
 concurrency1,pinned external tools and independent rules/protocol validation.
 No default promotion or favorable reroll. [Match policy](PACKED-SMOKE-PLAN.md).
+
+### Packed Fixed-Budget Smoke Outcome
+
+Source `3ccb351991b07ccd541ae065619f070da81caf77`; [run 49771469756](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49771469756)
+passed790 tests/1072 exact checks and all gates, then32-game smoke:
+candidate11 wins,11 losses,10draws,50%; pairs4better/4worse/8ties.
+All3889 played moves/PVs/positions revalidated,no clock/process/protocolfailures;
+median completeddepth7 each,maxmanager177ms each. Five length-cap draws.
+Keep opt-in throughput evidence, but no strength/default acceptance or score-
+seeking rerun. [Full result](PACKED-SMOKE-RESULT.md), [JSON](evidence/packed-smoke-20261216.json).
+
+Next zero-engine artifact analysis on this exact report: depth-tail/material/ply
+and shared full-history root observations, plus fixed clean-loss mining.
+Preserve draw/TT/scheduling/reused-opening limitations and guard protectedsource.
+[Prospective policy](PACKED-ANALYSIS-PLAN.md).

@@ -1,0 +1,361 @@
+{
+  "date": "2026-12-16",
+  "status": "VALID_SMOKE_NEUTRAL_STRENGTH_RESULT",
+  "sourceCommit": "3ccb351991b07ccd541ae065619f070da81caf77",
+  "engineSourceCommit": "500c60871c3f1d763d17d3f5b2e07ca9cfc1eebc",
+  "runId": 49771469756,
+  "jobId": 153331049862,
+  "artifactId": 16988001328,
+  "verification": {
+    "engineTestExecutions": 790,
+    "priorExactChecks": 992,
+    "additionalMinedExactChecks": 80,
+    "pythonValidatorTests": 15,
+    "pythonMinerTests": 12,
+    "smokeRoleSentinels": 14,
+    "reportingSentinels": 47,
+    "aspirationReportingSentinels": 69,
+    "fullStrictAndCompatibility": true
+  },
+  "policy": {
+    "games": 32,
+    "pairedStarts": 16,
+    "seed": 20261215,
+    "openingPolicy": "smoke16 reused from q-probe smoke; not held out",
+    "fixedMs": 200,
+    "timeMarginMs": 20,
+    "maxFullMoves": 100,
+    "hashMB": 32,
+    "threads": 1,
+    "concurrency": 1,
+    "ponder": false,
+    "defaultFeatures": []
+  },
+  "features": {
+    "reference": [
+      "q-tactical-ordering",
+      "eval-tables",
+      "q-legal-probe",
+      "q-batch-filter",
+      "q-source-mask",
+      "pvs",
+      "quiet-history",
+      "movetime-overhead"
+    ],
+    "candidate": [
+      "q-tactical-ordering",
+      "eval-tables",
+      "q-legal-probe",
+      "q-batch-filter",
+      "q-source-mask",
+      "pvs",
+      "quiet-history",
+      "movetime-overhead",
+      "packed-ordering"
+    ]
+  },
+  "result": {
+    "status": "PASS",
+    "rulesLibrary": "chess 1.11.2",
+    "games": 32,
+    "distinctPairedStarts": 16,
+    "legalProtocolMoves": 3889,
+    "candidateWins": 11,
+    "candidateLosses": 11,
+    "draws": 10,
+    "candidatePoints": 16,
+    "candidateScorePercent": 50,
+    "observations": {
+      "Reference Coach3": {
+        "moves": 1945,
+        "medianCompletedDepth": 7,
+        "maxManagerElapsedMs": 177,
+        "maxReportedInfoMs": 175,
+        "missingCompletedDepth": 0
+      },
+      "Candidate Coach3": {
+        "moves": 1944,
+        "medianCompletedDepth": 7,
+        "maxManagerElapsedMs": 177,
+        "maxReportedInfoMs": 175,
+        "missingCompletedDepth": 0
+      }
+    },
+    "interpretation": "Bounded smoke only, not Elo, acceptance or a general real-time guarantee. Info is last completed iteration, not necessarily final interrupted work."
+  },
+  "pairs": {
+    "candidateBetter": 4,
+    "referenceBetter": 4,
+    "tied": 8,
+    "points": [
+      2,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0.5,
+      1.5,
+      1.5,
+      0.5,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "games": [
+    {
+      "game": 1,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 2,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 3,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by adjudication: maximal game length"
+    },
+    {
+      "game": 4,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by 3-fold repetition"
+    },
+    {
+      "game": 5,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 6,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 7,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 8,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 9,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 10,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 11,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by 3-fold repetition"
+    },
+    {
+      "game": 12,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by 3-fold repetition"
+    },
+    {
+      "game": 13,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by 3-fold repetition"
+    },
+    {
+      "game": 14,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by adjudication: maximal game length"
+    },
+    {
+      "game": 15,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 16,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 17,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by 3-fold repetition"
+    },
+    {
+      "game": 18,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 19,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by adjudication: maximal game length"
+    },
+    {
+      "game": 20,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 21,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by adjudication: maximal game length"
+    },
+    {
+      "game": 22,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 23,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1/2-1/2",
+      "reason": "Draw by adjudication: maximal game length"
+    },
+    {
+      "game": 24,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 25,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 26,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 27,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 28,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "1-0",
+      "reason": "White mates"
+    },
+    {
+      "game": 29,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 30,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 31,
+      "white": "Reference Coach3",
+      "black": "Candidate Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    },
+    {
+      "game": 32,
+      "white": "Candidate Coach3",
+      "black": "Reference Coach3",
+      "result": "0-1",
+      "reason": "Black mates"
+    }
+  ],
+  "colors": {
+    "candidateWhite": {
+      "wins": 7,
+      "losses": 6,
+      "draws": 3,
+      "points": 8.5,
+      "games": 16
+    },
+    "candidateBlack": {
+      "wins": 4,
+      "losses": 5,
+      "draws": 7,
+      "points": 7.5,
+      "games": 16
+    },
+    "allWhiteScorePercent": 53.125
+  },
+  "draws": {
+    "repetition": 5,
+    "lengthCap": 5
+  },
+  "clockProtocolErrors": 0,
+  "assessment": "Correct opt-in throughput candidate with broad fixed-depth timing evidence, but this32-game match is neutral. Median depth7 each does not measure finer depth distribution. Do not claim Elo or repeat for favorable score; no default promotion.",
+  "next": "Report-only analysis of exact archived match: depth/phase/completed-node distributions, exact shared-position/full-history comparisons and fixed clean-loss mining before another engine change.",
+  "localResourcesUsed": false,
+  "mainVersionReleaseChanged": false
+}
