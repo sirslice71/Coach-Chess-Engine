@@ -23,6 +23,9 @@ jobs:
       run:
         shell: pwsh
     steps:
+      - name: Preserve repository line endings on hosted Windows
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v6
         with:
           ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
@@ -37,6 +40,8 @@ jobs:
         run: |
           $head=git rev-parse HEAD
           if ($LASTEXITCODE -ne 0 -or $head -cne $env:RELEASE_SOURCE) { throw 'Unexpected source' }
+          git diff --exit-code
+          if ($LASTEXITCODE -ne 0) { throw 'Checkout differs from frozen source' }
           $package=Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
           if ($package.version -cne '2.0.0') { throw 'Unexpected version' }
           node --version
