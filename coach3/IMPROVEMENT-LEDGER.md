@@ -528,3 +528,19 @@ the exact existing primary/history/from/to/promotion total order. Keep original
 disabled bodies and reference precedence, all992 transparent/counter/frozen/
 normalized/default/A/A gates; aspiration/cache/heaps/check-eval OFF in primary
 roles. Do not infer speed from byte counts. [Preregistered plan](PACKED-ORDERING-PLAN.md).
+
+### Packed Ordering Outcome
+
+Source `500c60871c3f1d763d17d3f5b2e07ca9cfc1eebc`; [run 49766323831](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49766323831)
+passed790 tests,992 prior+80 mined exact checks, all counters/strict/compatibility/
+literal boundary gates. Scalar scratch2048bytes vs tuple3072/4096.
+Same-source ratios1.171898/1.211204, pinned1.187219/1.202121, faster6/6 rounds
+and all11/9 non-short fixtures. Keep disabled/default/A/A uncertainty and
+Kiwipete domination. Promising opt-in, not hardware/Elo/default acceptance.
+[Full result](PACKED-ORDERING-RESULT.md), [JSON](evidence/packed-ordering-20261216.json).
+
+Next one32-game fixed200ms paired smoke of the same preferred history/source
+stack, only packed-ordering differs. Reuse prior16 starts honestly as reused,
+not held-out; seed20261215,20ms manager margin never raised,max100fullmoves,
+concurrency1,pinned external tools and independent rules/protocol validation.
+No default promotion or favorable reroll. [Match policy](PACKED-SMOKE-PLAN.md).
