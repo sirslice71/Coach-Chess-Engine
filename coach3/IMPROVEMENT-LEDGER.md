@@ -575,3 +575,18 @@ profile accounting for logical initialized slots/moves/routes, not hardware
 writes. Preserve all1072 exact/strict/frozen/counter/default/A/A gates, primary
 packed control with aspiration/cache/check-eval/heaps OFF. No match/tuning/
 default promotion. [Prospective plan](SMALL-SCRATCH-PLAN.md).
+
+### Short Scratch Outcome
+
+Source `4347da81958cfaab626491d8bd9559750e340fc1`; [run 49781263939](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49781263939)
+passed806 tests/all1072 exact/strict/profile/frozen/counter gates. Logical
+scratch slots fell83.39%/80.17%, but same-source ratios1.000357/0.991917;
+6/11 base and8/9 history non-short fixtures slower. Not a speed candidate:
+leave packed-small-scratch OFF, no threshold/host tuning or match.
+[Full result](SMALL-SCRATCH-RESULT.md), [JSON](evidence/small-scratch-20261216.json).
+
+Next exact batched geometric pawn-origin masks, replacing individual pawn
+attack lookups while preserving exact source bits and legal sequences.
+Count bulk maps/origin bits and saved actual attack calls honestly; full
+packed scratch stays preferred. Require all1072 gates, no match/promotion.
+[Prospective protocol and MIT API provenance](Q-PAWN-SOURCE-PLAN.md).
