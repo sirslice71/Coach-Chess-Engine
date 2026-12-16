@@ -559,3 +559,19 @@ Next zero-engine artifact analysis on this exact report: depth-tail/material/ply
 and shared full-history root observations, plus fixed clean-loss mining.
 Preserve draw/TT/scheduling/reused-opening limitations and guard protectedsource.
 [Prospective policy](PACKED-ANALYSIS-PLAN.md).
+
+### Packed Report-Only Recovery
+
+Analysis `ad6ef8d2a582dcd79f96228b0261b629139aaed3`; [run 49778825528](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49778825528)
+passed15+12+16 Python tests, guard/provenance and all1072 archived exact/PV/
+history checks; zero builds/searches/games. Across306 shared full-history
+roots,candidate+1ply65,same241,shallower0; depth>=8 rates44.80% vs36.66%.
+Correlated/descriptive, TT/scheduling unmatched; neutral match score retained.
+Saved10 new clean-loss targets, no oracle-error/near-tie claim.
+[Full result](PACKED-ANALYSIS-RESULT.md), [JSON](evidence/packed-analysis-20261216.json).
+
+Next exact fixed16-slot short packed scratch,256-slot fallback. Separate
+profile accounting for logical initialized slots/moves/routes, not hardware
+writes. Preserve all1072 exact/strict/frozen/counter/default/A/A gates, primary
+packed control with aspiration/cache/check-eval/heaps OFF. No match/tuning/
+default promotion. [Prospective plan](SMALL-SCRATCH-PLAN.md).
