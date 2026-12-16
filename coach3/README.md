@@ -4,6 +4,11 @@ Development identity: **Coach 3.0.0-dev.1**, author **Sir Slice (USA)**.
 This is a playable bootstrap engine, not a released successor to Coach 2.0.
 No rating, strength gain, or speed comparison against Coach 2.0 is claimed.
 
+Current direction (2026-12-16): use released **Coach 2.0.0 as the functional
+and strength reference** while retaining the native Rust architecture.
+The port is not complete. See [COACH2-SUCCESSOR-BASELINE.md](COACH2-SUCCESSOR-BASELINE.md)
+for the frozen source, gaps and parity-first work order.
+
 This project is developed in its own folder and local Git repository. Its public
 development snapshot is kept under `coach3/` on the `codex/coach-3.0` branch of
 [Coach-Chess-Engine](https://github.com/sirslice71/Coach-Chess-Engine/tree/codex/coach-3.0/coach3).

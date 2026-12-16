@@ -1,5 +1,9 @@
 # Bootstrap Evidence
 
+Historical bootstrap record. The current successor reference is now
+[released Coach 2.0.0](COACH2-SUCCESSOR-BASELINE.md); this file does not
+claim parity with it or describe the latest experimental candidate.
+
 Date: 2026-12-14. Development identity: Coach 3.0.0-dev.1.
 CPU: Intel Core i7-12700. Compiler: rustc 1.100.1, Windows x86-64 MSVC.
 Local repository branch: codex/bootstrap. The bootstrap was preserved as local

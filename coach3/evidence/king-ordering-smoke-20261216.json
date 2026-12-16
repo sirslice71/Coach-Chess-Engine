@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "7c7b3173298aa121d39218989b649b4402f4883e",
+  "run": 49839144199,
+  "artifact": 17022227780,
+  "validation": {
+    "status": "PASS",
+    "rulesLibrary": "chess 1.11.2",
+    "games": 32,
+    "distinctPairedStarts": 16,
+    "legalProtocolMoves": 3740,
+    "candidateWins": 12,
+    "candidateLosses": 15,
+    "draws": 5,
+    "candidatePoints": 14.5,
+    "candidateScorePercent": 45.3125,
+    "observations": {
+      "Reference Coach3": {
+        "moves": 1870,
+        "medianCompletedDepth": 7,
+        "maxManagerElapsedMs": 177,
+        "maxReportedInfoMs": 175,
+        "missingCompletedDepth": 0
+      },
+      "Candidate Coach3": {
+        "moves": 1870,
+        "medianCompletedDepth": 7,
+        "maxManagerElapsedMs": 176,
+        "maxReportedInfoMs": 174,
+        "missingCompletedDepth": 0
+      }
+    },
+    "interpretation": "Bounded smoke only, not Elo, acceptance or a general real-time guarantee. Info is last completed iteration, not necessarily final interrupted work."
+  },
+  "decision": "No demonstrated strength gain; keep experimental. Coach2 successor parity is now priority."
+}

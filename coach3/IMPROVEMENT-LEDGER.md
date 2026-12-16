@@ -671,3 +671,19 @@ Next one32game paired smoke on primary history/full-packed stack,only kingflag
 different. Same16oldstarts explicitly reused,not held-out evidence;fixedseed/
 200ms/20msmargin,no reroll. Full gates and independent legal/clock validation.
 [Preregistered smoke](KING-ORDERING-SMOKE-PLAN.md).
+
+### King Ordering Smoke And Coach2 Baseline Direction
+
+[Run49839144199](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49839144199)
+completed successfully:king candidate12-15-5/45.3125%,32games/16paired reused
+starts,3740legal protocolmoves/PVs,no detected clock/protocol failure.
+Median completeddepth7both. Small/reused smoke,not strength acceptance or
+proof of regression. Keep experimental;no identical reroll.
+[Result](KING-ORDERING-SMOKE-RESULT.md).
+
+User direction2026-12-16:Coach2.0.0 is now the functional/strength reference
+for the Rust successor,pinned efc9907e55ab2f4550b71d1cc767c6eb3c0932dd/v2.0.0.
+Prioritize reference coverage and tuned-evaluation parity,then accepted
+search/clock behavior,not more bootstrap-only gains. Nothing is ported by
+this documentation change;no Coach3-v-Coach2 result exists yet.
+[Successor baseline and next gates](COACH2-SUCCESSOR-BASELINE.md).
