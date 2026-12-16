@@ -14,17 +14,17 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 
 ## Current Verified Checkpoint
 
-Last fully verified source:d6071e610c17debb1d480b05212ff6169b14e384 (isolated Coach2 fixed-depth search).
-Run49926223139, job153877656223 (verify):SUCCESS, including the 37-job exact search parity gate. Artifact 17058084524 (not downloadable from the Claude cloud session; step results read from the API).
-Isolated coach2-search and coach2-eval features remain defaultOFF and are not called by playing search or UCI.
-Previous verified source:b4216fa37b54c80a0b585b4c834633ffa1788819, run49920906484/job153858974387/artifact17058735667 (full static evaluation).
+Last fully verified source:ac6343bfe2aff0339be530fd9e6dbad233c66d72 (Coach2 clock policy in isolated coach2-search).
+Run49930805104, job153893527629 (verify):SUCCESS, including the 815-command clock parity gate and the 37-job search parity gate. Artifact 17062081739 (not downloadable from the Claude cloud session; step results read from the API).
+Isolated coach2-search and coach2-eval features remain defaultOFF and are not called by playing search or the default coach3 UCI binary.
+Previous verified sources:d6071e610c17debb1d480b05212ff6169b14e384, run49926223139/job153877656223 (fixed-depth search); b4216fa37b54c80a0b585b4c834633ffa1788819, run49920906484/job153858974387/artifact17058735667 (full static evaluation).
 
 ## Submitted Work: Opt-in Coach2 UCI Front End (pending CI)
 
 src/coach2_search/uci.rs plus binary coach2-uci (required-features coach2-search; default coach3 binary untouched) port the released UciSession protocol around the ported search and clock: uci, isready, ucinewgame, setoption (Hash default 256 MB, Move Overhead, Clear Hash, MiddlegameBoost, SoftIterationPct, plateau-gate options, released rejection text), position with fresh table reset, go, quit. Scores are side-to-move; errors print info string then bestmove 0000. Unreachable FENs that Rust refuses get "info string invalid FEN" and bestmove 0000 (released JS would search them).
 Local evidence:verify_coach2_uci.py PASS on reference-inputs/coach2-uci-script.tsv (327 commands, 316 exact line-for-line, 10 timed shape/legality, 1 option list) against the frozen UciSession with OpeningVariety off. Sentinels:test_coach2_uci.py. Not ported:OpeningVariety/OpeningCaroD5/OpeningWeights/Telemetry.
 
-## Submitted Work: Coach2 Clock Policy (pending CI)
+## Previous Work: Coach2 Clock Policy (verified run49930805104)
 
 src/coach2_search/clock.rs ports the time-management part of released js/uci/uciengine.js handleGo at efc9907: game phase and moves-to-go estimate, complexity multiplier (check, mobility, captures, phase, late-opening bonus, low-clock caps, opening throttle with urgency override), low-clock reserve, allocateMoveTime with overhead/safety buffer/floors/caps (fractional at tiny clocks), soft fraction 0.55, hard = alloc-5, scaled plateau gate (40% of game start clock, floor 30 s, cap 90 s, needs increment, min stop max(inc, 0.40 x budget)), single legal move or mate-in-one -> depth 1, go depth, go movetime (hard = movetime-overhead-5), unsupported go forms, fullmove tracking across position moves. ClockSession keeps gameStartClock until ucinewgame. Probe: coach2-search-lab --clock (TSV session,id,fen,moves,go tokens).
 Local evidence:0 field mismatches on 1,206 go commands (60 sessions) and on the 815-row CI set against the released UciSession with OpeningVariety off and search stubbed. 3 Rust unit tests pin JS values.
@@ -63,8 +63,8 @@ Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), the released fixed-depth search in coach2-search (verified run49926223139), the released clock policy and an opt-in UCI front end (both submitted, see above).
-Next:verify the clock and UCI front-end gates in CI, then run an independent Coach2-versus-Coach3 paired comparison (released Coach2 with OpeningVariety off versus coach2-uci, Hash 256 both, fixed prospective settings, distinct paired openings) with a plan committed before any game. No Coach3-versus-Coach2 strength comparison exists yet.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), the released fixed-depth search in coach2-search (verified run49926223139), the released clock policy (verified run49930805104) and an opt-in UCI front end (submitted, see above).
+Next:verify the UCI front-end gate in CI, then run an independent Coach2-versus-Coach3 paired comparison (released Coach2 with OpeningVariety off versus coach2-uci, Hash 256 both, fixed prospective settings, distinct paired openings) under the committed COACH2-COMPARISON-PLAN.md (24 held-out starts, 8+0.08, Hash 256, CuteChess 1.5.1, independent chess 1.11.2 validation; job coach2-compare runs only on a [coach2-compare] commit). No Coach3-versus-Coach2 strength comparison exists yet; a local 4-game Linux check (not evidence) ran clean with no time losses.
 
 ## Collaborator Evidence And Open Issues
 
@@ -120,4 +120,4 @@ User-authorized operating rule (2026-12-16, Craig), part of this continuous goal
 
 ## Takeover State
 
-Claude takeover active since 2026-12-16 (Codex paused). Last verified source d6071e6/run49926223139 (isolated fixed-depth search). Clock policy port submitted (see Submitted Work); its CI run is the pending handle. Next action: confirm that run, then the opt-in UCI wiring and the paired Coach2-versus-Coach3 comparison. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.
+Claude takeover active since 2026-12-16 (Codex paused). Last verified source ac6343b/run49930805104 (clock policy). Submitted: opt-in coach2-uci front end and the preregistered comparison harness (COACH2-COMPARISON-PLAN.md); their CI run is the pending handle. Next action: confirm that run, then push one commit tagged [coach2-compare] to run the 48-game comparison once, and record it whatever the score. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.

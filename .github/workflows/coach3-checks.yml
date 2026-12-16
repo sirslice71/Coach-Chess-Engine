@@ -51,6 +51,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Rules-library installation failed' }
           python scripts/test_cloud_smoke.py
           if ($LASTEXITCODE -ne 0) { throw 'Independent-validator tests failed' }
+          python scripts/test_coach2_comparison.py
+          if ($LASTEXITCODE -ne 0) { throw 'Comparison validator sentinels failed' }
           python scripts/test_cloud_artifact_mining.py
           if ($LASTEXITCODE -ne 0) { throw 'Artifact-mining tests failed' }
           python scripts/test_cloud_packed_analysis.py
@@ -357,6 +359,86 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+
+  coach2-compare:
+    needs: verify
+    if: ${{ contains(github.event.head_commit.message, '[coach2-compare]') }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: "1"
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/coach3/target/ci
+      RUSTFLAGS: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - name: Preserve canonical source line endings
+        working-directory: ${{ github.workspace }}
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check out frozen released Coach2
+        uses: actions/checkout@v6
+        with:
+          ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+          path: .coach2-reference
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          architecture: x64
+
+      - name: Set up independent rules validator
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install pinned rules library and test comparison validator
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules-library installation failed' }
+          python scripts/test_coach2_comparison.py
+          if ($LASTEXITCODE -ne 0) { throw 'Comparison validator sentinels failed' }
+
+      - name: Install pinned Rust
+        run: >
+          rustup toolchain install 1.100.1
+          --profile minimal
+
+      - name: Build candidate and rerun its UCI parity gate
+        run: |
+          cargo build --release --locked --bin coach2-uci --features coach2-search
+          if ($LASTEXITCODE -ne 0) { throw 'Coach2 UCI front end build failed' }
+          New-Item -ItemType Directory -Force -Path artifacts/coach2-compare-gate | Out-Null
+          node scripts/coach2_uci_reference.mjs ../.coach2-reference reference-inputs/coach2-uci-script.tsv artifacts/coach2-compare-gate/uci-reference.jsonl
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 UCI export failed' }
+          python scripts/verify_coach2_uci.py --executable (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-compare-gate/uci-reference.jsonl --report artifacts/coach2-compare-gate/uci-parity.json
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate UCI parity failed; no games allowed' }
+
+      - name: Preregistered paired Coach2 versus Coach3 comparison
+        run: .\scripts\run-coach2-comparison.ps1 -Coach3 (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') -Coach2Root ../.coach2-reference
+
+      - name: Preserve comparison records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach2-comparison
+          if-no-files-found: ignore
+          path: |
+            coach3/artifacts/coach2-comparison/*.json
+            coach3/artifacts/coach2-comparison/*.jsonl
+            coach3/artifacts/coach2-comparison/*.pgn
+            coach3/artifacts/coach2-comparison/*.epd
+            coach3/artifacts/coach2-compare-gate/*.json
 
   analyze:
     if: contains(github.event.head_commit.message, '[coach3-analyze]') && !contains(github.event.head_commit.message, '[coach3-packed-analysis]')

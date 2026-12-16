@@ -53,7 +53,7 @@ were re-exported here from efc9907 with `coach2_search_reference.mjs` and pass
 `verify_coach2_search.py` (2,554,033 nodes). See
 [MUSE-REFERENCE-LAB3-RECEIPT.md](MUSE-REFERENCE-LAB3-RECEIPT.md).
 
-## Clock Policy (submitted)
+## Clock Policy (verified)
 
 `clock.rs` ports the time-management half of released `handleGo`
 (js/uci/uciengine.js): allocation, soft/hard deadlines, scaled plateau gate,
@@ -63,7 +63,8 @@ searching. `scripts/coach2_clock_reference.mjs` drives the released UciSession
 (OpeningVariety off, search stubbed) on `reference-inputs/coach2-clock-jobs.tsv`
 (815 go commands in 3 seeded sessions plus edge cases) and
 `scripts/verify_coach2_clock.py` requires exact equality. Local: 0 mismatches
-on 1,206 commands plus the 815-row set.
+on 1,206 commands plus the 815-row set. CI: run 49930805104, job
+153893527629, SUCCESS on ac6343b.
 
 ## UCI Front End (submitted)
 
