@@ -1488,20 +1488,22 @@ fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64
     }
 }
 
-#[cfg(any(all(feature = "packed-ordering", not(feature = "reference-ordering")), test))]
+#[cfg(any(
+    all(feature = "packed-ordering", not(feature = "reference-ordering")),
+    test
+))]
 fn packed_key(primary: i32, history: i32, mv: Move) -> u64 {
     let history = i16::try_from(history).expect("history ordering exceeds signed 16-bit encoding");
     let primary = u64::from(primary as u32 ^ 0x8000_0000);
     let history = u64::from(history as u16 ^ 0x8000);
     let promotion = mv.promotion.map_or(0, |piece| piece as u64 + 1);
-    (primary << 32)
-        | (history << 15)
-        | ((mv.from as u64) << 9)
-        | ((mv.to as u64) << 3)
-        | promotion
+    (primary << 32) | (history << 15) | ((mv.from as u64) << 9) | ((mv.to as u64) << 3) | promotion
 }
 
-#[cfg(any(all(feature = "packed-ordering", not(feature = "reference-ordering")), test))]
+#[cfg(any(
+    all(feature = "packed-ordering", not(feature = "reference-ordering")),
+    test
+))]
 fn unpack_move(key: u64) -> Move {
     let promotion = (key & 7) as usize;
     Move {
@@ -1515,11 +1517,11 @@ fn unpack_move(key: u64) -> Move {
     }
 }
 
-#[cfg(any(all(feature = "packed-ordering", not(feature = "reference-ordering")), test))]
-fn order_packed(
-    list: &mut MoveList,
-    mut key: impl FnMut(Move) -> u64,
-) -> u64 {
+#[cfg(any(
+    all(feature = "packed-ordering", not(feature = "reference-ordering")),
+    test
+))]
+fn order_packed(list: &mut MoveList, mut key: impl FnMut(Move) -> u64) -> u64 {
     let len = list.len();
     if len < 2 {
         return 0;
@@ -3623,7 +3625,11 @@ mod packed_order_tests {
         for from in Square::ALL {
             for to in Square::ALL {
                 for promotion in std::iter::once(None).chain(Piece::ALL.map(Some)) {
-                    let mv = Move { from, to, promotion };
+                    let mv = Move {
+                        from,
+                        to,
+                        promotion,
+                    };
                     for (primary, history) in [
                         (i32::MIN, -HISTORY_LIMIT),
                         (-1_032_000, -1),
@@ -3644,7 +3650,15 @@ mod packed_order_tests {
         let mv: Move = "a1h8".parse().unwrap();
         let mut tuples = Vec::new();
         for primary in [i32::MIN, -1_032_000, -1, 0, 10_000, i32::MAX] {
-            for history in [i16::MIN as i32, -HISTORY_LIMIT, -1, 0, 1, HISTORY_LIMIT, i16::MAX as i32] {
+            for history in [
+                i16::MIN as i32,
+                -HISTORY_LIMIT,
+                -1,
+                0,
+                1,
+                HISTORY_LIMIT,
+                i16::MAX as i32,
+            ] {
                 tuples.push((primary, history, mv));
             }
         }
@@ -3662,7 +3676,11 @@ mod packed_order_tests {
 
     fn check(board: &Board) {
         let source = MoveList::new(board);
-        for tt in [None, source.as_slice().first().copied(), source.as_slice().last().copied()] {
+        for tt in [
+            None,
+            source.as_slice().first().copied(),
+            source.as_slice().last().copied(),
+        ] {
             for learned in [false, true] {
                 let mut history = QuietHistory::default();
                 if learned {
@@ -3677,16 +3695,21 @@ mod packed_order_tests {
                     }
                 }
                 let mut expected = source.as_slice().to_vec();
-                expected.sort_unstable_by_key(|&mv| {
-                    quiet_history_key(board, mv, tt, &history)
-                });
+                expected.sort_unstable_by_key(|&mv| quiet_history_key(board, mv, tt, &history));
                 let mut actual = MoveList::new(board);
                 let calls = order_packed(&mut actual, |mv| {
                     let key = quiet_history_key(board, mv, tt, &history);
                     packed_key(key.0, key.1, mv)
                 });
                 assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
-                assert_eq!(calls, if source.len() < 2 { 0 } else { source.len() as u64 });
+                assert_eq!(
+                    calls,
+                    if source.len() < 2 {
+                        0
+                    } else {
+                        source.len() as u64
+                    }
+                );
                 if !learned {
                     let mut plain = MoveList::new(board);
                     order_packed(&mut plain, |mv| {
@@ -3743,8 +3766,10 @@ mod packed_order_tests {
         ] {
             check(&fen.parse().unwrap());
         }
-        let ordinary = std::mem::size_of::<[((i32, u8, u8, u8), Move); crate::position::MAX_MOVES]>();
-        let history = std::mem::size_of::<[((i32, i32, u8, u8, u8), Move); crate::position::MAX_MOVES]>();
+        let ordinary =
+            std::mem::size_of::<[((i32, u8, u8, u8), Move); crate::position::MAX_MOVES]>();
+        let history =
+            std::mem::size_of::<[((i32, i32, u8, u8, u8), Move); crate::position::MAX_MOVES]>();
         let packed = std::mem::size_of::<[u64; crate::position::MAX_MOVES]>();
         assert!(packed < ordinary && packed < history);
         println!("packed_scratch ordinary_bytes={ordinary} history_bytes={history} packed_bytes={packed}");
