@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-16",
+  "status": "ENGINE_GATES_PASS_REPORTER_FAILED",
+  "sourceCommit": "2bee78b1ee7419bb085dc273bbbdf279eca6dff0",
+  "runId": 49749856272,
+  "jobId": 153258285372,
+  "artifactId": 16976634692,
+  "engineTestExecutions": 1206,
+  "transparentExactChecks": 992,
+  "additionalExactChecks": 324,
+  "independentPolicyChecks": 184,
+  "rawScoreChecks": 80,
+  "profilePlainChecks": 80,
+  "failure": "Timing reporter aggregated referenceMs with Measure-Object on ordered dictionaries, yielding zero. First timing pair raw rows preserved; later pairs not measured. No engine behavior or score/root gate failed.",
+  "followup": "Fix reporting aggregation and add ordered-dictionary arithmetic sentinels, then run one complete corrected workflow. Not a seed/host reroll for a desired result; retain this failed reporting run.",
+  "initialSetupFailures": [
+    {
+      "commit": "541494a31d460a624cf196cad798ebb4b1a3203b",
+      "runId": 49748738217,
+      "reason": "Root defaults guard did not normalize Windows CRLF in Cargo.toml; literal root guard passed."
+    },
+    {
+      "commit": "b50bd7282cd4d7093959444bd69baaa2f146562b",
+      "runId": 49749306564,
+      "reason": "Strict rustfmt gate rejected unformatted new Rust code; applied output of pinned hosted rustfmt."
+    }
+  ],
+  "defaultsChanged": false,
+  "engineChangedInFollowup": false,
+  "localResourcesUsed": false
+}

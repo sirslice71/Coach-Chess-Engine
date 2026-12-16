@@ -3,7 +3,7 @@ $path=Join-Path $PSScriptRoot 'verify-aspiration.ps1'
 $tokens=$null; $errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
 if ($errors.Count) { throw "Aspiration harness syntax errors: $errors" }
-$wanted=@('Assert-Aspiration','Median')
+$wanted=@('Assert-Aspiration','Median','Timing-Total')
 $functions=@($ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in $wanted },$true))
 if ($functions.Count -ne $wanted.Count) { throw 'Aspiration helper definitions missing/duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
@@ -38,6 +38,29 @@ foreach ($field in @('depth','asp_narrow_attempts','asp_full_researches','asp_re
 }
 if ((Median @(3,1,2)) -ne 2 -or (Median @(4,1,3,2)) -ne 2.5) { throw 'Median arithmetic failed.' }
 $cases+=2
+$rounds=@([ordered]@{ referenceMs=999.0; excludedWarmup=$true })+@([ordered]@{ referenceMs=20.0; excludedWarmup=$false })*6
+if ((Timing-Total $rounds) -ne 120.0) { throw 'Ordered-dictionary timing sum failed.' }
+$cases++
+$objects=@($rounds | ForEach-Object { [pscustomobject]$_ })
+if ((Timing-Total $objects) -ne 120.0) { throw 'Object timing sum failed.' }
+$cases++
+foreach ($bad in @(0.0,-1.0,[double]::NaN,[double]::PositiveInfinity)) {
+    $copy=@($objects | ForEach-Object { [pscustomobject]@{ referenceMs=$_.referenceMs; excludedWarmup=$_.excludedWarmup } })
+    $copy[1].referenceMs=$bad
+    $rejected=$false
+    try { Timing-Total $copy | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Invalid timing total accepted.' }
+    $cases++
+}
+foreach ($bad in @(
+    @($objects | Select-Object -First 6),
+    @($objects | ForEach-Object { [pscustomobject]@{ referenceMs=20.0; excludedWarmup=$false } })
+)) {
+    $rejected=$false
+    try { Timing-Total $bad | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Incomplete/unwarmed timing total accepted.' }
+    $cases++
+}
 foreach ($name in @('test-default-root-boundary.ps1','verify-lazy-ordering.ps1')) {
     $t=$null; $e=$null
     [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name),[ref]$t,[ref]$e) | Out-Null

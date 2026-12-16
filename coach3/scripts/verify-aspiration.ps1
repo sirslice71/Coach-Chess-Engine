@@ -108,6 +108,17 @@ function Assert-Aspiration($Row) {
     $completed=[long]$Row.asp_direct_requests-[long]$Row.asp_direct_interruptions+[long]$Row.asp_window_successes+[long]$Row.asp_full_researches-[long]$Row.asp_research_interruptions
     if ($completed -ne [long]$Row.asp_reported_iterations -or $completed -ne [long]$Row.depth) { throw 'Publication count differs from completed depth.' }
 }
+function Timing-Total([object[]]$Rounds) {
+    if ($Rounds.Count -ne 7) { throw 'Expected one warmup and six measured rounds.' }
+    $total=0.0; $measured=0; $warmups=0
+    foreach ($round in $Rounds) {
+        $value=[double]$round.referenceMs
+        if ($value -le 0 -or [double]::IsNaN($value) -or [double]::IsInfinity($value)) { throw 'Invalid total input.' }
+        if ($round.excludedWarmup) { $warmups++ } else { $total+=$value; $measured++ }
+    }
+    if ($measured -ne 6 -or $warmups -ne 1) { throw 'Unexpected warmup/measurement count.' }
+    return $total
+}
 function Median([double[]]$Values) {
     $sorted=@($Values | Sort-Object)
     if (-not $sorted.Count) { throw 'No median samples.' }
@@ -198,6 +209,13 @@ try {
             }
         }
         $counts | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'aspiration-work.json') -Encoding UTF8
+        [ordered]@{
+            status='PASS'; sourceCommit=$env:GITHUB_SHA
+            transparentChecks=992; additionalExactChecks=$exact; independentPolicyChecks=$policy
+            rawScoreChecks=80; profilePlainChecks=80; defaultFeatures=@()
+            scope='Deterministic gates only; timing and overall completion remain separate.'
+        } | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'verification.json') -Encoding UTF8
+        Get-Content -LiteralPath (Join-Path $OutputDirectory 'verification.json')
         # No cargo/build calls occur below. Six contexts, fixed alternating serial rounds.
         $timing=@()
         foreach ($context in $contexts) {
@@ -232,7 +250,7 @@ try {
                     $rounds+=[ordered]@{ round=$round; excludedWarmup=($round -eq 0); referenceMs=$a; candidateMs=$b; ratio=($a/$b); shortPairs=$short }
                 }
                 $ratios=@($rounds | Where-Object { -not $_.excludedWarmup } | ForEach-Object { [double]$_.ratio })
-                $total=($rounds | Where-Object { -not $_.excludedWarmup } | Measure-Object referenceMs -Sum).Sum
+                $total=Timing-Total $rounds
                 $positions=@(foreach ($id in @($samples.Keys | Sort-Object)) { Position-Summary @($samples[$id]) $total })
                 if ($positions.Count -ne 20) { throw 'Position timing inventory changed.' }
                 $timing+=[ordered]@{
@@ -244,6 +262,7 @@ try {
                     candidateFasterPositions=@($positions | Where-Object { $null -ne $_.medianRatio -and $_.medianRatio -gt 1 }).Count
                     candidateSlowerPositions=@($positions | Where-Object { $null -ne $_.medianRatio -and $_.medianRatio -lt 1 }).Count
                 }
+                $timing | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'timing-progress.json') -Encoding UTF8
             }
         }
         [ordered]@{
