@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 pub mod bench;
+#[cfg(any(feature = "static-eval-cache", test))]
+mod eval_cache;
 pub mod fixtures;
 #[cfg(any(feature = "quiet-history", test))]
 mod history;

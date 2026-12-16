@@ -104,7 +104,7 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
     if profile && !cfg!(feature = "profile") {
         return Err("rebuild with --features profile for counters/timers".into());
     }
-    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves\tbuffered_moves\tq_legal_probes\tttp_probes\tttp_empty\tttp_collisions\tttp_root_hits\tttp_depth_rejected\tttp_exact_cutoffs\tttp_lower_cutoffs\tttp_upper_cutoffs\tttp_bound_rejected\tttp_stores\tttp_empty_stores\tttp_same_key_stores\tttp_collision_stores\tq_filter_checks\tq_filter_batches").map_err(io_error)?;
+    writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves\tbuffered_moves\tq_legal_probes\tttp_probes\tttp_empty\tttp_collisions\tttp_root_hits\tttp_depth_rejected\tttp_exact_cutoffs\tttp_lower_cutoffs\tttp_upper_cutoffs\tttp_bound_rejected\tttp_stores\tttp_empty_stores\tttp_same_key_stores\tttp_collision_stores\tq_filter_checks\tq_filter_batches\teval_computations\teval_cache_hits\teval_cache_misses\teval_cache_bytes").map_err(io_error)?;
     for fixture in crate::fixtures::suite() {
         let position = fixture.position()?;
         let mut searcher = Searcher::new(32);
@@ -132,9 +132,10 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
         let p = searcher.profile();
         let q = searcher.quiescence_profile();
         let tt = searcher.tt_profile();
+        let e = searcher.evaluation_profile();
         writeln!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             fixture.id,
             result.depth,
             result.nodes,
@@ -179,7 +180,11 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
             tt.same_key_stores,
             tt.collision_stores,
             q.q_filter_checks,
-            q.q_filter_batches
+            q.q_filter_batches,
+            e.computations,
+            e.cache_hits,
+            e.cache_misses,
+            searcher.evaluation_cache_bytes()
         )
         .map_err(io_error)?;
     }

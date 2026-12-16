@@ -63,6 +63,12 @@ jobs:
       - name: Default verification
         run: .\scripts\verify.ps1
 
+      - name: Focused evaluation-cache tests
+        run: >
+          cargo test --locked --lib
+          --features profile,pvs,quiet-history,q-batch-filter,static-eval-cache
+          cache
+
       - name: Focused batch-filter instrumentation tests
         run: >
           cargo test --locked --lib
@@ -71,7 +77,7 @@ jobs:
       - name: Focused TT compatibility tests
         run: >
           cargo test --locked --lib
-          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,reference-ordering
+          --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,reference-ordering
           tt_profile_tests
 
       - name: Experimental search lint
@@ -97,18 +103,18 @@ jobs:
       - name: Check out previous tested batch control
         uses: actions/checkout@v6
         with:
-          ref: f71c4814d80fe2c5588460549966311a7112bf29
+          ref: b9530692e2a1e1cd9b7b91f5e92ac43192c43bca
           path: .coach3-previous
           persist-credentials: false
 
-      - name: Frozen default and normalized batch verification
+      - name: Frozen default and normalized cache verification
         env:
-          COACH3_REFERENCE_COMMIT: f71c4814d80fe2c5588460549966311a7112bf29
+          COACH3_REFERENCE_COMMIT: b9530692e2a1e1cd9b7b91f5e92ac43192c43bca
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-previous\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
-          -Experiment q-batch-filter -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe'
+          -Experiment static-eval-cache -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
       - name: TT denominator diagnostics
@@ -123,7 +129,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-q-batch-filter
+          name: coach3-static-eval-cache
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**

@@ -42,6 +42,20 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert_eq!(values.len(), columns.len());
         let value = |name| values[index(name)].parse::<u64>().unwrap();
         let probes = value("ttp_probes");
+        assert_eq!(
+            value("eval_computations") + value("eval_cache_hits"),
+            value("eval_calls")
+        );
+        assert_eq!(
+            value("eval_cache_bytes") > 0,
+            cfg!(feature = "static-eval-cache")
+        );
+        assert!(value("eval_cache_bytes") <= 1024 * 1024);
+        if cfg!(feature = "static-eval-cache") {
+            assert_eq!(value("eval_cache_misses"), value("eval_computations"));
+        } else {
+            assert_eq!(value("eval_cache_hits") + value("eval_cache_misses"), 0);
+        }
         total_probes += probes;
         assert_eq!(
             probes,

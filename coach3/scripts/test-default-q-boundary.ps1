@@ -21,4 +21,10 @@ $layout={
     $text.Substring($a,$b+2-$a)
 }
 if ((& $layout $current) -cne (& $layout $reference)) { throw 'Ordinary profiling layout changed.' }
+$evalStart=$reference.IndexOf('    fn static_eval(')
+$evalEnd=$reference.IndexOf('    fn order(',$evalStart)
+if ($evalStart -lt 0 -or $evalEnd -le $evalStart) { throw 'Frozen static evaluator bounds missing.' }
+$evalBody=$reference.Substring($evalStart,$evalEnd-$evalStart)
+$evalPrefix='    #[cfg(not(feature = "static-eval-cache"))]' + "`n"
+if (-not $current.Contains($evalPrefix+$evalBody)) { throw 'Disabled static evaluator differs from frozen reference.' }
 [ordered]@{ result='PASS'; frozenFunctionBytes=[Text.Encoding]::UTF8.GetByteCount($body); profileLayout='identical'; scope='Literal frozen-body and compile-boundary guard; runtime gates still required.' } | ConvertTo-Json

@@ -412,3 +412,17 @@ identity verification, not hash-only score reuse. Preserve the original
 disabled static_eval body, TT/draw safety and all992 exact/pinned/default/A/A
 gates. No result assumed, resizing, match or promotion.
 [Preregistered cache plan](STATIC-EVAL-CACHE.md).
+
+
+### Exact-Identity Evaluation Cache Prepared
+
+New static-eval-cache opt-in, fixed8192 entries/additional<=1MiB and exact
+piece/color/turn identity verification after hash tags. Forced full-key/
+index/zero collisions,2560-board direct HCE oracle, clear/warm/cold/accounting
+sentinels; no search-bound/draw/weight/clock change or extra dependency.
+
+Keep original disabled static_eval body literally guarded, all default
+features empty, separate profile-only cache counters and the full992 exact/
+strict/pinned/normalized/default/A/A pipeline. Record memory and actual
+computations separately from evaluation requests. Validation pending; no
+speed/strength result, resize, match, promotion or release claimed.

@@ -7,9 +7,9 @@ if ($errors.Count) { throw "Harness parse errors: $errors" }
 $functions = @($ast.FindAll({
     param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -in @('Median','Position-Summary','Feature-Context')
+        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow')
 },$true))
-if ($functions.Count -ne 3) { throw 'Reporting helper definitions missing or duplicated.' }
+if ($functions.Count -ne 4) { throw 'Reporting helper definitions missing or duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
 $baseContext = Feature-Context -ControlFeatures '' -CandidateFeature 'eval-tables'
 if ($baseContext.control -ne '' -or $baseContext.candidate -ne 'eval-tables' -or $baseContext.historyControl -ne 'pvs,quiet-history,movetime-overhead' -or $baseContext.historyCandidate -ne 'pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Unflagged feature-context regression.' }
@@ -45,6 +45,31 @@ foreach ($badContext in @(
     if (-not $rejected) { throw 'Accepted bundled/redundant batch-filter treatment.' }
 }
 
+$cacheContext = Feature-Context -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter' -CandidateFeature 'static-eval-cache'
+if ($cacheContext.candidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,static-eval-cache' -or $cacheContext.historyCandidate -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,pvs,quiet-history,movetime-overhead,static-eval-cache') { throw 'Cache context isolation regression.' }
+foreach ($badContext in @(
+    @{ control='q-tactical-ordering,eval-tables,q-legal-probe'; candidate='static-eval-cache' },
+    @{ control='q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter'; candidate='q-check-eval' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Accepted bundled/redundant cache treatment.' }
+}
+$evalRow = [pscustomobject]@{ eval_calls=100; eval_computations=60; eval_cache_hits=40; eval_cache_misses=60; eval_cache_bytes=720896 }
+Assert-EvaluationRow $evalRow $true
+$disabledRow = [pscustomobject]@{ eval_calls=100; eval_computations=100; eval_cache_hits=0; eval_cache_misses=0; eval_cache_bytes=0 }
+Assert-EvaluationRow $disabledRow $false
+foreach ($field in @('eval_calls','eval_computations','eval_cache_hits','eval_cache_misses','eval_cache_bytes')) {
+    $bad=$evalRow | Select-Object *
+    $bad.$field = if ($field -eq 'eval_cache_bytes') { 1048577 } else { [long]$bad.$field + 1 }
+    $rejected=$false
+    try { Assert-EvaluationRow $bad $true } catch { $rejected=$true }
+    if (-not $rejected) { throw "Accepted invalid eval accounting: $field" }
+}
+$rejected=$false
+try { Assert-EvaluationRow $evalRow $false } catch { $rejected=$true }
+if (-not $rejected) { throw 'Disabled cache accepted activity.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -79,5 +104,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=17; engineProcesses=0
+    cases=28; engineProcesses=0
 } | ConvertTo-Json

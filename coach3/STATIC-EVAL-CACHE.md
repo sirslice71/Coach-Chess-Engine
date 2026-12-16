@@ -1,6 +1,6 @@
 # Exact-Identity Static-Evaluation Cache
 
-Date: 2026-12-15. Status: preregistered next implementation, no results.
+Date: 2026-12-15. Status: implemented for cloud validation, no results yet.
 
 ## Hypothesis and Boundary
 
@@ -59,3 +59,25 @@ speed or Elo result. Do not silently resize/rerun for a favorable result.
   same-source/pinned comparisons, disabled-default preservation and A/A rebuilds,
   per-position/short-case summaries. Shared-host values are descriptive.
 - No match, default promotion, version/release/main/local change.
+
+## Implemented Sentinel Coverage
+
+Safe fixed-capacity Vec storage with an Option identity sentinel, no new
+dependencies. Direct tests cover2560 legal walk boards, fixtures, turn/color,
+quiet/capture promotions, EP/castling/clock variations, forced zero/full-key/
+index collisions and complete clear. Wrapper tests exercise repeated requests,
+newgame clear and warm/cold search accounting; existing lifecycle/mate/draw/
+root/interruption tests remain in every feature-specific release suite.
+
+The original disabled static_eval body is unchanged and checked literally
+against frozen895, alongside the old quiescence/profile-layout guard.
+EvaluationProfile storage exists only with both cache and profiling enabled;
+disabled controls derive computations from the original request counter.
+
+The separate cache allocation is additional to the existing TT Hash budget,
+bounded below1MiB, and exported as eval_cache_bytes. This is not a claim that
+total engine memory equals Hash. Exported eval_computations/cache_hits/
+cache_misses must satisfy request partitions; only computations and the
+explicit new cache-activity counters may differ between candidate/control.
+Actual entry/table bytes will be recorded from the completed build, not
+assumed from an ABI estimate.

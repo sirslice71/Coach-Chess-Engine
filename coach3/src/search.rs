@@ -95,6 +95,13 @@ pub struct QuiescenceProfile {
     pub q_filter_batches: u64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EvaluationProfile {
+    pub computations: u64,
+    pub cache_hits: u64,
+    pub cache_misses: u64,
+}
+
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Bound {
     #[default]
@@ -176,6 +183,10 @@ struct Interrupted;
 
 pub struct Searcher {
     table: Vec<Entry>,
+    #[cfg(feature = "static-eval-cache")]
+    eval_cache: crate::eval_cache::EvalCache,
+    #[cfg(all(feature = "static-eval-cache", feature = "profile"))]
+    eval_profile: EvaluationProfile,
     stop: Arc<AtomicBool>,
     limits: Limits,
     started: Instant,
@@ -199,6 +210,10 @@ impl Searcher {
         let entries = 1usize << (usize::BITS - 1 - requested.leading_zeros());
         Self {
             table: vec![Entry::default(); entries],
+            #[cfg(feature = "static-eval-cache")]
+            eval_cache: crate::eval_cache::EvalCache::new(),
+            #[cfg(all(feature = "static-eval-cache", feature = "profile"))]
+            eval_profile: EvaluationProfile::default(),
             stop: Arc::new(AtomicBool::new(false)),
             limits: Limits::default(),
             started: Instant::now(),
@@ -219,6 +234,8 @@ impl Searcher {
 
     pub fn clear(&mut self) {
         self.table.fill(Entry::default());
+        #[cfg(feature = "static-eval-cache")]
+        self.eval_cache.clear();
         #[cfg(any(feature = "quiet-history", test))]
         self.quiet_history.clear();
     }
@@ -246,6 +263,31 @@ impl Searcher {
         #[cfg(not(feature = "profile"))]
         {
             TtProfile::default()
+        }
+    }
+
+    pub fn evaluation_profile(&self) -> EvaluationProfile {
+        #[cfg(all(feature = "static-eval-cache", feature = "profile"))]
+        {
+            self.eval_profile
+        }
+        #[cfg(not(all(feature = "static-eval-cache", feature = "profile")))]
+        {
+            EvaluationProfile {
+                computations: self.profile.evaluation_calls,
+                ..EvaluationProfile::default()
+            }
+        }
+    }
+
+    pub fn evaluation_cache_bytes(&self) -> usize {
+        #[cfg(feature = "static-eval-cache")]
+        {
+            self.eval_cache.allocated_bytes()
+        }
+        #[cfg(not(feature = "static-eval-cache"))]
+        {
+            0
         }
     }
 
@@ -362,10 +404,39 @@ impl Searcher {
         moves
     }
 
+    #[cfg(not(feature = "static-eval-cache"))]
     fn static_eval(&mut self, board: &Board) -> i32 {
         #[cfg(feature = "profile")]
         let start = Instant::now();
         let score = evaluate(board);
+        #[cfg(feature = "profile")]
+        {
+            self.profile.evaluation_calls += 1;
+            self.profile.evaluation_ns += start.elapsed().as_nanos();
+        }
+        score
+    }
+
+    #[cfg(feature = "static-eval-cache")]
+    fn static_eval(&mut self, board: &Board) -> i32 {
+        #[cfg(feature = "profile")]
+        let start = Instant::now();
+        let score = if let Some(score) = self.eval_cache.get(board) {
+            #[cfg(feature = "profile")]
+            {
+                self.eval_profile.cache_hits += 1;
+            }
+            score
+        } else {
+            let score = evaluate(board);
+            self.eval_cache.insert(board, score);
+            #[cfg(feature = "profile")]
+            {
+                self.eval_profile.computations += 1;
+                self.eval_profile.cache_misses += 1;
+            }
+            score
+        };
         #[cfg(feature = "profile")]
         {
             self.profile.evaluation_calls += 1;
@@ -534,6 +605,10 @@ impl Searcher {
         {
             self.q_profile = QuiescenceProfile::default();
             self.tt_profile = TtProfile::default();
+            #[cfg(feature = "static-eval-cache")]
+            {
+                self.eval_profile = EvaluationProfile::default();
+            }
         }
         #[cfg(any(feature = "quiet-history", test))]
         self.quiet_history.clear();
@@ -2526,6 +2601,78 @@ mod q_batch_tests {
             assert_eq!(reference.profile.generated_moves, 20);
             assert_eq!(candidate.profile.generated_moves, 20);
             assert!(candidate.quiescence_profile().q_filter_batches > 0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod evaluation_cache_tests {
+    use super::*;
+
+    #[test]
+    fn static_evaluator_matches_raw_hce_repeated_queries_and_clear() {
+        let mut searcher = Searcher::new(1);
+        for fixture in crate::fixtures::suite().chain(crate::fixtures::SMOKE_OPENINGS.iter()) {
+            let position = fixture.position().unwrap();
+            for _ in 0..2 {
+                assert_eq!(
+                    searcher.static_eval(position.board()),
+                    evaluate(position.board())
+                );
+            }
+            searcher.clear();
+            assert_eq!(
+                searcher.static_eval(position.board()),
+                evaluate(position.board())
+            );
+        }
+        let e = searcher.evaluation_profile();
+        assert_eq!(
+            e.computations + e.cache_hits,
+            searcher.profile.evaluation_calls
+        );
+        if cfg!(all(feature = "static-eval-cache", feature = "profile")) {
+            assert!(e.cache_hits > 0 && e.computations > 0);
+            assert_eq!(e.cache_misses, e.computations);
+        } else {
+            assert_eq!(e.cache_hits, 0);
+            assert_eq!(e.cache_misses, 0);
+        }
+        assert_eq!(
+            searcher.evaluation_cache_bytes() > 0,
+            cfg!(feature = "static-eval-cache")
+        );
+        assert!(searcher.evaluation_cache_bytes() <= 1024 * 1024);
+    }
+
+    #[test]
+    fn evaluation_accounting_resets_per_search_with_warm_cache_and_after_clear() {
+        let position = Position::default();
+        let mut searcher = Searcher::new(1);
+        for clear in [true, false, true] {
+            if clear {
+                searcher.clear();
+            }
+            let result = searcher.search(
+                &position,
+                Limits {
+                    depth: 3,
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert!(crate::uci::legal_pv(position.board(), &result.pv));
+            let e = searcher.evaluation_profile();
+            assert_eq!(
+                e.computations + e.cache_hits,
+                searcher.profile.evaluation_calls
+            );
+            if cfg!(all(feature = "static-eval-cache", feature = "profile")) {
+                assert_eq!(e.cache_misses, e.computations);
+            } else {
+                assert_eq!(e.cache_hits + e.cache_misses, 0);
+            }
         }
     }
 }
