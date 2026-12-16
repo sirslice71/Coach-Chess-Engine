@@ -97,7 +97,22 @@ fn io_error(e: io::Error) -> String {
     e.to_string()
 }
 
-pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), String> {
+pub fn run_suite(depth: u8, profile: bool, out: impl Write) -> Result<(), String> {
+    let cases: Vec<_> = crate::fixtures::suite().collect();
+    run_cases(depth, profile, &cases, out)
+}
+
+pub fn run_king_suite(depth: u8, profile: bool, out: impl Write) -> Result<(), String> {
+    let cases: Vec<_> = crate::fixtures::KING_ORDER.iter().collect();
+    run_cases(depth, profile, &cases, out)
+}
+
+fn run_cases(
+    depth: u8,
+    profile: bool,
+    cases: &[&crate::fixtures::Fixture<'_>],
+    mut out: impl Write,
+) -> Result<(), String> {
     if depth == 0 || depth > 6 {
         return Err("suite depth must be 1..6".into());
     }
@@ -105,7 +120,7 @@ pub fn run_suite(depth: u8, profile: bool, mut out: impl Write) -> Result<(), St
         return Err("rebuild with --features profile for counters/timers".into());
     }
     writeln!(out, "id\tdepth\tnodes\tscore\tbestmove\tpv\tgen_calls\teval_calls\torder_calls\torder_keys\tgenerated_moves\tqnodes\ttt_hits\ttt_cutoffs\tgen_ns\teval_ns\torder_ns\telapsed_ms\tpvs_scouts\tpvs_researches\tpvs_root_scouts\tpvs_root_researches\tquiet_history_rewards\tquiet_history_penalties\tlazy_ordering_nodes\tlazy_ordering_picks\tlazy_ordering_comparisons\tlazy_unselected_moves\tbuffered_moves\tq_legal_probes\tttp_probes\tttp_empty\tttp_collisions\tttp_root_hits\tttp_depth_rejected\tttp_exact_cutoffs\tttp_lower_cutoffs\tttp_upper_cutoffs\tttp_bound_rejected\tttp_stores\tttp_empty_stores\tttp_same_key_stores\tttp_collision_stores\tq_filter_checks\tq_filter_batches\teval_computations\teval_cache_hits\teval_cache_misses\teval_cache_bytes\tq_source_masks\tq_source_attack_calls\tq_source_candidates\tq_source_empty\tasp_direct_requests\tasp_direct_interruptions\tasp_narrow_attempts\tasp_narrow_interruptions\tasp_window_successes\tasp_fail_lows\tasp_fail_highs\tasp_full_researches\tasp_research_interruptions\tasp_reported_iterations\tscratch_sorts\tscratch_small_sorts\tscratch_large_sorts\tscratch_moves\tscratch_small_moves\tscratch_large_moves\tscratch_logical_scratch_slots\tq_pawn_maps\tq_pawn_origins\ttt_entries\ttt_entry_bytes\ttt_reference_entry_bytes\ttt_table_bytes\tttord_main_sorts\tttord_main_moves\tttord_tt_first_eligible\tttord_tt_first_cutoffs\tttord_tt_first_tail_keys\tttord_root_eligible\tttord_root_cutoffs\tttord_root_tail_keys\tttord_null_eligible\tttord_null_cutoffs").map_err(io_error)?;
-    for fixture in crate::fixtures::suite() {
+    for fixture in cases {
         let position = fixture.position()?;
         let mut searcher = Searcher::new(32);
         let result = searcher.search(

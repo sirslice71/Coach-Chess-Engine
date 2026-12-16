@@ -68,7 +68,7 @@ jobs:
       - name: Check out pinned pre-aspiration control
         uses: actions/checkout@v6
         with:
-          ref: 213f190ba0ef8938b82f94a7faee25777479529b
+          ref: 620216d0b14b83e98c08e9fe742ebf6badc3bb13
           path: .coach3-previous
           persist-credentials: false
 
@@ -129,10 +129,10 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
-            Write-Host ('TTFIRST_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'TTFIRST_FORMAT_END')
+            Write-Host ('KING_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'KING_FORMAT_END')
             throw 'Strict formatting gate failed; diagnostic formatted source printed'
           }
           cargo test --release --locked --lib tt_score_range_tests -- --nocapture
@@ -145,6 +145,15 @@ jobs:
 
       - name: TT-first opportunity report preflight
         run: .\scripts\test-tt-first-report.ps1
+
+      - name: King ordering harness preflight
+        run: .\scripts\test-king-ordering.ps1
+
+      - name: Prepare fixed king ordering variants
+        if: contains(github.event.head_commit.message, '[coach3-king-order]')
+        run: >
+          .\scripts\verify-king-ordering.ps1 -Mode Prepare
+          -ReferenceRoot ..\.coach3-previous\coach3
 
       - name: Default verification
         run: .\scripts\verify.ps1
@@ -193,7 +202,7 @@ jobs:
 
       - name: Frozen default and normalized compact TT verification
         env:
-          COACH3_REFERENCE_COMMIT: 213f190ba0ef8938b82f94a7faee25777479529b
+          COACH3_REFERENCE_COMMIT: 620216d0b14b83e98c08e9fe742ebf6badc3bb13
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-previous\coach3
@@ -202,7 +211,14 @@ jobs:
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
 
       - name: Profile-only TT-first opportunity diagnostic
+        if: contains(github.event.head_commit.message, '[coach3-tt-first]')
         run: .\scripts\run-tt-first-diagnostic.ps1
+
+      - name: King ordering policy and raw-score gates before descriptive timings
+        if: contains(github.event.head_commit.message, '[coach3-king-order]')
+        run: >
+          .\scripts\verify-king-ordering.ps1 -Mode Verify
+          -ReferenceRoot ..\.coach3-previous\coach3
 
       - name: Aspiration policy raw-score root-verification and diagnostic timings
         if: contains(github.event.head_commit.message, '[coach3-aspiration]')
@@ -222,7 +238,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-tt-first
+          name: coach3-king-ordering
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**
@@ -233,6 +249,9 @@ jobs:
             coach3/artifacts/cloud-smoke/**
             coach3/artifacts/tt-cloud/**
             coach3/artifacts/tt-first-cloud/**
+            coach3/artifacts/king-ordering-cloud/**
+            !coach3/artifacts/king-ordering-cloud/binaries/**
+            !coach3/artifacts/king-ordering-cloud/build-source/**
           retention-days: 7
           if-no-files-found: ignore
 

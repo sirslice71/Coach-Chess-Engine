@@ -1983,6 +1983,7 @@ fn order_moves_with_history(
     }
 }
 
+#[cfg(not(feature = "king-capture-ordering"))]
 fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8, u8) {
     let mut score = if Some(mv) == tt_move { 1_000_000 } else { 0 };
     if is_tactical(board, mv) {
@@ -4658,6 +4659,135 @@ mod tt_first_opportunity_tests {
                 searcher.ordering_opportunity_profile(),
                 OrderingOpportunityProfile::default()
             );
+        }
+    }
+}
+
+#[cfg(any(feature = "king-capture-ordering", test))]
+const KING_CAPTURE_ATTACKER_RANK: i32 = 1000;
+
+#[cfg(feature = "king-capture-ordering")]
+fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8, u8) {
+    let mut score = if Some(mv) == tt_move { 1_000_000 } else { 0 };
+    if is_tactical(board, mv) {
+        let captured = board
+            .piece_on(mv.to)
+            .filter(|_| !board.colors(board.side_to_move()).has(mv.to))
+            .unwrap_or(Piece::Pawn);
+        score +=
+            10_000 + piece_value(captured) * 10 - ordering_attacker_value(board.piece_on(mv.from).unwrap());
+    }
+    if let Some(piece) = mv.promotion {
+        score += 20_000 + piece_value(piece);
+    }
+    (
+        -score,
+        mv.from as u8,
+        mv.to as u8,
+        mv.promotion.map_or(0, |p| p as u8 + 1),
+    )
+}
+
+
+#[cfg(feature = "king-capture-ordering")]
+fn ordering_attacker_value(piece: Piece) -> i32 {
+    if piece == Piece::King {
+        KING_CAPTURE_ATTACKER_RANK
+    } else {
+        piece_value(piece)
+    }
+}
+
+#[cfg(test)]
+fn frozen_ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8, u8) {
+    let mut score = if Some(mv) == tt_move { 1_000_000 } else { 0 };
+    if is_tactical(board, mv) {
+        let captured = board
+            .piece_on(mv.to)
+            .filter(|_| !board.colors(board.side_to_move()).has(mv.to))
+            .unwrap_or(Piece::Pawn);
+        score +=
+            10_000 + piece_value(captured) * 10 - piece_value(board.piece_on(mv.from).unwrap());
+    }
+    if let Some(piece) = mv.promotion {
+        score += 20_000 + piece_value(piece);
+    }
+    (
+        -score,
+        mv.from as u8,
+        mv.to as u8,
+        mv.promotion.map_or(0, |p| p as u8 + 1),
+    )
+}
+
+
+#[cfg(test)]
+mod king_capture_order_tests {
+    use super::*;
+
+    fn check(board: &Board) {
+        let moves = MoveList::new(board);
+        for tt in [None, moves.as_slice().first().copied(), moves.as_slice().last().copied()] {
+            for &mv in moves.as_slice() {
+                let reference = frozen_ordering_key(board, mv, tt);
+                let actual = ordering_key(board, mv, tt);
+                let king_capture = board.piece_on(mv.from) == Some(Piece::King) && is_tactical(board, mv);
+                if cfg!(feature = "king-capture-ordering") && king_capture {
+                    assert_eq!(actual.0, reference.0 - 19000, "{board} {mv}");
+                    assert_eq!((actual.1, actual.2, actual.3), (reference.1, reference.2, reference.3));
+                    if Some(mv) != tt {
+                        assert!(actual.0 < 0, "capture should outrank ordinary quiets");
+                    }
+                } else {
+                    assert_eq!(actual, reference, "{board} {mv}");
+                }
+            }
+            if let Some(tt) = tt {
+                let mut sorted = moves.as_slice().to_vec();
+                sorted.sort_unstable_by_key(|&mv| ordering_key(board, mv, Some(tt)));
+                assert_eq!(sorted.first().copied(), Some(tt));
+            }
+        }
+    }
+
+    #[test]
+    fn change_is_only_legal_king_capture_rank_on_2560_seeded_boards() {
+        assert_eq!(KING_CAPTURE_ATTACKER_RANK, 1000);
+        assert_eq!(piece_value(Piece::King), 20000);
+        let mut tested = 0;
+        for mut state in [1u64, 7, 42, 123, 456, 789, 20261215, 20261216] {
+            let mut board = Board::default();
+            for _ in 0..320 {
+                check(&board);
+                tested += 1;
+                let moves = MoveList::new(&board);
+                if moves.is_empty() || board.halfmove_clock() >= 100 {
+                    board = Board::default();
+                    continue;
+                }
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                board.play_unchecked(moves.as_slice()[(state % moves.len() as u64) as usize]);
+            }
+        }
+        assert_eq!(tested, 2560);
+    }
+
+    #[test]
+    fn ordering_rank_and_tt_rules_cover_audited_histories_and_special_moves() {
+        for fixture in crate::fixtures::suite()
+            .chain(crate::fixtures::KING_ORDER.iter())
+            .chain(crate::fixtures::MINED_SMOKE.iter())
+        {
+            check(fixture.position().unwrap().board());
+        }
+        for fen in [
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "1r5k/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+        ] {
+            check(&fen.parse().unwrap());
         }
     }
 }

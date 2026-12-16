@@ -398,3 +398,92 @@ mod mined_tests {
         assert_eq!(seen.len(), 10);
     }
 }
+
+// Frozen king-order audit roots plus symmetric rule sentinels, not the legacy suite.
+pub const KING_ORDER: [Fixture<'static>; 10] = [
+    Fixture {
+        id: "king-audit-g21-p016",
+        fen: Some("rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP3/2N5/PPP1BPPP/R1BQK2R w KQkq - 0 1"),
+        moves: "d4f5 d6d5 c1g5 d5d4 g5f6 g7f6 c3b1 b8c6 b1d2 f8c5 a2a4 c6e7 g2g4 c8d7 f5e7",
+    },
+    Fixture {
+        id: "king-audit-g19-p025",
+        fen: Some("rnbq1rk1/ppp2pbp/3p1np1/4p3/2PPP3/2N2N2/PP2BPPP/R1BQK2R w KQ - 0 1"),
+        moves: "d4e5 d6e5 d1d8 f8d8 f3e5 f6e4 c3e4 g7e5 f2f4 e5d4 h2h4 b8c6 a2a3 h7h5 e4c3 c6a5 c3b5 a5b3 b5c7 b3a1 c7a8 a1b3 c1d2 b3d2",
+    },
+    Fixture {
+        id: "king-audit-g06-p029",
+        fen: Some("rnbq1rk1/pp2bppp/2p1pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 1"),
+        moves: "b1d2 b8d7 f3e5 d7e5 d4e5 f6g4 c4d5 e6d5 d2f3 f7f6 e5f6 g4f6 a2a4 a7a5 c1e3 f6g4 e3d2 e7d6 d2c3 c8f5 h2h3 g4f6 d1b3 d8e7 g3g4 f5e4 f3d4 e4g2",
+    },
+    Fixture {
+        id: "king-audit-g07-p029",
+        fen: Some("rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq - 0 1"),
+        moves: "c1e3 f7f5 f1d3 e7e5 e4f5 c8f5 d3f5 e5d4 f5g6 h7g6 c3d4 c7c5 d1e2 d8e7 g1f3 b8c6 a1d1 c5d4 e3d4 g7d4 f3d4 a8d8 d4c6 b7c6 f2f4 e7e2 e1e2 d8d1",
+    },
+    Fixture {
+        id: "king-audit-g27-p032",
+        fen: Some("r1bqk2r/pp2ppbp/2np1np1/2p5/4P3/2NP2P1/PPP1NPBP/R1BQK2R w KQkq - 0 1"),
+        moves: "c1e3 f6g4 e3d2 c8e6 e2f4 h7h5 f4e6 f7e6 h2h3 g7c3 b2c3 g4f6 f2f4 a7a5 a2a4 e6e5 e1g1 e5f4 g3f4 e7e5 f4f5 e8f7 d2g5 h8f8 g2f3 b7b6 h3h4 d8d7 a1a3 f7g7 f5g6",
+    },
+    Fixture {
+        id: "king-audit-g14-p033",
+        fen: Some("rnbq1rk1/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQ1RK1 w - - 0 1"),
+        moves: "b1c3 b8c6 c3b5 f6e4 b5d6 c7d6 h2h4 f7f5 a2a4 h7h6 c2c4 d5c4 d3c4 d6d5 c4d3 c6b4 f3e5 b4d3 d1d3 g7g5 f2f3 e4d6 h4h5 a7a5 c1d2 c8d7 g2g4 f8f6 d3c2 f5g4 f3g4 f6f1",
+    },
+    Fixture {
+        id: "king-rule-white-queen",
+        fen: Some("7k/8/8/8/8/8/3q4/4K3 w - - 0 1"),
+        moves: "",
+    },
+    Fixture {
+        id: "king-rule-white-rook",
+        fen: Some("7k/8/8/8/8/8/3r4/4K3 w - - 0 1"),
+        moves: "",
+    },
+    Fixture {
+        id: "king-rule-black-queen",
+        fen: Some("4k3/3Q4/8/8/8/8/8/7K b - - 0 1"),
+        moves: "",
+    },
+    Fixture {
+        id: "king-rule-black-rook",
+        fen: Some("4k3/3R4/8/8/8/8/8/7K b - - 0 1"),
+        moves: "",
+    },
+];
+
+#[cfg(test)]
+mod king_fixture_tests {
+    use super::*;
+    use cozy_chess::Piece;
+    use std::collections::HashSet;
+
+    #[test]
+    fn frozen_audit_roots_preserve_history_and_all_have_legal_king_captures() {
+        let expected = [
+            "r2qk2r/1p1bNp1p/p4p2/2b1p3/P2pP1P1/8/1PPNBP1P/R2QK2R b KQkq - 0 8",
+            "N1br2k1/pp3p2/6p1/7p/2Pb1P1P/P7/1P1nB1P1/4K2R w K - 0 13",
+            "r4rk1/1p2q1pp/2pb1n2/p2p4/P2N2P1/1QB4P/1P2PPb1/R4RK1 w - - 0 15",
+            "4k2r/p7/2p3p1/8/5P2/8/P3K1PP/3r3R w k - 0 15",
+            "r4r2/3q2k1/1pnp1nP1/p1p1p1Bp/P3P2P/R1PP1B2/2P5/3Q1RK1 b - - 0 16",
+            "r2q2k1/1p1b4/3n3p/p2pN1pP/P2P2P1/8/1PQB4/R4rK1 w - - 0 17",
+            "7k/8/8/8/8/8/3q4/4K3 w - - 0 1",
+            "7k/8/8/8/8/8/3r4/4K3 w - - 0 1",
+            "4k3/3Q4/8/8/8/8/8/7K b - - 0 1",
+            "4k3/3R4/8/8/8/8/8/7K b - - 0 1",
+        ];
+        let mut seen = HashSet::new();
+        for (fixture, fen) in KING_ORDER.iter().zip(expected) {
+            let position = fixture.position().unwrap();
+            assert_eq!(position.board().to_string(), fen, "{}", fixture.id);
+            assert_eq!(position.history_keys().len(), fixture.moves.split_whitespace().count() + 1);
+            assert!(seen.insert(fen.split_whitespace().take(4).collect::<Vec<_>>()));
+            assert!(crate::position::MoveList::new(position.board()).as_slice().iter().any(|&mv| {
+                position.board().piece_on(mv.from) == Some(Piece::King)
+                    && crate::position::is_tactical(position.board(), mv)
+            }), "{}", fixture.id);
+        }
+        assert_eq!(seen.len(), 10);
+    }
+}

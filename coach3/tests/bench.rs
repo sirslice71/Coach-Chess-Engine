@@ -213,3 +213,38 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         cfg!(all(feature = "profile", feature = "q-source-mask"))
     );
 }
+
+#[test]
+fn king_suite_is_separate_legal_fixed_history_corpus_and_rejects_invalid_depths() {
+    assert!(bench::run_king_suite(0, false, &mut Vec::new()).is_err());
+    assert!(bench::run_king_suite(7, false, &mut Vec::new()).is_err());
+    if !cfg!(feature = "profile") {
+        assert!(bench::run_king_suite(1, true, &mut Vec::new()).is_err());
+    }
+    let mut bytes = Vec::new();
+    bench::run_king_suite(1, cfg!(feature = "profile"), &mut bytes).unwrap();
+    let text = String::from_utf8(bytes).unwrap();
+    let mut lines = text.lines();
+    let header: Vec<_> = lines.next().unwrap().split('\t').collect();
+    let index = |name| header.iter().position(|&field| field == name).unwrap();
+    let rows: Vec<_> = lines.collect();
+    assert_eq!(rows.len(), 10);
+    for (fixture, line) in coach_engine::fixtures::KING_ORDER.iter().zip(rows) {
+        let values: Vec<_> = line.split('\t').collect();
+        assert_eq!(values.len(), header.len());
+        assert_eq!(values[index("id")], fixture.id);
+        let position = fixture.position().unwrap();
+        let best = coach_engine::position::parse_move(position.board(), values[index("bestmove")]).unwrap();
+        let mut board = position.board().clone();
+        let mut first = true;
+        for text in values[index("pv")].split_whitespace() {
+            let mv = coach_engine::position::parse_move(&board, text).unwrap();
+            if first {
+                assert_eq!(mv, best);
+                first = false;
+            }
+            board.play_unchecked(mv);
+        }
+        assert!(!first);
+    }
+}

@@ -293,6 +293,19 @@ pub fn compare_policy_mined(config: &Comparison) -> Result<usize, String> {
     compare_policy_fixtures(config, &cases, "mined-smoke-10-seed-20261215")
 }
 
+pub fn compare_policy_king(config: &Comparison) -> Result<usize, String> {
+    let cases: Vec<_> = fixtures::KING_ORDER.iter().collect();
+    compare_policy_fixtures(config, &cases, "king-order-10-fixed-audit")
+}
+
+pub fn compare_king(config: &Comparison) -> Result<usize, String> {
+    if config.repeats != 1 || config.idle_confirmed {
+        return Err("king coverage requires one repeat and no timing claim".into());
+    }
+    let cases: Vec<_> = fixtures::KING_ORDER.iter().collect();
+    compare_fixtures(config, &cases, "king-order-10-fixed-audit")
+}
+
 pub fn compare_mined(config: &Comparison) -> Result<usize, String> {
     if config.repeats != 1 || config.idle_confirmed {
         return Err("mined coverage requires one repeat and no timing claim".into());
@@ -583,6 +596,8 @@ mod policy_tests {
             assert!(compare_policy_walks(&config, 20261215).is_err());
             assert!(compare_policy_mined(&config).is_err());
             assert!(compare_mined(&config).is_err());
+            assert!(compare_king(&config).is_err());
+            assert!(compare_policy_king(&config).is_err());
         }
     }
 

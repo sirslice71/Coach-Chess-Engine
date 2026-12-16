@@ -49,6 +49,10 @@ fn entry() -> Result<(), String> {
             let depth = args.get(1).map_or(Ok(3), |s| s.parse::<u8>()).map_err(|_| "invalid suite depth")?;
             bench::run_suite(depth, args[0] == "profile", io::stdout().lock())
         }
+        Some("king-suite") | Some("king-profile") => {
+            let depth = args.get(1).map_or(Ok(3), |s| s.parse::<u8>()).map_err(|_| "invalid king suite depth")?;
+            bench::run_king_suite(depth, args[0] == "king-profile", io::stdout().lock())
+        }
         Some("perft") => {
             let depth = args
                 .get(1)
@@ -72,7 +76,7 @@ fn entry() -> Result<(), String> {
             Ok(())
         }
         _ => {
-            Err("usage: coach [bench|suite|profile [DEPTH] | perft DEPTH [FEN]]; no arguments starts UCI".into())
+            Err("usage: coach [bench|suite|profile|king-suite|king-profile [DEPTH] | perft DEPTH [FEN]]; no arguments starts UCI".into())
         }
     }
 }
