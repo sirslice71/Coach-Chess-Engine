@@ -590,3 +590,19 @@ attack lookups while preserving exact source bits and legal sequences.
 Count bulk maps/origin bits and saved actual attack calls honestly; full
 packed scratch stays preferred. Require all1072 gates, no match/promotion.
 [Prospective protocol and MIT API provenance](Q-PAWN-SOURCE-PLAN.md).
+
+### Batched Pawn Source Outcome
+
+Source `5a405a27aa99dfce8f8736f6163828abeed68f3a`; [run 49788292301](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49788292301)
+passed837 tests/all1072 exact/strict/profile/frozen gates. Exact source masks/
+legal order preserved, actual attack calls down48.62%/48.81%, explicit bulk/
+origin work counted. Same-source1.008849/1.009220,pinned1.014476/1.009863,
+mixed fixtures and host/control limits. Correct small secondary opt-in, not
+primary/default/strength acceptance. No match or reroll.
+[Full result](Q-PAWN-SOURCE-RESULT.md), [JSON](evidence/q-pawn-source-20261216.json).
+
+Next compact TT storage investigation: checked signed16 scores only after
+locked-library material limits/HCE/mate-range proof. Keep entry count/indices/
+keys/bounds/replacement fixed, report real table bytes, retain all1072 gates.
+Pawn batching and short scratch stay OFF in primary full-packed controls.
+[Prospective proof/gate protocol](TT-COMPACT-PLAN.md).
