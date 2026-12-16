@@ -39,3 +39,14 @@ User-authorized operating rule (2026-12-16), part of this continuous goal:
 - Show a prominent chat message headed **CLAUDE HANDOFF NEEDED: LOW CODEX USAGE**, including last-read remaining percentage/reset time when available,branch,handoff link and pending job. Do not put private account identifiers/tokens or usage snapshots in public Git.
 - This is explicit conditional user authorization to pause the active goal for low usage. After the minimal handoff and visible notification,call update_goal(status=paused),report the returned status and stop goal work. Do not pause early while above the threshold or autonomously resume later;the user can resume after reset or activate Claude takeover.
 - Keep handoff current in advance so abrupt quota exhaustion loses no essential state. If the quota tool is unavailable,report that limitation without inventing usage or claiming the threshold fired.
+
+## Claude Low-Usage Handoff Back To Codex
+
+User-authorized operating rule (2026-12-16, Craig), part of this continuous goal. It applies to Claude whenever Claude holds this takeover. The Codex rule above is unchanged and still governs Codex.
+
+- Check Claude's own five-hour usage before each substantial step (a new port task, a workflow submission, a large analysis) and at every checkpoint boundary. In a Claude Duet thread the project settings usage line reads "5 hours X% used"; remainingPercent=100-X. In Claude Code, use whatever usage readout that session offers. Missing data means unavailable, not zero; say so instead of guessing. Duet credit can be spent before the plan's five-hour window, so the figure may not move while work runs; the rule still applies.
+- If five-hour remainingPercent is BELOW10, begin the handoff immediately. Start no new implementation, build, workflow, search, match or large analysis. Do not wait for a running hosted job; record its source SHA, run/job ID and observed status.
+- Write the Codex checkpoint in HANDOFF.md under "Current Verified Checkpoint" and "Latest Completed Work": what was done since the last checkpoint, last fully verified source SHA with its run/job/artifact IDs, any pending run, any uncommitted work (commit it only if it builds and passes local tests, otherwise describe it), and the exact next action. Add a short ledger entry. Commit with [skip ci] and push to codex/coach-3.0 after re-reading the remote head; no force push.
+- Post a visible chat message headed **CODEX HANDOFF NEEDED: LOW CLAUDE USAGE** with the branch, HANDOFF.md link, pending run and reset time when known. Do not commit usage figures, account identifiers or tokens.
+- Then stop goal work. Codex resumes from HANDOFF.md under its own rules after Craig reactivates it. Claude does not resume by itself unless Craig reactivates the Claude takeover.
+- Keep HANDOFF.md current at every checkpoint so an abrupt limit loses no essential state.

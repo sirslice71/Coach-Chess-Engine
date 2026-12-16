@@ -14,18 +14,14 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 
 ## Current Verified Checkpoint
 
-Last fully verified source:3528392e9da2009efdd0b093e314bd5c2e31f38b.
-Run49881220959, job153717043590, artifact17041089077:SUCCESS.
-1170 Rust test executions;1072 exact frozen depth/nodes/score/bestmove/PV comparisons;strict formatting/Clippy/default/frozen/feature gates.
+Last fully verified source:ef05acddd842b0763e61e3d186accc9abbd898dd (Coach2 mobility port).
+Run49898353181, job153777965887 (verify), artifact17048890393:SUCCESS.
+Component parity:210 rows x21 component fields including5 mobility fields,210 scaling rows,1921JS rounding cases all PASS against efc9907. All Rust unit/integration tests, strict rustfmt/Clippy, default/frozen/feature gates passed.
 Isolated coach2-eval feature remains defaultOFF and is not called by playing search.
-Verified210 default positions x16 component fields,210 scaling rows,1921JS signed-round cases;retained56x8 material/phase/PST rows,768 table entries,1921symmetric-round cases.
-Six new mate/EP/repetition/input/dead-material boundaries passed in default and optimized contexts.
-See [component result](COACH2-COMPONENTS-RESULT.md) and evidence/coach2-components-20261216.json.
-Evidence/review documentation commit:78b7ed496b139744c7ca38f073dbd076db47f610.
+Previous verified source:3528392e9da2009efdd0b093e314bd5c2e31f38b, run49881220959/job153717043590/artifact17041089077 (UCI safety).
 
-## Latest Completed Work: Coach2 Mobility Port
+## Latest Completed Work: Coach2 Mobility Port (verified)
 
-Source:ef05acdd (pending CI run49898353181).
 Implements released evaluateMinorPieceMobility semantics (efc9907) in isolated coach2-eval feature module. Knights/bishops count geometric pseudo-legal empty+enemy destinations WITHOUT enemy-pawn exclusion. Rooks/queens additionally exclude enemy-pawn-attacked squares. All four default weights=4. Output signed White-minus-Black per piece type.
 
 Changed source:
@@ -35,20 +31,17 @@ Changed source:
 - scripts/verify_coach2_components.py: Compare 5 mobility fields against 210 reference rows
 - scripts/test_coach2_components.py: Distinct-value/mutated-field tests for all21 component fields
 
-Local verification: 109 lib tests pass (coach2-eval),83 (default);all integration tests;clippy+fmt clean.
-Awaiting CI run49898353181 for full verification including 210-row reference comparison.
-
 ## Previous Work: UCI Position Safety
 
 Source:3528392e9da2009efdd0b093e314bd5c2e31f38b. Run49881220959 SUCCESS.
 Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
-Next action:await CI result for mobility commit. If green,update HANDOFF verified checkpoint. Then continue remaining HCE terms (opening/rook/outpost/pawn/tactical).
+
 
 ## Main Port Still To Do
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (pending CI). Remaining opening/rook/outpost/pawn/tactical evaluation is not yet fully ported. Scaling uses a reference raw-total input in the probe, not a completed Rust HCE total.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181). Remaining opening/rook/outpost/pawn/tactical evaluation is not yet fully ported. Scaling uses a reference raw-total input in the probe, not a completed Rust HCE total.
 Continue remaining HCE terms with component-level independent oracles,then accepted Coach2 search (SEE/LMR/null/pruning/singular/root verification) and clock policy. No Coach3-versus-Coach2 strength comparison exists yet.
 
 ## Collaborator Evidence And Open Issues
@@ -88,6 +81,17 @@ User-authorized operating rule (2026-12-16), part of this continuous goal:
 - This is explicit conditional user authorization to pause the active goal for low usage. After the minimal handoff and visible notification,call update_goal(status=paused),report the returned status and stop goal work. Do not pause early while above the threshold or autonomously resume later;the user can resume after reset or activate Claude takeover.
 - Keep handoff current in advance so abrupt quota exhaustion loses no essential state. If the quota tool is unavailable,report that limitation without inventing usage or claiming the threshold fired.
 
-## User-Authorized Low-Usage Handoff Checkpoint
+## Claude Low-Usage Handoff Back To Codex
 
-Claude takeover active (session 01TbSsjiU22J9HEht3wRpGqw). Mobility port committed at ef05acd,CI run49898353181 in progress. Previous verified source3528392/run49881220959 SUCCESS. Next:monitor CI result,then continue remaining HCE terms per CLAUDE-IMPLEMENTATION-GOAL.md.
+User-authorized operating rule (2026-12-16, Craig), part of this continuous goal. It applies to Claude whenever Claude holds this takeover. The Codex rule above is unchanged and still governs Codex.
+
+- Check Claude's own five-hour usage before each substantial step (a new port task, a workflow submission, a large analysis) and at every checkpoint boundary. In a Claude Duet thread the project settings usage line reads "5 hours X% used"; remainingPercent=100-X. In Claude Code, use whatever usage readout that session offers. Missing data means unavailable, not zero; say so instead of guessing. Duet credit can be spent before the plan's five-hour window, so the figure may not move while work runs; the rule still applies.
+- If five-hour remainingPercent is BELOW10, begin the handoff immediately. Start no new implementation, build, workflow, search, match or large analysis. Do not wait for a running hosted job; record its source SHA, run/job ID and observed status.
+- Write the Codex checkpoint in HANDOFF.md under "Current Verified Checkpoint" and "Latest Completed Work": what was done since the last checkpoint, last fully verified source SHA with its run/job/artifact IDs, any pending run, any uncommitted work (commit it only if it builds and passes local tests, otherwise describe it), and the exact next action. Add a short ledger entry. Commit with [skip ci] and push to codex/coach-3.0 after re-reading the remote head; no force push.
+- Post a visible chat message headed **CODEX HANDOFF NEEDED: LOW CLAUDE USAGE** with the branch, HANDOFF.md link, pending run and reset time when known. Do not commit usage figures, account identifiers or tokens.
+- Then stop goal work. Codex resumes from HANDOFF.md under its own rules after Craig reactivates it. Claude does not resume by itself unless Craig reactivates the Claude takeover.
+- Keep HANDOFF.md current at every checkpoint so an abrupt limit loses no essential state.
+
+## Takeover State
+
+Claude takeover active since 2026-12-16 (Codex paused). Verified source ef05acd/run49898353181 SUCCESS; no running jobs. Next action: port the remaining Coach2 HCE terms (opening/rook/outpost/pawn/tactical) one isolated component at a time with independent oracles, then accepted Coach2 search and clock policy. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.

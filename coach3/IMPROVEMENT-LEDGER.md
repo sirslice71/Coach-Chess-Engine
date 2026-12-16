@@ -792,3 +792,7 @@ Implements released evaluateMinorPieceMobility (efc9907) in isolated coach2-eval
 - Python test_coach2_components.py updated with distinct-value/mutated-field tests for all21 component fields
 - 109 lib tests pass (coach2-eval feature),83 lib tests pass (default features),all integration tests,clippy and fmt clean
 Verification pending CI result. Not an accepted result until full gates pass. coach2-eval remains default OFF. No search/evaluation/frozen-guard changes.
+
+### Mobility Port Verified And Claude-To-Codex Handoff Rule
+
+Source ef05acddd842b0763e61e3d186accc9abbd898dd; run49898353181/job153777965887/artifact17048890393 PASS: 210 rows x21 component fields (5 mobility) versus efc9907, 210 scaling rows, 1921 rounding cases, all Rust tests and strict gates. coach2-eval stays default OFF. User adds a mirror of the low-usage rule for Claude: when Claude's five-hour usage has under 10% left, Claude starts no new work, writes a Codex checkpoint in HANDOFF.md and the ledger, pushes with [skip ci], posts CODEX HANDOFF NEEDED: LOW CLAUDE USAGE and stops. Full text in CLAUDE-IMPLEMENTATION-GOAL.md and HANDOFF.md. No usage figures committed. Next: remaining HCE terms.
