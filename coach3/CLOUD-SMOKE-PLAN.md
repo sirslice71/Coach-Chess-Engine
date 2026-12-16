@@ -1,6 +1,6 @@
 # Bounded Cloud Smoke Plan
 
-Status: implemented for the next bounded cloud run; no games have run yet.
+Status: completed successfully; candidate 14-11-7 (54.6875%), smoke only.
 
 ## Purpose and Engines
 
@@ -119,3 +119,36 @@ and protocol failures, and reports candidate W/L/D plus depth/time observations.
 Synthetic tests include tampered settings/openings, illegal/null replies/PVs,
 missing/unsolicited replies, wrong colors, non-natural results and overruns.
 The legacy dry-run tests also check the new policy without launching games.
+
+## Completed Result (2026-12-15)
+
+Source `eab389dd47082dbcc8c6b434115ae3adaf23a4ec`; [run 49710474278](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49710474278).
+561 engine test executions, 15 independent-validator tests and 992 exact
+comparisons passed, with strict gates and frozen-source guard intact.
+
+Candidate **14 wins, 11 losses, 7 draws**, 17.5/32 (54.6875%). The 16 paired
+totals favored candidate in four pairs, reference in three, with nine tied.
+White scored 70.3% across both engines; pairing mitigates but does not erase
+opening-policy limitations. One game was explicitly capped by length.
+
+Independent validation passed all 3444 legal protocol/PGN moves and legal
+reported PVs. Both roles supplied 1722 replies, median completed depth 7.
+Maximum native go/reply durations were 176 ms reference / 177 ms candidate;
+maximum reported completed-iteration time 175 ms each. No forfeits, illegal
+moves, missing replies, clock failures or unexpected engine warnings. This
+demonstrates this finite run, not a hard real-time guarantee.
+
+Same-source history probe timing ratio 1.082194, pinned history 1.096073,
+faster6/6 rounds. Base gains remained small/mixed; disabled-default medians
+0.995212/0.997382 had ranges crossing one, as did rebuild controls. Preserve
+all eight contexts in [derived evidence](evidence/q-probe-smoke-20261215.json);
+do not use the smoke score to waive timing/default uncertainties or infer Elo.
+
+Initial attempts failed before games: rustfmt, then expected-negative native
+exit-code leakage in the test harness. Both were repaired without changing
+engine behavior, starts or clock tolerance. The completed result was the only
+game run; no favorable-seed retry occurred.
+
+Keep everything opt-in. Next inspect TT probe/rejection denominators and
+potential avoidable generation before considering another search improvement;
+do not repeat this identical smoke as independent strength confirmation.

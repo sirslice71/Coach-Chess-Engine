@@ -330,3 +330,23 @@ require legal PGN/protocol/clock agreement. Manager tolerance20ms, never raised
 after failures. One bounded standard job (60min for verification+finite match),
 7day report-only artifacts. No games run yet and no defaults promoted.
 [Full preregistered policy/tool pins/openings](CLOUD-SMOKE-PLAN.md).
+
+
+### Independent-Opening Smoke Result
+
+Source `eab389dd47082dbcc8c6b434115ae3adaf23a4ec`; [run 49710474278](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49710474278):
+561 engine tests, 15 validator tests, 992 exact comparisons and all strict/
+profile/frozen-source gates passed. Candidate **14-11-7, 54.6875%**; 16
+distinct color pairs, four better/three worse/nine tied. All 3444 moves/PVs/
+positions legally verified, no protocol/clock failures; maxima176/177ms.
+Median completed depth7 each. One length draw, white score70.3%; smoke only.
+
+History probe remains promising opt-in, not accepted/default-promoted. Small
+base gains and disabled-default/A/A uncertainty are retained in the complete
+[derived evidence](evidence/q-probe-smoke-20261215.json). No Elo inference,
+pooled host ratios or favorable-opening retry. Two pre-game harness failures
+(formatting and caught-native-exit leakage) are documented, not discarded.
+
+Next: read the previously unmeasured TT denominators/rejection classes at
+deeper fixed depth before changing score keys or history safety. This is a
+profile-only diagnostic, not a board-only score-reuse patch or another match.
