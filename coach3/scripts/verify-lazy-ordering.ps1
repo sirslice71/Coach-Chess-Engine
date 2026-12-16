@@ -4,9 +4,9 @@ param(
     [switch]$Cloud,
     [switch]$WalkValidation,
     [switch]$NormalizeBuildPath,
-    [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter')][string]$ControlFeatures = '',
+    [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
-    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')]
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering')]
     [string]$Experiment = 'lazy-ordering',
     [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
@@ -18,7 +18,7 @@ if ($DeferredRepair) {
     $Experiment = 'lazy-deferred-repair'
 }
 $DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
-if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
+if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
 $isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
 $candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
 $comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
@@ -127,8 +127,8 @@ function Median([double[]]$Values) {
 }
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
-    if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter')) { throw 'Unsupported control feature context.' }
-    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) { throw 'Unsupported single-treatment feature context.' }
+    if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask')) { throw 'Unsupported control feature context.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering')) { throw 'Unsupported single-treatment feature context.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -notin @('q-check-eval','q-legal-probe')) { throw 'Filter/table control permits only isolated check-eval or legal-probe treatments.' }
     if ($CandidateFeature -eq 'q-legal-probe' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables') { throw 'Legal-probe experiment requires the verified filter/table control.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe' -and $CandidateFeature -ne 'q-batch-filter') { throw 'Probe control permits only the isolated batch-filter treatment.' }
@@ -136,6 +136,8 @@ function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter' -and $CandidateFeature -notin @('static-eval-cache','q-source-mask')) { throw 'Batch control permits only isolated cache or source-mask treatments.' }
     if ($CandidateFeature -eq 'static-eval-cache' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter') { throw 'Static-eval-cache experiment requires its verified batch control.' }
     if ($CandidateFeature -eq 'q-source-mask' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter') { throw 'Source-mask experiment requires the verified cache-OFF batch control.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask' -and $CandidateFeature -ne 'packed-ordering') { throw 'Source-mask control permits only isolated packed ordering.' }
+    if ($CandidateFeature -eq 'packed-ordering' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask') { throw 'Packed ordering requires the verified source-mask control.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
@@ -272,7 +274,7 @@ try {
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering')) {
         $ordinary = Build-Engine -Source $root -Features '' -Name 'ordinary'
         $ordinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'ordinary-history'
         $oldOrdinary = Build-Engine -Source $ReferenceRoot -Features '' -Name 'pinned-ordinary'
@@ -295,7 +297,7 @@ try {
             @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
             @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
-        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
+        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering')) {
             $walkPairs += @(
                 @{ reference=$oldOrdinary; candidate=$ordinary; name='walk-ordinary-default' },
                 @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
@@ -366,7 +368,7 @@ try {
             }
         }
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering')) {
         $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
         $plainRows['ordinary-history'] = @(Suite -Exe $ordinaryHistory -Path (Join-Path $OutputDirectory 'ordinary-history-raw.tsv'))
         $plainRows['pinned-control'] = $plainRows['control']
@@ -462,7 +464,26 @@ try {
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration'
+    if ($Experiment -eq 'packed-ordering') {
+        $minedComparisons=0
+        foreach ($pair in @(
+            @{ reference=$oldControl; candidate=$control; name='mined-control' },
+            @{ reference=$oldHistoryControl; candidate=$historyControl; name='mined-history-control' },
+            @{ reference=$control; candidate=$candidate; name='mined-packed' },
+            @{ reference=$historyControl; candidate=$historyCandidate; name='mined-history-packed' }
+        )) {
+            foreach ($depth in @(4,5)) {
+                $directory=Join-Path $OutputDirectory "$($pair.name)-d$depth"
+                & $lab compare-mined $pair.reference $pair.candidate $directory --depth $depth *> "$directory.log"
+                if ($LASTEXITCODE -ne 0) { throw "Mined comparison failed: $directory" }
+                $minedComparisons+=10
+            }
+        }
+        if ($minedComparisons -ne 80) { throw 'Mined comparison inventory changed.' }
+        [ordered]@{ status='PASS'; additionalMinedExactChecks=$minedComparisons; seed=20261215 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
+        Get-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
+    }
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
@@ -479,7 +500,7 @@ try {
             @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
         )
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering')) {
         $timingPairs += @(
             @{ name="pinned-control-v-$Experiment"; reference='pinned-control'; candidate='candidate'; referenceExe=$oldControl; candidateExe=$candidate },
             @{ name="pinned-history-control-v-$Experiment"; reference='pinned-history-control'; candidate='history-candidate'; referenceExe=$oldHistoryControl; candidateExe=$historyCandidate },

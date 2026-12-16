@@ -1447,7 +1447,7 @@ fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64
     }
 }
 
-#[cfg(not(feature = "reference-ordering"))]
+#[cfg(all(not(feature = "reference-ordering"), not(feature = "packed-ordering")))]
 fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64 {
     let len = list.len();
     if len < 2 {
@@ -1471,6 +1471,69 @@ fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64
     {
         0
     }
+}
+
+#[cfg(all(not(feature = "reference-ordering"), feature = "packed-ordering"))]
+fn order_moves(board: &Board, list: &mut MoveList, tt_move: Option<Move>) -> u64 {
+    let _keys = order_packed(list, |mv| {
+        packed_key(ordering_key(board, mv, tt_move).0, 0, mv)
+    });
+    #[cfg(feature = "profile")]
+    {
+        _keys
+    }
+    #[cfg(not(feature = "profile"))]
+    {
+        0
+    }
+}
+
+#[cfg(any(all(feature = "packed-ordering", not(feature = "reference-ordering")), test))]
+fn packed_key(primary: i32, history: i32, mv: Move) -> u64 {
+    let history = i16::try_from(history).expect("history ordering exceeds signed 16-bit encoding");
+    let primary = u64::from(primary as u32 ^ 0x8000_0000);
+    let history = u64::from(history as u16 ^ 0x8000);
+    let promotion = mv.promotion.map_or(0, |piece| piece as u64 + 1);
+    (primary << 32)
+        | (history << 15)
+        | ((mv.from as u64) << 9)
+        | ((mv.to as u64) << 3)
+        | promotion
+}
+
+#[cfg(any(all(feature = "packed-ordering", not(feature = "reference-ordering")), test))]
+fn unpack_move(key: u64) -> Move {
+    let promotion = (key & 7) as usize;
+    Move {
+        from: cozy_chess::Square::ALL[((key >> 9) & 63) as usize],
+        to: cozy_chess::Square::ALL[((key >> 3) & 63) as usize],
+        promotion: if promotion == 0 {
+            None
+        } else {
+            Some(Piece::ALL[promotion - 1])
+        },
+    }
+}
+
+#[cfg(any(all(feature = "packed-ordering", not(feature = "reference-ordering")), test))]
+fn order_packed(
+    list: &mut MoveList,
+    mut key: impl FnMut(Move) -> u64,
+) -> u64 {
+    let len = list.len();
+    if len < 2 {
+        return 0;
+    }
+    // Scalar keys include the complete move: no parallel move rows or heap allocation.
+    let mut scored = [0u64; crate::position::MAX_MOVES];
+    for (slot, &mv) in scored.iter_mut().zip(list.as_slice()) {
+        *slot = key(mv);
+    }
+    scored[..len].sort_unstable();
+    for (slot, &value) in list.as_mut_slice().iter_mut().zip(&scored[..len]) {
+        *slot = unpack_move(value);
+    }
+    len as u64
 }
 
 #[cfg(any(feature = "quiet-history", test))]
@@ -1521,7 +1584,22 @@ fn order_moves_with_history(
             0
         }
     }
-    #[cfg(not(feature = "reference-ordering"))]
+    #[cfg(all(not(feature = "reference-ordering"), feature = "packed-ordering"))]
+    {
+        let _keys = order_packed(list, |mv| {
+            let key = quiet_history_key(board, mv, tt_move, history);
+            packed_key(key.0, key.1, mv)
+        });
+        #[cfg(feature = "profile")]
+        {
+            _keys
+        }
+        #[cfg(not(feature = "profile"))]
+        {
+            0
+        }
+    }
+    #[cfg(all(not(feature = "reference-ordering"), not(feature = "packed-ordering")))]
     {
         let mut scored = [((0i32, 0i32, 0u8, 0u8, 0u8), list.as_slice()[0]); MAX_MOVES];
         for (row, &mv) in scored.iter_mut().zip(list.as_slice()) {
@@ -3531,5 +3609,144 @@ mod aspiration_tests {
                     - p.research_interruptions
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod packed_order_tests {
+    use super::*;
+    use crate::history::HISTORY_LIMIT;
+    use cozy_chess::Square;
+
+    #[test]
+    fn scalar_key_roundtrips_every_square_and_promotion_representation() {
+        for from in Square::ALL {
+            for to in Square::ALL {
+                for promotion in std::iter::once(None).chain(Piece::ALL.map(Some)) {
+                    let mv = Move { from, to, promotion };
+                    for (primary, history) in [
+                        (i32::MIN, -HISTORY_LIMIT),
+                        (-1_032_000, -1),
+                        (-1, 0),
+                        (0, 1),
+                        (10_000, HISTORY_LIMIT),
+                        (i32::MAX, i16::MAX as i32),
+                    ] {
+                        assert_eq!(unpack_move(packed_key(primary, history, mv)), mv);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn scalar_order_matches_signed_lexical_order_including_extreme_primary_keys() {
+        let mv: Move = "a1h8".parse().unwrap();
+        let mut tuples = Vec::new();
+        for primary in [i32::MIN, -1_032_000, -1, 0, 10_000, i32::MAX] {
+            for history in [i16::MIN as i32, -HISTORY_LIMIT, -1, 0, 1, HISTORY_LIMIT, i16::MAX as i32] {
+                tuples.push((primary, history, mv));
+            }
+        }
+        for &(a, ah, am) in &tuples {
+            for &(b, bh, bm) in &tuples {
+                assert_eq!(
+                    (a, ah).cmp(&(b, bh)),
+                    packed_key(a, ah, am).cmp(&packed_key(b, bh, bm))
+                );
+            }
+        }
+        assert!(std::panic::catch_unwind(|| packed_key(0, 32768, mv)).is_err());
+        assert!(std::panic::catch_unwind(|| packed_key(0, -32769, mv)).is_err());
+    }
+
+    fn check(board: &Board) {
+        let source = MoveList::new(board);
+        for tt in [None, source.as_slice().first().copied(), source.as_slice().last().copied()] {
+            for learned in [false, true] {
+                let mut history = QuietHistory::default();
+                if learned {
+                    for (index, &mv) in source.as_slice().iter().enumerate() {
+                        let bonus = match index % 4 {
+                            0 => -HISTORY_LIMIT,
+                            1 => HISTORY_LIMIT,
+                            2 => 17,
+                            _ => -31,
+                        };
+                        history.update(board.side_to_move(), mv, bonus);
+                    }
+                }
+                let mut expected = source.as_slice().to_vec();
+                expected.sort_unstable_by_key(|&mv| {
+                    quiet_history_key(board, mv, tt, &history)
+                });
+                let mut actual = MoveList::new(board);
+                let calls = order_packed(&mut actual, |mv| {
+                    let key = quiet_history_key(board, mv, tt, &history);
+                    packed_key(key.0, key.1, mv)
+                });
+                assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
+                assert_eq!(calls, if source.len() < 2 { 0 } else { source.len() as u64 });
+                if !learned {
+                    let mut plain = MoveList::new(board);
+                    order_packed(&mut plain, |mv| {
+                        packed_key(ordering_key(board, mv, tt).0, 0, mv)
+                    });
+                    assert_eq!(plain.as_slice(), expected.as_slice());
+                }
+                let mut dispatched = MoveList::new(board);
+                order_moves_with_history(board, &mut dispatched, tt, &history);
+                assert_eq!(dispatched.as_slice(), expected.as_slice());
+            }
+        }
+    }
+
+    #[test]
+    fn scalar_sort_matches_full_tuple_sequences_on_2560_legal_seeded_boards() {
+        let mut tested = 0;
+        for mut state in [1u64, 7, 42, 123, 456, 789, 20261215, 20261216] {
+            let mut board = Board::default();
+            for _ in 0..320 {
+                check(&board);
+                tested += 1;
+                let moves = MoveList::new(&board);
+                if moves.is_empty() || board.halfmove_clock() >= 100 {
+                    board = Board::default();
+                    continue;
+                }
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                board.play_unchecked(moves.as_slice()[(state % moves.len() as u64) as usize]);
+            }
+        }
+        assert_eq!(tested, 2560);
+    }
+
+    #[test]
+    fn scalar_sort_covers_special_moves_mined_histories_and_scratch_sizes() {
+        for fixture in crate::fixtures::suite()
+            .chain(crate::fixtures::SMOKE_OPENINGS.iter())
+            .chain(crate::fixtures::MINED_SMOKE.iter())
+        {
+            check(fixture.position().unwrap().board());
+        }
+        for fen in [
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
+            "1r5k/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/p7/1R5K b - - 0 1",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+            "7k/6Q1/6K1/8/8/8/8/8 b - - 100 1",
+        ] {
+            check(&fen.parse().unwrap());
+        }
+        let ordinary = std::mem::size_of::<[((i32, u8, u8, u8), Move); crate::position::MAX_MOVES]>();
+        let history = std::mem::size_of::<[((i32, i32, u8, u8, u8), Move); crate::position::MAX_MOVES]>();
+        let packed = std::mem::size_of::<[u64; crate::position::MAX_MOVES]>();
+        assert!(packed < ordinary && packed < history);
+        println!("packed_scratch ordinary_bytes={ordinary} history_bytes={history} packed_bytes={packed}");
     }
 }

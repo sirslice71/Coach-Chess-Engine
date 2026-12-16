@@ -108,6 +108,21 @@ $rejected=$false
 try { Assert-SourceRows @($sourceBefore) @($sourceBefore) | Out-Null } catch { $rejected=$true }
 if (-not $rejected) { throw 'Unexercised source experiment accepted.' }
 
+$packedControl='q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask'
+$packedContext=Feature-Context -ControlFeatures $packedControl -CandidateFeature 'packed-ordering'
+if ($packedContext.control -ne $packedControl -or $packedContext.candidate -ne "$packedControl,packed-ordering" -or $packedContext.historyCandidate -ne "$packedControl,pvs,quiet-history,movetime-overhead,packed-ordering") { throw 'Packed ordering context isolation failed.' }
+foreach ($badContext in @(
+    @{ control=''; candidate='packed-ordering' },
+    @{ control='q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter'; candidate='packed-ordering' },
+    @{ control=$packedControl; candidate='static-eval-cache' },
+    @{ control=$packedControl; candidate='q-source-mask' },
+    @{ control=$packedControl; candidate='aspiration' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Packed ordering bundled/redundant treatment accepted.' }
+}
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -142,5 +157,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=41; engineProcesses=0
+    cases=47; engineProcesses=0
 } | ConvertTo-Json

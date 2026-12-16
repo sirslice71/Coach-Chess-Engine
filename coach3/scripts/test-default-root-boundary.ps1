@@ -5,6 +5,8 @@ $current=(Get-Content -LiteralPath (Join-Path $root 'src\search.rs') -Raw).Repla
 $reference=(Get-Content -LiteralPath (Join-Path $ReferenceRoot 'src\search.rs') -Raw).Replace("`r`n","`n")
 $start=$reference.IndexOf('    fn search_selected<')
 $end=$reference.IndexOf('    fn visit(',$start)
+$optIn=$reference.IndexOf('    #[cfg(feature = "aspiration")]'+ "`n" +'    fn search_selected<',$start)
+if ($optIn -gt $start -and $optIn -lt $end) { $end=$optIn }
 if ($start -lt 0 -or $end -le $start) { throw 'Pinned root method bounds missing.' }
 $body=$reference.Substring($start,$end-$start)
 $prefix='    #[cfg(not(feature = "aspiration"))]' + "`n"
