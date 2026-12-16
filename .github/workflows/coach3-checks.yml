@@ -48,6 +48,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Independent-validator tests failed' }
           python scripts/test_cloud_artifact_mining.py
           if ($LASTEXITCODE -ne 0) { throw 'Artifact-mining tests failed' }
+          python scripts/test_cloud_packed_analysis.py
+          if ($LASTEXITCODE -ne 0) { throw 'Packed analysis tests failed' }
 
       - name: Install pinned Rust
         run: >
@@ -197,7 +199,7 @@ jobs:
 
 
   analyze:
-    if: contains(github.event.head_commit.message, '[coach3-analyze]')
+    if: contains(github.event.head_commit.message, '[coach3-analyze]') && !contains(github.event.head_commit.message, '[coach3-packed-analysis]')
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
@@ -261,5 +263,67 @@ jobs:
         with:
           name: coach3-artifact-mining
           path: coach3/artifacts/analysis-cloud/*.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  packed-analyze:
+    if: contains(github.event.head_commit.message, '[coach3-analyze]') && contains(github.event.head_commit.message, '[coach3-packed-analysis]')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Guard protected engine before report-only work
+        run: |
+          python scripts/cloud_artifact_mining.py guard
+          if ($LASTEXITCODE -ne 0) { throw 'Protected engine changed; marker cannot bypass verification' }
+
+      - name: Test independent validators and packed artifact miner
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules-library installation failed' }
+          python scripts/test_cloud_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw 'Rules-validator tests failed' }
+          python scripts/test_cloud_artifact_mining.py
+          if ($LASTEXITCODE -ne 0) { throw 'Original miner tests failed' }
+          python scripts/test_cloud_packed_analysis.py
+          if ($LASTEXITCODE -ne 0) { throw 'Packed miner tests failed' }
+
+      - name: Read exact verified packed smoke reports
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "16988001328"
+          run-id: "49771469756"
+          github-token: ${{ github.token }}
+          path: ${{ github.workspace }}/coach3/artifacts/packed-analysis-input
+
+      - name: Revalidate and summarize without engine launches
+        run: |
+          python scripts/cloud_packed_analysis.py --input artifacts/packed-analysis-input --output artifacts/packed-analysis-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Packed artifact analysis failed' }
+
+      - name: Preserve packed report-only analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach3-packed-analysis
+          path: coach3/artifacts/packed-analysis-cloud/*.json
           retention-days: 7
           if-no-files-found: ignore

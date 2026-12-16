@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 import statistics
 import subprocess
 
-LAST_TESTED_SOURCE = "29ce0297a7016b3366e5dcb956cc400beb59721e"
+LAST_TESTED_SOURCE = "3ccb351991b07ccd541ae065619f070da81caf77"
 SMOKE_SOURCE = "eab389dd47082dbcc8c6b434115ae3adaf23a4ec"
 CACHE_SOURCE = "9953db87d9d3dffba8733e5d1a3df09922aac02e"
 CANDIDATE = "Candidate Coach3"
@@ -37,6 +37,8 @@ def allowed_analysis_path(path):
         ".github/workflows/coach3-checks.yml",
         "coach3/scripts/cloud_artifact_mining.py",
         "coach3/scripts/test_cloud_artifact_mining.py",
+        "coach3/scripts/cloud_packed_analysis.py",
+        "coach3/scripts/test_cloud_packed_analysis.py",
     }:
         return True
     return (
