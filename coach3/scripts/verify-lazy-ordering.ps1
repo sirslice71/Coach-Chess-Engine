@@ -6,7 +6,7 @@ param(
     [switch]$NormalizeBuildPath,
     [ValidateSet('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering')][string]$ControlFeatures = '',
     [switch]$DeferredRepair,
-    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch')]
+    [ValidateSet('lazy-ordering','lazy-deferred-repair','q-tactical-ordering','q-check-eval','eval-tables','throughput-experiments','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')]
     [string]$Experiment = 'lazy-ordering',
     [ValidateRange(3,6)][int]$MeasureDepth = 4,
     [switch]$IdleConfirmed
@@ -18,7 +18,7 @@ if ($DeferredRepair) {
     $Experiment = 'lazy-deferred-repair'
 }
 $DeferredRepair = $Experiment -eq 'lazy-deferred-repair'
-if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
+if ($NormalizeBuildPath -and (-not $Cloud -or $env:GITHUB_ACTIONS -cne 'true' -or $Experiment -notin @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source'))) { throw 'Normalized probe builds require this bounded GitHub cloud experiment.' }
 $isHeap = $Experiment -in @('lazy-ordering','lazy-deferred-repair')
 $candidateFeature = if ($DeferredRepair) { 'lazy-ordering' } else { $Experiment }
 $comparisonDepths = @(@(3,4,$MeasureDepth) | Select-Object -Unique)
@@ -30,6 +30,7 @@ $expectedSavings = @(
         'q-batch-filter' { @('q_filter_checks') }
         'static-eval-cache' { @('eval_computations') }
         'q-source-mask' { @('gen_calls','generated_moves','q_filter_batches') }
+        'q-pawn-source' { @('q_source_attack_calls') }
         'packed-small-scratch' { @('scratch_logical_scratch_slots') }
         'throughput-experiments' { @('order_keys','eval_calls') }
         default { @() }
@@ -129,7 +130,7 @@ function Median([double[]]$Values) {
 
 function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($ControlFeatures -notin @('','q-tactical-ordering','q-tactical-ordering,eval-tables','q-tactical-ordering,eval-tables,q-legal-probe','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask','q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering')) { throw 'Unsupported control feature context.' }
-    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch')) { throw 'Unsupported single-treatment feature context.' }
+    if ($ControlFeatures -and $CandidateFeature -notin @('eval-tables','q-check-eval','q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) { throw 'Unsupported single-treatment feature context.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables' -and $CandidateFeature -notin @('q-check-eval','q-legal-probe')) { throw 'Filter/table control permits only isolated check-eval or legal-probe treatments.' }
     if ($CandidateFeature -eq 'q-legal-probe' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables') { throw 'Legal-probe experiment requires the verified filter/table control.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe' -and $CandidateFeature -ne 'q-batch-filter') { throw 'Probe control permits only the isolated batch-filter treatment.' }
@@ -139,8 +140,9 @@ function Feature-Context([string]$ControlFeatures, [string]$CandidateFeature) {
     if ($CandidateFeature -eq 'q-source-mask' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter') { throw 'Source-mask experiment requires the verified cache-OFF batch control.' }
     if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask' -and $CandidateFeature -ne 'packed-ordering') { throw 'Source-mask control permits only isolated packed ordering.' }
     if ($CandidateFeature -eq 'packed-ordering' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask') { throw 'Packed ordering requires the verified source-mask control.' }
-    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering' -and $CandidateFeature -ne 'packed-small-scratch') { throw 'Packed control permits only isolated short scratch.' }
+    if ($ControlFeatures -eq 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering' -and $CandidateFeature -notin @('packed-small-scratch','q-pawn-source')) { throw 'Packed control permits only isolated short scratch or pawn batching.' }
     if ($CandidateFeature -eq 'packed-small-scratch' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering') { throw 'Short scratch requires the verified packed control.' }
+    if ($CandidateFeature -eq 'q-pawn-source' -and $ControlFeatures -ne 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering') { throw 'Pawn source batching requires the verified full packed control.' }
     $control = $ControlFeatures
     $historyControl = (@($control,'pvs,quiet-history,movetime-overhead') | Where-Object { $_ }) -join ','
     $candidate = (@($control,$CandidateFeature) | Where-Object { $_ }) -join ','
@@ -182,6 +184,31 @@ function Assert-ScratchRow($Row,[bool]$Packed,[bool]$Small) {
     if ([long]$Row.scratch_small_moves -lt 2L*[long]$Row.scratch_small_sorts -or [long]$Row.scratch_small_moves -gt 16L*[long]$Row.scratch_small_sorts) { throw 'Short route move range differs.' }
     $minimum=if ($Small) { 17L } else { 2L }
     if ([long]$Row.scratch_large_moves -lt $minimum*[long]$Row.scratch_large_sorts -or [long]$Row.scratch_large_moves -gt 256L*[long]$Row.scratch_large_sorts) { throw 'Full route move range differs.' }
+}
+
+function Assert-PawnRows($Before,$After) {
+    if (-not $Before.Count -or $Before.Count -ne $After.Count) { throw 'Pawn accounting corpus mismatch.' }
+    $totals=[ordered]@{ referenceAttackCalls=0L; candidateAttackCalls=0L; bulkMaps=0L; batchedOrigins=0L }
+    for ($i=0; $i -lt $Before.Count; $i++) {
+        $a=$Before[$i]; $b=$After[$i]
+        foreach ($row in @($a,$b)) {
+            foreach ($field in @('q_source_masks','q_source_attack_calls','q_pawn_maps','q_pawn_origins')) {
+                if ([string]$row.$field -notmatch '^\d+$') { throw "Invalid pawn counter: $field" }
+                [long]::Parse([string]$row.$field) | Out-Null
+            }
+        }
+        if ([long]$a.q_pawn_maps -ne 0 -or [long]$a.q_pawn_origins -ne 0) { throw 'Pawn control recorded bulk activity.' }
+        if ([long]$a.q_source_masks -ne [long]$b.q_source_masks) { throw 'Source scan count changed.' }
+        if ([long]$a.q_source_attack_calls-[long]$b.q_source_attack_calls -ne [long]$b.q_pawn_origins) { throw 'Saved attack API calls differ from covered pawn origins.' }
+        if ([long]$b.q_pawn_maps -gt [long]$b.q_source_masks -or [long]$b.q_pawn_maps -gt [long]$b.q_pawn_origins -or [long]$b.q_pawn_origins -gt 64L*[long]$b.q_pawn_maps) { throw 'Bulk map/origin partition impossible.' }
+        $totals.referenceAttackCalls += [long]$a.q_source_attack_calls
+        $totals.candidateAttackCalls += [long]$b.q_source_attack_calls
+        $totals.bulkMaps += [long]$b.q_pawn_maps
+        $totals.batchedOrigins += [long]$b.q_pawn_origins
+    }
+    if ($totals.bulkMaps -le 0 -or $totals.batchedOrigins -le 0) { throw 'Bulk pawn maps not exercised.' }
+    $totals['interpretation']='Actual saved attack API calls plus explicit bulk mask/origin work; not zero CPU cost, hardware writes or Elo.'
+    return $totals
 }
 
 function Assert-SourceRows($Before,$After) {
@@ -297,7 +324,7 @@ try {
         Compare-Exact $historyCandidate $historyDeferred 'history-deferred-preservation'
         $exactComparisons += 4 * 20 * $comparisonDepths.Count
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
         $ordinary = Build-Engine -Source $root -Features '' -Name 'ordinary'
         $ordinaryHistory = Build-Engine -Source $root -Features 'pvs,quiet-history,movetime-overhead' -Name 'ordinary-history'
         $oldOrdinary = Build-Engine -Source $ReferenceRoot -Features '' -Name 'pinned-ordinary'
@@ -320,7 +347,7 @@ try {
             @{ reference=$control; candidate=$candidate; name='walk-candidate-preservation' },
             @{ reference=$historyControl; candidate=$historyCandidate; name='walk-history-candidate-preservation' }
         )
-        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch')) {
+        if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
             $walkPairs += @(
                 @{ reference=$oldOrdinary; candidate=$ordinary; name='walk-ordinary-default' },
                 @{ reference=$oldOrdinaryHistory; candidate=$ordinaryHistory; name='walk-ordinary-history' }
@@ -347,6 +374,7 @@ try {
     $aspirationFields=@('asp_direct_requests','asp_direct_interruptions','asp_narrow_attempts','asp_narrow_interruptions','asp_window_successes','asp_fail_lows','asp_fail_highs','asp_full_researches','asp_research_interruptions','asp_reported_iterations')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
     $scratchFields=@('scratch_sorts','scratch_small_sorts','scratch_large_sorts','scratch_moves','scratch_small_moves','scratch_large_moves','scratch_logical_scratch_slots')
+    $counterFields += @('q_pawn_maps','q_pawn_origins')
     $counterFields += $scratchFields
     $counterFields += $aspirationFields
     $counterFields += @('q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty')
@@ -354,6 +382,7 @@ try {
     $counterFields += @('q_filter_checks','q_filter_batches')
     $counterFields += @('ttp_probes','ttp_empty','ttp_collisions','ttp_root_hits','ttp_depth_rejected','ttp_exact_cutoffs','ttp_lower_cutoffs','ttp_upper_cutoffs','ttp_bound_rejected','ttp_stores','ttp_empty_stores','ttp_same_key_stores','ttp_collision_stores')
     $allowedCounterChanges = @($expectedSavings)
+    if ($Experiment -eq 'q-pawn-source') { $allowedCounterChanges += @('q_pawn_maps','q_pawn_origins') }
     if ($Experiment -eq 'packed-small-scratch') { $allowedCounterChanges += @('scratch_small_sorts','scratch_large_sorts','scratch_small_moves','scratch_large_moves') }
     if ($Experiment -eq 'packed-ordering') { $allowedCounterChanges += $scratchFields }
     if ($Experiment -eq 'q-source-mask') { $allowedCounterChanges += @('q_source_masks','q_source_attack_calls','q_source_candidates','q_source_empty') }
@@ -396,7 +425,7 @@ try {
             }
         }
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
         $plainRows['ordinary'] = @(Suite -Exe $ordinary -Path (Join-Path $OutputDirectory 'ordinary-raw.tsv'))
         $plainRows['ordinary-history'] = @(Suite -Exe $ordinaryHistory -Path (Join-Path $OutputDirectory 'ordinary-history-raw.tsv'))
         $plainRows['pinned-control'] = $plainRows['control']
@@ -471,6 +500,8 @@ try {
             }
             $generatorInventory = $null
             $scratchInventory = $null
+            $pawnInventory = $null
+            if ($Experiment -eq 'q-pawn-source') { $pawnInventory = Assert-PawnRows $before $after }
             if ($Experiment -eq 'packed-small-scratch') {
                 $controlScratch=[ordered]@{}; $candidateScratch=[ordered]@{}
                 foreach ($field in $scratchFields) {
@@ -496,13 +527,13 @@ try {
             }
             $work += [ordered]@{
                 experiment=$Experiment; reference=$pair.reference; candidate=$pair.candidate
-                depth=$MeasureDepth; targetedWork=$savings; generatorInventory=$generatorInventory; scratchInventory=$scratchInventory
+                depth=$MeasureDepth; targetedWork=$savings; generatorInventory=$generatorInventory; scratchInventory=$scratchInventory; pawnInventory=$pawnInventory
                 interpretation='Exact search fingerprints and non-targeted counters preserved. Operation savings are not speed or Elo proof.'
             }
         }
     }
     $work | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'ordering-work.json') -Encoding UTF8
-    if ($Experiment -in @('packed-ordering','packed-small-scratch')) {
+    if ($Experiment -in @('packed-ordering','packed-small-scratch','q-pawn-source')) {
         $minedComparisons=0
         foreach ($pair in @(
             @{ reference=$oldControl; candidate=$control; name='mined-control' },
@@ -521,7 +552,7 @@ try {
         [ordered]@{ status='PASS'; additionalMinedExactChecks=$minedComparisons; seed=20261215 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
         Get-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
     }
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering,packed-small-scratch'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering,packed-small-scratch,q-pawn-source'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.
@@ -538,7 +569,7 @@ try {
             @{ name='history-eager-v-deferred'; reference='history-control'; candidate='history-deferred'; referenceExe=$historyControl; candidateExe=$historyDeferred }
         )
     }
-    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch')) {
+    if ($Experiment -in @('q-legal-probe','q-batch-filter','static-eval-cache','q-source-mask','packed-ordering','packed-small-scratch','q-pawn-source')) {
         $timingPairs += @(
             @{ name="pinned-control-v-$Experiment"; reference='pinned-control'; candidate='candidate'; referenceExe=$oldControl; candidateExe=$candidate },
             @{ name="pinned-history-control-v-$Experiment"; reference='pinned-history-control'; candidate='history-candidate'; referenceExe=$oldHistoryControl; candidateExe=$historyCandidate },

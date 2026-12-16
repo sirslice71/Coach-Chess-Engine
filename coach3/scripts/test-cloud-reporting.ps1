@@ -7,9 +7,9 @@ if ($errors.Count) { throw "Harness parse errors: $errors" }
 $functions = @($ast.FindAll({
     param($node)
     $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows','Assert-ScratchRow')
+        $node.Name -in @('Median','Position-Summary','Feature-Context','Assert-EvaluationRow','Assert-SourceRows','Assert-ScratchRow','Assert-PawnRows')
 },$true))
-if ($functions.Count -ne 6) { throw 'Reporting helper definitions missing or duplicated.' }
+if ($functions.Count -ne 7) { throw 'Reporting helper definitions missing or duplicated.' }
 . ([scriptblock]::Create(($functions | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine))
 $baseContext = Feature-Context -ControlFeatures '' -CandidateFeature 'eval-tables'
 if ($baseContext.control -ne '' -or $baseContext.candidate -ne 'eval-tables' -or $baseContext.historyControl -ne 'pvs,quiet-history,movetime-overhead' -or $baseContext.historyCandidate -ne 'pvs,quiet-history,movetime-overhead,eval-tables') { throw 'Unflagged feature-context regression.' }
@@ -181,6 +181,44 @@ $rejected=$false
 try { Assert-ScratchRow $fullScratch $false $false } catch { $rejected=$true }
 if (-not $rejected) { throw 'Disabled packed sort recorded activity.' }
 
+$pawnContext=Feature-Context -ControlFeatures $shortControl -CandidateFeature 'q-pawn-source'
+if ($pawnContext.candidate -ne "$shortControl,q-pawn-source" -or $pawnContext.historyCandidate -ne "$shortControl,pvs,quiet-history,movetime-overhead,q-pawn-source") { throw 'Pawn source context isolation failed.' }
+foreach ($badContext in @(
+    @{ control=''; candidate='q-pawn-source' },
+    @{ control=$packedControl; candidate='q-pawn-source' },
+    @{ control=$shortControl; candidate='q-source-mask' }
+)) {
+    $rejected=$false
+    try { Feature-Context -ControlFeatures $badContext.control -CandidateFeature $badContext.candidate | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Bundled/redundant pawn treatment accepted.' }
+}
+$pawnBefore=[pscustomobject]@{ q_source_masks=10; q_source_attack_calls=100; q_pawn_maps=0; q_pawn_origins=0 }
+$pawnAfter=[pscustomobject]@{ q_source_masks=10; q_source_attack_calls=70; q_pawn_maps=8; q_pawn_origins=30 }
+$pawnTotals=Assert-PawnRows @($pawnBefore) @($pawnAfter)
+if ($pawnTotals.bulkMaps -ne 8 -or $pawnTotals.batchedOrigins -ne 30 -or $pawnTotals.referenceAttackCalls-$pawnTotals.candidateAttackCalls -ne 30) { throw 'Pawn accounting sums failed.' }
+foreach ($change in @(
+    @{ field='q_source_masks'; value=11 },
+    @{ field='q_source_attack_calls'; value=69 },
+    @{ field='q_pawn_maps'; value=31 },
+    @{ field='q_pawn_maps'; value=0 },
+    @{ field='q_pawn_origins'; value='NaN' },
+    @{ field='q_source_attack_calls'; value=-1 }
+)) {
+    $bad=$pawnAfter | Select-Object *
+    $bad.($change.field)=$change.value
+    $rejected=$false
+    try { Assert-PawnRows @($pawnBefore) @($bad) | Out-Null } catch { $rejected=$true }
+    if (-not $rejected) { throw 'Invalid pawn accounting accepted.' }
+}
+$bad=$pawnBefore | Select-Object *
+$bad.q_pawn_maps=1
+$rejected=$false
+try { Assert-PawnRows @($bad) @($pawnAfter) | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Pawn control recorded bulk activity.' }
+$rejected=$false
+try { Assert-PawnRows @($pawnBefore) @($pawnBefore) | Out-Null } catch { $rejected=$true }
+if (-not $rejected) { throw 'Unexercised pawn maps accepted.' }
+
 $rounds = @([ordered]@{ excludedWarmup=$true; referenceMs=999.0 })
 for ($round=1; $round -le 6; $round++) {
     $rounds += [ordered]@{ excludedWarmup=$false; referenceMs=20.0 }
@@ -215,5 +253,5 @@ foreach ($case in $badSets) {
 [ordered]@{
     result='PASS'; legacyOrderedDictionaryTotal=$legacyTotal; legacyError=$legacyError
     explicitNumericTotal=$referenceTotal; indexedSampleCount=$legacyCallCount
-    cases=65; engineProcesses=0
+    cases=78; engineProcesses=0
 } | ConvertTo-Json

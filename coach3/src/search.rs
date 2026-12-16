@@ -101,6 +101,8 @@ pub struct QuiescenceProfile {
     pub q_source_attack_calls: u64,
     pub q_source_candidates: u64,
     pub q_source_empty: u64,
+    pub q_pawn_maps: u64,
+    pub q_pawn_origins: u64,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -516,7 +518,124 @@ impl Searcher {
     }
 
     #[cfg(any(feature = "q-source-mask", test))]
+    #[cfg(not(feature = "q-pawn-source"))]
     fn q_tactical_sources(&mut self, board: &Board) -> cozy_chess::BitBoard {
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile.q_source_masks += 1;
+        }
+        let color = board.side_to_move();
+        let targets = board.colors(!color);
+        let blockers = board.occupied();
+        let pawns = board.colored_pieces(color, Piece::Pawn);
+        let mut sources = pawns & cozy_chess::Rank::Seventh.relative_to(color).bitboard();
+        if board.en_passant().is_some() {
+            sources |= pawns;
+        }
+        for from in pawns & !sources {
+            #[cfg(feature = "profile")]
+            {
+                self.q_profile.q_source_attack_calls += 1;
+            }
+            if !(cozy_chess::get_pawn_attacks(from, color) & targets).is_empty() {
+                sources |= from.bitboard();
+            }
+        }
+        for piece in [
+            Piece::Knight,
+            Piece::Bishop,
+            Piece::Rook,
+            Piece::Queen,
+            Piece::King,
+        ] {
+            for from in board.colored_pieces(color, piece) {
+                #[cfg(feature = "profile")]
+                {
+                    self.q_profile.q_source_attack_calls += 1 + u64::from(piece == Piece::Queen);
+                }
+                let attacks = match piece {
+                    Piece::Knight => cozy_chess::get_knight_moves(from),
+                    Piece::Bishop => cozy_chess::get_bishop_moves(from, blockers),
+                    Piece::Rook => cozy_chess::get_rook_moves(from, blockers),
+                    Piece::Queen => {
+                        cozy_chess::get_bishop_moves(from, blockers)
+                            | cozy_chess::get_rook_moves(from, blockers)
+                    }
+                    Piece::King => cozy_chess::get_king_moves(from),
+                    Piece::Pawn => unreachable!("pawns handled separately"),
+                };
+                if !(attacks & targets).is_empty() {
+                    sources |= from.bitboard();
+                }
+            }
+        }
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile.q_source_candidates += sources.len() as u64;
+        }
+        sources
+    }
+
+    #[cfg(feature = "q-pawn-source")]
+    fn q_tactical_sources(&mut self, board: &Board) -> cozy_chess::BitBoard {
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile.q_source_masks += 1;
+        }
+        let color = board.side_to_move();
+        let targets = board.colors(!color);
+        let blockers = board.occupied();
+        let pawns = board.colored_pieces(color, Piece::Pawn);
+        let mut sources = pawns & cozy_chess::Rank::Seventh.relative_to(color).bitboard();
+        if board.en_passant().is_some() {
+            sources |= pawns;
+        }
+        let remaining = pawns & !sources;
+        if !remaining.is_empty() {
+            #[cfg(feature = "profile")]
+            {
+                self.q_profile.q_pawn_maps += 1;
+                self.q_profile.q_pawn_origins += remaining.len() as u64;
+            }
+            sources |= pawn_capture_sources(remaining, targets, color);
+        }
+        for piece in [
+            Piece::Knight,
+            Piece::Bishop,
+            Piece::Rook,
+            Piece::Queen,
+            Piece::King,
+        ] {
+            for from in board.colored_pieces(color, piece) {
+                #[cfg(feature = "profile")]
+                {
+                    self.q_profile.q_source_attack_calls += 1 + u64::from(piece == Piece::Queen);
+                }
+                let attacks = match piece {
+                    Piece::Knight => cozy_chess::get_knight_moves(from),
+                    Piece::Bishop => cozy_chess::get_bishop_moves(from, blockers),
+                    Piece::Rook => cozy_chess::get_rook_moves(from, blockers),
+                    Piece::Queen => {
+                        cozy_chess::get_bishop_moves(from, blockers)
+                            | cozy_chess::get_rook_moves(from, blockers)
+                    }
+                    Piece::King => cozy_chess::get_king_moves(from),
+                    Piece::Pawn => unreachable!("pawns handled separately"),
+                };
+                if !(attacks & targets).is_empty() {
+                    sources |= from.bitboard();
+                }
+            }
+        }
+        #[cfg(feature = "profile")]
+        {
+            self.q_profile.q_source_candidates += sources.len() as u64;
+        }
+        sources
+    }
+
+    #[cfg(test)]
+    fn q_tactical_sources_loop_reference(&mut self, board: &Board) -> cozy_chess::BitBoard {
         #[cfg(feature = "profile")]
         {
             self.q_profile.q_source_masks += 1;
@@ -1788,6 +1907,22 @@ fn ordering_key(board: &Board, mv: Move, tt_move: Option<Move>) -> (i32, u8, u8,
         mv.to as u8,
         mv.promotion.map_or(0, |p| p as u8 + 1),
     )
+}
+
+#[cfg(any(feature = "q-pawn-source", test))]
+fn pawn_capture_sources(
+    pawns: cozy_chess::BitBoard,
+    targets: cozy_chess::BitBoard,
+    color: cozy_chess::Color,
+) -> cozy_chess::BitBoard {
+    let left = (targets & !cozy_chess::File::A.bitboard()).0;
+    let right = (targets & !cozy_chess::File::H.bitboard()).0;
+    let origins = if color == cozy_chess::Color::White {
+        cozy_chess::BitBoard((left >> 9) | (right >> 7))
+    } else {
+        cozy_chess::BitBoard((left << 7) | (right << 9))
+    };
+    pawns & origins
 }
 
 fn piece_value(piece: Piece) -> i32 {
@@ -4033,5 +4168,135 @@ mod small_scratch_tests {
             searcher.ordering_scratch_profile(),
             OrderingScratchProfile::default()
         );
+    }
+}
+
+#[cfg(test)]
+mod q_pawn_source_tests {
+    use super::*;
+    use cozy_chess::{BitBoard, Color, Square};
+
+    fn oracle(pawns: BitBoard, targets: BitBoard, color: Color) -> BitBoard {
+        let mut result = BitBoard::EMPTY;
+        for from in pawns {
+            if !(cozy_chess::get_pawn_attacks(from, color) & targets).is_empty() {
+                result |= from.bitboard();
+            }
+        }
+        result
+    }
+
+    #[test]
+    fn inverse_pawn_map_matches_all_square_pairs_both_colors_and_edges() {
+        for color in Color::ALL {
+            for from in Square::ALL {
+                for target in Square::ALL {
+                    let pawns = from.bitboard();
+                    let targets = target.bitboard();
+                    assert_eq!(
+                        pawn_capture_sources(pawns, targets, color),
+                        oracle(pawns, targets, color),
+                        "{color:?} {from} {target}"
+                    );
+                }
+            }
+            for pawns in [BitBoard::EMPTY, BitBoard::FULL, cozy_chess::File::A.bitboard(), cozy_chess::File::H.bitboard()] {
+                for targets in [BitBoard::EMPTY, BitBoard::FULL, cozy_chess::Rank::First.bitboard(), cozy_chess::Rank::Eighth.bitboard()] {
+                    assert_eq!(pawn_capture_sources(pawns, targets, color), oracle(pawns, targets, color));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn inverse_pawn_map_matches_arbitrary_multi_bit_oracle() {
+        let mut state = 20261216u64;
+        for _ in 0..4096 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let pawns = BitBoard(state);
+            state = state.rotate_left(23).wrapping_mul(0x517c_c1b7_2722_0a95);
+            let targets = BitBoard(state);
+            for color in Color::ALL {
+                assert_eq!(pawn_capture_sources(pawns, targets, color), oracle(pawns, targets, color));
+            }
+        }
+    }
+
+    fn check(board: &Board, reference: &mut Searcher, candidate: &mut Searcher) {
+        let before_reference = reference.quiescence_profile();
+        let before_candidate = candidate.quiescence_profile();
+        let expected = reference.q_tactical_sources_loop_reference(board);
+        let actual = candidate.q_tactical_sources(board);
+        assert_eq!(actual, expected, "{board}");
+        let old = reference.quiescence_profile();
+        let new = candidate.quiescence_profile();
+        if cfg!(feature = "profile") {
+            let saved = (old.q_source_attack_calls - before_reference.q_source_attack_calls)
+                - (new.q_source_attack_calls - before_candidate.q_source_attack_calls);
+            let maps = new.q_pawn_maps - before_candidate.q_pawn_maps;
+            let origins = new.q_pawn_origins - before_candidate.q_pawn_origins;
+            assert_eq!(old.q_pawn_maps, 0);
+            assert_eq!(old.q_pawn_origins, 0);
+            if cfg!(feature = "q-pawn-source") {
+                assert_eq!(saved, origins);
+                assert!(maps <= origins && origins <= 64 * maps && maps <= 1);
+            } else {
+                assert_eq!(saved + maps + origins, 0);
+            }
+        }
+        let full = MoveList::new(board);
+        let expected: Vec<_> = full.as_slice().iter().copied()
+            .filter(|&mv| is_tactical(board, mv)).collect();
+        let actual = candidate.generate_q_tactical_sourced(board);
+        assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
+    }
+
+    #[test]
+    fn exact_source_masks_and_tactics_match_on_2560_legal_boards() {
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        let mut tested = 0;
+        for mut state in [1u64, 7, 42, 123, 456, 789, 20261215, 20261216] {
+            let mut board = Board::default();
+            for _ in 0..320 {
+                check(&board, &mut reference, &mut candidate);
+                tested += 1;
+                let moves = MoveList::new(&board);
+                if moves.is_empty() || board.halfmove_clock() >= 100 {
+                    board = Board::default();
+                    continue;
+                }
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                board.play_unchecked(moves.as_slice()[(state % moves.len() as u64) as usize]);
+            }
+        }
+        assert_eq!(tested, 2560);
+    }
+
+    #[test]
+    fn exact_sources_preserve_ep_promotion_pins_and_check_candidates() {
+        let mut reference = Searcher::new(1);
+        let mut candidate = Searcher::new(1);
+        for fixture in crate::fixtures::suite()
+            .chain(crate::fixtures::SMOKE_OPENINGS.iter())
+            .chain(crate::fixtures::MINED_SMOKE.iter())
+        {
+            check(fixture.position().unwrap().board(), &mut reference, &mut candidate);
+        }
+        for fen in [
+            "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+            "4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
+            "1r5k/P7/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/p7/1R5K b - - 0 1",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "4k3/8/8/8/8/8/8/r3K3 w - - 0 1",
+        ] {
+            check(&fen.parse().unwrap(), &mut reference, &mut candidate);
+        }
     }
 }

@@ -43,6 +43,12 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert_eq!(values.len(), columns.len());
         let value = |name| values[index(name)].parse::<u64>().unwrap();
         let probes = value("ttp_probes");
+        assert!(value("q_pawn_maps") <= value("q_source_masks"));
+        assert!(value("q_pawn_maps") <= value("q_pawn_origins"));
+        assert!(value("q_pawn_origins") <= 64 * value("q_pawn_maps"));
+        if !cfg!(all(feature = "profile", feature = "q-pawn-source")) {
+            assert_eq!(value("q_pawn_maps") + value("q_pawn_origins"), 0);
+        }
         let scratch_fields = [
             "scratch_sorts",
             "scratch_small_sorts",
