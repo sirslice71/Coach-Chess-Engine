@@ -232,7 +232,9 @@ jobs:
 
       - name: Preregistered paired-color smoke
         if: contains(github.event.head_commit.message, '[coach3-smoke]')
-        run: .\scripts\run-cloud-smoke.ps1 -Experiment packed-ordering
+        env:
+          COACH3_SMOKE_EXPERIMENT: ${{ contains(github.event.head_commit.message, '[coach3-king-smoke]') && 'king-capture-ordering' || 'packed-ordering' }}
+        run: .\scripts\run-cloud-smoke.ps1 -Experiment $env:COACH3_SMOKE_EXPERIMENT
 
       - name: Preserve diagnostic reports
         if: always()
