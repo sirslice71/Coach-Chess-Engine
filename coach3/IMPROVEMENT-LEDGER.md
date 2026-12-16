@@ -511,3 +511,20 @@ and accumulated interruption budgets. Preserve literal disabled root body and
 all992 transparent checks, add324 exact+184 policy lab cases with independently
 forced roots/raw mate checks. Cache stays OFF. No match or promotion.
 [Preregistered aspiration protocol](ASPIRATION-PLAN.md).
+
+### Aspiration Outcome
+
+Source `dab9b6f222a89602cce581e7c371ceebad909625`; [run 49755628536](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49755628536)
+passed1206 tests, all1500 lab checks,80 raw-score/80 profile parity checks,
+strict/compatibility/source guards. Same-source/pinned PVS ratios1.006490/
+0.997586 vs disabled-control1.013259; history1.011557/1.010446 vs1.000378.
+Mixed fixtures, no retries in standard-corpus windows. Correct opt-in but not
+a supported broad speed step; no match, width/host/seed tuning or promotion.
+Reporter-only failed run and setup failures retained in
+[full evidence](evidence/aspiration-20261216.json), [result](ASPIRATION-RESULT.md).
+
+Next compact u64 eager-sort keys that losslessly include moves and preserve
+the exact existing primary/history/from/to/promotion total order. Keep original
+disabled bodies and reference precedence, all992 transparent/counter/frozen/
+normalized/default/A/A gates; aspiration/cache/heaps/check-eval OFF in primary
+roles. Do not infer speed from byte counts. [Preregistered plan](PACKED-ORDERING-PLAN.md).
