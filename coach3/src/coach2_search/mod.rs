@@ -9,6 +9,7 @@ pub mod pos;
 pub mod search;
 pub mod see;
 pub mod tt;
+pub mod uci;
 
 pub use pos::{JsMove, Pos};
 pub use search::{Options, RootMove, Search, SearchResult, Stats, DEFAULT_HASH_MB};

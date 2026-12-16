@@ -85,6 +85,18 @@ impl Table {
         }
     }
 
+    /// `resetTableToFresh` (fresh = true) or `clear()` (fresh = false):
+    /// every slot unused and without a move; only a fresh reset zeroes the age.
+    pub fn reset(&mut self, fresh: bool) {
+        for slot in &mut self.slots {
+            slot.used = false;
+            slot.entry.mv = None;
+        }
+        if fresh {
+            self.age = 0;
+        }
+    }
+
     pub fn entries(&self) -> usize {
         self.slots.len()
     }

@@ -1,0 +1,213 @@
+"""Compare the opt-in Rust coach2-uci front end with the released Coach2 UciSession.
+
+Reference rows come from scripts/coach2_uci_reference.mjs, which sends each
+script command to the frozen Coach2 v2.0.0 UciSession (OpeningVariety off).
+The Rust engine runs one process per script session; after each command the
+verifier sends "isready" and takes every line before "readyok" as that
+command's response.
+
+Modes:
+- exact: every response line must be identical (go depth, depth-1 clock
+  shortcuts, terminal positions, errors, option rejections).
+- shape: timed searches. Both sides answer one info line and one bestmove;
+  the Rust move must be a reference root legal move, and "0000" only where
+  the reference also has no move.
+- options: the Rust "uci" answer must end with uciok and contain every
+  released option line except the ones for features not ported
+  (OpeningVariety, OpeningCaroD5, OpeningWeights, Telemetry).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+COMMAND = re.compile(r"^[A-Za-z0-9 /+.-]{1,4000}$")
+MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][nbrq]?$")
+MODES = ("exact", "shape", "options")
+NOT_PORTED = ("OpeningVariety", "OpeningCaroD5", "OpeningWeights", "Telemetry")
+INFO = re.compile(r"^info depth \d+ score (cp|mate) -?\d+( lowerbound| upperbound)? nodes \d+( pv( [a-h][1-8][a-h][1-8][nbrq]?)+)?$")
+TIMEOUT_S = 120
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def parse_script(text: str) -> list[dict]:
+    rows = []
+    seen = set()
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip("\r")
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        require(len(parts) == 4, f"uci script line {number} needs 4 tab-separated fields")
+        session, row_id, mode, command = parts
+        require(bool(ID.match(session)) and bool(ID.match(row_id)), f"bad session or id on line {number}")
+        require(row_id not in seen, f"duplicate id {row_id}")
+        seen.add(row_id)
+        require(mode in MODES, f"bad mode for {row_id}")
+        require(bool(COMMAND.match(command)), f"bad command for {row_id}")
+        require(command.split()[0] not in ("quit", "isready"), f"{row_id}: reserved command")
+        rows.append({"session": session, "id": row_id, "mode": mode, "command": command})
+    require(bool(rows), "no uci commands")
+    return rows
+
+
+def read_reference(text: str, rows: list[dict]) -> list[dict]:
+    refs = [json.loads(line) for line in text.split("\n") if line.strip()]
+    require(len(refs) == len(rows), f"reference has {len(refs)} rows, script has {len(rows)}")
+    for ref, row in zip(refs, rows):
+        for key in ("id", "session", "mode", "command"):
+            require(ref.get(key) == row[key], f"{row['id']}: reference {key} differs from script")
+        require(isinstance(ref.get("lines"), list) and all(isinstance(x, str) for x in ref["lines"]),
+                f"{row['id']}: reference lines missing")
+        if row["mode"] == "shape":
+            require(isinstance(ref.get("legal"), list) and all(MOVE.match(m) for m in ref["legal"]),
+                    f"{row['id']}: reference legal moves missing")
+    return refs
+
+
+class Engine:
+    def __init__(self, executable: str) -> None:
+        self.proc = subprocess.Popen([executable], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE)
+        self.stderr: list[bytes] = []
+        threading.Thread(target=lambda: self.stderr.extend(self.proc.stderr), daemon=True).start()
+
+    def ask(self, command: str) -> list[str]:
+        assert self.proc.stdin and self.proc.stdout
+        self.proc.stdin.write((command + "\nisready\n").encode("ascii"))
+        self.proc.stdin.flush()
+        lines: list[str] = []
+        box: dict = {}
+
+        def read() -> None:
+            while True:
+                raw = self.proc.stdout.readline()
+                if not raw:
+                    box["eof"] = True
+                    return
+                text = raw.decode("utf-8").rstrip("\r\n")
+                if text == "readyok":
+                    return
+                lines.append(text)
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        reader.join(TIMEOUT_S)
+        require(not reader.is_alive(), f"engine did not answer {command!r} within {TIMEOUT_S}s")
+        require("eof" not in box, f"engine exited after {command!r}")
+        return lines
+
+    def close(self) -> None:
+        try:
+            assert self.proc.stdin
+            self.proc.stdin.write(b"quit\n")
+            self.proc.stdin.flush()
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        code = self.proc.wait(TIMEOUT_S)
+        require(code == 0, f"engine exit code {code}")
+        require(not b"".join(self.stderr).strip(), "engine wrote to stderr")
+
+
+def compare(row: dict, ref: dict, got: list[str]) -> str | None:
+    want = ref["lines"]
+    if row["mode"] == "exact":
+        return None if got == want else f"expected {want!r}, got {got!r}"
+    if row["mode"] == "options":
+        if not got or got[-1] != "uciok":
+            return "uci answer must end with uciok"
+        missing = [line for line in want if line.startswith("option name ")
+                   and not any(f"option name {name} " in line for name in NOT_PORTED) and line not in got]
+        return f"missing option lines {missing!r}" if missing else None
+    if len(got) != 2 or not INFO.match(got[0]) or not got[1].startswith("bestmove "):
+        return f"bad timed answer {got!r}"
+    require(len(want) == 2 and want[1].startswith("bestmove "), f"{row['id']}: bad reference timed answer")
+    best, ref_best = got[1].split()[1], want[1].split()[1]
+    if (best == "0000") != (ref_best == "0000"):
+        return f"bestmove {best} versus reference {ref_best}"
+    if best != "0000" and best not in ref["legal"]:
+        return f"bestmove {best} is not a root legal move"
+    return None
+
+
+def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
+    mismatches = []
+    counts = {mode: 0 for mode in MODES}
+    nonempty = 0
+    engine = None
+    current = None
+    try:
+        for row, ref in zip(rows, refs):
+            if row["session"] != current:
+                if engine:
+                    engine.close()
+                engine = Engine(executable)
+                current = row["session"]
+            got = engine.ask(row["command"])
+            counts[row["mode"]] += 1
+            nonempty += bool(ref["lines"])
+            problem = compare(row, ref, got)
+            if problem:
+                mismatches.append({"id": row["id"], "command": row["command"], "problem": problem})
+    finally:
+        if engine:
+            engine.close()
+    return {"rows": len(rows), "modes": counts, "answeredCommands": nonempty, "mismatches": mismatches}
+
+
+def coverage(refs: list[dict]) -> None:
+    lines = [line for ref in refs for line in ref["lines"]]
+    cases = {
+        "mate score": re.compile(r"score mate -?[1-9]"),
+        "no legal moves": re.compile(r"^info depth 0 score (mate 0|cp 0) nodes 0$"),
+        "null bestmove": re.compile(r"^bestmove 0000$"),
+        "option rejection": re.compile(r"^info string \S.* rejected: "),
+        "illegal move": re.compile(r"^info string Illegal UCI move: "),
+        "unsupported go": re.compile(r"^info string .*not supported"),
+    }
+    for name, pattern in cases.items():
+        require(any(pattern.search(line) for line in lines), f"script no longer covers {name}")
+    require(sum(ref["mode"] == "exact" and any(l.startswith("bestmove ") and l != "bestmove 0000"
+                                                 for l in ref["lines"]) for ref in refs) >= 100,
+            "script needs at least 100 exact searched answers")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--executable", required=True)
+    parser.add_argument("--script", required=True)
+    parser.add_argument("--reference", required=True)
+    parser.add_argument("--report", required=True)
+    args = parser.parse_args()
+    script_bytes = Path(args.script).read_bytes()
+    rows = parse_script(script_bytes.decode("utf-8"))
+    refs = read_reference(Path(args.reference).read_bytes().decode("utf-8"), rows)
+    coverage(refs)
+    result = verify(args.executable, rows, refs)
+    result["status"] = "PASS" if not result["mismatches"] else "FAIL"
+    result["executableSha256"] = hashlib.sha256(Path(args.executable).read_bytes()).hexdigest()
+    result["scriptSha256"] = hashlib.sha256(script_bytes).hexdigest()
+    Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.report).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    summary = {k: result[k] for k in ("status", "rows", "modes", "answeredCommands")}
+    summary["mismatches"] = len(result["mismatches"])
+    print(json.dumps(summary, indent=2))
+    for item in result["mismatches"][:10]:
+        print(json.dumps(item), file=sys.stderr)
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

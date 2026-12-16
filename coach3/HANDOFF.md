@@ -19,6 +19,11 @@ Run49926223139, job153877656223 (verify):SUCCESS, including the 37-job exact sea
 Isolated coach2-search and coach2-eval features remain defaultOFF and are not called by playing search or UCI.
 Previous verified source:b4216fa37b54c80a0b585b4c834633ffa1788819, run49920906484/job153858974387/artifact17058735667 (full static evaluation).
 
+## Submitted Work: Opt-in Coach2 UCI Front End (pending CI)
+
+src/coach2_search/uci.rs plus binary coach2-uci (required-features coach2-search; default coach3 binary untouched) port the released UciSession protocol around the ported search and clock: uci, isready, ucinewgame, setoption (Hash default 256 MB, Move Overhead, Clear Hash, MiddlegameBoost, SoftIterationPct, plateau-gate options, released rejection text), position with fresh table reset, go, quit. Scores are side-to-move; errors print info string then bestmove 0000. Unreachable FENs that Rust refuses get "info string invalid FEN" and bestmove 0000 (released JS would search them).
+Local evidence:verify_coach2_uci.py PASS on reference-inputs/coach2-uci-script.tsv (327 commands, 316 exact line-for-line, 10 timed shape/legality, 1 option list) against the frozen UciSession with OpeningVariety off. Sentinels:test_coach2_uci.py. Not ported:OpeningVariety/OpeningCaroD5/OpeningWeights/Telemetry.
+
 ## Submitted Work: Coach2 Clock Policy (pending CI)
 
 src/coach2_search/clock.rs ports the time-management part of released js/uci/uciengine.js handleGo at efc9907: game phase and moves-to-go estimate, complexity multiplier (check, mobility, captures, phase, late-opening bonus, low-clock caps, opening throttle with urgency override), low-clock reserve, allocateMoveTime with overhead/safety buffer/floors/caps (fractional at tiny clocks), soft fraction 0.55, hard = alloc-5, scaled plateau gate (40% of game start clock, floor 30 s, cap 90 s, needs increment, min stop max(inc, 0.40 x budget)), single legal move or mate-in-one -> depth 1, go depth, go movetime (hard = movetime-overhead-5), unsupported go forms, fullmove tracking across position moves. ClockSession keeps gameStartClock until ucinewgame. Probe: coach2-search-lab --clock (TSV session,id,fen,moves,go tokens).
@@ -58,8 +63,8 @@ Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), the released fixed-depth search in coach2-search (verified run49926223139), and the released clock policy (submitted, see above).
-Next:verify the clock port in CI, then wire coach2-search into an opt-in UCI path (256 MB hash default, side-to-move scores, FEN boundary decision) and run an independent Coach2-versus-Coach3 paired comparison. No Coach3-versus-Coach2 strength comparison exists yet.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), the released fixed-depth search in coach2-search (verified run49926223139), the released clock policy and an opt-in UCI front end (both submitted, see above).
+Next:verify the clock and UCI front-end gates in CI, then run an independent Coach2-versus-Coach3 paired comparison (released Coach2 with OpeningVariety off versus coach2-uci, Hash 256 both, fixed prospective settings, distinct paired openings) with a plan committed before any game. No Coach3-versus-Coach2 strength comparison exists yet.
 
 ## Collaborator Evidence And Open Issues
 

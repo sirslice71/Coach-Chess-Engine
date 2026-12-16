@@ -241,10 +241,45 @@ pub struct Search {
 
 impl Search {
     pub fn new(pos: Pos, hash_mb: usize) -> Self {
+        Self::with_tables(
+            pos,
+            Table::new(hash_mb),
+            Table::new(qsearch_table_size_mb(hash_mb)),
+        )
+    }
+
+    /// Released UCI `resetEngine`: a new engine on `pos` that keeps the
+    /// table allocations but resets both tables to fresh.
+    pub fn reset_position(&mut self, pos: Pos) {
+        let placeholder = || Table::new(0);
+        let mut tt = std::mem::replace(&mut self.tt, placeholder());
+        let mut qtt = std::mem::replace(&mut self.qtt, placeholder());
+        tt.reset(true);
+        qtt.reset(true);
+        *self = Self::with_tables(pos, tt, qtt);
+    }
+
+    /// `setoption Hash`: new main and qsearch tables of the given size.
+    pub fn resize_hash(&mut self, hash_mb: usize) {
+        self.tt = Table::new(hash_mb);
+        self.qtt = Table::new(qsearch_table_size_mb(hash_mb));
+    }
+
+    /// `setoption Clear Hash`.
+    pub fn clear_hash(&mut self) {
+        self.tt.reset(false);
+        self.qtt.reset(false);
+    }
+
+    pub fn hash_mb(&self) -> usize {
+        self.tt.size_mb
+    }
+
+    fn with_tables(pos: Pos, tt: Table, qtt: Table) -> Self {
         Self {
             pos,
-            tt: Table::new(hash_mb),
-            qtt: Table::new(qsearch_table_size_mb(hash_mb)),
+            tt,
+            qtt,
             history: Box::new([[0; 64]; 64]),
             killers: Vec::new(),
             se_excluded: [-1; SE_SLOTS],

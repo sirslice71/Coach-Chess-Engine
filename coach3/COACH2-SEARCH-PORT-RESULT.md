@@ -65,14 +65,39 @@ searching. `scripts/coach2_clock_reference.mjs` drives the released UciSession
 `scripts/verify_coach2_clock.py` requires exact equality. Local: 0 mismatches
 on 1,206 commands plus the 815-row set.
 
+## UCI Front End (submitted)
+
+`src/coach2_search/uci.rs` and the opt-in binary `coach2-uci` (needs
+`--features coach2-search`; the default `coach3` binary is unchanged) port the
+released UciSession protocol around the ported search and clock: `uci`,
+`isready`, `ucinewgame`, `setoption` (Hash 1..512 default 256, Move Overhead,
+Clear Hash, MiddlegameBoost, SoftIterationPct and the three plateau-gate
+options, with the released rejection messages), `position startpos|fen ...
+moves ...`, `go` and `quit`. `position` resets both tables to fresh, as the
+released fast-position mode does; Clear Hash keeps the table age. Output is
+the released single `info depth .. score cp|mate .. [bound] nodes .. pv ..`
+line with a side-to-move score, then `bestmove`; errors print `info string`
+and `bestmove 0000`, as uci.js does.
+
+`scripts/coach2_uci_reference.mjs` sends `reference-inputs/coach2-uci-script.tsv`
+(327 commands: 4 seeded game sessions sampled from the clock set plus an edge
+session) to the frozen UciSession with OpeningVariety off.
+`scripts/verify_coach2_uci.py` runs the Rust binary one process per session and
+requires every response line to be identical on 316 rows (go depth, depth-1
+shortcuts, terminal positions, errors, option rejections). The 10 timed rows
+are checked for shape and a legal best move only, because wall-clock stops
+depend on machine speed. The `uci` answer must list every released option
+except the unported OpeningVariety, OpeningCaroD5, OpeningWeights and
+Telemetry. Local: PASS, 0 mismatches. Sentinels: `test_coach2_uci.py`.
+
 ## Limits
 
 - Timed search is not compared end to end: plans match, but wall-clock stops
   depend on machine speed, so node-level parity is only checked at fixed depth.
-- Hash size is the Search class default (32 MB); the released UCI default is
-  256 MB and gives different node counts on some positions.
-- The lab prints Coach2's internal White-relative score; UCI must convert.
-- Rust refuses unreachable FENs that the released JS accepts.
-- OpeningVariety is not ported. No UCI wiring, no strength claim and no
-  default change.
-
+- The search lab uses 32 MB hash; `coach2-uci` uses the released 256 MB default.
+- Rust refuses unreachable FENs that the released JS accepts. `coach2-uci` answers them with `info string
+  invalid FEN ...` and `bestmove 0000` and keeps the previous position. Games
+  from legal openings cannot reach such positions.
+- No lowerbound/upperbound UCI line occurred in the script, so the bound
+  suffix is ported but not yet compared against the released output.
+- OpeningVariety is not ported. No strength claim and no default change.

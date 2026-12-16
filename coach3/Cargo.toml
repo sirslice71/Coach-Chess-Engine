@@ -26,6 +26,11 @@ name = "coach2-search-lab"
 path = "src/bin/coach2-search-lab.rs"
 required-features = ["coach2-search"]
 
+[[bin]]
+name = "coach2-uci"
+path = "src/bin/coach2-uci.rs"
+required-features = ["coach2-search"]
+
 [dependencies]
 cozy-chess = "=0.3.4"
 
