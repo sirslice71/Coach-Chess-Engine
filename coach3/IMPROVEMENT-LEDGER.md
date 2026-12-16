@@ -776,3 +776,19 @@ Source3528392e9da2009efdd0b093e314bd5c2e31f38b;run49881220959/job153717043590/ar
 ### Low-Usage Handoff Checkpoint
 
 User-authorized low-usage rule triggered. Codex hands off from verifiedsource3528392/run49881220959 SUCCESS;no runningjobs/no unpublishedsource/no mobility implementation. Next COACH2-MOBILITY-PLAN.md;full continuous objective preserved in CLAUDE-IMPLEMENTATION-GOAL.md. HANDOFF.md updated before goal pause. No main/release/default/local changes.
+
+### Coach2 Mobility Port Submitted
+
+Claude takeover session01TbSsjiU22J9HEht3wRpGqw. Sourceef05acd,CI run49898353181 pending.
+Implements released evaluateMinorPieceMobility (efc9907) in isolated coach2-eval feature:
+- Mobility struct and mobility() function in terms.rs using cozy-chess bitboard attack lookups
+- Knights/bishops count geometric pseudo-legal empty+enemy destinations WITHOUT enemy-pawn exclusion
+- Rooks/queens additionally exclude enemy-pawn-attacked squares (with correct a/h file edge guards)
+- All four default weights=4;output signed White-minus-Black per piece type
+- 10 hand-verified unit tests covering symmetry,corner/center knights,blocked bishops,pawn safety exclusion,pin-geometric counting,wrap guards
+- 8 independent coordinate/ray oracle tests computing expected values by manual square walking (not cozy-chess attack APIs),covering fixture positions,middlegame,edge files
+- --mobility probe and 5 mobility columns (mob_knights/bishops/rooks/queens/total) in --components output
+- Python verify_coach2_components.py updated to compare all5 mobility fields against 210 reference rows
+- Python test_coach2_components.py updated with distinct-value/mutated-field tests for all21 component fields
+- 109 lib tests pass (coach2-eval feature),83 lib tests pass (default features),all integration tests,clippy and fmt clean
+Verification pending CI result. Not an accepted result until full gates pass. coach2-eval remains default OFF. No search/evaluation/frozen-guard changes.

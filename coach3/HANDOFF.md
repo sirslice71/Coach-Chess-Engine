@@ -23,29 +23,33 @@ Six new mate/EP/repetition/input/dead-material boundaries passed in default and 
 See [component result](COACH2-COMPONENTS-RESULT.md) and evidence/coach2-components-20261216.json.
 Evidence/review documentation commit:78b7ed496b139744c7ca38f073dbd076db47f610.
 
-## Latest Completed Work: UCI Position Safety
+## Latest Completed Work: Coach2 Mobility Port
 
-Candidate source:ce10692d48c5bc929723c1220e3ae965a73187fb.
-First run49880288410/job153713733944 FAILED STRICT FORMATTING before runtime tests. Failure retained; no chess correctness conclusion follows.
-Replacement formatted source:3528392e9da2009efdd0b093e314bd5c2e31f38b. Full run49881220959/job153717043590 completed SUCCESS. No workflow is live at this checkpoint. This documentation-only commit is newer than the tested source;do not treat that as a missing source run.
+Source:ef05acdd (pending CI run49898353181).
+Implements released evaluateMinorPieceMobility semantics (efc9907) in isolated coach2-eval feature module. Knights/bishops count geometric pseudo-legal empty+enemy destinations WITHOUT enemy-pawn exclusion. Rooks/queens additionally exclude enemy-pawn-attacked squares. All four default weights=4. Output signed White-minus-Black per piece type.
+
+Changed source:
+- src/coach2_eval/terms.rs: Mobility struct,enemy_pawn_attacks helper,mobility() function,10 hand-verified unit tests,8 independent coordinate/ray oracle tests (manual square walking,not cozy-chess attack APIs)
+- src/coach2_eval/mod.rs: Export mobility,Mobility and four weight constants
+- src/bin/coach2-eval-lab.rs: --mobility probe and 5 mobility columns in --components output
+- scripts/verify_coach2_components.py: Compare 5 mobility fields against 210 reference rows
+- scripts/test_coach2_components.py: Distinct-value/mutated-field tests for all21 component fields
+
+Local verification: 109 lib tests pass (coach2-eval),83 (default);all integration tests;clippy+fmt clean.
+Awaiting CI run49898353181 for full verification including 210-row reference comparison.
+
+## Previous Work: UCI Position Safety
+
+Source:3528392e9da2009efdd0b093e314bd5c2e31f38b. Run49881220959 SUCCESS.
 Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
-
-Changed behavior:
-- Rejected position marks session unusable after joining the old worker. go returns diagnostic+bestmove0000 until a valid position or ucinewgame. d does not falsely present stale board as current. isready/stop/hash options cannot recover invalid state.
-- Position wrapper preserves actualu64 FEN halfmove metadata above100 while Cozy0.3.4's internal counter stays capped100. Invalid board fields and counter overflow remain rejected.
-- Metadata tracks quiet/pawn/capture/castle,clone/undo,checked reversible overflow and resetting moves atu64::MAX.
-
-Changed source/tests:src/position.rs,src/uci.rs,tests/uci.rs,new tests/halfmove_metadata.rs. Workflow formatter diagnostics include those files. Search/evaluation/time-budget code is unchanged. Frozen guards were NOT rebaselined.
-Plan:[UCI-POSITION-SAFETY-PLAN.md](UCI-POSITION-SAFETY-PLAN.md).
-Next action:continue isolated mobility port under COACH2-MOBILITY-PLAN.md. No mobility implementation has been committed at this checkpoint. Keep all remaining HCE/search/clock work in scope.
+Next action:await CI result for mobility commit. If green,update HANDOFF verified checkpoint. Then continue remaining HCE terms (opening/rook/outpost/pawn/tactical).
 
 ## Main Port Still To Do
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper. Remaining opening/rook/outpost/pawn/mobility/tactical evaluation is not yet fully ported. Scaling uses a reference raw-total input in the probe, not a completed Rust HCE total.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (pending CI). Remaining opening/rook/outpost/pawn/tactical evaluation is not yet fully ported. Scaling uses a reference raw-total input in the probe, not a completed Rust HCE total.
 Continue remaining HCE terms with component-level independent oracles,then accepted Coach2 search (SEE/LMR/null/pruning/singular/root verification) and clock policy. No Coach3-versus-Coach2 strength comparison exists yet.
-A cheap next independent component is mobility:released evaluateMinorPieceMobility/countKnightMobility/countBishopMobility/countSlidingMobility;all four weights4. Knights/bishops count geometric pseudo-legal destinations excluding friendly pieces,WITHOUT enemy-pawn exclusion;rooks/queens additionally exclude enemy-pawn-attacked destinations. Do not accidentally replace this static metric with legal move generation or apply safe mobility to all pieces. Re-read source/dependencies before implementing;no mobility implementation has been committed.
 
 ## Collaborator Evidence And Open Issues
 
@@ -86,4 +90,4 @@ User-authorized operating rule (2026-12-16), part of this continuous goal:
 
 ## User-Authorized Low-Usage Handoff Checkpoint
 
-Codex is handing off under the user's low-usage pause rule. No workflow is running at this checkpoint. Last tested source3528392/run49881220959/job153717043590 remains SUCCESS;durable result/docs checkpoint759b526. No mobility code,draft or new job was started;there are no unpublished source edits to recover. Next action is the isolated mobility port in COACH2-MOBILITY-PLAN.md,with the full successor goal in CLAUDE-IMPLEMENTATION-GOAL.md. User must activate Claude takeover or explicitly resume Codex;do not run both writers concurrently. Revalidate remote head/checks before editing. No private usage snapshot is stored here.
+Claude takeover active (session 01TbSsjiU22J9HEht3wRpGqw). Mobility port committed at ef05acd,CI run49898353181 in progress. Previous verified source3528392/run49881220959 SUCCESS. Next:monitor CI result,then continue remaining HCE terms per CLAUDE-IMPLEMENTATION-GOAL.md.
