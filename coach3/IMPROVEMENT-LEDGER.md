@@ -394,3 +394,21 @@ the previous tested control source, plus pinned disabled-default/A/A
 diagnostics. All non-target counters must match. Original generation stays
 the test oracle; no in-check route, source version or default changes.
 Cloud validation pending; no speed/strength result or new match claimed.
+
+
+### Tactical Batch Result
+
+Source `b9530692e2a1e1cd9b7b91f5e92ac43192c43bca`; [run 49724625793](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49724625793):
+620 tests, all992 exact comparisons and all strict/profile/frozen/accounting
+gates passed. Generator per-move predicates28069254/11481766 ->0; all other
+work/fingerprints unchanged. Same-source median ratios1.071670/1.055492,
+faster6/6 rounds and all11/9 non-short fixtures. Disabled defaults nearA/A
+variation; retain uncertainty and Kiwipete domination, not hardware/Elo acceptance.
+Promising opt-in candidate, no match or default promotion.
+[Full result](Q-BATCH-FILTER.md), [JSON](evidence/q-batch-filter-20261215.json).
+
+Next isolate a fixed8192-entry static-eval cache with exact piece/color/turn
+identity verification, not hash-only score reuse. Preserve the original
+disabled static_eval body, TT/draw safety and all992 exact/pinned/default/A/A
+gates. No result assumed, resizing, match or promotion.
+[Preregistered cache plan](STATIC-EVAL-CACHE.md).

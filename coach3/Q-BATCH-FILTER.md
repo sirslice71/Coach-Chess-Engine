@@ -1,6 +1,6 @@
 # Tactical Batch Filtering Plan
 
-Date: 2026-12-15. Status: implemented for cloud validation; no timing result yet.
+Date: 2026-12-15. Status: completed, promising opt-in candidate; not promoted.
 
 The TT diagnostic found only 0.627% of history/probe generation calls occur at
 existing TT cutoffs. Keep TT keys/history safety unchanged and instead test a
@@ -60,3 +60,37 @@ compiled into production when the batch feature is enabled.
 The completed TT diagnostic is now also explicit-marker-only, not repeated
 on every subsequent edit. Neither diagnostic nor match marker is present in
 this implementation commit. Existing full accounting tests remain mandatory.
+
+## Completed Result
+
+Source `b9530692e2a1e1cd9b7b91f5e92ac43192c43bca`; [run 49724625793](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49724625793).
+620 engine test executions, all 992 exact comparisons, strict format/lint,
+profile/compatibility/accounting and literal frozen-source guards passed.
+Direct batch tests cover 2560 seeded positions plus special cases.
+
+At depth5, per-move generator filtering checks fell from28069254 to0 base
+and11481766 to0 history. Callback batches, legal-generator inventory, appends,
+TT decisions, evaluation requests and all non-target counters matched.
+This is less predicate work, not fewer legal moves or a different tree.
+
+| Comparison | Median Reference/Candidate | Faster Repeats | Non-Short Positions |
+|---|---:|---:|---|
+| Same-source base | 1.071670 | 6/6 | 11/11 faster |
+| Same-source history | 1.055492 | 6/6 | 9/9 faster |
+| Pinned previous base | 1.073272 | 6/6 | 11/11 faster |
+| Pinned previous history | 1.051879 | 6/6 | 9/9 faster |
+| Disabled ordinary | 1.001301 | 3/6 | Mixed |
+| Disabled history | 1.004205 | 5/6 | Mixed |
+| A/A ordinary | 1.000695 | 3/6 | Mixed |
+| A/A history | 1.002339 | 5/6 | Mixed |
+
+Same-source corpus median time reductions about6.69% /5.26%, descriptive only.
+Kiwipete still contributes49.38% /54.87%; short cases and hosted scheduling
+remain limits. Legacy JSON labels ending -probe mean the pinned probe-enabled
+control versus batch candidate in this run, not a new legal-probe treatment.
+The feature-context/source metadata is authoritative.
+
+[Complete derived evidence](evidence/q-batch-filter-20261215.json) preserves
+all contexts and per-position/repeat values. No failed preliminary game runs,
+no new match, no seed selection or default promotion. Next isolate a bounded
+exact-identity static-evaluation cache, keeping this stack opt-in.
