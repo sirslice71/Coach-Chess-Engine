@@ -32,6 +32,7 @@ jobs:
         working-directory: coach3
     steps:
       - name: Preserve canonical source line endings
+        working-directory: ${{ github.workspace }}
         run: git config --global core.autocrlf false
 
       - uses: actions/checkout@v6
