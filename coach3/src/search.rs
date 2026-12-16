@@ -4184,9 +4184,22 @@ mod q_pawn_source_tests {
                     );
                 }
             }
-            for pawns in [BitBoard::EMPTY, BitBoard::FULL, cozy_chess::File::A.bitboard(), cozy_chess::File::H.bitboard()] {
-                for targets in [BitBoard::EMPTY, BitBoard::FULL, cozy_chess::Rank::First.bitboard(), cozy_chess::Rank::Eighth.bitboard()] {
-                    assert_eq!(pawn_capture_sources(pawns, targets, color), oracle(pawns, targets, color));
+            for pawns in [
+                BitBoard::EMPTY,
+                BitBoard::FULL,
+                cozy_chess::File::A.bitboard(),
+                cozy_chess::File::H.bitboard(),
+            ] {
+                for targets in [
+                    BitBoard::EMPTY,
+                    BitBoard::FULL,
+                    cozy_chess::Rank::First.bitboard(),
+                    cozy_chess::Rank::Eighth.bitboard(),
+                ] {
+                    assert_eq!(
+                        pawn_capture_sources(pawns, targets, color),
+                        oracle(pawns, targets, color)
+                    );
                 }
             }
         }
@@ -4203,7 +4216,10 @@ mod q_pawn_source_tests {
             state = state.rotate_left(23).wrapping_mul(0x517c_c1b7_2722_0a95);
             let targets = BitBoard(state);
             for color in Color::ALL {
-                assert_eq!(pawn_capture_sources(pawns, targets, color), oracle(pawns, targets, color));
+                assert_eq!(
+                    pawn_capture_sources(pawns, targets, color),
+                    oracle(pawns, targets, color)
+                );
             }
         }
     }
@@ -4231,8 +4247,12 @@ mod q_pawn_source_tests {
             }
         }
         let full = MoveList::new(board);
-        let expected: Vec<_> = full.as_slice().iter().copied()
-            .filter(|&mv| is_tactical(board, mv)).collect();
+        let expected: Vec<_> = full
+            .as_slice()
+            .iter()
+            .copied()
+            .filter(|&mv| is_tactical(board, mv))
+            .collect();
         let actual = candidate.generate_q_tactical_sourced(board);
         assert_eq!(actual.as_slice(), expected.as_slice(), "{board}");
     }
@@ -4269,7 +4289,11 @@ mod q_pawn_source_tests {
             .chain(crate::fixtures::SMOKE_OPENINGS.iter())
             .chain(crate::fixtures::MINED_SMOKE.iter())
         {
-            check(fixture.position().unwrap().board(), &mut reference, &mut candidate);
+            check(
+                fixture.position().unwrap().board(),
+                &mut reference,
+                &mut candidate,
+            );
         }
         for fen in [
             "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
@@ -4300,4 +4324,3 @@ fn pawn_capture_sources(
     };
     pawns & origins
 }
-
