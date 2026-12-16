@@ -72,12 +72,12 @@ function Build-Variant([string]$Source,[string]$Features,[string]$Name,[switch]$
     Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release\coach.exe') -Destination (Join-Path $binaries "$Name.exe")
 }
 $full=Join-Path $root 'artifacts\throughput-cloud'
-$roles=@{
+$binaryRoles=@{
     'base-control'='control'; 'base-pinned'='parent-control'
     'history-control'='history-control'; 'history-pinned'='parent-history-control'
 }
 function Exe([string]$Name) {
-    if ($roles.ContainsKey($Name)) { return Join-Path $full ('binaries\'+$roles[$Name]+'.exe') }
+    if ($binaryRoles.ContainsKey($Name)) { return Join-Path $full ('binaries\'+$binaryRoles[$Name]+'.exe') }
     return Join-Path $binaries "$Name.exe"
 }
 function Run-Lab([string]$Command,[string]$Reference,[string]$Candidate,[int]$Depth,[int]$Expected,[string]$Name) {
@@ -179,7 +179,7 @@ try {
                 if ($input.features -cnotin $expected[1..2] -or $input.source -cne $root -or $input.manifestPath -cne $manifestPath) { throw 'Prepared feature/source roles changed.' }
             }
         }
-        foreach ($name in $roles.Keys) {
+        foreach ($name in $binaryRoles.Keys) {
             $path=Exe $name
             Assert-Child $path (Join-Path $full 'binaries')
             $record=@($fullManifest.binaries | Where-Object { $_.Path -ceq $path })

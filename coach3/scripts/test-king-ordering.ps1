@@ -17,9 +17,10 @@ foreach ($name in @('Exe','Suite','Same-Rows','Timing-Total','Median')) {
 $root=Join-Path ([IO.Path]::GetTempPath()) 'coach3-preflight-not-created'
 $full=Join-Path $root 'artifacts\throughput-cloud'
 $binaries=Join-Path $root 'artifacts\king-ordering-cloud\binaries'
-$roles=@{ 'base-control'='control'; 'base-pinned'='parent-control'; 'history-control'='history-control'; 'history-pinned'='parent-history-control' }
-foreach ($name in $roles.Keys) {
-    Check ((Exe $name) -ceq (Join-Path $full ('binaries\'+$roles[$name]+'.exe'))) "Wrong preserved role: $name"
+$binaryRoles=@{ 'base-control'='control'; 'base-pinned'='parent-control'; 'history-control'='history-control'; 'history-pinned'='parent-history-control' }
+$roles=@('reference','candidate')
+foreach ($name in $binaryRoles.Keys) {
+    Check ((Exe $name) -ceq (Join-Path $full ('binaries\'+$binaryRoles[$name]+'.exe'))) "Wrong preserved role: $name"
 }
 foreach ($name in @('base-candidate','base-profile','history-candidate','history-profile')) {
     Check ((Exe $name) -ceq (Join-Path $binaries ($name+'.exe'))) "Wrong king role: $name"
