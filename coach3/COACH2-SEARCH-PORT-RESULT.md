@@ -1,6 +1,7 @@
 # Coach2 Search Port (isolated, opt-in)
 
-Status: submitted, pending Coach 3 Correctness CI. Not accepted until CI passes.
+Status: fixed-depth search verified in Coach 3 Correctness run 49926223139
+(job 153877656223) on d6071e6. Clock policy submitted, pending CI.
 Reference: released Coach2 v2.0.0, efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
 (js/engine/search.js, moveordering.js, see.js, transpositiontable.js,
 zobrist.js, searchconstants.js). Feature: `coach2-search` (implies
@@ -44,9 +45,34 @@ and fails if the job set stops exercising any counter. Sentinels in
 (`tests/data/coach2-lmr-table.txt`, dumped from the released formula), five
 zobrist keys and two complete search results.
 
+## Independent Check (Muse lab 3)
+
+Muse re-ran the port read-only and reported 110/110 exact search jobs and
+exact evaluation on every position the Rust parser accepts. The same 110 jobs
+were re-exported here from efc9907 with `coach2_search_reference.mjs` and pass
+`verify_coach2_search.py` (2,554,033 nodes). See
+[MUSE-REFERENCE-LAB3-RECEIPT.md](MUSE-REFERENCE-LAB3-RECEIPT.md).
+
+## Clock Policy (submitted)
+
+`clock.rs` ports the time-management half of released `handleGo`
+(js/uci/uciengine.js): allocation, soft/hard deadlines, scaled plateau gate,
+depth-1 shortcuts for one legal move or mate in one, go depth/movetime and the
+unsupported go forms. `coach2-search-lab --clock` prints each plan without
+searching. `scripts/coach2_clock_reference.mjs` drives the released UciSession
+(OpeningVariety off, search stubbed) on `reference-inputs/coach2-clock-jobs.tsv`
+(815 go commands in 3 seeded sessions plus edge cases) and
+`scripts/verify_coach2_clock.py` requires exact equality. Local: 0 mismatches
+on 1,206 commands plus the 815-row set.
+
 ## Limits
 
-- Fixed-depth only. Deadlines, plateau gate and partial adoption are ported
-  but timed behaviour is not yet compared; the clock policy port is next.
-- Hash size is the released default (32 MB); other sizes are not compared.
-- No strength claim and no default change.
+- Timed search is not compared end to end: plans match, but wall-clock stops
+  depend on machine speed, so node-level parity is only checked at fixed depth.
+- Hash size is the Search class default (32 MB); the released UCI default is
+  256 MB and gives different node counts on some positions.
+- The lab prints Coach2's internal White-relative score; UCI must convert.
+- Rust refuses unreachable FENs that the released JS accepts.
+- OpeningVariety is not ported. No UCI wiring, no strength claim and no
+  default change.
+

@@ -186,6 +186,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Search parity gate sentinels failed' }
           node scripts/coach2_search_reference.mjs ../.coach2-reference reference-inputs/coach2-search-jobs.tsv artifacts/coach2-search-cloud/reference.jsonl
           if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 search export failed' }
+          python scripts/test_coach2_clock.py
+          if ($LASTEXITCODE -ne 0) { throw 'Clock parity gate sentinels failed' }
+          node scripts/coach2_clock_reference.mjs ../.coach2-reference reference-inputs/coach2-clock-jobs.tsv artifacts/coach2-search-cloud/clock-reference.jsonl
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 clock export failed' }
 
       - name: Recreate validated adversarial and rollback reference rows
         run: |
@@ -313,6 +317,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Rust full evaluation parity failed' }
           python scripts/verify_coach2_search.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-search-jobs.tsv --reference artifacts/coach2-search-cloud/reference.jsonl --report artifacts/coach2-search-cloud/parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Rust search node-for-node parity failed' }
+          python scripts/verify_coach2_clock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-clock-jobs.tsv --reference artifacts/coach2-search-cloud/clock-reference.jsonl --report artifacts/coach2-search-cloud/clock-parity.json
+          if ($LASTEXITCODE -ne 0) { throw 'Rust clock policy parity failed' }
 
       - name: Preserve diagnostic reports
         if: always()

@@ -14,18 +14,21 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 
 ## Current Verified Checkpoint
 
-Last fully verified source:b4216fa37b54c80a0b585b4c834633ffa1788819 (full released static evaluation).
-Run49920906484, job153858974387 (verify), artifact17058735667:SUCCESS.
-Full evaluation parity:all 47 full fields plus the 21 component fields on 210 reference rows against efc9907, scaling and rounding gates, all Rust tests, strict rustfmt/Clippy, default/frozen/feature gates passed.
-Isolated coach2-eval feature remains defaultOFF and is not called by playing search.
-Previous verified source:ef05acddd842b0763e61e3d186accc9abbd898dd, run49898353181/job153777965887/artifact17048890393 (mobility).
+Last fully verified source:d6071e610c17debb1d480b05212ff6169b14e384 (isolated Coach2 fixed-depth search).
+Run49926223139, job153877656223 (verify):SUCCESS, including the 37-job exact search parity gate. Artifact 17058084524 (not downloadable from the Claude cloud session; step results read from the API).
+Isolated coach2-search and coach2-eval features remain defaultOFF and are not called by playing search or UCI.
+Previous verified source:b4216fa37b54c80a0b585b4c834633ffa1788819, run49920906484/job153858974387/artifact17058735667 (full static evaluation).
 
-## Submitted Work: Isolated Coach2 Search Port (pending CI)
+## Submitted Work: Coach2 Clock Policy (pending CI)
 
-New opt-in feature coach2-search (implies coach2-eval, defaultOFF) in src/coach2_search/: a literal port of released search.js/moveordering.js/see.js/transpositiontable.js/zobrist.js at efc9907 on top of the Rust full evaluator. Covers Coach2 move identity/flags (a8-indexed), zobrist keys, repetition stack, 32MB TT and 8MB qsearch TT with the released replacement rule, staged/lazy picker with SEE capture scoring, killers/history/check bonus, SEE swap, quiescence with qTT, aspiration windows, reverse futility, razoring, null move, LMR table and low-material LMR, SEE and late-move pruning, check and singular extensions, root check bonus/extension, bare-king root extension, root tie verification, plateau stop, partial-iteration adoption, stability and mate stop. Probe:coach2-search-lab (TSV jobs on stdin, JSON per job). Details:[COACH2-SEARCH-PORT-RESULT.md](COACH2-SEARCH-PORT-RESULT.md).
-Local evidence (not CI):identical best move, score, completed depth, nodes, leaf nodes, cutoffs, PV, every root score and bound, stop reason and 8 pruning counters on 341 positions (startpos, 260 random game histories with repetition history at depth 5 and 7, 80 low-material endgames at depth 8).
-CI gate:node scripts/coach2_search_reference.mjs exports 37 fixed jobs (reference-inputs/coach2-search-jobs.tsv) from the frozen checkout; verify_coach2_search.py requires exact equality of every observed field, internal consistency, and that the job set still exercises all 8 counters (including singular). 6 Rust unit tests pin released LMR table, zobrist keys and two full search results.
-Still not done:clock policy (time allocation, soft/hard deadlines, plateau gate defaults, movetime overhead) only has the option plumbing and is not verified; UCI/playing engine does not use this search; no default promotion; no strength claim.
+src/coach2_search/clock.rs ports the time-management part of released js/uci/uciengine.js handleGo at efc9907: game phase and moves-to-go estimate, complexity multiplier (check, mobility, captures, phase, late-opening bonus, low-clock caps, opening throttle with urgency override), low-clock reserve, allocateMoveTime with overhead/safety buffer/floors/caps (fractional at tiny clocks), soft fraction 0.55, hard = alloc-5, scaled plateau gate (40% of game start clock, floor 30 s, cap 90 s, needs increment, min stop max(inc, 0.40 x budget)), single legal move or mate-in-one -> depth 1, go depth, go movetime (hard = movetime-overhead-5), unsupported go forms, fullmove tracking across position moves. ClockSession keeps gameStartClock until ucinewgame. Probe: coach2-search-lab --clock (TSV session,id,fen,moves,go tokens).
+Local evidence:0 field mismatches on 1,206 go commands (60 sessions) and on the 815-row CI set against the released UciSession with OpeningVariety off and search stubbed. 3 Rust unit tests pin JS values.
+CI gate:scripts/coach2_clock_reference.mjs exports the frozen UciSession plans; verify_coach2_clock.py requires exact equality (1e-6 on derived floats, 1 ms on movetime hard, which JS measures against a live clock) and coverage of every plan kind, gate on/off, mate-in-one, single move, fractional and minimum allocation, in-check. Sentinels:test_coach2_clock.py.
+Not ported:OpeningVariety (random opening choice, default ON in 2.0; must be off for comparisons); UCI still does not use this search.
+
+## Previous Work: Isolated Coach2 Search Port (verified)
+
+Opt-in feature coach2-search (implies coach2-eval) in src/coach2_search/: literal port of released search/move ordering/SEE/TT/zobrist at efc9907. Verified run49926223139 (37 CI jobs exact on every field). Local:341 positions exact. Muse lab3 independently found 110/110 exact jobs and reproduced here (see receipt below). Details:[COACH2-SEARCH-PORT-RESULT.md](COACH2-SEARCH-PORT-RESULT.md). Search lab uses 32 MB hash; released UCI default is 256 MB.
 
 ## Previous Work: Full Released Static Evaluation (verified)
 
@@ -55,8 +58,8 @@ Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), and the released fixed-depth search in coach2-search (submitted, see above).
-Next:verify the search port in CI, then port the released clock policy with its own oracle, then an independent Coach2-versus-Coach3 paired comparison. No Coach3-versus-Coach2 strength comparison exists yet.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), the full remaining static evaluation (verified run49920906484), the released fixed-depth search in coach2-search (verified run49926223139), and the released clock policy (submitted, see above).
+Next:verify the clock port in CI, then wire coach2-search into an opt-in UCI path (256 MB hash default, side-to-move scores, FEN boundary decision) and run an independent Coach2-versus-Coach3 paired comparison. No Coach3-versus-Coach2 strength comparison exists yet.
 
 ## Collaborator Evidence And Open Issues
 
@@ -66,6 +69,8 @@ Next:verify the search port in CI, then port the released clock policy with its 
 New archive provided by Craig:coach3_lab (1).zip,SHA25621512691ac10bf25e1092bcb28648d6c7191861500da4d016dab2326f8df159a. Ask for archive only if needed and unavailable to the new agent;do not invent access or download locations. Two big executable lab patches were NOT applied.
 
 [Muse lab2 receipt](MUSE-REFERENCE-LAB2-RECEIPT.md): search switches, draw-rule and clock notes plus a VM smoke run, archive SHA256 0a4776ed...6c6e. Read only; patch not applied, scripts not run. Its draw/clock findings are inputs for the search and clock steps and must be re-derived from the pinned source before use.
+
+[Muse lab3 receipt](MUSE-REFERENCE-LAB3-RECEIPT.md): independent check of b4216fa/d6071e6. Its 142 evaluation "mismatches" are all FENs Rust's parser refuses as unreachable (no field differences); 110/110 search jobs exact, reproduced here. Open items it raises: FEN acceptance boundary, 256 MB UCI hash default, side-to-move score sign at UCI.
 
 Released compatibility and corrected evaluation must remain separate. Muse's passed_rank/edge_wrap/signed_round/all3 are untested strength candidates. all3 changes61/447 rows,max257cp;exact flip symmetry is not an Elo result. COACH_STOPPER_CAP=0 is the uncapped rollback;COACH_STOPPER_CAP_FRACTION=0 removes the stopper penalty. Do not confuse them.
 Slow sentinel classifications are external research,not permission to rebaseline tests. Keep historical exact expectations and new diagnostic policies explicit.
@@ -110,4 +115,4 @@ User-authorized operating rule (2026-12-16, Craig), part of this continuous goal
 
 ## Takeover State
 
-Claude takeover active since 2026-12-16 (Codex paused). Last verified source b4216fa/run49920906484 (full static evaluation). Isolated Coach2 search port submitted (see Submitted Work); its CI run is the pending handle. Next action: confirm that run, then port the released clock policy (allocateMoveTime, soft/hard deadlines, plateau gate, overhead) against the frozen reference, then run the paired Coach2-versus-Coach3 comparison. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.
+Claude takeover active since 2026-12-16 (Codex paused). Last verified source d6071e6/run49926223139 (isolated fixed-depth search). Clock policy port submitted (see Submitted Work); its CI run is the pending handle. Next action: confirm that run, then the opt-in UCI wiring and the paired Coach2-versus-Coach3 comparison. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.

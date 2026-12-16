@@ -1,0 +1,815 @@
+s0	c0	startpos	a2a4 e7e6 a4a5 b7b5 e2e4 f8e7 f2f3 b8c6 d1e2 g8f6 e2b5 f6e4 f3e4 e8f8 b5b3 c6a5 g1h3 f8e8 b3a2 e7f6 a2e6 d8e7 e6e7 f6e7 a1a5 e7b4 a5c5 b4d2 b1d2 h7h5 h3f4 h8h6 f1d3 h6b6 e1d1 e8d8 c2c3 b6b2 d3a6 c7c6 c5g5 c6c5 g5g7 d7d5 g7g8 d8e7 c1b2 c8h3 d1e2 f7f5 d2f1 e7d7	go wtime 121722 btime 120843 winc 100 binc 100
+s0	c1	startpos	b1a3 b8a6 e2e4 a6c5 g1e2 h7h5 e2f4 e7e5 f4h3 f8e7 h3g5 c5e6 f1e2 e6g5 a3c4 f7f5 c2c3 g8f6 c4e5 f6e4 e2a6 e4c3 e5f7 e7a3 a6b5 g5f7 g2g4 f7d6 b5d7 d8d7 d2d3 e8f8 b2c3 h5g4 e1g1 d7c6 d1g4 g7g5 g4f5 d6f5 h2h4 f5d4 f2f3 d4f5 g1h2 a3c1 a1c1 f5h4 h2g1 b7b6 a2a4 c6c3 d3d4 f8f7 f3f4 c8g4 g1f2 f7g8 f1g1 g4c8 f4g5 c3h3 a4a5 h3h2 g1g2 c8f5 c1b1 g8f8 f2e1 b6a5 b1b4 a8c8 g2h2 c7c6 e1d1 h4f3 h2h8 f8g7 h8c8 a5b4 c8c6 g7h8 c6c3 f3e5 c3g3 a7a5 g3g4 f5g4 d1d2 b4b3 g5g6 e5d7 d2e3 h8g7 d4d5 g7g6 e3d4 g4f5 d5d6	go wtime 77746 btime 81835 winc 100 binc 100 movestogo 10
+s0	c2	startpos	d2d3 b7b6 e2e3 h7h6 g2g3 h8h7 e1e2 a7a6 d1e1 e7e6 e3e4 b8c6 c1h6 f8d6 h6g7 d6e7 b1a3 c6a7 g7h8 c7c5 h8d4 h7h2 h1h2 e7h4 e2d2 f7f6 g3h4 c5d4 a3b5 e8e7 g1e2 d8e8 e2f4 a8b8 h2h3 d7d5 f4g6 e8g6 b5a7 b8a8 e1d1 g6e8 a1b1 a6a5 e4d5 a8a7 h3e3 d4e3 d2e1 e6d5 f2f3 g8h6 b2b4 e7d8 b4a5 a7g7 e1e2 e8c6 a2a4 b6a5 e2e3 c6c2 e3d4 c2c5 d4c5 c8d7 c5d5 g7g1 b1b3 g1f1 b3b7 h6g4 b7b8 d8c7 b8b2 f1f2 d1b3 d7c8 b2c2 c7d8 f3g4 c8b7 d5d4 b7h1 c2b2 h1a8 b3a2 f2b2 d4c3 d8e7 a2a1 f6f5 c3b2 e7e8 b2b1 a8b7 a1a3 e8d7 a3a1 d7c6 a1b2 c6d5 b2f2 b7a6 f2f5 d5c6 g4g5 a6d3 b1a1 d3e4 f5d5 c6b6 d5e6 b6a7 e6f7 e4b7 f7b7 a7b7 a1b1	go wtime 51704 btime 52355 winc 100 binc 100 movestogo 10
+s0	c3	startpos	g1h3 b8c6 a2a4 d7d6 g2g4 e7e5 a1a3 a7a5 h3g5 e8e7 a3g3 c8g4 g3a3	go wtime 35425 btime 35708 winc 100 binc 100 movestogo 1
+s0	c4	startpos	d2d3 g7g5 c1g5 f8g7 c2c4 d7d6 g1f3 g7b2 g5e7 g8f6 e1d2 b2a3 e7d8 e8d8 c4c5 a7a5 h1g1 f6h5 d1a4 b8d7 a4a5 a8a5 c5d6 f7f5 f3g5 a5a4 g2g4 c7d6 d2d1 d8e7 g5e6 a4g4 d1d2 g4g7 g1g7 e7e8 e6f4 h5f4 h2h4 f4h3 f1h3 d7f6 g7b7 c8b7 h3f1 f6g8 d3d4 b7f3 d2d1 e8e7 f1g2 f3g2 b1a3 e7f8 e2e4 f5f4 d1e1 g2f3 e1d2 f3e4 a1f1 e4g2 d2c2 g8f6 f2f3 g2f3 f1a1 f8e7 a3b5 f6d7 b5d6 f3g2 c2d3 e7f8 a1b1 g2h1 b1b3 h1e4 d3e4 d7f6 e4f4 f6d5 f4f5 f8g8 b3f3 d5f4 d6c4 g8g7 f3f4 g7f8 c4d6 h8g8 a2a4	go wtime 16462 btime 15955 winc 100 binc 100 movestogo 10
+s0	c5	startpos	f2f4 h7h6 c2c3 d7d5 d2d4 b8a6 d1d3 a6c5 d4c5 d5d4 g1h3 c8h3 g2h3 a7a6 e2e3 f7f6 d3d4 d8d4 e3e4 d4e4 e1d2 a6a5 a2a3 e4b4	go wtime 12219 btime 8993 winc 100 binc 100
+s0	c6	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 9514 btime 6443 winc 100 binc 100
+s0	c7	startpos		go wtime 8711 btime 6545 winc 100 binc 100 movestogo 10
+s1	c8	startpos	a2a3 d7d5 g1h3 g7g5 b1c3 e7e6	go wtime 300027 btime 298777 winc 2000 binc 2000
+s1	c9	startpos	h2h3 b8c6 b2b3 b7b5 a2a3 c6b4 e2e4 b4c6 f1e2 g7g5 e2b5 f8g7 e1e2 g7f8 b1c3 d7d5 c1b2 e8d7 e4d5 a8b8 e2d3 e7e5 d1h5 g8f6 b5c6 d7d6 h5d1 f6d7 g1f3 b8b3 f3g5 b3c3 b2c3 d8g5 c6b7 d6e7 h1g1 g5g2 d5d6 e7e8	go wtime 278054 btime 280401 winc 2000 binc 2000
+s1	c10	startpos	f2f3 e7e6 e2e4 d8f6 e4e5 f6e5 e1f2 c7c5 h2h3 g8h6 g2g4 g7g5 c2c4 e5b2 g1e2 f7f5 c1b2 f5g4 h1h2 e8d8 f3f4 g4g3 e2g3 h8g8 f2e1 g5f4 b2g7 d8e7 g7h6 e7f6 f1g2 g8g4 h3h4 f4f3 g2f3 d7d5 c4d5 e6d5 f3e2 c5c4 b1c3 g4g6 c3d5 f6e5 d5f4 f8g7 f4g6 e5d6 e2c4 b8d7 h6g7 h7g6 c4d5 d6d5 g3f5 g6f5 e1f1 d5d6 d2d4 d6e6 a1c1 e6f7 h2e2 d7f6 e2e4 f7g7 c1c8 f6e4 f1g1 g7h6 g1h2 e4c3 h2h3 a8c8 h3g2 c3a2 d1g1 h6h7 g2h3 c8c2 g1f1 h7g7 f1e2 g7f8 e2c2 b7b6 c2a2 b6b5 h3h2 f5f4 h2h1 a7a6 h1g2 f8e8 a2a6	go wtime 161068 btime 159816 winc 2000 binc 2000 movestogo 40
+s1	c11	startpos	f2f3 d7d5 b1c3 g8h6 c3d5 d8d5 c2c4 b8d7 g2g3 d5f3 e2f3 g7g6 g1h3 f8g7 f3f4 g7f8 f1g2 e8d8 g2b7 h6g4 h1g1 e7e5 b7c8 g4h2 c8d7 h8g8 f4e5 h7h5 d1h5 d8d7 h5g6 f7g6 g3g4 h2g4 g1g4 d7d8 g4g6 g8g6 e1d1 f8c5 d1c2 a7a5 h3f4 d8c8 c2c3 c5g1 c3b3 g1f2 f4g6 c8d8 b3a4 f2b6 d2d4 a8b8 g6h4 b8b7 c1f4 b6c5 a1g1 b7b2 f4e3 b2a2 a4b5 a5a4 b5c6 a2b2 d4d5 c5f8 g1d1 b2g2	go wtime 84708 btime 84650 winc 2000 binc 2000 movestogo 40
+s1	c12	startpos	b1c3 b8a6 e2e3 a6b8 d2d4 a7a6 c3a4 d7d6 d1d3 g8h6 d3f5 d8d7 c2c4 a6a5 f5d7 b8d7 a1b1 c7c5 e1d1 e8d8 g1f3 c5d4 f3d4 b7b5 a4c3 d7b6 d4b5 d8e8 e3e4 b6c4 g2g3 c4d2 b5d6 e8d8 c3a4 a8a7 f2f4 h6g8 d1e2 g7g6 d6b7 d8d7 c1d2 h7h5 b7a5 a7a5 e2e1 a5a4 a2a3 a4a3 b2a3 d7e8 d2a5 e7e6 b1b4 f8b4 e1d1 b4a3 f1g2 e8e7 d1d2 g8f6	go wtime 37408 btime 40615 winc 2000 binc 2000
+s1	c13	startpos	c2c4 e7e5	go wtime 33058 btime 35076 winc 2000 binc 2000 movestogo 1
+s1	c14	startpos		go wtime 14751 btime 12899 winc 2000 binc 2000 movestogo 40
+s1	c15	startpos	f2f3 e7e5 g2g4	go wtime 12076 btime 9597 winc 2000 binc 2000 movestogo 1
+s2	c16	startpos	a2a3 e7e6 d2d4 g8h6 c1h6 e6e5 h6f4 e8e7 f4e5 e7e8 e1d2 e8e7 e5c7 b7b6 d2c3 a7a6 c7b6 d8b6 g1h3 d7d6 c3d3 c8h3 d3e3 h8g8 a1a2 b6d4 d1d4 h7h5 b1d2 b8d7 g2h3 a8a7 a3a4 e7e8 b2b3 d7c5 a2a1 e8d7 d4e4 f7f6 e4e5 a7c7 e5c5 d6d5 c5c7 d7c7 c2c3 c7d7 a1c1 d7e6 f1g2 e6d7 g2d5 f8a3 d5c6 d7c6 c1d1 c6d5 d2f3 d5c5 f3d2 g8f8 b3b4 c5c6 d2f1 a3b4 d1a1 c6d7 e3f3 d7c7 f1d2 c7b6 a1c1 b4c3 c1b1 b6a7 d2f1 f8b8 b1b8 g7g5 f3g3 a7b8 f1d2 b8b7 h1b1 c3b4 a4a5 b7a7 d2e4 b4f8 f2f4 g5f4 g3h4 a7a8	go wtime 29681 btime 28235 winc 100 binc 100
+s2	c17	startpos	a2a3 b8c6 a3a4 a8b8 c2c4 h7h6 e2e3 g7g6 g1f3 b7b6 e3e4 f7f6 e1e2 b8a8 h2h3 c6e5 h1h2 e5c4 e4e5 b6b5 d1e1 c4e5 g2g4 f6f5 f3e5 g8f6 e5d7 f6g4 d7f6 g4f6 a4b5 f6d5 a1a7 a8a7 f2f4 c8d7 b1a3 d7b5 a3c4 d8a8 b2b3 e7e6 b3b4 g6g5 d2d3 g5f4 c4a5 d5c3 e2f2 e8d7 e1e3 b5d3 e3e4 f5e4 c1a3 d3b1 b4b5 c3b5 a5b7 f8c5 a3c5 a7b7 f1g2 e6e5 c5a3 a8c8 g2e4 h8d8 a3c5 b5a3 f2e2 a3c2 e4b7 c8b7 c5b6 d8h8 b6a5 c7c5 a5c3 b7c6 c3b4 c2b4 e2f2 c6h1	go wtime 15878 btime 15131 winc 100 binc 100
+s2	c18	startpos	a2a4 a7a6 e2e4 c7c5 b1c3 b8c6 f1a6 b7a6 h2h3 d7d6 c3d5 h7h5 d5f6 g8f6 a1a2 f6e4 c2c3 c6a5 c3c4 g7g6 d1h5 d6d5 h5d5 h8h3 d5d8 e8d8 g1h3 d8e8 h3f4 a5b3 f2f3 b3d4 h1h8 g6g5 d2d3 d4e6 d3d4 e8d7 f4d3	go wtime 5359 btime 2210 winc 100 binc 100 movestogo 10
+s2	c19	startpos	f2f4 h7h6 c2c3 d7d5 d2d4 b8a6 d1d3 a6c5 d4c5 d5d4 g1h3 c8h3 g2h3 a7a6 e2e3 f7f6 d3d4 d8d4 e3e4 d4e4 e1d2 a6a5 a2a3 e4b4	go wtime 3068 btime 5225 winc 100 binc 100
+s2	c20	startpos	b1a3 a7a5 c2c4 b8a6 d1b3 c7c6 a3c2 e7e6	go wtime 480 btime 1869 winc 100 binc 100
+s2	c21	startpos	b1c3 g8h6 f2f3 f7f5 g2g3 d7d6 d2d4 a7a5 h2h4 a8a6 c1h6 c8e6 b2b4 e6a2 e2e4 e7e5 c3b1 a2b1 c2c4 d6d5 d1a4 c7c6 a1b1 g7h6 g1e2	go wtime 1272 btime 2203 winc 100 binc 100
+s2	c22	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 2726 btime 1089 winc 100 binc 100
+s2	c23	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 0 btime 3171 winc 100 binc 100
+s3	c24	startpos	e2e3 b7b5 f2f3 b8a6 d2d4 h7h5 f1b5 a6b4 b1d2 c7c5 e1f2 b4c2 d4c5 c8a6 h2h3 c2a1 b5a6 f7f5 d1c2 g7g5 d2b3 a1c2 g2g4 d7d6 a6b7 f5f4 b3a5 a8c8 a2a4 f4e3 f2g2 e3e2 g1e2 e8d7 b7c8 d7c7 g2h2 c2a3 a5c4 a3c4 c1g5 c4a3 c5d6 c7c8 h2g3 h5g4 b2a3 h8h4 e2c1 h4h3 h1h3 g8f6 g5f6 e7f6 f3g4 a7a5 c1e2 c8b7 g3h2 f8d6 h2h1 b7b6 h3e3 b6c5 e2c1 d8a8 h1g1 a8f8 c1d3 c5d4 g1h1 f8f7 d3f2 f7e6 e3e6 d6a3 h1g1 f6f5 g4f5 a3b4 e6e3 b4a3 e3a3 d4c5 a3h3 c5c4 f2g4 c4d4 g1h2 d4d5 g4e5 d5c5 h2g2 c5b4 h3f3 b4c5 f3f2 c5b4 e5g4 b4a4 f2f3 a4b4 g2h3 b4c4 f5f6 a5a4 f3a3 c4c5 g4e3 c5b5 e3c2 b5c5 c2e3 c5d4 e3c2 d4e5 a3a4	go wtime 180789 btime 181581 winc 1000 binc 1000
+s3	c25	startpos	f2f3 e7e6 g2g4 f7f6 a2a3 e8f7 f3f4 f8a3 e2e3 a3b2 f1c4 d8e8 c4e6 d7e6 c1b2 a7a6 a1a6 b8d7 g1f3 f7f8 f3g1 b7b6 e1f1 a8a7 d1f3 g7g5 b2f6 c8a6 c2c4 c7c5 f6g5 a7c7 g5h6 g8h6 f1e1 h6g4 f3f2 f8f7 f2h4 g4h2 e1d1 a6c4 g1h3 h7h5 h4h5 f7g7 h5g4 g7f7 b1a3 h2f1 g4e2 f7g6 e3e4 e8e7 d2d4 c5d4 e2c4 d7c5 h3g5 h8a8 g5f7 e7d6 h1h4 g6f7 c4c5 c7c5 h4h6 c5c6 h6h4 c6c7 h4h2 f1h2 f4f5 a8e8 d1e2 e6f5 e2d2 f7g6 e4f5 g6f5 a3c4 c7c4 d2d3 e8d8 d3c4 f5g5 c4b3 h2f3 b3c2 g5f6 c2d1 f6e5 d1c1 e5f5 c1b2	go wtime 128406 btime 127707 winc 1000 binc 1000
+s3	c26	startpos	d2d4 a7a6 h2h3 b8c6 b1a3 c6d4 d1d4 d7d6 d4d1 c8h3 h1h3 b7b5 h3h7 h8h7 g1f3 e7e5 a3b5 g7g6 e1d2 g8f6 f3e5 f6g4 e5g6 a8b8 a1b1 f7g6 f2f4 b8b5 e2e3 g4e3 a2a3 e3c2 g2g3 c2a1 f1b5 d8d7 d1a4 a6b5 d2e1 b5a4 b2b4 a1c2 e1d1 e8d8 c1b2 h7h6 d1c2 d7e6 c2d1 c7c6 b2e5 h6h8 e5f6 e6f6 d1c1 f6f4 c1c2 f8g7 g3f4 h8h5 f4f5 h5h7 f5g6 d8d7 b1h1 g7a1 h1h4 a1d4 h4h2 d4c3 h2h3 c3d4 c2d3 d4c5 g6h7 c5e3 h3e3 d7c8 e3e5 c8d8 h7h8b d8c8 d3e3 d6d5 e5d5 c8b8 d5f5 b8a7 e3f4 a7b8 f4e5 c6c5 b4c5 b8a8 e5d5 a8b7 f5f6 b7c8 d5d6 c8b7 f6g6 b7c8 d6e5 c8b7 e5f5 b7a8 h8d4 a8b7 f5g5 b7a8 g6g7 a8b8 d4e3	go wtime 74386 btime 76298 winc 1000 binc 1000
+s3	c27	startpos	d2d3 f7f5 b2b3 c7c5 f2f4 b8c6 h2h4 g7g5 b3b4 b7b5 f4g5	go wtime 66521 btime 65845 winc 1000 binc 1000 movestogo 40
+s3	c28	startpos	b1a3 a7a5 b2b4 a5b4 c1b2 a8a4 b2g7 f8g7 g1h3 a4a3 g2g3 g7d4 h3g5 b7b6 g5h7 d4c5 h7f8 a3g3 e2e3 e8f8 d2d4 g3g6 f1c4 h8h2 e1d2 g8f6 h1h2 g6g4 e3e4 f6h7 c4e6 g4e4 e6c4 c5d4 c4f7 f8f7 d1g4 f7f6 d2d1	go wtime 32549 btime 30254 winc 1000 binc 1000 movestogo 10
+s3	c29	startpos	b1a3 g8f6 c2c4 f6g8 a3c2 c7c6 c2b4 g7g6 b4c6 e7e5 c6a7 a8a7 b2b3 b8c6 f2f4 g8h6 b3b4 h6g8 g1f3 e5f4 g2g3 d7d5 h1g1 c6e7 f3h4 f8h6 b4b5 c8g4 h4g6 f7f6 h2h4 d8d6 g3f4 g4e2 d2d3 d6f4 g6h8 f4d2 c1d2 e8d7 e1f2 d5c4 h8f7 h6g5 f1h3 e7f5	go wtime 30521 btime 28396 winc 1000 binc 1000 movestogo 10
+s3	c30	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 22459 btime 19961 winc 1000 binc 1000
+s3	c31	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 14927 btime 16385 winc 1000 binc 1000
+s4	c32	startpos	b2b4 b8a6 c1b2 a6b4 c2c4 a8b8 b2g7 f8g7 h2h3 e8f8 f2f3 b4c2 e1f2 a7a6 d2d3 d7d5 c4d5 g8h6 d1e1 c2a1 f2e3 f7f6 f3f4 d8d6 h3h4 f8g8 d3d4 h6f5 e3e4 b8a8 b1d2 d6f4 e4f4 c7c5 g1h3 e7e6 f4g4 f5h4 d5e6 b7b6 h3f2 a1b3 e1c1 a8b8 h1h3 c8e6 g4h4 b3d2 h3d3 e6a2 c1c5 b6c5 d3g3 b8b5 g3g7 g8f8 h4h3 b5b1 g7g5 a2d5 h3h4 f6g5 h4g5 b1b3 d4c5 d5b7 g5h4 d2f1 h4g5 b3a3 c5c6 b7c6 g5f4 c6g2 e2e4 f8e8 f2d3 a3a4 d3e5 a4e4 f4g5 e4e5 g5h6 e8e7 h6g7 f1d2 g7h6 g2d5 h6g7 d5g2 g7h6	go wtime 179223 btime 181855 winc 100 binc 100 movestogo 40
+s4	c33	startpos	g1h3 c7c6 f2f3 f7f5 e2e3 g8f6 a2a3 d8a5 h3g5 f6d5 g5h7 h8h7 f1b5 e7e5 h2h4 d5f6 b5a4 h7h6 e1f2 f6d5 a4c6 b8a6 c6d7 e8f7 d2d3 f7g6 d7a4 a5b4 b2b3 f8c5 f3f4 h6h8 a3b4 c5e3 f2f1 d5f4 c1e3 f4g2 f1g2 b7b6 e3b6 h8f8 d1f3 g6h7 f3a8 a7b6 a1a3 f8f6 a8c8 a6c7 c2c3 c7e8 g2h2 h7h6 a4e8 f6d6 c8c7 d6d3 c7e5 d3c3 e5d5 c3b3 d5f5 b3b1 h2g2 b1f1 h1f1 g7g6 f5f4	go wtime 90932 btime 89959 winc 100 binc 100
+s4	c34	startpos	d2d4 c7c5 h2h3 e7e5 d4e5 e8e7 a2a3 a7a6 b1c3 g7g5 d1d3 f7f6 g1f3 f8h6 f3h2 d8b6 c3e4 b6c6 d3d4 c6e4 c1g5 e4d4 g5f6 g8f6 e5f6 e7f6 a1d1 f6g5 d1d4 c5d4 f2f3 b8c6 b2b4 h6g7	go wtime 73948 btime 74371 winc 100 binc 100
+s4	c35	startpos	e2e4 g8h6 a2a3 c7c6 g1f3 d8c7 f3d4 c6c5 h2h4 g7g5 f1d3 e7e5 d4b5 g5h4 a1a2 h8g8 b5a7 g8g2 h1h4 h6f5 f2f4 g2d2 d1f3 d2h2 f4e5 c7e5 b1c3 h2f2 f3h1 e8d8 b2b4 f2h2 c1h6 c5b4 a7c8 d8c8 c3a4 f5d4 a3b4 e5g3	go wtime 35446 btime 33761 winc 100 binc 100
+s4	c36	startpos	d2d3 b7b6 e2e3 h7h6 g2g3 h8h7 e1e2 a7a6 d1e1 e7e6 e3e4 b8c6 c1h6 f8d6 h6g7 d6e7 b1a3 c6a7 g7h8 c7c5 h8d4 h7h2 h1h2 e7h4 e2d2 f7f6 g3h4 c5d4 a3b5 e8e7 g1e2 d8e8 e2f4 a8b8 h2h3 d7d5 f4g6 e8g6 b5a7 b8a8 e1d1 g6e8 a1b1 a6a5 e4d5 a8a7 h3e3 d4e3 d2e1 e6d5 f2f3 g8h6 b2b4 e7d8 b4a5 a7g7 e1e2 e8c6 a2a4 b6a5 e2e3 c6c2 e3d4 c2c5 d4c5 c8d7 c5d5 g7g1 b1b3 g1f1 b3b7 h6g4 b7b8 d8c7 b8b2 f1f2 d1b3 d7c8 b2c2 c7d8 f3g4 c8b7 d5d4 b7h1 c2b2 h1a8 b3a2 f2b2 d4c3 d8e7 a2a1 f6f5 c3b2 e7e8 b2b1 a8b7 a1a3 e8d7 a3a1 d7c6 a1b2 c6d5 b2f2 b7a6 f2f5 d5c6 g4g5 a6d3 b1a1 d3e4 f5d5 c6b6 d5e6 b6a7 e6f7 e4b7 f7b7 a7b7 a1b1	go wtime 34238 btime 31514 winc 100 binc 100
+s4	c37	startpos	g2g4 a7a6 a2a3 b7b6 c2c4 h7h5 b1c3 h5g4 d1b3 g8f6 c3d5 g7g5 b3h3 h8h3 g1h3 f6d5 c4d5 f7f6 h3g5 a8a7 g5f7 g4g3 e1d1 g3f2 a3a4 e8f7 d2d3 f7e8 a1a3 a7a8 e2e3 e8f7 a3b3 a8a7 b3b6 e7e6 b6b7 f7g8 d1d2 f8c5 b7c7 g8f8 f1e2 f8g8 c7d7 a7c7 d2d1 c7a7 d7d6 c8d7 h2h3 g8f8 b2b4 d8b6 c1d2 d7c6 d1c2 b8d7 h1e1 a6a5 c2b3 c6b7 b3b2 d7b8 e1g1 c5d6 g1g5 b6c7 b2a2 f8e7 h3h4 b7d5 g5d5 f2f1q e2f1 d6b4 d2c3 c7c3 d5a5 a7a5 h4h5 e7d8 a2b1 a5a8 f1g2 c3d3 b1b2 d3e3	go wtime 21575 btime 20104 winc 100 binc 100
+s4	c38	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 11498 btime 11286 winc 100 binc 100 movestogo 1
+s4	c39	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 6497 btime 10001 winc 100 binc 100
+s5	c40	startpos	d2d3 e7e5 b1a3 f8a3 b2a3 c7c6 e2e3 e8f8 f2f3 g8h6 g1h3 d7d5 g2g4 h6f5 g4f5 d8h4 e1e2 h4b4 d1e1 b4a3 c1d2 f8g8 d2c3 a3a4 f1g2	go wtime 28921 btime 27990 winc 0 binc 0
+s5	c41	startpos	a2a3 f7f6 g2g3 h7h6 f2f3 b7b6 c2c3 a7a5 b2b3 e7e6 f1g2 f8a3 e1f1 g7g5 a1a3 c7c6 a3a5 f6f5 h2h3 a8a5 b1a3 a5a3 d2d4 g8e7 e2e4 h8f8 c1g5 f5f4 g5h6 e7d5 f1f2 a3a7 h6f8 a7a1 h1h2 d8e7 d1a1 e8f8 e4d5 c6d5 f2e2 d7d6 e2d1 b8a6 a1a6 c8a6 g3f4 a6c8 h3h4 e7h4 f4f5 f8g8 h2h4 e6f5 d1e2 g8f8 h4h1 f8g7 h1h2 c8e6 h2h6 g7h6 e2f1 e6d7 g1h3 b6b5 h3f4 d7c6 f1g1 c6b7 f4d3 h6g7 g1h2 b7a8 d3e1 a8c6 g2f1 g7g6 f1d3 c6e8 d3f5 g6h6 e1c2 e8f7 h2g1 f7g8 f5c8 h6h5 c2a1 g8e6 f3f4 h5g6 c8b7 e6f5 b7d5 f5e6 d5c4 b5b4 c4d5 e6f7	go wtime 18108 btime 18908 winc 0 binc 0 movestogo 40
+s5	c42	startpos	b2b4 c7c5 b4c5 f7f6 c2c3 g7g6 g2g3 d8a5 h2h4 d7d5 b1a3 a5c3 f1g2 c8d7 g2d5 c3a3 d5g2 b8a6 e1f1 a6b4 g2d5 f8g7 d5g8 a3c1 g3g4 h7h6 a1c1 d7g4 f2f4 g4e2 f1g2 e8d7 d1e1 e2f1 e1f1 a8g8 g2h3 d7c6 c1c3 g8b8 c3e3 b4a2 e3e4 b8e8 e4e7 a7a5 e7e8 h8f8 h3g3 f8e8 g3h3 e8e2 f1a1 h6h5 g1f3 f6f5 a1c3 a2c3 h1c1 c3b5 c1c4 b7b6 c4c2 g7b2 c5b6 c6d5 c2b2 e2d2 b6b7 d2d3 b2c2 d5e6 c2c7 b5c7 b7b8q d3e3 b8h8 g6g5 h3h2 g5h4 f3e1 e3c3 h8f6 e6d5 e1c2 c3c2 h2g1 c2f2 f6f5 d5c6 f5c2 f2c2 f4f5 c2b2 g1h1 c6c5 h1g1 a5a4 g1f1 c7d5	go wtime 7245 btime 7890 winc 0 binc 0 movestogo 1
+s5	c43	startpos	e2e4 f7f5 e4f5 c7c6 d2d4 b8a6 f1a6 g8h6 b2b4 b7a6 c1h6 c6c5 d4c5 d7d6 h6g5 c8e6 g2g4 d6d5 g5c1 a8b8 b1c3 b8b4 c1e3 e6f5 g4f5 d5d4 d1d4	go wtime 3417 btime 2709 winc 0 binc 0 movestogo 40
+s5	c44	startpos	b2b4 g8h6 b1a3 f7f6 h2h3 f6f5 c2c4 h6f7 g2g4 f5g4 g1f3 f7d6 a3c2 g7g5 h3g4 d6e4 f3d4 d7d6 f1h3 e4f6 e1f1 f6g4 d4e6 c8e6 f2f4 e6c4 h3g4 b8d7 f1g2 c4e2 d1e2 e7e5 h1h3 a7a5 g2f3 a5b4 e2h2 d7b8 f4e5 a8a2 c2b4 d6e5 h2e5 f8e7 a1a2 b8a6 h3h7 a6b4 a2c2 c7c5 e5e7 d8e7 g4f5 b4c2 h7e7 e8e7 f3g3 e7d6 f5e6 d6e6 g3g4 e6f7 c1b2 h8h1 d2d3 f7g8 b2f6 h1h5 g4g3 h5h3 g3h3 c2e1 f6g5 b7b5 g5f6 g8f8 f6g5 f8e8 g5h4 e1c2 h3h2 c2e1 h4e7 e8e7 h2g1 e1g2 g1h1 e7d7 h1h2 g2h4 h2g1 d7c6 g1f2 h4f5 f2g1 c6c7 g1f1 c7d8 f1g2 f5e7 g2h2 c5c4 d3c4 d8e8 c4b5 e7d5 h2h1 e8f8	go wtime 302 btime 2353 winc 0 binc 0
+s5	c45	startpos	b1a3 b8c6 c2c3 a7a5 h2h3 c6d4 f2f3 d4f3 g1f3 g7g5 f3g5 g8h6 a3c2 e7e5 g5e4 f7f6 d2d4 f8c5 a2a3 e5d4 c2d4 h6g8 d1a4 d8e7 h1g1 e7e4 b2b3 a8b8 d4b5 b7b6 b5d4 e4f3 c3c4 h7h6 d4f3 c5f8 c1h6 g8h6 f3h2 h8g8 a4d7 e8d7 g2g3 g8g3 g1g3	go wtime 1263 btime 1081 winc 0 binc 0
+s5	c46	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 58 btime 0 winc 0 binc 0 movestogo 10
+s5	c47	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 0 btime 1062 winc 0 binc 0 movestogo 40
+s6	c48	startpos	e2e3 b7b6 a2a4 a7a5 d2d3 g8h6 h2h3 b8c6 d1g4 c6e5 g4h4 e5d3	go wtime 301528 btime 297557 winc 100 binc 100 movestogo 40
+s6	c49	startpos	e2e3 h7h6 b1a3 f7f5 a1b1 a7a5 b1a1 c7c6 f1d3 g8f6 b2b4 b8a6 g1h3 a6c5 d3c4 d7d6 b4c5 f6h5 d1h5 e8d7 c4b3 a8a7 b3a4 h8g8 h5g5 d8e8 h3g1 g7g6 c5d6 e7d6 e1d1 d7e6 g1h3 e6d7 h3g1 a7a6 d1e2 e8e3 f2e3 h6g5 a4c6 d7c6 g1f3 g8h8 a1b1 h8h2 h1d1 c8e6 a3c4 h2h7 f3g5 h7e7 g5e6 a6b6 c4a5 c6d7 g2g4 d7e6 b1b6 f8h6 b6b1 f5g4 a5b7 h6e3 b1b6 e7g7 d2d3 g7c7 e2f1 e3g5 b6d6	go wtime 277829 btime 278341 winc 100 binc 100
+s6	c50	startpos	f2f4 c7c5 f4f5 b7b5 g2g4 e7e6 e1f2 e6f5 f2g2 a7a5 g2f2 e8e7 g1h3 b8c6 g4f5 e7d6 f1g2 a5a4 g2c6 d8e8 c6d7 d6d7 c2c3 e8e2 d1e2 d7d6 e2b5 c8f5 b5a4 a8a4 f2g1 a4a5 d2d3 g7g6 b1a3 f5e6 c1g5 e6a2 a1a2 a5a3 g1f2 h7h6 g5h6 d6d5 h3f4 d5d6 f4h5 d6e5 b2a3 h8h6 f2e1 f8g7 h5g7 e5d6 a2e2 f7f5 h2h4 g8e7 e2h2 d6d5 g7f5 e7f5 e1d1 d5d6 h2d2 f5d4 d2g2 h6h4 h1h3 h4g4 g2g4 d4e6 d1c2 d6c7 g4d4 e6g7 d4d5 g7f5 a3a4 f5g7 d5c5 c7d7 h3h5 g6h5 c5d5 d7c7 c2b2 c7c8 b2a3 g7f5 a3a2 c8b7 d5d6 f5g7 d6d4 g7e8 d4c4 e8f6	go wtime 91470 btime 92864 winc 100 binc 100 movestogo 40
+s6	c51	startpos	c2c4 g7g5 e2e4 g8h6 b2b3 h8g8 h2h3 h6f5 e4f5 b7b6 b1c3 b8c6 d2d3 d7d5 c3b1 c6a5 d1c2 c8e6 g1e2 a5b3 b1a3 c7c6 c2d1 d5c4 c1d2 c4c3 d1b3 e6f5 d2c3 e8d7 b3f7 f5h3 c3e5 h3g2 f7h7 g2e4 h7e7 d7e7 a1d1 e4h1 d1c1 d8d3 c1c6 e7f7 c6h6 d3a3 h6b6 a3a6 e2g1 g8h8 e5f6 a7b6 f2f3 f8b4 e1d1 a6f1 d1c2	go wtime 82881 btime 81730 winc 100 binc 100 movestogo 40
+s6	c52	startpos	g2g3 f7f6 f1h3 g7g5 h3f5 d7d6 b1c3 b8c6 g1f3 c8f5 c3b1 f5c2 f3e5 f6e5 d1c2 a7a6 e1g1 g8f6 d2d3 a8b8 c1g5 c6b4 g5f6 e5e4 c2c5 e4e3 g1h1 b4a2 c5d6 e8f7 h2h3 c7c5 b1d2 e7d6 b2b3	go wtime 26938 btime 24957 winc 100 binc 100
+s6	c53	startpos	a2a4 e7e6 a4a5 b7b5 e2e4 f8e7 f2f3 b8c6 d1e2 g8f6 e2b5 f6e4 f3e4 e8f8 b5b3 c6a5 g1h3 f8e8 b3a2 e7f6 a2e6 d8e7 e6e7 f6e7 a1a5 e7b4 a5c5 b4d2 b1d2 h7h5 h3f4 h8h6 f1d3 h6b6 e1d1 e8d8 c2c3 b6b2 d3a6 c7c6 c5g5 c6c5 g5g7 d7d5 g7g8 d8e7 c1b2 c8h3 d1e2 f7f5 d2f1 e7d7	go wtime 15889 btime 19340 winc 100 binc 100
+s6	c54	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 10537 btime 8279 winc 100 binc 100 movestogo 40
+s6	c55	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 2566 btime 3121 winc 100 binc 100 movestogo 40
+s7	c56	startpos	h2h4 d7d5 g2g3 h7h5 b1a3 h8h6 g1h3 f7f6 h3g5 e7e6 e2e3 g8e7 g5e6 f6f5 f1a6	go wtime 6242 btime 4242 winc 0 binc 0
+s7	c57	startpos	e2e3 b7b6 a2a4 a7a5 d2d3 g8h6 h2h3 b8c6 d1g4 c6e5 g4h4 e5d3	go wtime 2206 btime 5169 winc 0 binc 0 movestogo 1
+s7	c58	startpos	b1a3 g8f6 b2b4 b7b6 d2d4 f6g4 e1d2 c8a6 d2c3 g7g5 c3b3 g4e3 g1f3 g5g4 f3g1 c7c5 f2e3 f8h6 h2h3 e7e6 d4c5 e8g8 c2c3 h6g7 h3g4 b8c6 c5b6 g7e5 b6a7 d7d6 g4g5 e5c3 d1d6 a8a7 a1b1 c6d4 d6d4 d8c7 h1h2 c3b4 d4d7 c7b8 d7c7 a7b7 a3c4 g8g7 c7b8 b4d6 b8b7 f8b8 b7b6 b8e8 g2g4 e6e5 b6c6 a6c4 b3a4 c4d3 h2f2 h7h5 g4h5 g7h7 g1h3 d6c7 e2d3 f7f5 c6e8 c7d8 e8e6 h7g7 a4b4 d8g5 h3g1 g5f4 e6f5 f4e3 f2d2 e3g1 f5e5 g7h7 e5a1 g1f2 b4c4 h7h6 d2d1 f2e3 a1d4 e3c1 d1c1 h6h5 c4b5 h5g5 b5a4 g5h5 d4a7 h5g5	go wtime 2441 btime 211 winc 0 binc 0
+s7	c59	startpos	a2a4 a7a6 e2e4 c7c5 b1c3 b8c6 f1a6 b7a6 h2h3 d7d6 c3d5 h7h5 d5f6 g8f6 a1a2 f6e4 c2c3 c6a5 c3c4 g7g6 d1h5 d6d5 h5d5 h8h3 d5d8 e8d8 g1h3 d8e8 h3f4 a5b3 f2f3 b3d4 h1h8 g6g5 d2d3 d4e6 d3d4 e8d7 f4d3	go wtime 1823 btime 2611 winc 0 binc 0 movestogo 40
+s7	c60	startpos	g2g4 e7e5 b2b4 d8g5 f1h3 g5d2 e1d2 a7a6 c1a3 f8c5 d2c3 c7c6 b4c5 e8e7 b1d2 b7b5 d2b1 g7g6 d1f1 e7d8 b1d2 g6g5 a1d1 d7d5 c3b4 c8g4 a3b2 g4f3 d2f3 f7f5 a2a4 d8c7 d1d5 b5a4 h3f5 g8f6 f3e5 a6a5 b4c3 b8d7 b2c1 a8g8 f2f3 a4a3 e5d7 g8b8 f3f4 b8e8 d7e5 a5a4 d5d4 f6h5 c1a3	go wtime 678 btime 388 winc 0 binc 0
+s7	c61	startpos	a2a4 a7a6 a1a2 h7h5 g1h3 h8h6 h3g1 h6e6 f2f3 d7d5 d2d3 e6e2 e1e2 a8a7 g2g4 h5g4 a2a3 g8h6 d1d2 g4f3 e2d1 c8h3 f1h3 b7b5 d2e1	go wtime 1810 btime 0 winc 0 binc 0
+s7	c62	startpos	f2f3 e7e5 g2g4	go wtime 0 btime 1196 winc 0 binc 0
+s7	c63	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 0 btime 1428 winc 0 binc 0 movestogo 40
+s8	c64	startpos	g1h3 b7b6 c2c4 c8b7 b2b3 b8a6 d2d3 d7d6 h1g1 b7d5 b1a3 d8b8 c1f4 d5c4 b3c4 b8b7 f4d6 c7c5 d6g3 e7e6 g1h1 e8c8 g3d6 g7g6 d6c5 a6b8 c5f8 b7g2 h3g5	go wtime 119346 btime 120511 winc 1000 binc 1000
+s8	c65	startpos	b2b3 b8a6 g1h3 a6b4 f2f3 g8h6 h3g1 c7c5 c1a3 e7e6 h2h3 g7g5 c2c3 d8e7 a3b4 c5b4 c3b4 f8g7 d2d3 e7b4 e1f2 e8g8 a2a3 b4b3 g2g3 b3a4 d1a4 g8h8 a4d1 g7a1 f2e3 e6e5 b1d2 h6g4 h3g4 f8e8 h1h7 h8h7 d2b1 f7f5 a3a4 h7h8 a4a5 e8g8 g4f5 h8g7 e3e4 g8h8 f1h3 g7f7 f5f6 d7d5 e4e3 f7f6 b1d2 c8h3 d1a1 g5g4 a1e5 f6e5 d2b1 g4f3 g1h3 h8h3 e2f3 h3g3 d3d4 e5e6 b1c3 g3g1 c3d5 g1a1 d5e7 e6e7 a5a6 a1a4 a6b7 a4d4 b7a8b d4b4 e3e2 e7f6 a8d5 b4b1 d5c4 b1d1 e2f2 a7a6 c4g8	go wtime 43967 btime 48818 winc 1000 binc 1000 movestogo 1
+s8	c66	startpos	b1a3 g8f6 c2c4 f6g8 a3c2 c7c6 c2b4 g7g6 b4c6 e7e5 c6a7 a8a7 b2b3 b8c6 f2f4 g8h6 b3b4 h6g8 g1f3 e5f4 g2g3 d7d5 h1g1 c6e7 f3h4 f8h6 b4b5 c8g4 h4g6 f7f6 h2h4 d8d6 g3f4 g4e2 d2d3 d6f4 g6h8 f4d2 c1d2 e8d7 e1f2 d5c4 h8f7 h6g5 f1h3 e7f5	go wtime 23470 btime 26785 winc 1000 binc 1000
+s8	c67	startpos	a2a4 f7f5 g2g4 f5g4 a1a3 g8f6 f1h3 f6e4 h3g4 h7h5 g4d7 b8d7 a3g3 e4d2 e1d2 d7e5 d2e1 g7g6 d1d8 e8d8 g3g6 e5d7 g1f3 d7e5 b1c3 e5g4 c3a2 g4e5 g6g7 c7c6 g7g2 e5d3 c2d3 d8d7 a2b4 e7e5 f3d2 f8b4 g2g8 b4d2 e1d1 e5e4 d1d2 c6c5 d2c2 b7b5 b2b3 b5b4 g8g5 e4d3 c2d2	go wtime 8132 btime 10196 winc 1000 binc 1000 movestogo 1
+s8	c68	startpos	c2c3 b8a6 a2a4 c7c5 b1a3 d8c7 d2d3 c7d8 c1g5 e7e6 e1d2 d8b6 g2g4	go wtime 6224 btime 8882 winc 1000 binc 1000
+s8	c69	startpos	e2e3 b7b5 f2f3 b8a6 d2d4 h7h5 f1b5 a6b4 b1d2 c7c5 e1f2 b4c2 d4c5 c8a6 h2h3 c2a1 b5a6 f7f5 d1c2 g7g5 d2b3 a1c2 g2g4 d7d6 a6b7 f5f4 b3a5 a8c8 a2a4 f4e3 f2g2 e3e2 g1e2 e8d7 b7c8 d7c7 g2h2 c2a3 a5c4 a3c4 c1g5 c4a3 c5d6 c7c8 h2g3 h5g4 b2a3 h8h4 e2c1 h4h3 h1h3 g8f6 g5f6 e7f6 f3g4 a7a5 c1e2 c8b7 g3h2 f8d6 h2h1 b7b6 h3e3 b6c5 e2c1 d8a8 h1g1 a8f8 c1d3 c5d4 g1h1 f8f7 d3f2 f7e6 e3e6 d6a3 h1g1 f6f5 g4f5 a3b4 e6e3 b4a3 e3a3 d4c5 a3h3 c5c4 f2g4 c4d4 g1h2 d4d5 g4e5 d5c5 h2g2 c5b4 h3f3 b4c5 f3f2 c5b4 e5g4 b4a4 f2f3 a4b4 g2h3 b4c4 f5f6 a5a4 f3a3 c4c5 g4e3 c5b5 e3c2 b5c5 c2e3 c5d4 e3c2 d4e5 a3a4	go wtime 4466 btime 2133 winc 1000 binc 1000
+s8	c70	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 4439 btime 6083 winc 1000 binc 1000
+s8	c71	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 2749 btime 2332 winc 1000 binc 1000 movestogo 10
+s9	c72	startpos	g2g3 b7b5 a2a3 g7g5 d2d4 b5b4 a3b4 f8h6 c1g5 h6g5 a1a7 g8h6 c2c4 a8a7 d1d3 g5f6 e2e3 f6d4 b1a3	go wtime 119532 btime 121579 winc 100 binc 100
+s9	c73	startpos	g1h3 b7b6 c2c4 c8b7 b2b3 b8a6 d2d3 d7d6 h1g1 b7d5 b1a3 d8b8 c1f4 d5c4 b3c4 b8b7 f4d6 c7c5 d6g3 e7e6 g1h1 e8c8 g3d6 g7g6 d6c5 a6b8 c5f8 b7g2 h3g5	go wtime 46301 btime 43481 winc 100 binc 100 movestogo 1
+s9	c74	startpos	f2f3 b8c6 g2g4 d7d5 a2a3 c6b8 h2h4 b8a6 g1h3 e7e5 f3f4 g7g5 h4g5 a6b8 f4e5 d8g5 h1h2 a7a6 f1g2 f8d6 a3a4 c8g4 d2d3 h7h5 h3g1 g4e2 g1e2 g5e5	go wtime 34851 btime 34560 winc 100 binc 100 movestogo 10
+s9	c75	startpos	c2c3 b7b6 b1a3 f7f6 e2e3 b6b5 f1b5 c7c6 b5c6 d8c7 g1h3 c7e5 c6a8 b8a6 c3c4 a6b8 d2d4 a7a5 d4e5 f6e5 e1e2 b8a6 h1f1 g7g6 d1d7 e8d7 b2b3 a6c7 e2d1 g6g5 h3g5 c7e6 g5h7 e6c7 d1c2 h8h7 f1g1 d7e8 c2d2 c7a8 g1d1 h7h2 d1g1 h2g2 d2c3 g2g6 g1d1 a8b6 a3b5 c8h3 c3d3 b6c4 b3c4 g6a6 a2a3 f8g7 f2f4 a6h6 b5a7 e5f4 e3f4 g8f6 a7b5 h6h8 d1h1 a5a4 c1b2 e7e5 b5c3 h3f5 c3e4 g7h6 h1c1 e8d8 d3c2 f6e8 b2e5 f5e6 e5f6 e8f6 e4f6 h6g7 f4f5 h8g8 f5e6 g8f8 c1b1 d8e7 f6e8 g7d4 b1c1 f8e8 c2d1 d4e5 c1c2 e5f4 c2h2 f4h2	go wtime 25383 btime 23986 winc 100 binc 100 movestogo 40
+s9	c76	startpos	c2c4 c7c5 g2g4 g7g5 b2b4 b8a6 a2a4 d8b6 d2d4 c5d4 d1d4 f7f6 c1b2 b6d8 e1d2 a6c7 d4a7 a8a7 b2c3 a7a4 a1a4 g8h6 a4a7 h6g4 a7b7 f8g7 b7b5 g4f2 e2e4 f2h1 b5c5 c8b7 b4b5 c7a6 b5a6 b7a6 g1h3 d7d5 d2d1 g7h6 h3g5 h1g3 c3f6 d5c4 d1c1 g3f1 b1a3 e7f6 c5c6 c4c3 a3b1 f6g5 c6c3 e8e7 b1a3 f1d2 c3d3 d2b3 d3b3 d8d1 c1d1 e7d8 b3d3 a6d3 d1e1 d3b5 a3b5 h8g8 b5a3 g8g6 e1f1 d8e7 f1f2 e7d7 f2f1 g6e6 f1g1 e6f6 a3b5 f6e6 b5c3 d7e7	go wtime 17066 btime 17556 winc 100 binc 100 movestogo 1
+s9	c77	startpos	b1a3 b8a6 e2e4 a6c5 g1e2 h7h5 e2f4 e7e5 f4h3 f8e7 h3g5 c5e6 f1e2 e6g5 a3c4 f7f5 c2c3 g8f6 c4e5 f6e4 e2a6 e4c3 e5f7 e7a3 a6b5 g5f7 g2g4 f7d6 b5d7 d8d7 d2d3 e8f8 b2c3 h5g4 e1g1 d7c6 d1g4 g7g5 g4f5 d6f5 h2h4 f5d4 f2f3 d4f5 g1h2 a3c1 a1c1 f5h4 h2g1 b7b6 a2a4 c6c3 d3d4 f8f7 f3f4 c8g4 g1f2 f7g8 f1g1 g4c8 f4g5 c3h3 a4a5 h3h2 g1g2 c8f5 c1b1 g8f8 f2e1 b6a5 b1b4 a8c8 g2h2 c7c6 e1d1 h4f3 h2h8 f8g7 h8c8 a5b4 c8c6 g7h8 c6c3 f3e5 c3g3 a7a5 g3g4 f5g4 d1d2 b4b3 g5g6 e5d7 d2e3 h8g7 d4d5 g7g6 e3d4 g4f5 d5d6	go wtime 3359 btime 3705 winc 100 binc 100 movestogo 10
+s9	c78	startpos		go wtime 0 btime 3191 winc 100 binc 100
+s9	c79	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 681 btime 0 winc 100 binc 100
+s10	c80	startpos	b2b4 b7b6 d2d3 g7g6 g2g4 d7d5 h2h3 c8g4 c1f4 g4h3 f4g5 f8g7 g5e7 h3c8 h1h3 c8e6 e7d8 e6h3 d8e7 g7d4 g1h3 d4a1 d3d4 c7c6 e7f6 g8f6 a2a3 a1d4 d1c1 d4f2 h3f2 d5d4 e1d2	go wtime 6143 btime 6617 winc 0 binc 0 movestogo 40
+s10	c81	startpos	b2b4 a7a6 g2g4 e7e6 c2c3 d8g5 e2e3 e8e7 d1a4 g5e3 d2e3 a8a7 h2h4 e7d6 a4b3 g7g5 b3e6 d6e6 f1a6 b7a6 h4h5 f8e7 e1f1 e7b4 c3b4 c8b7 h5h6 e6f6 f2f4 d7d5 h1h2 b8d7 f4g5 f6g5 c1d2 f7f6 d2c3 g5g6 c3d2 a6a5 b4a5 g6f7 b1a3 b7c8 d2c3 c8a6 a3b5 a6b5 g1e2 a7a8 c3d4	go wtime 2195 btime 1093 winc 0 binc 0 movestogo 40
+s10	c82	startpos	b1a3 a7a5 c2c4 b8a6 d1b3 c7c6 a3c2 e7e6	go wtime 4359 btime 4064 winc 0 binc 0
+s10	c83	startpos	a2a3 b8c6 a3a4 a8b8 c2c4 h7h6 e2e3 g7g6 g1f3 b7b6 e3e4 f7f6 e1e2 b8a8 h2h3 c6e5 h1h2 e5c4 e4e5 b6b5 d1e1 c4e5 g2g4 f6f5 f3e5 g8f6 e5d7 f6g4 d7f6 g4f6 a4b5 f6d5 a1a7 a8a7 f2f4 c8d7 b1a3 d7b5 a3c4 d8a8 b2b3 e7e6 b3b4 g6g5 d2d3 g5f4 c4a5 d5c3 e2f2 e8d7 e1e3 b5d3 e3e4 f5e4 c1a3 d3b1 b4b5 c3b5 a5b7 f8c5 a3c5 a7b7 f1g2 e6e5 c5a3 a8c8 g2e4 h8d8 a3c5 b5a3 f2e2 a3c2 e4b7 c8b7 c5b6 d8h8 b6a5 c7c5 a5c3 b7c6 c3b4 c2b4 e2f2 c6h1	go wtime 3225 btime 3284 winc 0 binc 0
+s10	c84	startpos	d2d3 g7g5 c1g5 f8g7 c2c4 d7d6 g1f3 g7b2 g5e7 g8f6 e1d2 b2a3 e7d8 e8d8 c4c5 a7a5 h1g1 f6h5 d1a4 b8d7 a4a5 a8a5 c5d6 f7f5 f3g5 a5a4 g2g4 c7d6 d2d1 d8e7 g5e6 a4g4 d1d2 g4g7 g1g7 e7e8 e6f4 h5f4 h2h4 f4h3 f1h3 d7f6 g7b7 c8b7 h3f1 f6g8 d3d4 b7f3 d2d1 e8e7 f1g2 f3g2 b1a3 e7f8 e2e4 f5f4 d1e1 g2f3 e1d2 f3e4 a1f1 e4g2 d2c2 g8f6 f2f3 g2f3 f1a1 f8e7 a3b5 f6d7 b5d6 f3g2 c2d3 e7f8 a1b1 g2h1 b1b3 h1e4 d3e4 d7f6 e4f4 f6d5 f4f5 f8g8 b3f3 d5f4 d6c4 g8g7 f3f4 g7f8 c4d6 h8g8 a2a4	go wtime 385 btime 0 winc 0 binc 0 movestogo 1
+s10	c85	startpos	g1f3 b8c6 b1c3 d7d5 g2g4 c6b8 b2b3 e7e5 f3e5 g8h6 c3d5 h6g8 f2f3 b8c6 e1f2 d8d5 e5f7 d5d4 f2g2 d4a4 b3a4 f8c5 f3f4 c6b8 a1b1 b7b6 b1b6 c5e7 b6h6 c8d7 h2h3 g8h6 g2h2 b8a6 f7h8 a6b4 h8f7 b4d5 f7h6 d7a4 d1e1 d5b6 h1g1 e7b4 g1g2 a8c8 g2f2 a4c2 e1d1 c2d1 e2e4 b4d6 f1b5 e8d8 h6f5 c7c6 f5d6 d1f3 f2f3 c6b5 d6c8 b6d7 c8a7 h7h6 f4f5 d7f8 a7b5 d8e8 f3d3 f8e6 f5e6 e8e7 d3e3 e7e6 d2d3 e6e7 h3h4 e7e6 a2a4 e6f6 b5a3 f6e6 e3h3 e6d6 c1g5 g7g6 h3e3 h6g5 a3c4 d6c6 h4g5 c6c5 h2g1 c5d4 e3g3 d4c3 g1h1 c3b4 h1g1 b4a4 g1h2 a4b5 g3g1 b5a4 c4e5 a4b5 e5g6 b5b6 g1a1 b6c5	go wtime 1167 btime 3379 winc 0 binc 0 movestogo 10
+s10	c86	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 754 btime 548 winc 0 binc 0
+s10	c87	startpos		go wtime 2155 btime 0 winc 0 binc 0 movestogo 10
+s11	c88	startpos	c2c3 e7e5 b1a3 f7f5 a3c2 e8f7 b2b3 f7g6 c2d4 e5d4 g1h3 g6f7 d2d3 d4c3 a2a3 f7f6 h3g5 h7h5 g5e6 f8c5 g2g4 g7g6 e6d8 c5b4 g4f5 g8h6 d8c6 f6g7 a3a4 h6f5 c6a7 a8a7 a1a3 b4c5 h1g1 c5f2 e1f2 g7f6 d1d2 c3d2 g1g6 f6f7 a3a1 f5h4 f1h3 f7e8 c1a3 a7a4 a1h1 b8c6	go wtime 301675 btime 298223 winc 0 binc 0
+s11	c89	startpos	b1a3 b8c6 c2c3 a7a5 h2h3 c6d4 f2f3 d4f3 g1f3 g7g5 f3g5 g8h6 a3c2 e7e5 g5e4 f7f6 d2d4 f8c5 a2a3 e5d4 c2d4 h6g8 d1a4 d8e7 h1g1 e7e4 b2b3 a8b8 d4b5 b7b6 b5d4 e4f3 c3c4 h7h6 d4f3 c5f8 c1h6 g8h6 f3h2 h8g8 a4d7 e8d7 g2g3 g8g3 g1g3	go wtime 109756 btime 109652 winc 0 binc 0 movestogo 1
+s11	c90	startpos	d2d3 g7g5 c1g5 f8g7 c2c4 d7d6 g1f3 g7b2 g5e7 g8f6 e1d2 b2a3 e7d8 e8d8 c4c5 a7a5 h1g1 f6h5 d1a4 b8d7 a4a5 a8a5 c5d6 f7f5 f3g5 a5a4 g2g4 c7d6 d2d1 d8e7 g5e6 a4g4 d1d2 g4g7 g1g7 e7e8 e6f4 h5f4 h2h4 f4h3 f1h3 d7f6 g7b7 c8b7 h3f1 f6g8 d3d4 b7f3 d2d1 e8e7 f1g2 f3g2 b1a3 e7f8 e2e4 f5f4 d1e1 g2f3 e1d2 f3e4 a1f1 e4g2 d2c2 g8f6 f2f3 g2f3 f1a1 f8e7 a3b5 f6d7 b5d6 f3g2 c2d3 e7f8 a1b1 g2h1 b1b3 h1e4 d3e4 d7f6 e4f4 f6d5 f4f5 f8g8 b3f3 d5f4 d6c4 g8g7 f3f4 g7f8 c4d6 h8g8 a2a4	go wtime 68965 btime 70955 winc 0 binc 0 movestogo 1
+s11	c91	startpos	c2c4 g7g5 e2e4 g8h6 b2b3 h8g8 h2h3 h6f5 e4f5 b7b6 b1c3 b8c6 d2d3 d7d5 c3b1 c6a5 d1c2 c8e6 g1e2 a5b3 b1a3 c7c6 c2d1 d5c4 c1d2 c4c3 d1b3 e6f5 d2c3 e8d7 b3f7 f5h3 c3e5 h3g2 f7h7 g2e4 h7e7 d7e7 a1d1 e4h1 d1c1 d8d3 c1c6 e7f7 c6h6 d3a3 h6b6 a3a6 e2g1 g8h8 e5f6 a7b6 f2f3 f8b4 e1d1 a6f1 d1c2	go wtime 57873 btime 58505 winc 0 binc 0
+s11	c92	startpos	b1a3 a7a5 c2c4 b8a6 d1b3 c7c6 a3c2 e7e6	go wtime 23555 btime 23023 winc 0 binc 0
+s11	c93	startpos	b2b3 f7f5 d2d4 e8f7 c1h6 a7a6 b1a3 a6a5 h6g7 b8a6 h2h4 f7g7 d1d3 g7h6 d3c4 h6h5 e2e4 a5a4 g1h3 f5e4 f2f4 h5g6 d4d5 a4b3 c4b3 f8h6 b3c3 h6f4 c3c7 a6c7 e1d1 f4e5 c2c4 c7d5 a1b1 a8a3 c4d5 e5a1 b1b6 a1f6 b6b7 f6b2 d1d2 b2a1 h1g1 d8e8 b7b3 g6g7 d2e1 g7f6 b3a3 a1c3 a3c3 f6e5 e1e2 e5d6 c3c8 d6e5 g1h1 e5d6 h1g1 e8d8 c8d8 g8h6 h3f2 d6d5 a2a3 d5c6 e2e3 e7e5 e3e4 h6g8 d8e8 h7h5 f2g4 h8h6 e4f3 h5g4 f3e4 h6h5 e8d8 h5h8 d8a8 c6c7 e4e5 d7d5 a8g8 c7d7 g8g4 h8g8	go wtime 20211 btime 19431 winc 0 binc 0 movestogo 1
+s11	c94	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 14867 btime 17051 winc 0 binc 0 movestogo 40
+s11	c95	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 9413 btime 9101 winc 0 binc 0
+s12	c96	startpos	c2c3 g7g5 g2g3 f7f5 a2a4 b8a6 f1g2 h7h5 e2e4 f5e4 g2f1 f8h6 f1c4 e7e6 c4e2 a6b8 b2b4 h5h4 d1c2 h4g3 c2a2 d8f6 h2g3 b7b5 e2b5	go wtime 299713 btime 302714 winc 2000 binc 2000 movestogo 10
+s12	c97	startpos	f2f4 g7g6 e1f2 e7e5 f2e3 e5e4 e3e4 b8a6 h2h4 a8b8 g1f3 c7c6 f3d4 a6c7 d4b5 c6b5 a2a3 d7d5 e4e5 f8a3 b1a3 d8h4 h1h4 c7a8 a3b5 e8d8 c2c4 d5c4 a1a7 c8d7 h4h7 h8h7 b2b4 d8e7 a7b7 b8b7 b5d6 h7h5 f4f5 h5h1 d6f7 h1f1 f5f6 g8f6 b4b5 d7b5 d1f1 b5a6 c1a3 e7d7	go wtime 225632 btime 227624 winc 2000 binc 2000 movestogo 40
+s12	c98	startpos	b1a3 b8c6 c2c3 a7a5 h2h3 c6d4 f2f3 d4f3 g1f3 g7g5 f3g5 g8h6 a3c2 e7e5 g5e4 f7f6 d2d4 f8c5 a2a3 e5d4 c2d4 h6g8 d1a4 d8e7 h1g1 e7e4 b2b3 a8b8 d4b5 b7b6 b5d4 e4f3 c3c4 h7h6 d4f3 c5f8 c1h6 g8h6 f3h2 h8g8 a4d7 e8d7 g2g3 g8g3 g1g3	go wtime 192435 btime 193414 winc 2000 binc 2000 movestogo 40
+s12	c99	startpos	e2e3 b7b5 f2f3 b8a6 d2d4 h7h5 f1b5 a6b4 b1d2 c7c5 e1f2 b4c2 d4c5 c8a6 h2h3 c2a1 b5a6 f7f5 d1c2 g7g5 d2b3 a1c2 g2g4 d7d6 a6b7 f5f4 b3a5 a8c8 a2a4 f4e3 f2g2 e3e2 g1e2 e8d7 b7c8 d7c7 g2h2 c2a3 a5c4 a3c4 c1g5 c4a3 c5d6 c7c8 h2g3 h5g4 b2a3 h8h4 e2c1 h4h3 h1h3 g8f6 g5f6 e7f6 f3g4 a7a5 c1e2 c8b7 g3h2 f8d6 h2h1 b7b6 h3e3 b6c5 e2c1 d8a8 h1g1 a8f8 c1d3 c5d4 g1h1 f8f7 d3f2 f7e6 e3e6 d6a3 h1g1 f6f5 g4f5 a3b4 e6e3 b4a3 e3a3 d4c5 a3h3 c5c4 f2g4 c4d4 g1h2 d4d5 g4e5 d5c5 h2g2 c5b4 h3f3 b4c5 f3f2 c5b4 e5g4 b4a4 f2f3 a4b4 g2h3 b4c4 f5f6 a5a4 f3a3 c4c5 g4e3 c5b5 e3c2 b5c5 c2e3 c5d4 e3c2 d4e5 a3a4	go wtime 61721 btime 58361 winc 2000 binc 2000 movestogo 10
+s12	c100	startpos	e2e3 b8a6 b1a3 e7e6 a3b5 a6b8 b5c7 d8c7 c2c4 g7g6 g2g3 f8a3 g1e2 a3b2 f1h3 e8d8 h3f1 c7d6 e3e4 g8f6 c1b2 d6a3 a1c1 a3b2 d2d4 b2c1 d1c1 f6e4 e1d1 b8a6 e2c3 e4c3 d1d2 c3b5 c4b5 a6c5 d2c3 a7a6 d4c5 a8b8 b5a6 b7a6 f1a6 c8b7 a6b7 d8e8 h1f1 d7d5 h2h4 d5d4 c3d4 e8d7 g3g4 b8b7 f1h1 d7c7 h4h5 h8f8 c1b1 f8e8 b1d1 b7b4 d4c3 c7b7 d1b3 g6h5 b3b4 b7a7 c3b2 h5g4 h1a1 a7a6 a1d1 f7f6 b4g4 e8h8 g4e6 a6b7 d1e1 b7b8 e6f6 b8c8 f6g7 c8b8 e1f1 h8c8 g7h7 c8c5 f1e1 b8a8 a2a4 a8b8 b2b1 c5c3 a4a5 b8c8 h7h3 c8d8 h3h4	go wtime 50775 btime 46538 winc 2000 binc 2000 movestogo 10
+s12	c101	startpos	e2e3 f7f5 g2g4 g8h6 f1b5 e7e5 g4f5 f8d6 b5d7 b8d7 f5f6 a8b8 g1e2 g7f6 b2b3 f6f5 e1f1 d8e7 f1g2 e7f7 d1f1 d7f8 g2g3 c7c5 e2g1 e5e4 g3h4 e8d8 h2h3 f7e6 f1e1 b7b5 a2a3 e6b3 c1b2 f8g6 h4h5 b8a8 h5g5 b3e3 e1e3 d6h2 b2c3 h2g1 c3h8 h6g4 e3b3 g6h8 h1g1 h8f7 g5f4 g4h6 b3e6 c8e6 c2c4 e6d7 g1g6 b5b4 f4g3 f7e5 d2d4 h6f7 d4e5 h7g6 b1d2 b4a3 d2b1 f7g5 f2f4 g5h3 g3h2 d8e8 b1c3 h3f4 c3e2 f4d3 e2g3 d7e6 g3e4 e6c4 e4c5 c4a2 a1a2 f5f4	go wtime 45506 btime 42780 winc 2000 binc 2000 movestogo 1
+s12	c102	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 34382 btime 31183 winc 2000 binc 2000
+s12	c103	startpos	f2f3 e7e5 g2g4	go wtime 27733 btime 27295 winc 2000 binc 2000
+s13	c104	startpos	g1h3 h7h6 b1a3 b8c6 c2c4 b7b6 d2d4 c6a5 d1b3 a5c4 b3c4 b6b5 c4f7 e8f7 c1h6 a8b8 h3f4 h8h6 e1d2 h6h2 d2e3 h2h1 a1b1 f7e8 f4h5 b8b6 f2f3 h1h5 a3b5 b6b5 e3d2 h5h3 d2c3 h3f3 c3c2 f3e3 a2a4 g8f6 c2d1 e3e2 b1a1 e2g2 a1b1 c8a6 f1g2 b5b2 b1b2 e7e6 g2h3 f8c5 h3e6 f6h7	go wtime 898483 btime 897758 winc 0 binc 0
+s13	c105	startpos	a2a3 f7f6 g2g3 h7h6 f2f3 b7b6 c2c3 a7a5 b2b3 e7e6 f1g2 f8a3 e1f1 g7g5 a1a3 c7c6 a3a5 f6f5 h2h3 a8a5 b1a3 a5a3 d2d4 g8e7 e2e4 h8f8 c1g5 f5f4 g5h6 e7d5 f1f2 a3a7 h6f8 a7a1 h1h2 d8e7 d1a1 e8f8 e4d5 c6d5 f2e2 d7d6 e2d1 b8a6 a1a6 c8a6 g3f4 a6c8 h3h4 e7h4 f4f5 f8g8 h2h4 e6f5 d1e2 g8f8 h4h1 f8g7 h1h2 c8e6 h2h6 g7h6 e2f1 e6d7 g1h3 b6b5 h3f4 d7c6 f1g1 c6b7 f4d3 h6g7 g1h2 b7a8 d3e1 a8c6 g2f1 g7g6 f1d3 c6e8 d3f5 g6h6 e1c2 e8f7 h2g1 f7g8 f5c8 h6h5 c2a1 g8e6 f3f4 h5g6 c8b7 e6f5 b7d5 f5e6 d5c4 b5b4 c4d5 e6f7	go wtime 757043 btime 755143 winc 0 binc 0
+s13	c106	startpos	c2c4 d7d6 d1a4 b8c6 a4a7 c6a5 e2e4 a5c4 e4e5 g7g6 g2g3 a8b8 a7b8 c4d2 e1d2 d6e5 d2e3 c8g4 b1c3 g4c8 c3e2 b7b6 b8b7 c8b7 e2c3 d8d7 b2b3 b7h1 c1b2 d7c8 b2a3 h7h5 g3g4 h5g4 a1e1 h8h2 c3b5 h2f2 e3d3 f2f1 e1e5 c7c6 d3d2 h1g2 e5g5 e8d7 g5g4 c6b5 g4b4 f1c1 b4c4 f7f6 c4h4 g2b7 a3e7 d7e7 d2d3 c8d7 d3e2 b7a6 e2f2 d7d8 h4b4 d8e8	go wtime 451191 btime 452718 winc 0 binc 0
+s13	c107	startpos	b1a3 b8a6 c2c3 g8h6 a3c4 g7g5 c4e3 e7e5 a2a4 d7d5 e3d5 d8d5 h2h4 g5h4 g1f3	go wtime 136440 btime 136784 winc 0 binc 0 movestogo 10
+s13	c108	startpos	b1c3 b7b6 d2d3 c7c6 f2f3 g8h6 c3b1 a7a6 d1d2 h6g8 d2a5 g8f6 a5b4 f6d5 b4e7 e8e7 g1h3 d5c7 c1f4 f7f5 f4c7 f5f4 h3f4 e7e8 e1d2 d8c7 b2b4 b6b5 h2h4 f8b4 d2e3 b4c3 f4h3 c3a1 g2g3 c7g3 h3f2 g3h4 f2d1 h4e1 f3f4 e8e7 f1h3 c6c5 d1b2 e1c3 h1d1 a1b2 h3g4 c3d4 e3d2 d4d3 d2d3 e7f7 g4d7 f7f6 b1a3 h8f8 d1e1 f6g6 d7h3 b2e5 a3c4 e5a1 c4e3 c5c4 e3c4 c8h3 f4f5 g6f5 e1a1 f5g6 c4d2 h3g4 e2e3 f8f3 a1d1 b8c6 d3e2 g6f6 a2a4 a8d8 d2f1 d8d1 e2d1 f3f1 d1d2 c6b8 a4b5 a6b5 e3e4 f1e1 d2c3 e1e4 c3d3 e4a4 d3d2 f6e6 d2e3 e6e5 e3d3 b8a6 d3c3 a6b8 c3d2 g4h3 d2e1 a4c4 e1e2 c4c2 e2e1 c2a2 e1d1 e5d4 d1c1 b5b4 c1b1	go wtime 73266 btime 73668 winc 0 binc 0 movestogo 1
+s13	c109	startpos	f2f3 b8c6 g2g4 d7d5 a2a3 c6b8 h2h4 b8a6 g1h3 e7e5 f3f4 g7g5 h4g5 a6b8 f4e5 d8g5 h1h2 a7a6 f1g2 f8d6 a3a4 c8g4 d2d3 h7h5 h3g1 g4e2 g1e2 g5e5	go wtime 52900 btime 52000 winc 0 binc 0 movestogo 10
+s13	c110	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 18757 btime 17428 winc 0 binc 0
+s13	c111	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 6570 btime 4720 winc 0 binc 0 movestogo 10
+s14	c112	startpos	d2d3 h7h6 c1h6 a7a6 g1h3 b8c6 h6g7 h8h7 g7h6 c6a7 b2b3 f8h6 d1c1 h6c1 e2e4 c1h6 f1e2 h6f4 h3f4 g8h6 b3b4 e7e6 b1c3 a7b5 a2a3 d8g5 c3b5 h6f5 b5d6 c7d6 e1d1 f5g3 f2f3 f7f5 d1c1 e8e7 e4f5 e7f8 c1b1 g3f5 d3d4 g5d8 e2a6 h7h4 a6b7 c8b7 h2h3 f8e8 f4e6 h4d4 e6c7 d8c7 b1c1 b7f3 g2g4 a8a3 g4f5 c7a7 b4b5 f3g4 h3h4 g4f5 b5b6 f5g4 h1g1 a3e3 g1g4 e8f8 c2c3 f8e7 g4e4 e3e4 a1a4 e7f8 a4a7 d4d5 a7d7 f8g8 c1b2 e4h4 d7h7 g8f8 b2a3 d5a5 a3b2 h4h7 b2b3	go wtime 180755 btime 181637 winc 0 binc 0 movestogo 40
+s14	c113	startpos	f2f4 h7h5 d2d3 h5h4 a2a3 e7e6 f4f5 e6f5 b1d2 g8h6 e2e4 f5e4 d2c4 e8e7 d3e4 e7f6 b2b3 f6e7 d1d3 f7f6 c1h6 e7e8 h6g7 b8a6 d3d7 c8d7 g2g4 d7g4 a1d1 h8h7 d1d2 a8b8 f1g2 f8e7 g7f6	go wtime 116235 btime 116549 winc 0 binc 0 movestogo 40
+s14	c114	startpos	d2d3 b7b6 e2e3 h7h6 g2g3 h8h7 e1e2 a7a6 d1e1 e7e6 e3e4 b8c6 c1h6 f8d6 h6g7 d6e7 b1a3 c6a7 g7h8 c7c5 h8d4 h7h2 h1h2 e7h4 e2d2 f7f6 g3h4 c5d4 a3b5 e8e7 g1e2 d8e8 e2f4 a8b8 h2h3 d7d5 f4g6 e8g6 b5a7 b8a8 e1d1 g6e8 a1b1 a6a5 e4d5 a8a7 h3e3 d4e3 d2e1 e6d5 f2f3 g8h6 b2b4 e7d8 b4a5 a7g7 e1e2 e8c6 a2a4 b6a5 e2e3 c6c2 e3d4 c2c5 d4c5 c8d7 c5d5 g7g1 b1b3 g1f1 b3b7 h6g4 b7b8 d8c7 b8b2 f1f2 d1b3 d7c8 b2c2 c7d8 f3g4 c8b7 d5d4 b7h1 c2b2 h1a8 b3a2 f2b2 d4c3 d8e7 a2a1 f6f5 c3b2 e7e8 b2b1 a8b7 a1a3 e8d7 a3a1 d7c6 a1b2 c6d5 b2f2 b7a6 f2f5 d5c6 g4g5 a6d3 b1a1 d3e4 f5d5 c6b6 d5e6 b6a7 e6f7 e4b7 f7b7 a7b7 a1b1	go wtime 62031 btime 60501 winc 0 binc 0 movestogo 1
+s14	c115	startpos	a2a4 g7g5 g1h3 h7h6 b1c3 d7d5 c3d5 c8h3 d5c7 e8d7 d2d4 g5g4 g2h3 d7c7 h3g4 e7e6 a1a3 d8d4 h1g1 c7c8 c1h6 g8h6 d1d2 f8a3 e1d1 d4d2 d1d2 h8d8 d2e1 c8c7 g1h1 h6g8 e2e4 b8a6 f1d3 g8h6 b2a3 h6g4 h1f1	go wtime 48270 btime 45720 winc 0 binc 0 movestogo 1
+s14	c116	startpos	a2a4 c7c6 g1h3 b7b5 a1a2 a7a6 h3f4 b5a4 a2a4 g7g5 a4e4 g5f4 e4e7 f8e7 b2b4 f7f5 b1c3 e7b4 c3d5 e8f7 d5f4 f7e7 f4d5 e7f7 d5b4 f7g7 b4a6 d8a5 a6b8 a5d2 d1d2 d7d5 d2d5 c6c5 h2h3 a8b8 d5b7 b8b7 h1g1 g7f6 e2e4 b7b3 f1b5 f5e4 c2b3 e4e3 b5c6 c8b7 e1f1 f6e7 c6b7 e7d8 f1e2	go wtime 34574 btime 32215 winc 0 binc 0
+s14	c117	startpos	g1h3 f7f5 h3f4 e7e6 f4e6 d7e6 c2c4 d8d6 d1a4 b7b5 a4d1 c8d7 c4b5 d7b5 b1c3 b8d7 f2f4 e8c8 d2d4 d6e5 c3b1 a7a5 e1d2 e5d4 d2e1 d7e5 d1d2 f8e7 e2e4 e7h4 e1d1 b5f1 a2a3 e5d7 d2d4 c7c5 d4c5 c8b8 b1d2 b8b7 c5c8 b7b6 c8c3 d8c8 h1f1 c8c3 a3a4 h7h5 e4f5 c3c1 a1c1 h4f6 d1e2 e6f5 h2h4 h8h7 e2d3 f6b2 c1c8 h7h8 c8c6 b6c6 f1a1 g8e7 d3c2 b2e5 f4e5 h8f8 d2e4 d7e5 a1e1 c6b7 c2c3 b7a6 e4d6 e5f3 e1e7 f3d2 g2g4 d2f1 e7g7 f5g4 c3b3	go wtime 20156 btime 20756 winc 0 binc 0 movestogo 10
+s14	c118	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 8804 btime 8573 winc 0 binc 0
+s14	c119	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 6919 btime 9180 winc 0 binc 0 movestogo 1
+s15	c120	startpos	b2b3 b8a6 g2g3 c7c5 e2e4 b7b6 h2h4 g8h6 f1d3 d8c7 d3a6 c7g3 c1a3 c8a6 g1h3 g3h3 d1h5 h3h4 h1h3 h4h3 d2d3 a6d3 e1d2 d3c2 h5f7 h6f7 a3b4 h8g8 d2c2 h3b3 c2b3 c5b4 b1c3 b4c3 e4e5 f7e5 a2a4	go wtime 901090 btime 901536 winc 1000 binc 1000 movestogo 40
+s15	c121	startpos	d2d3 f7f5 b2b3 c7c5 f2f4 b8c6 h2h4 g7g5 b3b4 b7b5 f4g5	go wtime 606481 btime 606818 winc 1000 binc 1000
+s15	c122	startpos	b1a3 a7a5 c2c4 b8a6 d1b3 c7c6 a3c2 e7e6	go wtime 286500 btime 284368 winc 1000 binc 1000
+s15	c123	startpos	h2h3 g8h6 b2b3 g7g5 b1c3 b8c6 c3b1 h8g8 g2g4 a8b8 h1h2 c6a5 h2h1 b8a8 h3h4 h6g4 f2f4 c7c5 h4g5 g8g5 h1h3 e7e5 h3e3 g4h6 f4e5 h6g4 e3d3 g5g7 d3d7 b7b6 e5e6 b6b5 g1f3 f7e6 d7d5 g7e7 f1g2 e6d5 c2c4 g4e3 d2e3 a5b7 d1d5 b5c4 e1f2 c4b3 d5f5 f8h6 f5d5 d8d5 c1b2 b7d6 a2b3 d5d3 b2d4 a7a5 f3g5 d3d4 a1a3 d6b7 a3a5 h6g5 b1a3 a8a6 g2f1 a6a5 f2g1 a5a3 e3d4 c8f5 d4c5 f5d3 e2d3 b7c5 g1h2 e8d7 d3d4 e7f7 d4c5 g5e3 h2h3 d7e7 c5c6 f7f1 h3g4 e7f7 b3b4 f1h1 g4f3 a3a8 b4b5 f7f8 f3e3 h1h2 e3d4 a8a2 d4e5 f8e8 e5e4 e8e7 e4f5 h2h1 f5g5 h1e1 g5h4 e1h1 h4g3 h1d1 g3h4 a2a3 h4g5	go wtime 93999 btime 93154 winc 1000 binc 1000
+s15	c124	startpos	c2c3 g8h6 d2d4 f7f5 c1h6 h8g8 h6g7 e7e6 g7f8 e6e5 b1a3 g8f8 a3c2 e8e7 d4e5 e7e6 d1d7 d8d7 a1c1 e6e5 b2b3 d7d4 c1d1 d4c3 d1d2 c3c4 b3c4 e5f6 d2d6 c7d6 c2d4 f8f7 d4c6 f6g7 c6e5 d6e5 e2e3 b8a6 f2f4 e5f4 e1f2 g7g6 e3f4 a6c7 f1d3 c7e6 d3f5 g6f6 f2f1 e6g5 f5h7 f7c7 f1f2 c7c4 f4g5 f6g5 f2f1 c4c3 f1e2 c8g4 g1f3 g4f3 e2d2 f3g2 h7e4 b7b5 d2e2 g5g4 e4d5 g4f4 d5a8 f4f5 e2e1 g2h1 h2h4 h1a8 e1e2 a8b7 a2a4 c3a3 h4h5 b5a4 e2d2 b7a8 d2e1 f5e4 h5h6 a8c6 e1d2 a3g3 d2e1 g3b3	go wtime 70748 btime 70540 winc 1000 binc 1000
+s15	c125	startpos	b1c3 g8f6 h2h3 a7a5 c3d5 f6d5 c2c4 e7e6 a1b1 a8a6 c4c5 b8c6 g1f3 f8c5 e2e3 d5b6 f1a6 h7h5 b2b3 b7a6 f3e5 h5h4 e5f7 b6a8 c1b2 e8f7 d2d3 c5e7	go wtime 64419 btime 66019 winc 1000 binc 1000
+s15	c126	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 35657 btime 32107 winc 1000 binc 1000
+s15	c127	startpos	f2f3 e7e5 g2g4	go wtime 14675 btime 18849 winc 1000 binc 1000
+s16	c128	startpos	b2b3 b8a6 g2g3 c7c5 e2e4 b7b6 h2h4 g8h6 f1d3 d8c7 d3a6 c7g3 c1a3 c8a6 g1h3 g3h3 d1h5 h3h4 h1h3 h4h3 d2d3 a6d3 e1d2 d3c2 h5f7 h6f7 a3b4 h8g8 d2c2 h3b3 c2b3 c5b4 b1c3 b4c3 e4e5 f7e5 a2a4	go wtime 28599 btime 30263 winc 0 binc 0
+s16	c129	startpos	b2b4 b7b6 g2g3 c8b7 g1f3 b7f3 e2f3 f7f5 h2h3 d8c8 b1c3 b8a6 f1d3 e8f7 h1h2 a6c5 d3a6 c8b7 a6b7 f7e8 b7a8 b6b5 c3d5 c5e6 d5f4 e8f7 f4d5 e6g5 d5b6 f7f6 b6d5 f6f7 e1e2 g5h3 g3g4	go wtime 18319 btime 21278 winc 0 binc 0
+s16	c130	startpos	b1a3 b8c6 c2c3 a7a5 h2h3 c6d4 f2f3 d4f3 g1f3 g7g5 f3g5 g8h6 a3c2 e7e5 g5e4 f7f6 d2d4 f8c5 a2a3 e5d4 c2d4 h6g8 d1a4 d8e7 h1g1 e7e4 b2b3 a8b8 d4b5 b7b6 b5d4 e4f3 c3c4 h7h6 d4f3 c5f8 c1h6 g8h6 f3h2 h8g8 a4d7 e8d7 g2g3 g8g3 g1g3	go wtime 7487 btime 8490 winc 0 binc 0
+s16	c131	startpos	c2c3 e7e5 b1a3 f7f5 a3c2 e8f7 b2b3 f7g6 c2d4 e5d4 g1h3 g6f7 d2d3 d4c3 a2a3 f7f6 h3g5 h7h5 g5e6 f8c5 g2g4 g7g6 e6d8 c5b4 g4f5 g8h6 d8c6 f6g7 a3a4 h6f5 c6a7 a8a7 a1a3 b4c5 h1g1 c5f2 e1f2 g7f6 d1d2 c3d2 g1g6 f6f7 a3a1 f5h4 f1h3 f7e8 c1a3 a7a4 a1h1 b8c6	go wtime 3993 btime 3348 winc 0 binc 0 movestogo 10
+s16	c132	startpos	b1c3 f7f5 a1b1 a7a5 g2g3 b8c6 c3d5 a8b8 d2d3 g8f6 d5f6 e8f7 c1h6 h8g8 f6g8 f7g6 c2c4 g7h6 h2h3 c6e5 g8f6 f8g7 f6d7 f5f4 b1c1 c7c5 g1f3 d8d7 g3f4 e5f7 d1b3 g7b2 b3a4 b2h8 a4a5 b7b6 f3d2 h6h5 a5a8 d7d3 a8b7 h8f6 c1c2 d3e2 f1e2 f7h8 d2b1 e7e5 b7c7 h7h6 b1c3 c8h3 c7b6 h3f5 h1h5 e5f4 b6b5 b8b5 h5f5 f6c3 c2c3 h8f7	go wtime 2048 btime 2067 winc 0 binc 0 movestogo 40
+s16	c133	startpos	e2e3 g7g5 f2f3 c7c5 g2g3 c5c4 f1h3 b8a6 h3g2 f8h6 b2b4 g5g4 b1a3 g4f3 g2f3 e8f8 f3g4 f7f5 h2h3 d7d5 b4b5 c8d7 b5b6 h6e3 d2e3 a7b6 g4h5 a6c5 h5e2 f8g7 e1f1 a8a3 e3e4 c5e4 c1d2 e4c3 h1h2 c3e2 d2e3 e2f4 d1d4 g8f6 g3f4 a3a2 d4e4 g7f8 e4d3 d8c7 g1e2 a2a6 f1g1 a6a1 e2c1 d5d4 g1h1 c4d3 e3d2 c7c2 h2f2 h8g8 f2h2 c2c6 h2g2 f6e8 d2c3 a1a8 c1a2 d4c3 a2c3 e8f6 c3b1 g8g2 b1c3 f6e4 c3e4 c6b5 h1g2 f5e4 h3h4 b5c4 g2g1 d7h3 g1h2 h3f1 h4h5 f8g7 h2g3 c4a6 h5h6 g7f7 g3h4 a8g8 h4h5 f7e6 f4f5 e6d6 h5h4 g8d8	go wtime 1471 btime 4393 winc 0 binc 0 movestogo 10
+s16	c134	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 2871 btime 4850 winc 0 binc 0
+s16	c135	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 2550 btime 2781 winc 0 binc 0
+s17	c136	startpos	g2g4 b8c6 a2a3 e7e6	go wtime 31203 btime 31338 winc 0 binc 0
+s17	c137	startpos	g2g3 b8c6 h2h4 h7h5 a2a3 e7e5 b2b4 d8f6 h1h2 g8h6 f1h3 f8b4 h3d7 e8e7 b1c3 f6f4 a3b4 e7d7 g3g4 b7b6 a1a4 c6b4 c3a2 f4d2 c1d2 h5g4 a4a7 b4c2 e1f1 h8h7 h2g2 a8b8 e2e3 c2e3 f1e1 e3d1 h4h5 d1b2 d2c3 h6f5 g2h2 d7e8 c3e5	go wtime 9771 btime 12013 winc 0 binc 0 movestogo 10
+s17	c138	startpos	g1h3 c7c6 f2f3 f7f5 e2e3 g8f6 a2a3 d8a5 h3g5 f6d5 g5h7 h8h7 f1b5 e7e5 h2h4 d5f6 b5a4 h7h6 e1f2 f6d5 a4c6 b8a6 c6d7 e8f7 d2d3 f7g6 d7a4 a5b4 b2b3 f8c5 f3f4 h6h8 a3b4 c5e3 f2f1 d5f4 c1e3 f4g2 f1g2 b7b6 e3b6 h8f8 d1f3 g6h7 f3a8 a7b6 a1a3 f8f6 a8c8 a6c7 c2c3 c7e8 g2h2 h7h6 a4e8 f6d6 c8c7 d6d3 c7e5 d3c3 e5d5 c3b3 d5f5 b3b1 h2g2 b1f1 h1f1 g7g6 f5f4	go wtime 2781 btime 6007 winc 0 binc 0
+s17	c139	startpos	f2f4 g7g6 e1f2 e7e5 f2e3 e5e4 e3e4 b8a6 h2h4 a8b8 g1f3 c7c6 f3d4 a6c7 d4b5 c6b5 a2a3 d7d5 e4e5 f8a3 b1a3 d8h4 h1h4 c7a8 a3b5 e8d8 c2c4 d5c4 a1a7 c8d7 h4h7 h8h7 b2b4 d8e7 a7b7 b8b7 b5d6 h7h5 f4f5 h5h1 d6f7 h1f1 f5f6 g8f6 b4b5 d7b5 d1f1 b5a6 c1a3 e7d7	go wtime 2650 btime 0 winc 0 binc 0 movestogo 40
+s17	c140	startpos	d2d4 b8a6 e1d2 g8h6 g2g4 h6g4 a2a3 g4f2 b2b3 f2h1 g1f3 c7c5 h2h3 c5d4 f3h2 h1g3 f1g2 g3e2 c2c4 f7f5 d1e2 e8f7 e2e3 d4e3 d2c2 f7f6 g2e4 f5f4 b3b4 f6f7 a1a2 d7d5 a2b2 c8h3 e4d3 a6b4 b2b4 f7f6 c2d1 h3f5 b4b3 f5e6 b3b4 a7a6 d3h7 b7b6 b4b3 b6b5 h7g6 h8h2 d1e1 f4f3 b3b2 a8b8 g6f5 e6d7 b1c3 h2b2 f5d7 f6f7	go wtime 0 btime 1212 winc 0 binc 0 movestogo 40
+s17	c141	startpos	d2d3 f7f5 b2b3 c7c5 f2f4 b8c6 h2h4 g7g5 b3b4 b7b5 f4g5	go wtime 0 btime 1654 winc 0 binc 0 movestogo 40
+s17	c142	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 0 btime 0 winc 0 binc 0
+s17	c143	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 999 btime 2834 winc 0 binc 0
+s18	c144	startpos	e2e3 h7h6 b1a3 f7f5 a1b1 a7a5 b1a1 c7c6 f1d3 g8f6 b2b4 b8a6 g1h3 a6c5 d3c4 d7d6 b4c5 f6h5 d1h5 e8d7 c4b3 a8a7 b3a4 h8g8 h5g5 d8e8 h3g1 g7g6 c5d6 e7d6 e1d1 d7e6 g1h3 e6d7 h3g1 a7a6 d1e2 e8e3 f2e3 h6g5 a4c6 d7c6 g1f3 g8h8 a1b1 h8h2 h1d1 c8e6 a3c4 h2h7 f3g5 h7e7 g5e6 a6b6 c4a5 c6d7 g2g4 d7e6 b1b6 f8h6 b6b1 f5g4 a5b7 h6e3 b1b6 e7g7 d2d3 g7c7 e2f1 e3g5 b6d6	go wtime 4986 btime 4587 winc 100 binc 100
+s18	c145	startpos	b2b4 c7c5 b4c5 f7f6 c2c3 g7g6 g2g3 d8a5 h2h4 d7d5 b1a3 a5c3 f1g2 c8d7 g2d5 c3a3 d5g2 b8a6 e1f1 a6b4 g2d5 f8g7 d5g8 a3c1 g3g4 h7h6 a1c1 d7g4 f2f4 g4e2 f1g2 e8d7 d1e1 e2f1 e1f1 a8g8 g2h3 d7c6 c1c3 g8b8 c3e3 b4a2 e3e4 b8e8 e4e7 a7a5 e7e8 h8f8 h3g3 f8e8 g3h3 e8e2 f1a1 h6h5 g1f3 f6f5 a1c3 a2c3 h1c1 c3b5 c1c4 b7b6 c4c2 g7b2 c5b6 c6d5 c2b2 e2d2 b6b7 d2d3 b2c2 d5e6 c2c7 b5c7 b7b8q d3e3 b8h8 g6g5 h3h2 g5h4 f3e1 e3c3 h8f6 e6d5 e1c2 c3c2 h2g1 c2f2 f6f5 d5c6 f5c2 f2c2 f4f5 c2b2 g1h1 c6c5 h1g1 a5a4 g1f1 c7d5	go wtime 3730 btime 1695 winc 100 binc 100
+s18	c146	startpos	b1a3 g8f6 a3b5 a7a6 g1h3 a6b5 h3f4 f6g4 d2d3 g4f2	go wtime 2681 btime 4150 winc 100 binc 100 movestogo 10
+s18	c147	startpos	d2d3	go wtime 2523 btime 2779 winc 100 binc 100
+s18	c148	startpos	f2f4 h7h6 c2c3 d7d5 d2d4 b8a6 d1d3 a6c5 d4c5 d5d4 g1h3 c8h3 g2h3 a7a6 e2e3 f7f6 d3d4 d8d4 e3e4 d4e4 e1d2 a6a5 a2a3 e4b4	go wtime 923 btime 0 winc 100 binc 100 movestogo 10
+s18	c149	startpos	c2c3 g7g5 g2g3 f7f5 a2a4 b8a6 f1g2 h7h5 e2e4 f5e4 g2f1 f8h6 f1c4 e7e6 c4e2 a6b8 b2b4 h5h4 d1c2 h4g3 c2a2 d8f6 h2g3 b7b5 e2b5	go wtime 1832 btime 1289 winc 100 binc 100 movestogo 10
+s18	c150	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 2100 btime 0 winc 100 binc 100 movestogo 1
+s18	c151	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 1670 btime 233 winc 100 binc 100 movestogo 10
+s19	c152	startpos	c2c3 b7b6 b1a3 f7f6 e2e3 b6b5 f1b5 c7c6 b5c6 d8c7 g1h3 c7e5 c6a8 b8a6 c3c4 a6b8 d2d4 a7a5 d4e5 f6e5 e1e2 b8a6 h1f1 g7g6 d1d7 e8d7 b2b3 a6c7 e2d1 g6g5 h3g5 c7e6 g5h7 e6c7 d1c2 h8h7 f1g1 d7e8 c2d2 c7a8 g1d1 h7h2 d1g1 h2g2 d2c3 g2g6 g1d1 a8b6 a3b5 c8h3 c3d3 b6c4 b3c4 g6a6 a2a3 f8g7 f2f4 a6h6 b5a7 e5f4 e3f4 g8f6 a7b5 h6h8 d1h1 a5a4 c1b2 e7e5 b5c3 h3f5 c3e4 g7h6 h1c1 e8d8 d3c2 f6e8 b2e5 f5e6 e5f6 e8f6 e4f6 h6g7 f4f5 h8g8 f5e6 g8f8 c1b1 d8e7 f6e8 g7d4 b1c1 f8e8 c2d1 d4e5 c1c2 e5f4 c2h2 f4h2	go wtime 898799 btime 898303 winc 2000 binc 2000
+s19	c153	startpos	d2d4 c7c6 h2h4 g8h6 h1h2 d8a5 c2c3 h6g4 a2a3 a5c7 f2f4 c7f4 d1d3 b7b5 h2h3 f4c1 d3d1	go wtime 283396 btime 283309 winc 2000 binc 2000 movestogo 40
+s19	c154	startpos	g2g4 a7a5 c2c3 g8f6 g1h3 f6g8 d2d4 f7f6 c1g5 e8f7 g5f6 f7f6 h3f4 e7e6 f1g2 f6f7 f4e6 g8h6 e1d2 f7e7	go wtime 113967 btime 113995 winc 2000 binc 2000
+s19	c155	startpos	b1a3 d7d5 b2b3 d8d7 a3c4 d5c4 c2c3 c4b3 a2b3 e7e6 a1a4 g8h6 a4a7 d7d2 d1d2 h6g4 a7b7 c7c5 b7d7 c8d7 d2d7 b8d7 g1h3 g4f2 e1f2 d7b6 c1f4 b6d7 f2e3 d7b6 e3f3 e8d7 f4g3	go wtime 80406 btime 81609 winc 2000 binc 2000
+s19	c156	startpos	d2d3 b7b6 e2e3 h7h6 g2g3 h8h7 e1e2 a7a6 d1e1 e7e6 e3e4 b8c6 c1h6 f8d6 h6g7 d6e7 b1a3 c6a7 g7h8 c7c5 h8d4 h7h2 h1h2 e7h4 e2d2 f7f6 g3h4 c5d4 a3b5 e8e7 g1e2 d8e8 e2f4 a8b8 h2h3 d7d5 f4g6 e8g6 b5a7 b8a8 e1d1 g6e8 a1b1 a6a5 e4d5 a8a7 h3e3 d4e3 d2e1 e6d5 f2f3 g8h6 b2b4 e7d8 b4a5 a7g7 e1e2 e8c6 a2a4 b6a5 e2e3 c6c2 e3d4 c2c5 d4c5 c8d7 c5d5 g7g1 b1b3 g1f1 b3b7 h6g4 b7b8 d8c7 b8b2 f1f2 d1b3 d7c8 b2c2 c7d8 f3g4 c8b7 d5d4 b7h1 c2b2 h1a8 b3a2 f2b2 d4c3 d8e7 a2a1 f6f5 c3b2 e7e8 b2b1 a8b7 a1a3 e8d7 a3a1 d7c6 a1b2 c6d5 b2f2 b7a6 f2f5 d5c6 g4g5 a6d3 b1a1 d3e4 f5d5 c6b6 d5e6 b6a7 e6f7 e4b7 f7b7 a7b7 a1b1	go wtime 25397 btime 27608 winc 2000 binc 2000 movestogo 10
+s19	c157	startpos	h2h3 h7h5 e2e3 h8h7 c2c3 g8f6 d1h5 b8a6 b1a3 b7b5 h5d1 a6c5 b2b4 h7h3 f1b5 e7e5 g1e2 c8a6 e2f4 c5d3 f4d3 f6g4 d3e5 g4e5 b5d7 e8e7 d7h3 a6b5 a3b5 d8d2 e1d2 a8b8 d1f1 b8b5 c3c4 e7f6 f1d3 e5d7 d2c2 f6e5 d3c3 e5d6 h3e6 b5a5 b4a5 f7f6 c3f6 d6c5 c2b1 g7g5 f6g5 d7e5 b1b2 c7c6 g5e5 c5b4 e5b8 b4a5 b8f8 a5a6 b2b1 a6a5 e6f7 a5b6 h1h8 a7a5 f8d6 a5a4 h8h3 b6a5 d6h2 a4a3 b1c2 a5a6 h3h6 a6b7 c1a3 b7a7 h2b8 a7b8 h6c6 b8b7 f7h5 b7c6 c2b2 c6c7 b2c1 c7b6 h5e2 b6c7 f2f3 c7b7 a3f8 b7a7 f8b4 a7b6 c4c5 b6a7 b4d2 a7b8 e2d1 b8a8 c5c6 a8a7 d2b4 a7a6	go wtime 11967 btime 16595 winc 2000 binc 2000 movestogo 1
+s19	c158	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 4260 btime 1929 winc 2000 binc 2000 movestogo 10
+s19	c159	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 4583 btime 1653 winc 2000 binc 2000
+s20	c160	startpos	d2d4 a7a6 d1d3 h7h6 d3c4 b8c6 c1h6 g8f6 e2e3 f6g8 h6g7 f7f5 c4a6 f8g7 a6b6 a8a6 g1h3 c6a5 f2f3 c7c6 a2a4 e8f8 h3f2 g7d4 b6a5 d4e5 a5d8 f8g7 f1c4 e5b2 f2h3 g7f6 c4g8 d7d6 d8d6 e7d6 g8d5 f5f4 e3f4 c8h3 a1a2 b7b6 g2h3 f6g6 d5c6 a6a4 c6d7 a4f4 a2a7 f4f5 d7e6 g6f6 a7d7 f6e6 b1c3 h8e8 d7d6 e6d6 e1f1 f5f4 f1f2 b6b5 c3b1 f4f5 f3f4 b2f6 f2f3 e8e6 f3g4 f5f4 g4g3 d6c6 g3f4 c6d7 b1d2 d7d8 f4g4 f6g5 d2f1 d8c8 c2c4 b5c4 g4g3 e6c6 g3f3 g5e3 f3g2 e3g5 f1d2 c6b6 d2b1 b6f6 b1d2 f6g6 g2g1 g6b6 h3h4 g5h4 d2c4 b6b5 c4a3 h4d8 g1f2 b5c5 f2e1 d8g5 a3b5 c8d8	go wtime 299126 btime 300812 winc 0 binc 0
+s20	c161	startpos	d2d3 g8f6 c1e3 c7c6 e3d2 d8c7 d2b4 f6e4 g2g3 e4g3 b1d2 g3e2 e1e2 c7h2 a1c1 h2g3 a2a4 e8d8 d2c4 g3d3 e2e1 d3d6 d1d3 h7h5 b4c5 d6c5 d3d7 b8d7 h1h5 h8h5 c1b1 c5c4 b1c1 h5h1 f1c4 a7a5 e1e2 a8a7 c4f7 g7g6 e2e3 h1h6 b2b4 h6h4 f7a2 f8g7 a2b3 a5b4 e3d2 a7a4 g1e2 h4c4 d2d1 d8e8 b3c4 c6c5 e2c3 e8f8 c3a4 d7f6 c1a1 f8e8 c4e6 f6h7 d1d2 c5c4 e6c4 g7a1 a4c5 e8d8 c5b7 d8c7 b7d8 c8a6 c4a6 a1g7 a6c4 c7d8 c4a2 g7c3 d2d3 d8c7 a2e6 c7c6 f2f4 h7g5 f4g5 c3e1 e6d7 c6c7 d3e3 e7e6 e3f3 e1f2 f3e2 c7d7 e2d1 b4b3 c2b3 d7d8 b3b4 f2a7 d1e2 d8d7 e2f3 d7c7 b4b5	go wtime 185569 btime 184448 winc 0 binc 0
+s20	c162	startpos	b2b4 a7a6 g2g4 e7e6 c2c3 d8g5 e2e3 e8e7 d1a4 g5e3 d2e3 a8a7 h2h4 e7d6 a4b3 g7g5 b3e6 d6e6 f1a6 b7a6 h4h5 f8e7 e1f1 e7b4 c3b4 c8b7 h5h6 e6f6 f2f4 d7d5 h1h2 b8d7 f4g5 f6g5 c1d2 f7f6 d2c3 g5g6 c3d2 a6a5 b4a5 g6f7 b1a3 b7c8 d2c3 c8a6 a3b5 a6b5 g1e2 a7a8 c3d4	go wtime 154264 btime 153512 winc 0 binc 0
+s20	c163	startpos	b1a3 g8f6 a3b1 c7c6 f2f3 f6e4 g1h3 e4g5 h3g5 f7f6 g5f7 h7h5 f7d8 e8d8 e1f2 b8a6 f2g1 f6f5 b2b4 e7e6 g2g3 d8e8 h2h4 e8d8 e2e3 a6b4 g3g4 c6c5 g4f5 a7a5 g1g2 a5a4 f1a6 a8a6 g2f1 b4c2 f1f2 c2e1 d1a4 d7d5 a4a6 e6f5 f2e2 e1d3 e2d3 d5d4 a6g6 c5c4 d3d4 h8h7 h1g1 h7h8 b1a3 h8h7 g6h5 f8a3 d4e5 c8d7 e3e4 a3c5 h5f5 d8e8 f5h7 c5a3	go wtime 56263 btime 56034 winc 0 binc 0
+s20	c164	startpos	a2a4 a7a6 e2e4 c7c5 b1c3 b8c6 f1a6 b7a6 h2h3 d7d6 c3d5 h7h5 d5f6 g8f6 a1a2 f6e4 c2c3 c6a5 c3c4 g7g6 d1h5 d6d5 h5d5 h8h3 d5d8 e8d8 g1h3 d8e8 h3f4 a5b3 f2f3 b3d4 h1h8 g6g5 d2d3 d4e6 d3d4 e8d7 f4d3	go wtime 36007 btime 35851 winc 0 binc 0
+s20	c165	startpos	c2c3 b7b5 a2a3 c8b7 g1h3 b8a6 h3g1 e7e6 b2b3 a6b4 g1h3 b7g2 e2e4 e8e7 h3g1 g8h6 f2f3 g2f1 g1e2 f1e2 e1e2 a8b8 d1e1 g7g6 a3b4 e7f6	go wtime 26289 btime 26606 winc 0 binc 0 movestogo 40
+s20	c166	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 7354 btime 7683 winc 0 binc 0 movestogo 1
+s20	c167	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 5122 btime 4410 winc 0 binc 0 movestogo 10
+s21	c168	startpos	e2e3 h7h6 b1a3 f7f5 a1b1 a7a5 b1a1 c7c6 f1d3 g8f6 b2b4 b8a6 g1h3 a6c5 d3c4 d7d6 b4c5 f6h5 d1h5 e8d7 c4b3 a8a7 b3a4 h8g8 h5g5 d8e8 h3g1 g7g6 c5d6 e7d6 e1d1 d7e6 g1h3 e6d7 h3g1 a7a6 d1e2 e8e3 f2e3 h6g5 a4c6 d7c6 g1f3 g8h8 a1b1 h8h2 h1d1 c8e6 a3c4 h2h7 f3g5 h7e7 g5e6 a6b6 c4a5 c6d7 g2g4 d7e6 b1b6 f8h6 b6b1 f5g4 a5b7 h6e3 b1b6 e7g7 d2d3 g7c7 e2f1 e3g5 b6d6	go wtime 298469 btime 301157 winc 1000 binc 1000 movestogo 10
+s21	c169	startpos	b2b3 e7e5 b1c3 g8f6 c3b5 f6h5 b5a7 d7d5 a7c6 g7g5 g2g3 g5g4 g1f3 b8a6 f3g1 b7c6 g1f3 h5g3 f3g5 a8a7 g5e4 d5e4 h2g3 f7f5 h1h7 f8a3 h7h2 e8f8 h2h4 a3c1 h4h8 f8f7 h8h3 c1d2 d1d2 d8d2 e1d2 g4h3 a2a3 c8d7 f1h3	go wtime 196913 btime 199286 winc 1000 binc 1000 movestogo 10
+s21	c170	startpos	e2e4 b8a6 f2f4 f7f6 f1a6 b7b5 e1e2 g7g6 g1h3 g8h6	go wtime 82374 btime 81504 winc 1000 binc 1000 movestogo 40
+s21	c171	startpos	b1c3 f7f5 a1b1 a7a5 g2g3 b8c6 c3d5 a8b8 d2d3 g8f6 d5f6 e8f7 c1h6 h8g8 f6g8 f7g6 c2c4 g7h6 h2h3 c6e5 g8f6 f8g7 f6d7 f5f4 b1c1 c7c5 g1f3 d8d7 g3f4 e5f7 d1b3 g7b2 b3a4 b2h8 a4a5 b7b6 f3d2 h6h5 a5a8 d7d3 a8b7 h8f6 c1c2 d3e2 f1e2 f7h8 d2b1 e7e5 b7c7 h7h6 b1c3 c8h3 c7b6 h3f5 h1h5 e5f4 b6b5 b8b5 h5f5 f6c3 c2c3 h8f7	go wtime 42150 btime 43369 winc 1000 binc 1000 movestogo 10
+s21	c172	startpos	b1c3 g8h6 f2f3 f7f5 g2g3 d7d6 d2d4 a7a5 h2h4 a8a6 c1h6 c8e6 b2b4 e6a2 e2e4 e7e5 c3b1 a2b1 c2c4 d6d5 d1a4 c7c6 a1b1 g7h6 g1e2	go wtime 25206 btime 28142 winc 1000 binc 1000 movestogo 10
+s21	c173	startpos	a2a4 c7c6 g1h3 b7b5 a1a2 a7a6 h3f4 b5a4 a2a4 g7g5 a4e4 g5f4 e4e7 f8e7 b2b4 f7f5 b1c3 e7b4 c3d5 e8f7 d5f4 f7e7 f4d5 e7f7 d5b4 f7g7 b4a6 d8a5 a6b8 a5d2 d1d2 d7d5 d2d5 c6c5 h2h3 a8b8 d5b7 b8b7 h1g1 g7f6 e2e4 b7b3 f1b5 f5e4 c2b3 e4e3 b5c6 c8b7 e1f1 f6e7 c6b7 e7d8 f1e2	go wtime 14673 btime 11701 winc 1000 binc 1000 movestogo 40
+s21	c174	startpos	f2f3 e7e5 g2g4	go wtime 10708 btime 13049 winc 1000 binc 1000 movestogo 1
+s21	c175	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 5634 btime 2989 winc 1000 binc 1000
+s22	c176	startpos	b2b4 b8c6 e2e3 c6e5 h2h4 a7a5 b1c3 g8f6 b4a5 a8a5 f1e2 c7c5 e2d3 e5c6 d3f5 a5a2 c3a2 d8a5 f5e6 c6b8 e6f7 e8f7 a1b1 a5d2 c1d2 b8c6 b1b7 c8b7 h1h2 c5c4 g1h3 h8g8 h3f4 c6d4 e3d4 h7h6 a2b4 b7g2 b4a2 f6h7 f4g2 c4c3 d1g4 c3d2 e1d2 g7g5 g4d7 g5h4 a2c3 g8g2 d2d1	go wtime 4842 btime 5821 winc 0 binc 0 movestogo 1
+s22	c177	startpos	e2e3 g8h6 d1g4 h6g4 h2h4 b8a6 a2a3 g7g5 b1c3 a6b8 e1d1 f8g7 h4g5 h8f8 f2f3 g4e3 d2e3 b7b6 f1c4 c8a6 g1e2	go wtime 3116 btime 614 winc 0 binc 0
+s22	c178	startpos	c2c4 e7e5	go wtime 2759 btime 0 winc 0 binc 0
+s22	c179	startpos	f2f4 b8a6 h2h4 g7g6 b1c3 g8f6 b2b4 b7b5 e1f2 c7c5	go wtime 0 btime 1717 winc 0 binc 0
+s22	c180	startpos	g2g3 g8h6 h2h4 c7c6 c2c3 d8c7 g1h3 c7g3 b2b4 f7f6 h4h5 h6g8 c1b2 g3f2 h3f2 d7d6 a2a3 a7a6 e2e4 h7h6 f1a6 c8f5 d1g4 e8f7 h1h4 g7g6 f2h3 a8a6 e4f5 e7e5 h3g1 g6h5 e1f2 a6a3 b1a3 h8h7 g4f3 f7e8 h4h5 g8e7 f2g3 e8f7 f3c6 e5e4 g3g2 e7c6 g2f1 f8e7 h5h6 b8a6 h6h7 f7e8 f1e1 c6b4 h7e7 e8d8 e7e4 d8c8 c3b4 c8b8 a3c2 b7b6 a1a2 b8c8 b2f6 a6b4 c2e3 c8b8 g1e2 b4a6 e1f2 b6b5 a2a6 d6d5	go wtime 0 btime 0 winc 0 binc 0 movestogo 1
+s22	c181	startpos	g2g3 d7d6 h2h3 c8h3 g1h3 f7f5 a2a3 g8f6 h3g5 d6d5 g5f3 b7b5 d2d3 d8d7 h1h6 g7h6 c1h6 a7a6 g3g4 f6g4 h6g7 a8a7 b1c3 f8g7 c3b5 g4f2 f3h4 f2d3 e2d3 d7b5 h4f5 b5b2 a3a4 b2c2 f5e7 e8d7 e7d5 h8e8 d5e7 c2c6 f1h3 d7e7 h3g4 c6c1 d3d4 e7f7 e1f2 h7h5 d1c1 f7f6 g4h5 e8e2 f2e2 b8c6 c1c6 f6e7 h5g6 g7f6 e2e1 a7a8 e1e2 e7d8 c6a8 d8e7 e2e3 f6g5 e3f3 g5c1 g6e4 c1b2 e4f5 c7c6	go wtime 0 btime 2564 winc 0 binc 0
+s22	c182	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 0 btime 0 winc 0 binc 0
+s22	c183	startpos		go wtime 0 btime 0 winc 0 binc 0 movestogo 40
+s23	c184	startpos	f2f4 b8a6 h2h4 g7g6 b1c3 g8f6 b2b4 b7b5 e1f2 c7c5	go wtime 900450 btime 897196 winc 100 binc 100
+s23	c185	startpos	g2g3 b8c6 b2b3 g8h6 b3b4 h6g4 e2e3 g4e3 g1h3 c6b4 f2e3 b4d3 c2d3 h7h5 d1h5 h8h7 h5d5 h7h8 h1g1 h8h7 d5c4 a7a6 c4f4 b7b6 g1h1 g7g5 h3f2 d7d5 f4b4 h7h2 b4e7 f8e7 h1h2 e7f8 b1a3 e8d7 f1g2 a8b8 g2d5 d7d6 e3e4 d6d7 d5f7 b8a8 e1d1 f8d6 f7h5 a8a7 h5f3 d6a3 f3e2 a3c1 d1c1 d8g8 h2h5 g8a2 h5g5 a2f7 a1a6 c8a6 g5d5 d7e7 d3d4 e7f8 d5h5 f7f3 h5h8	go wtime 388223 btime 385654 winc 100 binc 100
+s23	c186	startpos	b2b4 b7b6 g2g3 c8b7 g1f3 b7f3 e2f3 f7f5 h2h3 d8c8 b1c3 b8a6 f1d3 e8f7 h1h2 a6c5 d3a6 c8b7 a6b7 f7e8 b7a8 b6b5 c3d5 c5e6 d5f4 e8f7 f4d5 e6g5 d5b6 f7f6 b6d5 f6f7 e1e2 g5h3 g3g4	go wtime 143004 btime 142194 winc 100 binc 100 movestogo 1
+s23	c187	startpos	b2b4 b8c6 e2e3 c6e5 h2h4 a7a5 b1c3 g8f6 b4a5 a8a5 f1e2 c7c5 e2d3 e5c6 d3f5 a5a2 c3a2 d8a5 f5e6 c6b8 e6f7 e8f7 a1b1 a5d2 c1d2 b8c6 b1b7 c8b7 h1h2 c5c4 g1h3 h8g8 h3f4 c6d4 e3d4 h7h6 a2b4 b7g2 b4a2 f6h7 f4g2 c4c3 d1g4 c3d2 e1d2 g7g5 g4d7 g5h4 a2c3 g8g2 d2d1	go wtime 100990 btime 101339 winc 100 binc 100 movestogo 1
+s23	c188	startpos	c2c3 g8h6 d2d4 f7f5 c1h6 h8g8 h6g7 e7e6 g7f8 e6e5 b1a3 g8f8 a3c2 e8e7 d4e5 e7e6 d1d7 d8d7 a1c1 e6e5 b2b3 d7d4 c1d1 d4c3 d1d2 c3c4 b3c4 e5f6 d2d6 c7d6 c2d4 f8f7 d4c6 f6g7 c6e5 d6e5 e2e3 b8a6 f2f4 e5f4 e1f2 g7g6 e3f4 a6c7 f1d3 c7e6 d3f5 g6f6 f2f1 e6g5 f5h7 f7c7 f1f2 c7c4 f4g5 f6g5 f2f1 c4c3 f1e2 c8g4 g1f3 g4f3 e2d2 f3g2 h7e4 b7b5 d2e2 g5g4 e4d5 g4f4 d5a8 f4f5 e2e1 g2h1 h2h4 h1a8 e1e2 a8b7 a2a4 c3a3 h4h5 b5a4 e2d2 b7a8 d2e1 f5e4 h5h6 a8c6 e1d2 a3g3 d2e1 g3b3	go wtime 86391 btime 87274 winc 100 binc 100 movestogo 40
+s23	c189	startpos	b2b4 c7c5 b4c5 f7f6 c2c3 g7g6 g2g3 d8a5 h2h4 d7d5 b1a3 a5c3 f1g2 c8d7 g2d5 c3a3 d5g2 b8a6 e1f1 a6b4 g2d5 f8g7 d5g8 a3c1 g3g4 h7h6 a1c1 d7g4 f2f4 g4e2 f1g2 e8d7 d1e1 e2f1 e1f1 a8g8 g2h3 d7c6 c1c3 g8b8 c3e3 b4a2 e3e4 b8e8 e4e7 a7a5 e7e8 h8f8 h3g3 f8e8 g3h3 e8e2 f1a1 h6h5 g1f3 f6f5 a1c3 a2c3 h1c1 c3b5 c1c4 b7b6 c4c2 g7b2 c5b6 c6d5 c2b2 e2d2 b6b7 d2d3 b2c2 d5e6 c2c7 b5c7 b7b8q d3e3 b8h8 g6g5 h3h2 g5h4 f3e1 e3c3 h8f6 e6d5 e1c2 c3c2 h2g1 c2f2 f6f5 d5c6 f5c2 f2c2 f4f5 c2b2 g1h1 c6c5 h1g1 a5a4 g1f1 c7d5	go wtime 64649 btime 61372 winc 100 binc 100
+s23	c190	startpos		go wtime 53933 btime 54133 winc 100 binc 100 movestogo 10
+s23	c191	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 23420 btime 20273 winc 100 binc 100 movestogo 10
+s24	c192	startpos	b1a3 g8f6 a3b5 a7a6 g1h3 a6b5 h3f4 f6g4 d2d3 g4f2	go wtime 29732 btime 32311 winc 0 binc 0
+s24	c193	startpos	b1a3 g8f6 a3b1 c7c6 f2f3 f6e4 g1h3 e4g5 h3g5 f7f6 g5f7 h7h5 f7d8 e8d8 e1f2 b8a6 f2g1 f6f5 b2b4 e7e6 g2g3 d8e8 h2h4 e8d8 e2e3 a6b4 g3g4 c6c5 g4f5 a7a5 g1g2 a5a4 f1a6 a8a6 g2f1 b4c2 f1f2 c2e1 d1a4 d7d5 a4a6 e6f5 f2e2 e1d3 e2d3 d5d4 a6g6 c5c4 d3d4 h8h7 h1g1 h7h8 b1a3 h8h7 g6h5 f8a3 d4e5 c8d7 e3e4 a3c5 h5f5 d8e8 f5h7 c5a3	go wtime 19691 btime 19861 winc 0 binc 0
+s24	c194	startpos	c2c3 d7d6 b1a3 f7f6 g1h3 g8h6 a3c4 h6g4 b2b4 g4h2 c4d6 e8d7 h1g1 c7c5 d6c8 c5c4 g1h1 d7e8 h3g1 b8c6 d1a4 d8d7 c8a7 c6b4 a7c8 b4a6 c8e7 e8e7 a4d7 e7d7 a2a3 h2f3 e2f3 f8a3 g1h3 a6b8 g2g3 d7e6 a1a3 h7h6 h1h2 b8c6 a3a8 c6a5 h3f4 e6f5 h2h6 h8d8 a8d8 a5b3 h6f6 f5f6 f1c4 b7b6 d8f8 f6g5 f8f7 b3a1 e1d1 b6b5 f7f8 g5h6 c4e2 a1c2 c1b2 h6g5 f8a8	go wtime 15836 btime 17326 winc 0 binc 0
+s24	c195	startpos	e2e4 b8a6 b1c3 a8b8 f1a6 g7g5 b2b4 h7h6 e4e5 b7b6 h2h4 g5h4 h1h4 c8a6 c3e4 h6h5 a1b1 h8h6 b4b5 g8f6 d1g4 f6e4 g1f3 c7c6 e1e2 e4d2	go wtime 8541 btime 9252 winc 0 binc 0
+s24	c196	startpos	g1h3 b7b6 c2c4 c8b7 b2b3 b8a6 d2d3 d7d6 h1g1 b7d5 b1a3 d8b8 c1f4 d5c4 b3c4 b8b7 f4d6 c7c5 d6g3 e7e6 g1h1 e8c8 g3d6 g7g6 d6c5 a6b8 c5f8 b7g2 h3g5	go wtime 6271 btime 3896 winc 0 binc 0 movestogo 1
+s24	c197	startpos	d2d3 d7d6 f2f3 d8d7 b1d2 f7f6 e2e4 e7e6 h2h3 e8e7 e4e5 d7c6 a2a3 h7h6 e5d6 e7f7	go wtime 3885 btime 4313 winc 0 binc 0 movestogo 10
+s24	c198	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 2275 btime 2511 winc 0 binc 0
+s24	c199	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 3605 btime 4015 winc 0 binc 0 movestogo 10
+s25	c200	startpos	a2a4 b7b5 e2e3 g8f6 g1h3 b5a4 e1e2 g7g5 h3g5 d7d5 g5f7 h8g8 b1c3 g8g2 b2b3 g2h2 h1h2 f6d7 b3a4 e7e6 d2d4 d7c5 c3b5 e8e7 f7e5 c5a4 b5a3 e7e8 h2h7 c8a6 a3b5 a4c3 e2e1 d8c8 d1e2 c3b5 e5f3 b5d4 f3h2 d4f5 h7f7 f5g7 c1b2 e8f7 a1a6 c8a6 e2d3 a6c4 e1e2 c4c2 d3c2 f8a3 b2g7 a3b2 e2e1 f7e8 e3e4 b2g7 e1d1 d5e4 c2c6 e8d8 c6a8 e6e5 d1d2 g7f6 f1d3 e4d3 f2f4 f6h8 a8a7 e5f4 h2f1 d8e7 a7a3 e7f6 a3c3 f6f7 c3g7 h8g7 f1e3 f4e3 d2d1 b8d7 d1c1 c7c6 c1b1 f7e7 b1a2 e7e6 a2b3	go wtime 4205 btime 6124 winc 2000 binc 2000 movestogo 40
+s25	c201	startpos	e2e3 h7h6 b1a3 f7f5 a1b1 a7a5 b1a1 c7c6 f1d3 g8f6 b2b4 b8a6 g1h3 a6c5 d3c4 d7d6 b4c5 f6h5 d1h5 e8d7 c4b3 a8a7 b3a4 h8g8 h5g5 d8e8 h3g1 g7g6 c5d6 e7d6 e1d1 d7e6 g1h3 e6d7 h3g1 a7a6 d1e2 e8e3 f2e3 h6g5 a4c6 d7c6 g1f3 g8h8 a1b1 h8h2 h1d1 c8e6 a3c4 h2h7 f3g5 h7e7 g5e6 a6b6 c4a5 c6d7 g2g4 d7e6 b1b6 f8h6 b6b1 f5g4 a5b7 h6e3 b1b6 e7g7 d2d3 g7c7 e2f1 e3g5 b6d6	go wtime 1632 btime 0 winc 2000 binc 2000
+s25	c202	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 462 btime 2360 winc 2000 binc 2000 movestogo 10
+s25	c203	startpos	g1f3 b8c6 h1g1 d7d5 f3h4 g8h6 h4f5 h6f5 a2a3 a7a6 f2f3 h7h6 g2g3 f5g3 c2c4 a8b8 b1c3 c6d4 f3f4 h8g8 f1g2 g3e2 g2d5 c7c5 c3b5 e8d7 d5b7	go wtime 349 btime 0 winc 2000 binc 2000 movestogo 1
+s25	c204	startpos	b2b3 b8a6 g2g3 c7c5 e2e4 b7b6 h2h4 g8h6 f1d3 d8c7 d3a6 c7g3 c1a3 c8a6 g1h3 g3h3 d1h5 h3h4 h1h3 h4h3 d2d3 a6d3 e1d2 d3c2 h5f7 h6f7 a3b4 h8g8 d2c2 h3b3 c2b3 c5b4 b1c3 b4c3 e4e5 f7e5 a2a4	go wtime 0 btime 0 winc 2000 binc 2000 movestogo 10
+s25	c205	startpos	c2c4 e7e5	go wtime 0 btime 807 winc 2000 binc 2000
+s25	c206	startpos		go wtime 70 btime 2811 winc 2000 binc 2000
+s25	c207	startpos	f2f3 e7e5 g2g4	go wtime 1370 btime 2264 winc 2000 binc 2000
+s26	c208	startpos	g1f3 g7g6 g2g3 a7a5 f3g5 b7b6 f1h3 f8g7 g5f3 g7c3 e2e3 c3d2 c1d2 b8a6 g3g4 a6b8 d2c1 a8a6	go wtime 298120 btime 300794 winc 1000 binc 1000
+s26	c209	startpos	g1h3 b8c6 a2a4 d7d6 g2g4 e7e5 a1a3 a7a5 h3g5 e8e7 a3g3 c8g4 g3a3	go wtime 264234 btime 262364 winc 1000 binc 1000 movestogo 1
+s26	c210	startpos	d2d4 b8a6 e1d2 g8h6 g2g4 h6g4 a2a3 g4f2 b2b3 f2h1 g1f3 c7c5 h2h3 c5d4 f3h2 h1g3 f1g2 g3e2 c2c4 f7f5 d1e2 e8f7 e2e3 d4e3 d2c2 f7f6 g2e4 f5f4 b3b4 f6f7 a1a2 d7d5 a2b2 c8h3 e4d3 a6b4 b2b4 f7f6 c2d1 h3f5 b4b3 f5e6 b3b4 a7a6 d3h7 b7b6 b4b3 b6b5 h7g6 h8h2 d1e1 f4f3 b3b2 a8b8 g6f5 e6d7 b1c3 h2b2 f5d7 f6f7	go wtime 121644 btime 121596 winc 1000 binc 1000
+s26	c211	startpos	b2b3 b8a6 f2f4 g7g5 f4g5 h7h5 g5h6 f7f5 d2d3 c7c6 e1d2 e7e6 d2e3 g8f6 c2c3 h8g8 e3d4 d7d6 g2g3 a6c5 b1d2 e8d7 e2e3 f5f4 g3f4 c5d3 d4d3 f8e7	go wtime 37795 btime 38567 winc 1000 binc 1000
+s26	c212	startpos	e2e3 b7b6 a2a4 a7a5 d2d3 g8h6 h2h3 b8c6 d1g4 c6e5 g4h4 e5d3	go wtime 22806 btime 21539 winc 1000 binc 1000
+s26	c213	startpos	e2e3 b7b5 f2f3 b8a6 d2d4 h7h5 f1b5 a6b4 b1d2 c7c5 e1f2 b4c2 d4c5 c8a6 h2h3 c2a1 b5a6 f7f5 d1c2 g7g5 d2b3 a1c2 g2g4 d7d6 a6b7 f5f4 b3a5 a8c8 a2a4 f4e3 f2g2 e3e2 g1e2 e8d7 b7c8 d7c7 g2h2 c2a3 a5c4 a3c4 c1g5 c4a3 c5d6 c7c8 h2g3 h5g4 b2a3 h8h4 e2c1 h4h3 h1h3 g8f6 g5f6 e7f6 f3g4 a7a5 c1e2 c8b7 g3h2 f8d6 h2h1 b7b6 h3e3 b6c5 e2c1 d8a8 h1g1 a8f8 c1d3 c5d4 g1h1 f8f7 d3f2 f7e6 e3e6 d6a3 h1g1 f6f5 g4f5 a3b4 e6e3 b4a3 e3a3 d4c5 a3h3 c5c4 f2g4 c4d4 g1h2 d4d5 g4e5 d5c5 h2g2 c5b4 h3f3 b4c5 f3f2 c5b4 e5g4 b4a4 f2f3 a4b4 g2h3 b4c4 f5f6 a5a4 f3a3 c4c5 g4e3 c5b5 e3c2 b5c5 c2e3 c5d4 e3c2 d4e5 a3a4	go wtime 11589 btime 11251 winc 1000 binc 1000
+s26	c214	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 10990 btime 9745 winc 1000 binc 1000 movestogo 40
+s26	c215	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1912 btime 2110 winc 1000 binc 1000
+s27	c216	startpos	a2a4 e7e6 a4a5 b7b5 e2e4 f8e7 f2f3 b8c6 d1e2 g8f6 e2b5 f6e4 f3e4 e8f8 b5b3 c6a5 g1h3 f8e8 b3a2 e7f6 a2e6 d8e7 e6e7 f6e7 a1a5 e7b4 a5c5 b4d2 b1d2 h7h5 h3f4 h8h6 f1d3 h6b6 e1d1 e8d8 c2c3 b6b2 d3a6 c7c6 c5g5 c6c5 g5g7 d7d5 g7g8 d8e7 c1b2 c8h3 d1e2 f7f5 d2f1 e7d7	go wtime 179713 btime 182921 winc 0 binc 0
+s27	c217	startpos	c2c4 e7e5	go wtime 91845 btime 94243 winc 0 binc 0
+s27	c218	startpos	a2a4 g7g5 g1h3 h7h6 b1c3 d7d5 c3d5 c8h3 d5c7 e8d7 d2d4 g5g4 g2h3 d7c7 h3g4 e7e6 a1a3 d8d4 h1g1 c7c8 c1h6 g8h6 d1d2 f8a3 e1d1 d4d2 d1d2 h8d8 d2e1 c8c7 g1h1 h6g8 e2e4 b8a6 f1d3 g8h6 b2a3 h6g4 h1f1	go wtime 67109 btime 64700 winc 0 binc 0 movestogo 40
+s27	c219	startpos	h2h3 g8h6 b2b3 g7g5 b1c3 b8c6 c3b1 h8g8 g2g4 a8b8 h1h2 c6a5 h2h1 b8a8 h3h4 h6g4 f2f4 c7c5 h4g5 g8g5 h1h3 e7e5 h3e3 g4h6 f4e5 h6g4 e3d3 g5g7 d3d7 b7b6 e5e6 b6b5 g1f3 f7e6 d7d5 g7e7 f1g2 e6d5 c2c4 g4e3 d2e3 a5b7 d1d5 b5c4 e1f2 c4b3 d5f5 f8h6 f5d5 d8d5 c1b2 b7d6 a2b3 d5d3 b2d4 a7a5 f3g5 d3d4 a1a3 d6b7 a3a5 h6g5 b1a3 a8a6 g2f1 a6a5 f2g1 a5a3 e3d4 c8f5 d4c5 f5d3 e2d3 b7c5 g1h2 e8d7 d3d4 e7f7 d4c5 g5e3 h2h3 d7e7 c5c6 f7f1 h3g4 e7f7 b3b4 f1h1 g4f3 a3a8 b4b5 f7f8 f3e3 h1h2 e3d4 a8a2 d4e5 f8e8 e5e4 e8e7 e4f5 h2h1 f5g5 h1e1 g5h4 e1h1 h4g3 h1d1 g3h4 a2a3 h4g5	go wtime 29125 btime 30948 winc 0 binc 0 movestogo 40
+s27	c220	startpos	g1h3 f7f5 h3f4 e7e6 f4e6 d7e6 c2c4 d8d6 d1a4 b7b5 a4d1 c8d7 c4b5 d7b5 b1c3 b8d7 f2f4 e8c8 d2d4 d6e5 c3b1 a7a5 e1d2 e5d4 d2e1 d7e5 d1d2 f8e7 e2e4 e7h4 e1d1 b5f1 a2a3 e5d7 d2d4 c7c5 d4c5 c8b8 b1d2 b8b7 c5c8 b7b6 c8c3 d8c8 h1f1 c8c3 a3a4 h7h5 e4f5 c3c1 a1c1 h4f6 d1e2 e6f5 h2h4 h8h7 e2d3 f6b2 c1c8 h7h8 c8c6 b6c6 f1a1 g8e7 d3c2 b2e5 f4e5 h8f8 d2e4 d7e5 a1e1 c6b7 c2c3 b7a6 e4d6 e5f3 e1e7 f3d2 g2g4 d2f1 e7g7 f5g4 c3b3	go wtime 23467 btime 25605 winc 0 binc 0
+s27	c221	startpos	g1f3 c7c6 h2h4 d8b6 c2c4 a7a6 b1c3 g8h6 a1b1	go wtime 10293 btime 8973 winc 0 binc 0
+s27	c222	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 5391 btime 7912 winc 0 binc 0 movestogo 10
+s27	c223	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 5654 btime 6499 winc 0 binc 0 movestogo 40
+s28	c224	startpos	a2a4 c7c6 g1h3 b7b5 a1a2 a7a6 h3f4 b5a4 a2a4 g7g5 a4e4 g5f4 e4e7 f8e7 b2b4 f7f5 b1c3 e7b4 c3d5 e8f7 d5f4 f7e7 f4d5 e7f7 d5b4 f7g7 b4a6 d8a5 a6b8 a5d2 d1d2 d7d5 d2d5 c6c5 h2h3 a8b8 d5b7 b8b7 h1g1 g7f6 e2e4 b7b3 f1b5 f5e4 c2b3 e4e3 b5c6 c8b7 e1f1 f6e7 c6b7 e7d8 f1e2	go wtime 899819 btime 900726 winc 0 binc 0
+s28	c225	startpos	b1c3 b7b6 d2d3 c7c6 f2f3 g8h6 c3b1 a7a6 d1d2 h6g8 d2a5 g8f6 a5b4 f6d5 b4e7 e8e7 g1h3 d5c7 c1f4 f7f5 f4c7 f5f4 h3f4 e7e8 e1d2 d8c7 b2b4 b6b5 h2h4 f8b4 d2e3 b4c3 f4h3 c3a1 g2g3 c7g3 h3f2 g3h4 f2d1 h4e1 f3f4 e8e7 f1h3 c6c5 d1b2 e1c3 h1d1 a1b2 h3g4 c3d4 e3d2 d4d3 d2d3 e7f7 g4d7 f7f6 b1a3 h8f8 d1e1 f6g6 d7h3 b2e5 a3c4 e5a1 c4e3 c5c4 e3c4 c8h3 f4f5 g6f5 e1a1 f5g6 c4d2 h3g4 e2e3 f8f3 a1d1 b8c6 d3e2 g6f6 a2a4 a8d8 d2f1 d8d1 e2d1 f3f1 d1d2 c6b8 a4b5 a6b5 e3e4 f1e1 d2c3 e1e4 c3d3 e4a4 d3d2 f6e6 d2e3 e6e5 e3d3 b8a6 d3c3 a6b8 c3d2 g4h3 d2e1 a4c4 e1e2 c4c2 e2e1 c2a2 e1d1 e5d4 d1c1 b5b4 c1b1	go wtime 739576 btime 739041 winc 0 binc 0 movestogo 40
+s28	c226	startpos	g1h3 b7b6 c2c4 c8b7 b2b3 b8a6 d2d3 d7d6 h1g1 b7d5 b1a3 d8b8 c1f4 d5c4 b3c4 b8b7 f4d6 c7c5 d6g3 e7e6 g1h1 e8c8 g3d6 g7g6 d6c5 a6b8 c5f8 b7g2 h3g5	go wtime 295879 btime 294734 winc 0 binc 0 movestogo 40
+s28	c227	startpos	f2f3 e7e6 g2g4 f7f6 a2a3 e8f7 f3f4 f8a3 e2e3 a3b2 f1c4 d8e8 c4e6 d7e6 c1b2 a7a6 a1a6 b8d7 g1f3 f7f8 f3g1 b7b6 e1f1 a8a7 d1f3 g7g5 b2f6 c8a6 c2c4 c7c5 f6g5 a7c7 g5h6 g8h6 f1e1 h6g4 f3f2 f8f7 f2h4 g4h2 e1d1 a6c4 g1h3 h7h5 h4h5 f7g7 h5g4 g7f7 b1a3 h2f1 g4e2 f7g6 e3e4 e8e7 d2d4 c5d4 e2c4 d7c5 h3g5 h8a8 g5f7 e7d6 h1h4 g6f7 c4c5 c7c5 h4h6 c5c6 h6h4 c6c7 h4h2 f1h2 f4f5 a8e8 d1e2 e6f5 e2d2 f7g6 e4f5 g6f5 a3c4 c7c4 d2d3 e8d8 d3c4 f5g5 c4b3 h2f3 b3c2 g5f6 c2d1 f6e5 d1c1 e5f5 c1b2	go wtime 96244 btime 95144 winc 0 binc 0 movestogo 10
+s28	c228	startpos	b2b4 h7h5 b1c3 b8a6 a2a3 g8h6 e2e3 h8g8 d1h5 g7g5 h5h3 a6b4 e1d1 h6g4 g2g3 e7e6 c3b1 b4c6 d2d3 f8a3 h3g4 d7d5 g4d4 e8e7 b1a3 c6d4 h2h3 e7e8 e3d4 e8e7 c2c3 c8d7 c1g5 g8g5 a3c2 g5g3 c2e1 e7d6 a1a6 b7a6 h3h4 c7c6 f2g3 d8h4 g3g4 d6e7 h1h4 e7d8 d1d2 d8e7 e1c2 a6a5 g1h3 a8e8 d2c1 e7d6 h4h6 d6c7 h6e6 e8h8 c2b4 h8e8 h3g1 d7e6 b4c2 e6g4 c1b2 g4h3 f1h3 e8b8 b2a1 c7d6 h3e6 b8g8 e6d5 g8g7 c2a3 d6d5 a3b5 g7g1 a1a2 g1g5 a2a1 c6c5 a1b2 g5g8 b5a7 d5d6 d4d5 g8g7 b2c1 d6d7 a7c8 d7c8 d3d4 f7f6 c1c2 c8d7 c2d1 c5d4 c3d4 g7g2 d1c1 g2g3 c1b1 g3g7	go wtime 87654 btime 86385 winc 0 binc 0
+s28	c229	startpos	d2d3 g7g5 b1d2 d7d5 h2h3 c8h3 d2b1 d8c8 g1f3 e8d8 c1d2 b8d7 f3h4 g5h4 b2b4 g8h6 h1h3 h6f5 h3h4 f5h6 d2h6 f8h6 h4h6 d7f8 d1d2 c8h3 h6h4 h3h4	go wtime 44520 btime 45575 winc 0 binc 0
+s28	c230	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 26335 btime 30000 winc 0 binc 0
+s28	c231	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 10705 btime 7588 winc 0 binc 0
+s29	c232	startpos	c2c3 d7d6 b1a3 f7f6 g1h3 g8h6 a3c4 h6g4 b2b4 g4h2 c4d6 e8d7 h1g1 c7c5 d6c8 c5c4 g1h1 d7e8 h3g1 b8c6 d1a4 d8d7 c8a7 c6b4 a7c8 b4a6 c8e7 e8e7 a4d7 e7d7 a2a3 h2f3 e2f3 f8a3 g1h3 a6b8 g2g3 d7e6 a1a3 h7h6 h1h2 b8c6 a3a8 c6a5 h3f4 e6f5 h2h6 h8d8 a8d8 a5b3 h6f6 f5f6 f1c4 b7b6 d8f8 f6g5 f8f7 b3a1 e1d1 b6b5 f7f8 g5h6 c4e2 a1c2 c1b2 h6g5 f8a8	go wtime 299109 btime 298754 winc 2000 binc 2000
+s29	c233	startpos	h2h3 g8h6 b2b3 g7g5 b1c3 b8c6 c3b1 h8g8 g2g4 a8b8 h1h2 c6a5 h2h1 b8a8 h3h4 h6g4 f2f4 c7c5 h4g5 g8g5 h1h3 e7e5 h3e3 g4h6 f4e5 h6g4 e3d3 g5g7 d3d7 b7b6 e5e6 b6b5 g1f3 f7e6 d7d5 g7e7 f1g2 e6d5 c2c4 g4e3 d2e3 a5b7 d1d5 b5c4 e1f2 c4b3 d5f5 f8h6 f5d5 d8d5 c1b2 b7d6 a2b3 d5d3 b2d4 a7a5 f3g5 d3d4 a1a3 d6b7 a3a5 h6g5 b1a3 a8a6 g2f1 a6a5 f2g1 a5a3 e3d4 c8f5 d4c5 f5d3 e2d3 b7c5 g1h2 e8d7 d3d4 e7f7 d4c5 g5e3 h2h3 d7e7 c5c6 f7f1 h3g4 e7f7 b3b4 f1h1 g4f3 a3a8 b4b5 f7f8 f3e3 h1h2 e3d4 a8a2 d4e5 f8e8 e5e4 e8e7 e4f5 h2h1 f5g5 h1e1 g5h4 e1h1 h4g3 h1d1 g3h4 a2a3 h4g5	go wtime 273341 btime 276042 winc 2000 binc 2000 movestogo 10
+s29	c234	startpos	b1a3 g8f6 a3b1 c7c6 f2f3 f6e4 g1h3 e4g5 h3g5 f7f6 g5f7 h7h5 f7d8 e8d8 e1f2 b8a6 f2g1 f6f5 b2b4 e7e6 g2g3 d8e8 h2h4 e8d8 e2e3 a6b4 g3g4 c6c5 g4f5 a7a5 g1g2 a5a4 f1a6 a8a6 g2f1 b4c2 f1f2 c2e1 d1a4 d7d5 a4a6 e6f5 f2e2 e1d3 e2d3 d5d4 a6g6 c5c4 d3d4 h8h7 h1g1 h7h8 b1a3 h8h7 g6h5 f8a3 d4e5 c8d7 e3e4 a3c5 h5f5 d8e8 f5h7 c5a3	go wtime 179249 btime 179181 winc 2000 binc 2000 movestogo 10
+s29	c235	startpos	b1c3 b7b6 d2d3 c7c6 f2f3 g8h6 c3b1 a7a6 d1d2 h6g8 d2a5 g8f6 a5b4 f6d5 b4e7 e8e7 g1h3 d5c7 c1f4 f7f5 f4c7 f5f4 h3f4 e7e8 e1d2 d8c7 b2b4 b6b5 h2h4 f8b4 d2e3 b4c3 f4h3 c3a1 g2g3 c7g3 h3f2 g3h4 f2d1 h4e1 f3f4 e8e7 f1h3 c6c5 d1b2 e1c3 h1d1 a1b2 h3g4 c3d4 e3d2 d4d3 d2d3 e7f7 g4d7 f7f6 b1a3 h8f8 d1e1 f6g6 d7h3 b2e5 a3c4 e5a1 c4e3 c5c4 e3c4 c8h3 f4f5 g6f5 e1a1 f5g6 c4d2 h3g4 e2e3 f8f3 a1d1 b8c6 d3e2 g6f6 a2a4 a8d8 d2f1 d8d1 e2d1 f3f1 d1d2 c6b8 a4b5 a6b5 e3e4 f1e1 d2c3 e1e4 c3d3 e4a4 d3d2 f6e6 d2e3 e6e5 e3d3 b8a6 d3c3 a6b8 c3d2 g4h3 d2e1 a4c4 e1e2 c4c2 e2e1 c2a2 e1d1 e5d4 d1c1 b5b4 c1b1	go wtime 85469 btime 81435 winc 2000 binc 2000 movestogo 10
+s29	c236	startpos	b1a3 g8f6 c2c4 f6g8 a3c2 c7c6 c2b4 g7g6 b4c6 e7e5 c6a7 a8a7 b2b3 b8c6 f2f4 g8h6 b3b4 h6g8 g1f3 e5f4 g2g3 d7d5 h1g1 c6e7 f3h4 f8h6 b4b5 c8g4 h4g6 f7f6 h2h4 d8d6 g3f4 g4e2 d2d3 d6f4 g6h8 f4d2 c1d2 e8d7 e1f2 d5c4 h8f7 h6g5 f1h3 e7f5	go wtime 36467 btime 35299 winc 2000 binc 2000 movestogo 1
+s29	c237	startpos	a2a3 d7d5 g1h3 g7g5 b1c3 e7e6	go wtime 25215 btime 26351 winc 2000 binc 2000
+s29	c238	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 18516 btime 14210 winc 2000 binc 2000
+s29	c239	startpos		go wtime 16856 btime 13590 winc 2000 binc 2000 movestogo 10
+s30	c240	startpos	a2a3 e7e6 d2d4 g8h6 c1h6 e6e5 h6f4 e8e7 f4e5 e7e8 e1d2 e8e7 e5c7 b7b6 d2c3 a7a6 c7b6 d8b6 g1h3 d7d6 c3d3 c8h3 d3e3 h8g8 a1a2 b6d4 d1d4 h7h5 b1d2 b8d7 g2h3 a8a7 a3a4 e7e8 b2b3 d7c5 a2a1 e8d7 d4e4 f7f6 e4e5 a7c7 e5c5 d6d5 c5c7 d7c7 c2c3 c7d7 a1c1 d7e6 f1g2 e6d7 g2d5 f8a3 d5c6 d7c6 c1d1 c6d5 d2f3 d5c5 f3d2 g8f8 b3b4 c5c6 d2f1 a3b4 d1a1 c6d7 e3f3 d7c7 f1d2 c7b6 a1c1 b4c3 c1b1 b6a7 d2f1 f8b8 b1b8 g7g5 f3g3 a7b8 f1d2 b8b7 h1b1 c3b4 a4a5 b7a7 d2e4 b4f8 f2f4 g5f4 g3h4 a7a8	go wtime 301922 btime 298376 winc 2000 binc 2000
+s30	c241	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 120116 btime 117684 winc 2000 binc 2000 movestogo 1
+s30	c242	startpos	a2a4 e7e6 a4a5 b7b5 e2e4 f8e7 f2f3 b8c6 d1e2 g8f6 e2b5 f6e4 f3e4 e8f8 b5b3 c6a5 g1h3 f8e8 b3a2 e7f6 a2e6 d8e7 e6e7 f6e7 a1a5 e7b4 a5c5 b4d2 b1d2 h7h5 h3f4 h8h6 f1d3 h6b6 e1d1 e8d8 c2c3 b6b2 d3a6 c7c6 c5g5 c6c5 g5g7 d7d5 g7g8 d8e7 c1b2 c8h3 d1e2 f7f5 d2f1 e7d7	go wtime 113471 btime 112965 winc 2000 binc 2000 movestogo 1
+s30	c243	startpos	g1h3 h7h6 f2f3 h6h5 a2a3 g7g5 h3f4 b8c6 e2e4 e7e5 d2d4 f8g7 d1d2 g5f4 d2b4 c6a5 e1e2 g7h6 b4a5 e5d4 e2d2 d8f6 d2e1 h6f8 a5h5 d7d5 h5h7 h8h7 c1f4 e8d7 b1d2 d7d8 d2b1 b7b6 e4d5 c8a6 f1c4 h7h8 d5d6 h8h4 c4f7 b6b5 c2c3 b5b4 d6c7 d8d7 c3b4 f6e7 f4e5 a6c8 f7d5 e7b4 b1c3 d7e7 d5a8 h4h5 e5d4 h5h2 a1a2 b4c5 c3d5 e7e8 a8b7 h2h5 h1h5 c8h3 d4e5 f8e7 g2h3 e8f8 d5f6 c5c3 e1d1 g8f6 e5c3 e7d8 h5h7 a7a6 c7d8n f6h7 d1e1 f8e8 e1d1 h7g5 a2a1 g5f7 d1d2 e8d8 a1c1 d8c7 b7e4 f7h6 b2b3 c7d8 c1g1 d8e8 d2d3 h6g8 g1a1 g8f6 c3d4 f6e4 f3e4 e8f7 d4a7 f7e7 d3e2 e7e6 e2d2 e6f6 a1e1 f6e6 e1b1 e6f6 d2c3	go wtime 34041 btime 31884 winc 2000 binc 2000
+s30	c244	startpos	g1f3 a7a6 h2h4 d7d6 d2d4 g8h6 e1d2 c8g4 b2b4 h8g8 e2e4 b8c6 f3e5 g4f5 g2g4 b7b5 a2a3 c6e5 e4f5 h6f5 g4f5 d8d7 d4e5 f7f6 d2e1 c7c5 d1d6 a8a7 d6f6 d7d6 f1b5 d6d7 e1f1 e8d8 a1a2 a7a8 f1e1 g7f6 e5f6 d7b5 h1h3 e7f6 b4c5 b5c5 h3e3 c5e3 c1e3 f8a3 b1a3 g8g7 a3c4 g7g4 c4a3 g4h4 e3f4 d8c8 e1d1 c8b7 f4h2 b7b6 f2f4 h4f4 c2c4 b6c6 d1c2 c6b7 c2b2 b7b8 h2g1 f4g4 b2b1 g4f4 a2a1 f4c4 a3c4 a6a5 c4a3 b8b7 g1f2 a8b8 f2d4 b7c8 b1a2 a5a4 d4f6 b8b4 f6c3 c8d7 c3e1 b4f4 a3c2 d7c6 e1h4 f4h4 a1c1 h4h2 c1a1 h2c2 a2a3 c6d7 a3a4 c2e2	go wtime 26052 btime 26878 winc 2000 binc 2000
+s30	c245	startpos	f2f4 g7g6 e1f2 e7e5 f2e3 e5e4 e3e4 b8a6 h2h4 a8b8 g1f3 c7c6 f3d4 a6c7 d4b5 c6b5 a2a3 d7d5 e4e5 f8a3 b1a3 d8h4 h1h4 c7a8 a3b5 e8d8 c2c4 d5c4 a1a7 c8d7 h4h7 h8h7 b2b4 d8e7 a7b7 b8b7 b5d6 h7h5 f4f5 h5h1 d6f7 h1f1 f5f6 g8f6 b4b5 d7b5 d1f1 b5a6 c1a3 e7d7	go wtime 18257 btime 17924 winc 2000 binc 2000
+s30	c246	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 11256 btime 14014 winc 2000 binc 2000
+s30	c247	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 5368 btime 7479 winc 2000 binc 2000 movestogo 10
+s31	c248	startpos	d2d3 g7g5 b1d2 d7d5 h2h3 c8h3 d2b1 d8c8 g1f3 e8d8 c1d2 b8d7 f3h4 g5h4 b2b4 g8h6 h1h3 h6f5 h3h4 f5h6 d2h6 f8h6 h4h6 d7f8 d1d2 c8h3 h6h4 h3h4	go wtime 61841 btime 61945 winc 1000 binc 1000
+s31	c249	startpos	b1a3 b8a6 e2e4 a6c5 g1e2 h7h5 e2f4 e7e5 f4h3 f8e7 h3g5 c5e6 f1e2 e6g5 a3c4 f7f5 c2c3 g8f6 c4e5 f6e4 e2a6 e4c3 e5f7 e7a3 a6b5 g5f7 g2g4 f7d6 b5d7 d8d7 d2d3 e8f8 b2c3 h5g4 e1g1 d7c6 d1g4 g7g5 g4f5 d6f5 h2h4 f5d4 f2f3 d4f5 g1h2 a3c1 a1c1 f5h4 h2g1 b7b6 a2a4 c6c3 d3d4 f8f7 f3f4 c8g4 g1f2 f7g8 f1g1 g4c8 f4g5 c3h3 a4a5 h3h2 g1g2 c8f5 c1b1 g8f8 f2e1 b6a5 b1b4 a8c8 g2h2 c7c6 e1d1 h4f3 h2h8 f8g7 h8c8 a5b4 c8c6 g7h8 c6c3 f3e5 c3g3 a7a5 g3g4 f5g4 d1d2 b4b3 g5g6 e5d7 d2e3 h8g7 d4d5 g7g6 e3d4 g4f5 d5d6	go wtime 52477 btime 54485 winc 1000 binc 1000
+s31	c250	startpos	b2b4 a7a6 g2g4 e7e6 c2c3 d8g5 e2e3 e8e7 d1a4 g5e3 d2e3 a8a7 h2h4 e7d6 a4b3 g7g5 b3e6 d6e6 f1a6 b7a6 h4h5 f8e7 e1f1 e7b4 c3b4 c8b7 h5h6 e6f6 f2f4 d7d5 h1h2 b8d7 f4g5 f6g5 c1d2 f7f6 d2c3 g5g6 c3d2 a6a5 b4a5 g6f7 b1a3 b7c8 d2c3 c8a6 a3b5 a6b5 g1e2 a7a8 c3d4	go wtime 50021 btime 48540 winc 1000 binc 1000
+s31	c251	startpos	a2a3 f7f6 f2f4 b8a6 f4f5 g7g6 f5g6 a8b8 g2g3 h7g6 c2c3 a6c5 d1c2 h8h2 c2d3 h2f2 d3d7 e8d7 e2e4 c5d3 e1d1 d7e6 g1h3 d3e5 f1c4 e6d7 a3a4 f2f5 a1a3 f5f1 d1c2 f1e1 c4f7 e5d3 c2d3	go wtime 35075 btime 34383 winc 1000 binc 1000
+s31	c252	startpos	a2a4 c7c6 g1h3 b7b5 a1a2 a7a6 h3f4 b5a4 a2a4 g7g5 a4e4 g5f4 e4e7 f8e7 b2b4 f7f5 b1c3 e7b4 c3d5 e8f7 d5f4 f7e7 f4d5 e7f7 d5b4 f7g7 b4a6 d8a5 a6b8 a5d2 d1d2 d7d5 d2d5 c6c5 h2h3 a8b8 d5b7 b8b7 h1g1 g7f6 e2e4 b7b3 f1b5 f5e4 c2b3 e4e3 b5c6 c8b7 e1f1 f6e7 c6b7 e7d8 f1e2	go wtime 24581 btime 26170 winc 1000 binc 1000
+s31	c253	startpos	e2e3 g7g5 f2f3 c7c5 g2g3 c5c4 f1h3 b8a6 h3g2 f8h6 b2b4 g5g4 b1a3 g4f3 g2f3 e8f8 f3g4 f7f5 h2h3 d7d5 b4b5 c8d7 b5b6 h6e3 d2e3 a7b6 g4h5 a6c5 h5e2 f8g7 e1f1 a8a3 e3e4 c5e4 c1d2 e4c3 h1h2 c3e2 d2e3 e2f4 d1d4 g8f6 g3f4 a3a2 d4e4 g7f8 e4d3 d8c7 g1e2 a2a6 f1g1 a6a1 e2c1 d5d4 g1h1 c4d3 e3d2 c7c2 h2f2 h8g8 f2h2 c2c6 h2g2 f6e8 d2c3 a1a8 c1a2 d4c3 a2c3 e8f6 c3b1 g8g2 b1c3 f6e4 c3e4 c6b5 h1g2 f5e4 h3h4 b5c4 g2g1 d7h3 g1h2 h3f1 h4h5 f8g7 h2g3 c4a6 h5h6 g7f7 g3h4 a8g8 h4h5 f7e6 f4f5 e6d6 h5h4 g8d8	go wtime 19922 btime 20372 winc 1000 binc 1000 movestogo 40
+s31	c254	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 11356 btime 12561 winc 1000 binc 1000
+s31	c255	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 6741 btime 7289 winc 1000 binc 1000 movestogo 10
+s32	c256	startpos	c2c3 g8h6 d2d4 f7f5 c1h6 h8g8 h6g7 e7e6 g7f8 e6e5 b1a3 g8f8 a3c2 e8e7 d4e5 e7e6 d1d7 d8d7 a1c1 e6e5 b2b3 d7d4 c1d1 d4c3 d1d2 c3c4 b3c4 e5f6 d2d6 c7d6 c2d4 f8f7 d4c6 f6g7 c6e5 d6e5 e2e3 b8a6 f2f4 e5f4 e1f2 g7g6 e3f4 a6c7 f1d3 c7e6 d3f5 g6f6 f2f1 e6g5 f5h7 f7c7 f1f2 c7c4 f4g5 f6g5 f2f1 c4c3 f1e2 c8g4 g1f3 g4f3 e2d2 f3g2 h7e4 b7b5 d2e2 g5g4 e4d5 g4f4 d5a8 f4f5 e2e1 g2h1 h2h4 h1a8 e1e2 a8b7 a2a4 c3a3 h4h5 b5a4 e2d2 b7a8 d2e1 f5e4 h5h6 a8c6 e1d2 a3g3 d2e1 g3b3	go wtime 900472 btime 897466 winc 1000 binc 1000 movestogo 10
+s32	c257	startpos	g1f3 b8c6 b1c3 d7d5 g2g4 c6b8 b2b3 e7e5 f3e5 g8h6 c3d5 h6g8 f2f3 b8c6 e1f2 d8d5 e5f7 d5d4 f2g2 d4a4 b3a4 f8c5 f3f4 c6b8 a1b1 b7b6 b1b6 c5e7 b6h6 c8d7 h2h3 g8h6 g2h2 b8a6 f7h8 a6b4 h8f7 b4d5 f7h6 d7a4 d1e1 d5b6 h1g1 e7b4 g1g2 a8c8 g2f2 a4c2 e1d1 c2d1 e2e4 b4d6 f1b5 e8d8 h6f5 c7c6 f5d6 d1f3 f2f3 c6b5 d6c8 b6d7 c8a7 h7h6 f4f5 d7f8 a7b5 d8e8 f3d3 f8e6 f5e6 e8e7 d3e3 e7e6 d2d3 e6e7 h3h4 e7e6 a2a4 e6f6 b5a3 f6e6 e3h3 e6d6 c1g5 g7g6 h3e3 h6g5 a3c4 d6c6 h4g5 c6c5 h2g1 c5d4 e3g3 d4c3 g1h1 c3b4 h1g1 b4a4 g1h2 a4b5 g3g1 b5a4 c4e5 a4b5 e5g6 b5b6 g1a1 b6c5	go wtime 628157 btime 627367 winc 1000 binc 1000 movestogo 40
+s32	c258	startpos	d2d4 a7a6 d1d3 h7h6 d3c4 b8c6 c1h6 g8f6 e2e3 f6g8 h6g7 f7f5 c4a6 f8g7 a6b6 a8a6 g1h3 c6a5 f2f3 c7c6 a2a4 e8f8 h3f2 g7d4 b6a5 d4e5 a5d8 f8g7 f1c4 e5b2 f2h3 g7f6 c4g8 d7d6 d8d6 e7d6 g8d5 f5f4 e3f4 c8h3 a1a2 b7b6 g2h3 f6g6 d5c6 a6a4 c6d7 a4f4 a2a7 f4f5 d7e6 g6f6 a7d7 f6e6 b1c3 h8e8 d7d6 e6d6 e1f1 f5f4 f1f2 b6b5 c3b1 f4f5 f3f4 b2f6 f2f3 e8e6 f3g4 f5f4 g4g3 d6c6 g3f4 c6d7 b1d2 d7d8 f4g4 f6g5 d2f1 d8c8 c2c4 b5c4 g4g3 e6c6 g3f3 g5e3 f3g2 e3g5 f1d2 c6b6 d2b1 b6f6 b1d2 f6g6 g2g1 g6b6 h3h4 g5h4 d2c4 b6b5 c4a3 h4d8 g1f2 b5c5 f2e1 d8g5 a3b5 c8d8	go wtime 196087 btime 192528 winc 1000 binc 1000 movestogo 10
+s32	c259	startpos	f2f4 b8a6 h2h4 g7g6 b1c3 g8f6 b2b4 b7b5 e1f2 c7c5	go wtime 184538 btime 183796 winc 1000 binc 1000 movestogo 40
+s32	c260	startpos	a2a3 e7e6 d2d4 g8h6 c1h6 e6e5 h6f4 e8e7 f4e5 e7e8 e1d2 e8e7 e5c7 b7b6 d2c3 a7a6 c7b6 d8b6 g1h3 d7d6 c3d3 c8h3 d3e3 h8g8 a1a2 b6d4 d1d4 h7h5 b1d2 b8d7 g2h3 a8a7 a3a4 e7e8 b2b3 d7c5 a2a1 e8d7 d4e4 f7f6 e4e5 a7c7 e5c5 d6d5 c5c7 d7c7 c2c3 c7d7 a1c1 d7e6 f1g2 e6d7 g2d5 f8a3 d5c6 d7c6 c1d1 c6d5 d2f3 d5c5 f3d2 g8f8 b3b4 c5c6 d2f1 a3b4 d1a1 c6d7 e3f3 d7c7 f1d2 c7b6 a1c1 b4c3 c1b1 b6a7 d2f1 f8b8 b1b8 g7g5 f3g3 a7b8 f1d2 b8b7 h1b1 c3b4 a4a5 b7a7 d2e4 b4f8 f2f4 g5f4 g3h4 a7a8	go wtime 137486 btime 136117 winc 1000 binc 1000 movestogo 10
+s32	c261	startpos	c2c3 g7g5 g2g3 f7f5 a2a4 b8a6 f1g2 h7h5 e2e4 f5e4 g2f1 f8h6 f1c4 e7e6 c4e2 a6b8 b2b4 h5h4 d1c2 h4g3 c2a2 d8f6 h2g3 b7b5 e2b5	go wtime 89913 btime 89775 winc 1000 binc 1000
+s32	c262	startpos	f2f3 e7e5 g2g4	go wtime 60509 btime 61261 winc 1000 binc 1000 movestogo 10
+s32	c263	startpos		go wtime 38293 btime 40980 winc 1000 binc 1000
+s33	c264	startpos	b1a3 g8f6 a3b1 c7c6 f2f3 f6e4 g1h3 e4g5 h3g5 f7f6 g5f7 h7h5 f7d8 e8d8 e1f2 b8a6 f2g1 f6f5 b2b4 e7e6 g2g3 d8e8 h2h4 e8d8 e2e3 a6b4 g3g4 c6c5 g4f5 a7a5 g1g2 a5a4 f1a6 a8a6 g2f1 b4c2 f1f2 c2e1 d1a4 d7d5 a4a6 e6f5 f2e2 e1d3 e2d3 d5d4 a6g6 c5c4 d3d4 h8h7 h1g1 h7h8 b1a3 h8h7 g6h5 f8a3 d4e5 c8d7 e3e4 a3c5 h5f5 d8e8 f5h7 c5a3	go wtime 30051 btime 28812 winc 100 binc 100 movestogo 1
+s33	c265	startpos	b1a3 g8f6 a3b5 a7a6 g1h3 a6b5 h3f4 f6g4 d2d3 g4f2	go wtime 29396 btime 30697 winc 100 binc 100
+s33	c266	startpos	g2g3 f7f6 f1h3 g7g5 h3f5 d7d6 b1c3 b8c6 g1f3 c8f5 c3b1 f5c2 f3e5 f6e5 d1c2 a7a6 e1g1 g8f6 d2d3 a8b8 c1g5 c6b4 g5f6 e5e4 c2c5 e4e3 g1h1 b4a2 c5d6 e8f7 h2h3 c7c5 b1d2 e7d6 b2b3	go wtime 15698 btime 12924 winc 100 binc 100 movestogo 10
+s33	c267	startpos	g1f3 b8c6 b1c3 d7d5 g2g4 c6b8 b2b3 e7e5 f3e5 g8h6 c3d5 h6g8 f2f3 b8c6 e1f2 d8d5 e5f7 d5d4 f2g2 d4a4 b3a4 f8c5 f3f4 c6b8 a1b1 b7b6 b1b6 c5e7 b6h6 c8d7 h2h3 g8h6 g2h2 b8a6 f7h8 a6b4 h8f7 b4d5 f7h6 d7a4 d1e1 d5b6 h1g1 e7b4 g1g2 a8c8 g2f2 a4c2 e1d1 c2d1 e2e4 b4d6 f1b5 e8d8 h6f5 c7c6 f5d6 d1f3 f2f3 c6b5 d6c8 b6d7 c8a7 h7h6 f4f5 d7f8 a7b5 d8e8 f3d3 f8e6 f5e6 e8e7 d3e3 e7e6 d2d3 e6e7 h3h4 e7e6 a2a4 e6f6 b5a3 f6e6 e3h3 e6d6 c1g5 g7g6 h3e3 h6g5 a3c4 d6c6 h4g5 c6c5 h2g1 c5d4 e3g3 d4c3 g1h1 c3b4 h1g1 b4a4 g1h2 a4b5 g3g1 b5a4 c4e5 a4b5 e5g6 b5b6 g1a1 b6c5	go wtime 4651 btime 6634 winc 100 binc 100
+s33	c268	startpos	g2g3 b7b5 a2a3 g7g5 d2d4 b5b4 a3b4 f8h6 c1g5 h6g5 a1a7 g8h6 c2c4 a8a7 d1d3 g5f6 e2e3 f6d4 b1a3	go wtime 5134 btime 6239 winc 100 binc 100 movestogo 10
+s33	c269	startpos	b1c3 b7b6 d2d3 c7c6 f2f3 g8h6 c3b1 a7a6 d1d2 h6g8 d2a5 g8f6 a5b4 f6d5 b4e7 e8e7 g1h3 d5c7 c1f4 f7f5 f4c7 f5f4 h3f4 e7e8 e1d2 d8c7 b2b4 b6b5 h2h4 f8b4 d2e3 b4c3 f4h3 c3a1 g2g3 c7g3 h3f2 g3h4 f2d1 h4e1 f3f4 e8e7 f1h3 c6c5 d1b2 e1c3 h1d1 a1b2 h3g4 c3d4 e3d2 d4d3 d2d3 e7f7 g4d7 f7f6 b1a3 h8f8 d1e1 f6g6 d7h3 b2e5 a3c4 e5a1 c4e3 c5c4 e3c4 c8h3 f4f5 g6f5 e1a1 f5g6 c4d2 h3g4 e2e3 f8f3 a1d1 b8c6 d3e2 g6f6 a2a4 a8d8 d2f1 d8d1 e2d1 f3f1 d1d2 c6b8 a4b5 a6b5 e3e4 f1e1 d2c3 e1e4 c3d3 e4a4 d3d2 f6e6 d2e3 e6e5 e3d3 b8a6 d3c3 a6b8 c3d2 g4h3 d2e1 a4c4 e1e2 c4c2 e2e1 c2a2 e1d1 e5d4 d1c1 b5b4 c1b1	go wtime 2914 btime 2270 winc 100 binc 100 movestogo 10
+s33	c270	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 4182 btime 4712 winc 100 binc 100
+s33	c271	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 2416 btime 1043 winc 100 binc 100 movestogo 10
+s34	c272	startpos	g1f3 b8c6 a2a4 c6b4 f3d4 b4a2 d4f5 b7b5 a1a2 b5a4 f5g7 f8g7 a2a3 f7f6 a3a4 a8b8 b1a3 d7d5 a3b5 b8b5 a4b4 c7c6 b4b5 c6c5 h2h4 e8f8 b5b7 g8h6 d2d3 c8b7 h4h5	go wtime 60913 btime 61590 winc 1000 binc 1000
+s34	c273	startpos	d2d3 b8c6 b1d2 c6b4 c2c3 b4a2 a1a2 d7d5 d2b1 g7g6 a2a7 d5d4 c1h6 c8f5 c3d4 f5d3 a7a1 e7e5 a1a6 d3e4 a6g6 d8h4 d4e5 g8h6 d1a4 b7b5 g6h6 e8c8 a4e4 f7f5 e4h4 c8b7 h4d8 f8h6 d8f8 b5b4 f8g7 h6d2 b1d2 b4b3 d2b3 b7a6 g7g5 a6a7 f2f4	go wtime 17986 btime 19602 winc 1000 binc 1000
+s34	c274	startpos	g2g3 d7d6 h2h3 c8h3 g1h3 f7f5 a2a3 g8f6 h3g5 d6d5 g5f3 b7b5 d2d3 d8d7 h1h6 g7h6 c1h6 a7a6 g3g4 f6g4 h6g7 a8a7 b1c3 f8g7 c3b5 g4f2 f3h4 f2d3 e2d3 d7b5 h4f5 b5b2 a3a4 b2c2 f5e7 e8d7 e7d5 h8e8 d5e7 c2c6 f1h3 d7e7 h3g4 c6c1 d3d4 e7f7 e1f2 h7h5 d1c1 f7f6 g4h5 e8e2 f2e2 b8c6 c1c6 f6e7 h5g6 g7f6 e2e1 a7a8 e1e2 e7d8 c6a8 d8e7 e2e3 f6g5 e3f3 g5c1 g6e4 c1b2 e4f5 c7c6	go wtime 9852 btime 12665 winc 1000 binc 1000 movestogo 1
+s34	c275	startpos	b2b4 h7h5 b1c3 b8a6 a2a3 g8h6 e2e3 h8g8 d1h5 g7g5 h5h3 a6b4 e1d1 h6g4 g2g3 e7e6 c3b1 b4c6 d2d3 f8a3 h3g4 d7d5 g4d4 e8e7 b1a3 c6d4 h2h3 e7e8 e3d4 e8e7 c2c3 c8d7 c1g5 g8g5 a3c2 g5g3 c2e1 e7d6 a1a6 b7a6 h3h4 c7c6 f2g3 d8h4 g3g4 d6e7 h1h4 e7d8 d1d2 d8e7 e1c2 a6a5 g1h3 a8e8 d2c1 e7d6 h4h6 d6c7 h6e6 e8h8 c2b4 h8e8 h3g1 d7e6 b4c2 e6g4 c1b2 g4h3 f1h3 e8b8 b2a1 c7d6 h3e6 b8g8 e6d5 g8g7 c2a3 d6d5 a3b5 g7g1 a1a2 g1g5 a2a1 c6c5 a1b2 g5g8 b5a7 d5d6 d4d5 g8g7 b2c1 d6d7 a7c8 d7c8 d3d4 f7f6 c1c2 c8d7 c2d1 c5d4 c3d4 g7g2 d1c1 g2g3 c1b1 g3g7	go wtime 9365 btime 10027 winc 1000 binc 1000
+s34	c276	startpos	c2c4 g8f6 d1b3 a7a6 b3b7 e7e6 b7a6 c7c6 a6c8 d8c8 b1a3 a8a3 e1d1 a3c3 a2a4 e8d8 b2c3 f6d5 c4c5 f7f5 g2g3 f8c5 g1h3 c5f2 a1b1 h8e8 d2d4 d5f4 f1g2 f4g2 h3f2 b8a6 a4a5 g2e3 d1e1 e3d1 c1d2 h7h6 b1d1 a6b4 f2e4 h6h5 c3b4 d7d6 e4d6 c8c7 d6f5 c7a7 f5g7 a7d4 g7h5 d4e4 d1a1	go wtime 2577 btime 4615 winc 1000 binc 1000
+s34	c277	startpos	a2a4 a7a6 a1a2 h7h5 g1h3 h8h6 h3g1 h6e6 f2f3 d7d5 d2d3 e6e2 e1e2 a8a7 g2g4 h5g4 a2a3 g8h6 d1d2 g4f3 e2d1 c8h3 f1h3 b7b5 d2e1	go wtime 1772 btime 869 winc 1000 binc 1000
+s34	c278	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 786 btime 239 winc 1000 binc 1000
+s34	c279	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1521 btime 88 winc 1000 binc 1000 movestogo 40
+s35	c280	startpos	d2d3 e7e5 b1a3 f8a3 b2a3 c7c6 e2e3 e8f8 f2f3 g8h6 g1h3 d7d5 g2g4 h6f5 g4f5 d8h4 e1e2 h4b4 d1e1 b4a3 c1d2 f8g8 d2c3 a3a4 f1g2	go wtime 178569 btime 179512 winc 0 binc 0
+s35	c281	startpos	e2e4 f7f5 e4f5 c7c6 d2d4 b8a6 f1a6 g8h6 b2b4 b7a6 c1h6 c6c5 d4c5 d7d6 h6g5 c8e6 g2g4 d6d5 g5c1 a8b8 b1c3 b8b4 c1e3 e6f5 g4f5 d5d4 d1d4	go wtime 117149 btime 117091 winc 0 binc 0 movestogo 40
+s35	c282	startpos	b1c3 b8c6 b2b4 c6b4 g2g4 b4d5 f1g2 d5f6 g2b7 g7g6 e2e3 g8h6 b7a8 h6g4 d2d3 d7d6 c3e4 g4e3 e4d6 e7d6 h2h4 e3g4 h1h2 f6e4 d1g4 e4f2 c1g5 f2g4 g5d8 e8d8 e1d2 f8e7 h2g2 e7h4 c2c3 a7a5 d3d4 h8f8 g2g4 c8g4 a1f1 g4h3 f1f7 f8f7 a8d5 d8e7 d5b3 f7f1 d4d5 f1g1 b3c4 h4f6 c4e2 e7e8 e2h5 e8d7 a2a4 d7e8 h5g6 e8e7 c3c4 e7f8 g6h7 h3g4 h7d3 g1e1 d3e4 e1e4 d2d3 g4h3 d3e4 f6a1 e4e3 a1e5 e3f2 f8g8 f2f3 h3f5 f3e3 g8f7 e3f2 e5g3 f2g3 f7g7 c4c5 g7h6 g3f3 f5d7 f3e4 h6g7 c5d6 g7g6 d6c7 d7f5 e4f3 f5b1 f3g2 g6f7 c7c8b b1e4 g2g3 f7g7 d5d6 g7h7 c8g4 e4d3 g4e2 d3f5 e2a6 f5c2 g3h4	go wtime 103439 btime 100904 winc 0 binc 0
+s35	c283	startpos	a2a4 a7a6 a1a2 h7h5 g1h3 h8h6 h3g1 h6e6 f2f3 d7d5 d2d3 e6e2 e1e2 a8a7 g2g4 h5g4 a2a3 g8h6 d1d2 g4f3 e2d1 c8h3 f1h3 b7b5 d2e1	go wtime 56906 btime 55403 winc 0 binc 0 movestogo 10
+s35	c284	startpos	f2f4 b8c6 b1c3 a7a6 g2g4 a8a7 f4f5 c6d4 g1h3 g8f6 h3g1 d4c6 d2d4 g7g5 c3b1 e7e6 c1g5 e6f5 d1d2 c6a5 b1c3 f6h5 g5d8 f5g4 c3e4 f8d6 e1c1 a7a8 e4d6 c7d6 e2e4 g4g3 h2g3 h8f8 a2a3	go wtime 26801 btime 25877 winc 0 binc 0 movestogo 40
+s35	c285	startpos	d2d4 a7a6 h2h3 b8c6 b1a3 c6d4 d1d4 d7d6 d4d1 c8h3 h1h3 b7b5 h3h7 h8h7 g1f3 e7e5 a3b5 g7g6 e1d2 g8f6 f3e5 f6g4 e5g6 a8b8 a1b1 f7g6 f2f4 b8b5 e2e3 g4e3 a2a3 e3c2 g2g3 c2a1 f1b5 d8d7 d1a4 a6b5 d2e1 b5a4 b2b4 a1c2 e1d1 e8d8 c1b2 h7h6 d1c2 d7e6 c2d1 c7c6 b2e5 h6h8 e5f6 e6f6 d1c1 f6f4 c1c2 f8g7 g3f4 h8h5 f4f5 h5h7 f5g6 d8d7 b1h1 g7a1 h1h4 a1d4 h4h2 d4c3 h2h3 c3d4 c2d3 d4c5 g6h7 c5e3 h3e3 d7c8 e3e5 c8d8 h7h8b d8c8 d3e3 d6d5 e5d5 c8b8 d5f5 b8a7 e3f4 a7b8 f4e5 c6c5 b4c5 b8a8 e5d5 a8b7 f5f6 b7c8 d5d6 c8b7 f6g6 b7c8 d6e5 c8b7 e5f5 b7a8 h8d4 a8b7 f5g5 b7a8 g6g7 a8b8 d4e3	go wtime 19807 btime 21556 winc 0 binc 0 movestogo 1
+s35	c286	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 8755 btime 7374 winc 0 binc 0 movestogo 1
+s35	c287	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 9801 btime 6654 winc 0 binc 0
+s36	c288	startpos	f2f4 h7h6 c2c3 d7d5 d2d4 b8a6 d1d3 a6c5 d4c5 d5d4 g1h3 c8h3 g2h3 a7a6 e2e3 f7f6 d3d4 d8d4 e3e4 d4e4 e1d2 a6a5 a2a3 e4b4	go wtime 5638 btime 5430 winc 1000 binc 1000 movestogo 40
+s36	c289	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 1555 btime 888 winc 1000 binc 1000 movestogo 1
+s36	c290	startpos	c2c4 d7d5 c4d5 c7c6 h2h4 a7a6 e2e3 c8f5 b2b4 g8h6 d1e2 c6d5 g1h3 f5g4 h4h5 b7b5 c1a3 g7g6 h1h2 h6f5 e2d1 f5g3 f1b5 g4d7 b5f1 d7h3 d1g4 h3g4 f1a6 a8a6 h5g6 h7g6 a3b2 g6g5 b2h8 a6a3 h2h6 g4f3 b1a3 d8d7 g2f3 d7h3 h6h3 g3e2 h8f6 b8c6 d2d4 e8d7 f3f4 g5f4 a3b1 e7e6 e1d2 d7d6 d2e2 f4f3 e2d2 c6e5 b4b5 e5g6 h3f3 e6e5 f6g5 f8e7 f3f5 e5d4 g5f4 g6f4 a2a4 d4e3 d2e3 d6c5 f5f6 f4d3 e3e2 d3f2 b1d2 e7f6 e2f2 f6c3 f2e3 c5d6 a1a3 c3d2 e3e2 d6d7 a3e3 d7d6 e3h3	go wtime 0 btime 0 winc 1000 binc 1000 movestogo 1
+s36	c291	startpos	g2g3 g8h6 c2c3 e7e6 b2b3 h6f5 f2f3 f5g3 e2e4 g3e4 h2h4 e4d2 f1g2 b8a6 d1d2 d8h4 e1d1 e8d8 h1h4 a6b4 h4b4 f7f5 d2d6	go wtime 2486 btime 1957 winc 1000 binc 1000 movestogo 40
+s36	c292	startpos	f2f3 b8c6 g2g4 d7d5 a2a3 c6b8 h2h4 b8a6 g1h3 e7e5 f3f4 g7g5 h4g5 a6b8 f4e5 d8g5 h1h2 a7a6 f1g2 f8d6 a3a4 c8g4 d2d3 h7h5 h3g1 g4e2 g1e2 g5e5	go wtime 1754 btime 0 winc 1000 binc 1000
+s36	c293	startpos	c2c4 e7e5	go wtime 81 btime 1576 winc 1000 binc 1000 movestogo 10
+s36	c294	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 0 btime 2496 winc 1000 binc 1000 movestogo 40
+s36	c295	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 381 btime 0 winc 1000 binc 1000
+s37	c296	startpos	g2g4 e7e5 b2b4 d8g5 f1h3 g5d2 e1d2 a7a6 c1a3 f8c5 d2c3 c7c6 b4c5 e8e7 b1d2 b7b5 d2b1 g7g6 d1f1 e7d8 b1d2 g6g5 a1d1 d7d5 c3b4 c8g4 a3b2 g4f3 d2f3 f7f5 a2a4 d8c7 d1d5 b5a4 h3f5 g8f6 f3e5 a6a5 b4c3 b8d7 b2c1 a8g8 f2f3 a4a3 e5d7 g8b8 f3f4 b8e8 d7e5 a5a4 d5d4 f6h5 c1a3	go wtime 118833 btime 120662 winc 100 binc 100
+s37	c297	startpos	b1c3 b8a6 e2e3 a6b8 d2d4 a7a6 c3a4 d7d6 d1d3 g8h6 d3f5 d8d7 c2c4 a6a5 f5d7 b8d7 a1b1 c7c5 e1d1 e8d8 g1f3 c5d4 f3d4 b7b5 a4c3 d7b6 d4b5 d8e8 e3e4 b6c4 g2g3 c4d2 b5d6 e8d8 c3a4 a8a7 f2f4 h6g8 d1e2 g7g6 d6b7 d8d7 c1d2 h7h5 b7a5 a7a5 e2e1 a5a4 a2a3 a4a3 b2a3 d7e8 d2a5 e7e6 b1b4 f8b4 e1d1 b4a3 f1g2 e8e7 d1d2 g8f6	go wtime 93776 btime 91819 winc 100 binc 100 movestogo 1
+s37	c298	startpos	c2c4 g7g5 e2e4 g8h6 b2b3 h8g8 h2h3 h6f5 e4f5 b7b6 b1c3 b8c6 d2d3 d7d5 c3b1 c6a5 d1c2 c8e6 g1e2 a5b3 b1a3 c7c6 c2d1 d5c4 c1d2 c4c3 d1b3 e6f5 d2c3 e8d7 b3f7 f5h3 c3e5 h3g2 f7h7 g2e4 h7e7 d7e7 a1d1 e4h1 d1c1 d8d3 c1c6 e7f7 c6h6 d3a3 h6b6 a3a6 e2g1 g8h8 e5f6 a7b6 f2f3 f8b4 e1d1 a6f1 d1c2	go wtime 40876 btime 38077 winc 100 binc 100
+s37	c299	startpos	h2h4 d7d5 g2g3 h7h5 b1a3 h8h6 g1h3 f7f6 h3g5 e7e6 e2e3 g8e7 g5e6 f6f5 f1a6	go wtime 34653 btime 33555 winc 100 binc 100
+s37	c300	startpos	b1a3 b8a6 c2c3 g8h6 a3c4 g7g5 c4e3 e7e5 a2a4 d7d5 e3d5 d8d5 h2h4 g5h4 g1f3	go wtime 29693 btime 29893 winc 100 binc 100
+s37	c301	startpos	b1c3 b8c6 b2b4 c6b4 g2g4 b4d5 f1g2 d5f6 g2b7 g7g6 e2e3 g8h6 b7a8 h6g4 d2d3 d7d6 c3e4 g4e3 e4d6 e7d6 h2h4 e3g4 h1h2 f6e4 d1g4 e4f2 c1g5 f2g4 g5d8 e8d8 e1d2 f8e7 h2g2 e7h4 c2c3 a7a5 d3d4 h8f8 g2g4 c8g4 a1f1 g4h3 f1f7 f8f7 a8d5 d8e7 d5b3 f7f1 d4d5 f1g1 b3c4 h4f6 c4e2 e7e8 e2h5 e8d7 a2a4 d7e8 h5g6 e8e7 c3c4 e7f8 g6h7 h3g4 h7d3 g1e1 d3e4 e1e4 d2d3 g4h3 d3e4 f6a1 e4e3 a1e5 e3f2 f8g8 f2f3 h3f5 f3e3 g8f7 e3f2 e5g3 f2g3 f7g7 c4c5 g7h6 g3f3 f5d7 f3e4 h6g7 c5d6 g7g6 d6c7 d7f5 e4f3 f5b1 f3g2 g6f7 c7c8b b1e4 g2g3 f7g7 d5d6 g7h7 c8g4 e4d3 g4e2 d3f5 e2a6 f5c2 g3h4	go wtime 16059 btime 12276 winc 100 binc 100
+s37	c302	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 8916 btime 11919 winc 100 binc 100 movestogo 1
+s37	c303	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 2791 btime 3153 winc 100 binc 100 movestogo 10
+s38	c304	startpos	b1a3 g8f6 a3b1 c7c6 f2f3 f6e4 g1h3 e4g5 h3g5 f7f6 g5f7 h7h5 f7d8 e8d8 e1f2 b8a6 f2g1 f6f5 b2b4 e7e6 g2g3 d8e8 h2h4 e8d8 e2e3 a6b4 g3g4 c6c5 g4f5 a7a5 g1g2 a5a4 f1a6 a8a6 g2f1 b4c2 f1f2 c2e1 d1a4 d7d5 a4a6 e6f5 f2e2 e1d3 e2d3 d5d4 a6g6 c5c4 d3d4 h8h7 h1g1 h7h8 b1a3 h8h7 g6h5 f8a3 d4e5 c8d7 e3e4 a3c5 h5f5 d8e8 f5h7 c5a3	go wtime 179811 btime 178416 winc 1000 binc 1000 movestogo 40
+s38	c305	startpos	g1h3 f7f5 h3f4 e7e6 f4e6 d7e6 c2c4 d8d6 d1a4 b7b5 a4d1 c8d7 c4b5 d7b5 b1c3 b8d7 f2f4 e8c8 d2d4 d6e5 c3b1 a7a5 e1d2 e5d4 d2e1 d7e5 d1d2 f8e7 e2e4 e7h4 e1d1 b5f1 a2a3 e5d7 d2d4 c7c5 d4c5 c8b8 b1d2 b8b7 c5c8 b7b6 c8c3 d8c8 h1f1 c8c3 a3a4 h7h5 e4f5 c3c1 a1c1 h4f6 d1e2 e6f5 h2h4 h8h7 e2d3 f6b2 c1c8 h7h8 c8c6 b6c6 f1a1 g8e7 d3c2 b2e5 f4e5 h8f8 d2e4 d7e5 a1e1 c6b7 c2c3 b7a6 e4d6 e5f3 e1e7 f3d2 g2g4 d2f1 e7g7 f5g4 c3b3	go wtime 73668 btime 76421 winc 1000 binc 1000
+s38	c306	startpos	c2c3 b7b5 a2a3 c8b7 g1h3 b8a6 h3g1 e7e6 b2b3 a6b4 g1h3 b7g2 e2e4 e8e7 h3g1 g8h6 f2f3 g2f1 g1e2 f1e2 e1e2 a8b8 d1e1 g7g6 a3b4 e7f6	go wtime 33172 btime 32413 winc 1000 binc 1000 movestogo 40
+s38	c307	startpos	b1a3 g8f6 a3b5 a7a6 g1h3 a6b5 h3f4 f6g4 d2d3 g4f2	go wtime 15425 btime 15971 winc 1000 binc 1000 movestogo 10
+s38	c308	startpos	c2c3 b8c6 g2g4 c6b8 g4g5 b8c6 g1f3 d7d6 c3c4 b7b6 g5g6 h7g6 d2d4 c6e5 f3e5 h8h2 e5g6 h2h1 e2e4 h1f1 e1e2 f7g6 b1d2 a7a6 d1e1 g8f6 d4d5 a8a7 e4e5 d6e5 e1f1 e7e6 f1e1 f6g8 d2b3 g8f6 e2f1 f8c5 d5e6 c5b4 c1d2 f6d5 f1e2 b6b5 c4d5 d8d5 e2d1 d5b7 d1c2 b4d2 b3d2 b5b4 a2a4 c8e6 a1d1 g6g5 d2e4 b7c6 c2d3 c6a4 e4g3 a4d1 d3e4 d1e1 e4f3 e8d7 b2b3 g7g6 g3f5 e1d2 f3g2 e6b3 g2f1 d7e6 f5d6 d2d6 f1e2 e6e7 e2e3 a7b7 e3e2 d6d5 e2e3 d5c5 e3e2 c5f2 e2d3 b3a2 d3e4 f2b6 e4f3 e7d6 f3g4 d6c5 g4g5 c5d4 g5h6 b6a5 h6g6 a2c4 g6h7 a5d5 h7h6 c4d3 h6g7 c7c6 g7h6 d5d6 h6h5 d3c2 h5g5 c2b1 g5h4 c6c5 h4h3 b7c7 h3h4	go wtime 9813 btime 11971 winc 1000 binc 1000
+s38	c309	startpos	g2g4 a7a5 c2c3 g8f6 g1h3 f6g8 d2d4 f7f6 c1g5 e8f7 g5f6 f7f6 h3f4 e7e6 f1g2 f6f7 f4e6 g8h6 e1d2 f7e7	go wtime 6946 btime 7202 winc 1000 binc 1000
+s38	c310	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 2701 btime 3249 winc 1000 binc 1000 movestogo 10
+s38	c311	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 0 btime 0 winc 1000 binc 1000 movestogo 40
+s39	c312	startpos	e2e3 b7b6 a2a4 a7a5 d2d3 g8h6 h2h3 b8c6 d1g4 c6e5 g4h4 e5d3	go wtime 31105 btime 28464 winc 2000 binc 2000
+s39	c313	startpos	a2a4 f7f5 g2g4 f5g4 a1a3 g8f6 f1h3 f6e4 h3g4 h7h5 g4d7 b8d7 a3g3 e4d2 e1d2 d7e5 d2e1 g7g6 d1d8 e8d8 g3g6 e5d7 g1f3 d7e5 b1c3 e5g4 c3a2 g4e5 g6g7 c7c6 g7g2 e5d3 c2d3 d8d7 a2b4 e7e5 f3d2 f8b4 g2g8 b4d2 e1d1 e5e4 d1d2 c6c5 d2c2 b7b5 b2b3 b5b4 g8g5 e4d3 c2d2	go wtime 22367 btime 25978 winc 2000 binc 2000
+s39	c314	startpos	h2h3 h7h5 a2a4 g8h6 h1h2 g7g6 b1a3 h6g4 h3g4 b8a6 g1h3 g6g5 f2f3 e7e6 a3b1 c7c6 g2g3 f7f5 h2h1 f8d6 g4f5 a6c7 f3f4 h5h4 e1f2 h8f8 f1g2 f8f5 d2d3 d6e7 g3h4 c6c5 d1g1 e6e5 h3g5 f5f4 g5f3 f4e4 f3e5 e4e2 f2f3 e7h4 g2f1 e8e7 e5d7 d8e8 d7b6 e8b5 a4b5 a8b8 c2c3 e2b2 g1h2 a7b6 h2g2 b2e2 h1h2 c7b5 g2g3 b5a7 g3g6 e2h2 g6b6 a7c6 f3e3 e7f7 b6a6 h4e1 a6b5 e1f2 e3f4 f7e6 f4g4 c6e5 g4g5 e5d3 b5b2 d3b2 g5f4 f2g1 c1b2 e6d5 b1a3 c5c4 a3c4 h2b2	go wtime 14048 btime 15467 winc 2000 binc 2000 movestogo 40
+s39	c315	startpos	e2e4 b8a6 b1c3 a8b8 f1a6 g7g5 b2b4 h7h6 e4e5 b7b6 h2h4 g5h4 h1h4 c8a6 c3e4 h6h5 a1b1 h8h6 b4b5 g8f6 d1g4 f6e4 g1f3 c7c6 e1e2 e4d2	go wtime 5389 btime 7083 winc 2000 binc 2000 movestogo 1
+s39	c316	startpos	b1a3 g8f6 a3b1 c7c6 f2f3 f6e4 g1h3 e4g5 h3g5 f7f6 g5f7 h7h5 f7d8 e8d8 e1f2 b8a6 f2g1 f6f5 b2b4 e7e6 g2g3 d8e8 h2h4 e8d8 e2e3 a6b4 g3g4 c6c5 g4f5 a7a5 g1g2 a5a4 f1a6 a8a6 g2f1 b4c2 f1f2 c2e1 d1a4 d7d5 a4a6 e6f5 f2e2 e1d3 e2d3 d5d4 a6g6 c5c4 d3d4 h8h7 h1g1 h7h8 b1a3 h8h7 g6h5 f8a3 d4e5 c8d7 e3e4 a3c5 h5f5 d8e8 f5h7 c5a3	go wtime 5548 btime 4671 winc 2000 binc 2000
+s39	c317	startpos	g1f3 f7f5 g2g4 e7e5 f3e5 b8a6 e5d7 g7g6 d7c5 g8f6 g4f5 h7h5	go wtime 2876 btime 2334 winc 2000 binc 2000 movestogo 1
+s39	c318	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 0 btime 3825 winc 2000 binc 2000 movestogo 40
+s39	c319	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 1128 btime 3289 winc 2000 binc 2000
+g320	c320	startpos		go wtime 8000 btime 8000 winc 1 binc 1
+g321	c321	startpos		go wtime 180000 btime 180000 winc 100 binc 100
+g322	c322	startpos		go wtime 60000 btime 60000 winc -5 binc -5
+g323	c323	startpos		go wtime 5000 btime 5000 winc 1 binc 1
+g324	c324	startpos		go wtime 900000 btime 900000 winc 2000 binc 2000
+g325	c325	startpos		go wtime 15000 btime 15000 winc 1000 binc 1000
+g326	c326	startpos		go wtime 120000 btime 120000 winc -5 binc -5
+g327	c327	startpos		go wtime 500 btime 500 winc 0 binc 0
+w328	c328	startpos		go
+w329	c329	startpos		go infinite
+w330	c330	startpos		go nodes 1000
+w331	c331	startpos		go wtime 1000
+w332	c332	startpos		go depth 0
+w333	c333	startpos		go depth x
+w334	c334	startpos		go depth 3
+w335	c335	startpos		go movetime 0
+w336	c336	startpos		go movetime 30
+w337	c337	startpos		go movetime 1000
+w338	c338	startpos		go movetime abc
+w339	c339	startpos		go wtime abc btime 1000
+w340	c340	startpos		go wtime 1e5 btime 1e5
+w341	c341	startpos		go wtime -100 btime 5000
+w342	c342	startpos		go wtime 60000 btime 60000 movestogo x
+w343	c343	startpos		go wtime 60000 btime 60000 movestogo -3
+w344	c344	startpos		go wtime 60000 btime 60000 movestogo 0
+w345	c345	startpos		go wtime 60000 btime 60000 movestogo 1
+w346	c346	startpos		go wtime 60000 btime 60000 movestogo 150
+w347	c347	startpos		go wtime 60000 btime 60000 winc
+w348	c348	startpos		go mate 3
+w349	c349	startpos		go ponder wtime 1000 btime 1000
+w350	c350	startpos		go depth 5 wtime 1000 btime 1000
+w351	c351	startpos		go movetime 500 wtime 1000 btime 1000
+w352	c352	startpos		go wtime 1000.7 btime 999.9
+g353	c353	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 3000 btime 3000 winc 1000 binc 1000
+g354	c354	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 winc 1 binc 1
+g355	c355	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 500 btime 500 winc 1000 binc 1000
+g356	c356	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 900000 btime 900000 winc 2000 binc 2000
+g357	c357	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 15000 btime 15000 winc 2000 binc 2000
+g358	c358	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 180000 btime 180000 winc 100 binc 100
+g359	c359	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 300000 btime 300000 winc 0 binc 0
+g360	c360	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 7999 btime 7999 winc -5 binc -5
+w361	c361	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go
+w362	c362	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go infinite
+w363	c363	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go nodes 1000
+w364	c364	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 1000
+w365	c365	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go depth 0
+w366	c366	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go depth x
+w367	c367	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go depth 3
+w368	c368	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go movetime 0
+w369	c369	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go movetime 30
+w370	c370	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go movetime 1000
+w371	c371	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go movetime abc
+w372	c372	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime abc btime 1000
+w373	c373	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 1e5 btime 1e5
+w374	c374	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime -100 btime 5000
+w375	c375	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 movestogo x
+w376	c376	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 movestogo -3
+w377	c377	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 movestogo 0
+w378	c378	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 movestogo 1
+w379	c379	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 movestogo 150
+w380	c380	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 60000 btime 60000 winc
+w381	c381	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go mate 3
+w382	c382	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go ponder wtime 1000 btime 1000
+w383	c383	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go depth 5 wtime 1000 btime 1000
+w384	c384	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go movetime 500 wtime 1000 btime 1000
+w385	c385	startpos	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	go wtime 1000.7 btime 999.9
+g386	c386	startpos	f2f3 e7e5 g2g4	go wtime 1 btime 1 winc 0 binc 0
+g387	c387	startpos	f2f3 e7e5 g2g4	go wtime 90000 btime 90000 winc 2000 binc 2000
+g388	c388	startpos	f2f3 e7e5 g2g4	go wtime 15000 btime 15000 winc 2000 binc 2000
+g389	c389	startpos	f2f3 e7e5 g2g4	go wtime 1003 btime 1003 winc 0 binc 0
+g390	c390	startpos	f2f3 e7e5 g2g4	go wtime 500 btime 500 winc 1000 binc 1000
+g391	c391	startpos	f2f3 e7e5 g2g4	go wtime 30000 btime 30000 winc 2000 binc 2000
+g392	c392	startpos	f2f3 e7e5 g2g4	go wtime 300000 btime 300000 winc 2000 binc 2000
+g393	c393	startpos	f2f3 e7e5 g2g4	go wtime 131 btime 131 winc 100 binc 100
+w394	c394	startpos	f2f3 e7e5 g2g4	go
+w395	c395	startpos	f2f3 e7e5 g2g4	go infinite
+w396	c396	startpos	f2f3 e7e5 g2g4	go nodes 1000
+w397	c397	startpos	f2f3 e7e5 g2g4	go wtime 1000
+w398	c398	startpos	f2f3 e7e5 g2g4	go depth 0
+w399	c399	startpos	f2f3 e7e5 g2g4	go depth x
+w400	c400	startpos	f2f3 e7e5 g2g4	go depth 3
+w401	c401	startpos	f2f3 e7e5 g2g4	go movetime 0
+w402	c402	startpos	f2f3 e7e5 g2g4	go movetime 30
+w403	c403	startpos	f2f3 e7e5 g2g4	go movetime 1000
+w404	c404	startpos	f2f3 e7e5 g2g4	go movetime abc
+w405	c405	startpos	f2f3 e7e5 g2g4	go wtime abc btime 1000
+w406	c406	startpos	f2f3 e7e5 g2g4	go wtime 1e5 btime 1e5
+w407	c407	startpos	f2f3 e7e5 g2g4	go wtime -100 btime 5000
+w408	c408	startpos	f2f3 e7e5 g2g4	go wtime 60000 btime 60000 movestogo x
+w409	c409	startpos	f2f3 e7e5 g2g4	go wtime 60000 btime 60000 movestogo -3
+w410	c410	startpos	f2f3 e7e5 g2g4	go wtime 60000 btime 60000 movestogo 0
+w411	c411	startpos	f2f3 e7e5 g2g4	go wtime 60000 btime 60000 movestogo 1
+w412	c412	startpos	f2f3 e7e5 g2g4	go wtime 60000 btime 60000 movestogo 150
+w413	c413	startpos	f2f3 e7e5 g2g4	go wtime 60000 btime 60000 winc
+w414	c414	startpos	f2f3 e7e5 g2g4	go mate 3
+w415	c415	startpos	f2f3 e7e5 g2g4	go ponder wtime 1000 btime 1000
+w416	c416	startpos	f2f3 e7e5 g2g4	go depth 5 wtime 1000 btime 1000
+w417	c417	startpos	f2f3 e7e5 g2g4	go movetime 500 wtime 1000 btime 1000
+w418	c418	startpos	f2f3 e7e5 g2g4	go wtime 1000.7 btime 999.9
+g419	c419	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 7999 btime 7999 winc 0 binc 0
+g420	c420	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 2000 btime 2000 winc 1 binc 1
+g421	c421	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 50 btime 50 winc 0 binc 0
+g422	c422	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 15000 btime 15000 winc 1000 binc 1000
+g423	c423	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 300000 btime 300000 winc 100 binc 100
+g424	c424	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 3000 btime 3000 winc 1000 binc 1000
+g425	c425	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 1999 btime 1999 winc 1 binc 1
+g426	c426	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 90000 btime 90000 winc 100 binc 100
+w427	c427	startpos	f2f3 e7e5 g2g4 d8h4	go
+w428	c428	startpos	f2f3 e7e5 g2g4 d8h4	go infinite
+w429	c429	startpos	f2f3 e7e5 g2g4 d8h4	go nodes 1000
+w430	c430	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 1000
+w431	c431	startpos	f2f3 e7e5 g2g4 d8h4	go depth 0
+w432	c432	startpos	f2f3 e7e5 g2g4 d8h4	go depth x
+w433	c433	startpos	f2f3 e7e5 g2g4 d8h4	go depth 3
+w434	c434	startpos	f2f3 e7e5 g2g4 d8h4	go movetime 0
+w435	c435	startpos	f2f3 e7e5 g2g4 d8h4	go movetime 30
+w436	c436	startpos	f2f3 e7e5 g2g4 d8h4	go movetime 1000
+w437	c437	startpos	f2f3 e7e5 g2g4 d8h4	go movetime abc
+w438	c438	startpos	f2f3 e7e5 g2g4 d8h4	go wtime abc btime 1000
+w439	c439	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 1e5 btime 1e5
+w440	c440	startpos	f2f3 e7e5 g2g4 d8h4	go wtime -100 btime 5000
+w441	c441	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 60000 btime 60000 movestogo x
+w442	c442	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 60000 btime 60000 movestogo -3
+w443	c443	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 60000 btime 60000 movestogo 0
+w444	c444	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 60000 btime 60000 movestogo 1
+w445	c445	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 60000 btime 60000 movestogo 150
+w446	c446	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 60000 btime 60000 winc
+w447	c447	startpos	f2f3 e7e5 g2g4 d8h4	go mate 3
+w448	c448	startpos	f2f3 e7e5 g2g4 d8h4	go ponder wtime 1000 btime 1000
+w449	c449	startpos	f2f3 e7e5 g2g4 d8h4	go depth 5 wtime 1000 btime 1000
+w450	c450	startpos	f2f3 e7e5 g2g4 d8h4	go movetime 500 wtime 1000 btime 1000
+w451	c451	startpos	f2f3 e7e5 g2g4 d8h4	go wtime 1000.7 btime 999.9
+g452	c452	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 5000 btime 5000 winc 1 binc 1
+g453	c453	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 180000 btime 180000 winc 100 binc 100
+g454	c454	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 500 btime 500 winc 100 binc 100
+g455	c455	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 2000 btime 2000 winc -5 binc -5
+g456	c456	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 89999 btime 89999 winc 100 binc 100
+g457	c457	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 30000 btime 30000 winc 0 binc 0
+g458	c458	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 1003 btime 1003 winc 0 binc 0
+g459	c459	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 1999 btime 1999 winc -5 binc -5
+w460	c460	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go
+w461	c461	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go infinite
+w462	c462	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go nodes 1000
+w463	c463	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 1000
+w464	c464	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go depth 0
+w465	c465	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go depth x
+w466	c466	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go depth 3
+w467	c467	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go movetime 0
+w468	c468	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go movetime 30
+w469	c469	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go movetime 1000
+w470	c470	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go movetime abc
+w471	c471	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime abc btime 1000
+w472	c472	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 1e5 btime 1e5
+w473	c473	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime -100 btime 5000
+w474	c474	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 60000 btime 60000 movestogo x
+w475	c475	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 60000 btime 60000 movestogo -3
+w476	c476	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 60000 btime 60000 movestogo 0
+w477	c477	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 60000 btime 60000 movestogo 1
+w478	c478	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 60000 btime 60000 movestogo 150
+w479	c479	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 60000 btime 60000 winc
+w480	c480	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go mate 3
+w481	c481	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go ponder wtime 1000 btime 1000
+w482	c482	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go depth 5 wtime 1000 btime 1000
+w483	c483	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go movetime 500 wtime 1000 btime 1000
+w484	c484	7k/5Q2/6K1/8/8/8/8/8 b - - 0 1		go wtime 1000.7 btime 999.9
+g485	c485	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 499 btime 499 winc 1 binc 1
+g486	c486	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 50 btime 50 winc 0 binc 0
+g487	c487	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 1999 btime 1999 winc -5 binc -5
+g488	c488	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 14999 btime 14999 winc 1000 binc 1000
+g489	c489	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 3000 btime 3000 winc 100 binc 100
+g490	c490	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 131 btime 131 winc 2000 binc 2000
+g491	c491	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 90000 btime 90000 winc 1 binc 1
+g492	c492	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 900000 btime 900000 winc 100 binc 100
+w493	c493	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go
+w494	c494	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go infinite
+w495	c495	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go nodes 1000
+w496	c496	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 1000
+w497	c497	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go depth 0
+w498	c498	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go depth x
+w499	c499	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go depth 3
+w500	c500	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go movetime 0
+w501	c501	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go movetime 30
+w502	c502	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go movetime 1000
+w503	c503	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go movetime abc
+w504	c504	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime abc btime 1000
+w505	c505	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 1e5 btime 1e5
+w506	c506	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime -100 btime 5000
+w507	c507	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 60000 btime 60000 movestogo x
+w508	c508	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 60000 btime 60000 movestogo -3
+w509	c509	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 60000 btime 60000 movestogo 0
+w510	c510	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 60000 btime 60000 movestogo 1
+w511	c511	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 60000 btime 60000 movestogo 150
+w512	c512	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 60000 btime 60000 winc
+w513	c513	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go mate 3
+w514	c514	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go ponder wtime 1000 btime 1000
+w515	c515	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go depth 5 wtime 1000 btime 1000
+w516	c516	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go movetime 500 wtime 1000 btime 1000
+w517	c517	4k3/8/8/8/8/8/8/R3K3 w - - 0 1		go wtime 1000.7 btime 999.9
+g518	c518	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 14999 btime 14999 winc 100 binc 100
+g519	c519	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 8000 btime 8000 winc 2000 binc 2000
+g520	c520	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 30000 btime 30000 winc 100 binc 100
+g521	c521	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 89999 btime 89999 winc 2000 binc 2000
+g522	c522	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 120000 btime 120000 winc 1000 binc 1000
+g523	c523	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 300000 btime 300000 winc 1 binc 1
+g524	c524	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 90000 btime 90000 winc 0 binc 0
+g525	c525	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 2000 btime 2000 winc 0 binc 0
+w526	c526	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go
+w527	c527	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go infinite
+w528	c528	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go nodes 1000
+w529	c529	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 1000
+w530	c530	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go depth 0
+w531	c531	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go depth x
+w532	c532	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go depth 3
+w533	c533	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go movetime 0
+w534	c534	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go movetime 30
+w535	c535	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go movetime 1000
+w536	c536	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go movetime abc
+w537	c537	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime abc btime 1000
+w538	c538	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 1e5 btime 1e5
+w539	c539	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime -100 btime 5000
+w540	c540	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 60000 btime 60000 movestogo x
+w541	c541	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 60000 btime 60000 movestogo -3
+w542	c542	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 60000 btime 60000 movestogo 0
+w543	c543	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 60000 btime 60000 movestogo 1
+w544	c544	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 60000 btime 60000 movestogo 150
+w545	c545	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 60000 btime 60000 winc
+w546	c546	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go mate 3
+w547	c547	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go ponder wtime 1000 btime 1000
+w548	c548	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go depth 5 wtime 1000 btime 1000
+w549	c549	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go movetime 500 wtime 1000 btime 1000
+w550	c550	6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 40		go wtime 1000.7 btime 999.9
+g551	c551	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 500 btime 500 winc -5 binc -5
+g552	c552	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 8000 btime 8000 winc -5 binc -5
+g553	c553	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 120000 btime 120000 winc -5 binc -5
+g554	c554	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 0 btime 0 winc 100 binc 100
+g555	c555	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 1003 btime 1003 winc 100 binc 100
+g556	c556	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 499 btime 499 winc 0 binc 0
+g557	c557	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 30000 btime 30000 winc -5 binc -5
+g558	c558	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 90000 btime 90000 winc 2000 binc 2000
+w559	c559	7k/8/8/8/8/8/6q1/7K w - - 0 1		go
+w560	c560	7k/8/8/8/8/8/6q1/7K w - - 0 1		go infinite
+w561	c561	7k/8/8/8/8/8/6q1/7K w - - 0 1		go nodes 1000
+w562	c562	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 1000
+w563	c563	7k/8/8/8/8/8/6q1/7K w - - 0 1		go depth 0
+w564	c564	7k/8/8/8/8/8/6q1/7K w - - 0 1		go depth x
+w565	c565	7k/8/8/8/8/8/6q1/7K w - - 0 1		go depth 3
+w566	c566	7k/8/8/8/8/8/6q1/7K w - - 0 1		go movetime 0
+w567	c567	7k/8/8/8/8/8/6q1/7K w - - 0 1		go movetime 30
+w568	c568	7k/8/8/8/8/8/6q1/7K w - - 0 1		go movetime 1000
+w569	c569	7k/8/8/8/8/8/6q1/7K w - - 0 1		go movetime abc
+w570	c570	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime abc btime 1000
+w571	c571	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 1e5 btime 1e5
+w572	c572	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime -100 btime 5000
+w573	c573	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 60000 btime 60000 movestogo x
+w574	c574	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 60000 btime 60000 movestogo -3
+w575	c575	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 60000 btime 60000 movestogo 0
+w576	c576	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 60000 btime 60000 movestogo 1
+w577	c577	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 60000 btime 60000 movestogo 150
+w578	c578	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 60000 btime 60000 winc
+w579	c579	7k/8/8/8/8/8/6q1/7K w - - 0 1		go mate 3
+w580	c580	7k/8/8/8/8/8/6q1/7K w - - 0 1		go ponder wtime 1000 btime 1000
+w581	c581	7k/8/8/8/8/8/6q1/7K w - - 0 1		go depth 5 wtime 1000 btime 1000
+w582	c582	7k/8/8/8/8/8/6q1/7K w - - 0 1		go movetime 500 wtime 1000 btime 1000
+w583	c583	7k/8/8/8/8/8/6q1/7K w - - 0 1		go wtime 1000.7 btime 999.9
+g584	c584	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 89999 btime 89999 winc 1000 binc 1000
+g585	c585	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 5000 btime 5000 winc -5 binc -5
+g586	c586	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 1003 btime 1003 winc 100 binc 100
+g587	c587	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 131 btime 131 winc 1 binc 1
+g588	c588	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 500 btime 500 winc 0 binc 0
+g589	c589	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 180000 btime 180000 winc 2000 binc 2000
+g590	c590	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 50 btime 50 winc 100 binc 100
+g591	c591	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 15000 btime 15000 winc -5 binc -5
+w592	c592	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go
+w593	c593	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go infinite
+w594	c594	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go nodes 1000
+w595	c595	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 1000
+w596	c596	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go depth 0
+w597	c597	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go depth x
+w598	c598	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go depth 3
+w599	c599	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go movetime 0
+w600	c600	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go movetime 30
+w601	c601	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go movetime 1000
+w602	c602	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go movetime abc
+w603	c603	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime abc btime 1000
+w604	c604	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 1e5 btime 1e5
+w605	c605	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime -100 btime 5000
+w606	c606	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 60000 btime 60000 movestogo x
+w607	c607	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 60000 btime 60000 movestogo -3
+w608	c608	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 60000 btime 60000 movestogo 0
+w609	c609	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 60000 btime 60000 movestogo 1
+w610	c610	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 60000 btime 60000 movestogo 150
+w611	c611	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 60000 btime 60000 winc
+w612	c612	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go mate 3
+w613	c613	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go ponder wtime 1000 btime 1000
+w614	c614	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go depth 5 wtime 1000 btime 1000
+w615	c615	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go movetime 500 wtime 1000 btime 1000
+w616	c616	r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9		go wtime 1000.7 btime 999.9
+g617	c617	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 90000 btime 90000 winc 0 binc 0
+g618	c618	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 500 btime 500 winc -5 binc -5
+g619	c619	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 2000 btime 2000 winc 0 binc 0
+g620	c620	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 499 btime 499 winc -5 binc -5
+g621	c621	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 50 btime 50 winc 2000 binc 2000
+g622	c622	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 900000 btime 900000 winc 1000 binc 1000
+g623	c623	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 120000 btime 120000 winc -5 binc -5
+g624	c624	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 131 btime 131 winc 1000 binc 1000
+w625	c625	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go
+w626	c626	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go infinite
+w627	c627	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go nodes 1000
+w628	c628	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 1000
+w629	c629	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go depth 0
+w630	c630	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go depth x
+w631	c631	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go depth 3
+w632	c632	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go movetime 0
+w633	c633	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go movetime 30
+w634	c634	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go movetime 1000
+w635	c635	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go movetime abc
+w636	c636	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime abc btime 1000
+w637	c637	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 1e5 btime 1e5
+w638	c638	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime -100 btime 5000
+w639	c639	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 60000 btime 60000 movestogo x
+w640	c640	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 60000 btime 60000 movestogo -3
+w641	c641	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 60000 btime 60000 movestogo 0
+w642	c642	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 60000 btime 60000 movestogo 1
+w643	c643	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 60000 btime 60000 movestogo 150
+w644	c644	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 60000 btime 60000 winc
+w645	c645	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go mate 3
+w646	c646	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go ponder wtime 1000 btime 1000
+w647	c647	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go depth 5 wtime 1000 btime 1000
+w648	c648	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go movetime 500 wtime 1000 btime 1000
+w649	c649	8/8/4k3/8/8/4K3/4P3/8 b - - 3 57		go wtime 1000.7 btime 999.9
+g650	c650	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 winc 100 binc 100
+g651	c651	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 180000 btime 180000 winc -5 binc -5
+g652	c652	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 90000 btime 90000 winc -5 binc -5
+g653	c653	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 14999 btime 14999 winc 1000 binc 1000
+g654	c654	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 2000 btime 2000 winc 1 binc 1
+g655	c655	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 500 btime 500 winc 0 binc 0
+g656	c656	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 0 btime 0 winc 0 binc 0
+g657	c657	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 50 btime 50 winc 100 binc 100
+w658	c658	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go
+w659	c659	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go infinite
+w660	c660	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go nodes 1000
+w661	c661	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 1000
+w662	c662	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go depth 0
+w663	c663	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go depth x
+w664	c664	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go depth 3
+w665	c665	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go movetime 0
+w666	c666	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go movetime 30
+w667	c667	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go movetime 1000
+w668	c668	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go movetime abc
+w669	c669	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime abc btime 1000
+w670	c670	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 1e5 btime 1e5
+w671	c671	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime -100 btime 5000
+w672	c672	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 movestogo x
+w673	c673	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 movestogo -3
+w674	c674	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 movestogo 0
+w675	c675	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 movestogo 1
+w676	c676	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 movestogo 150
+w677	c677	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 60000 btime 60000 winc
+w678	c678	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go mate 3
+w679	c679	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go ponder wtime 1000 btime 1000
+w680	c680	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go depth 5 wtime 1000 btime 1000
+w681	c681	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go movetime 500 wtime 1000 btime 1000
+w682	c682	rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1	e7e5 g1f3	go wtime 1000.7 btime 999.9
+g683	c683	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 30000 btime 30000 winc 2000 binc 2000
+g684	c684	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 3000 btime 3000 winc 1000 binc 1000
+g685	c685	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 5000 btime 5000 winc -5 binc -5
+g686	c686	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 131 btime 131 winc -5 binc -5
+g687	c687	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1 btime 1 winc 100 binc 100
+g688	c688	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1003 btime 1003 winc -5 binc -5
+g689	c689	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 7999 btime 7999 winc 1 binc 1
+g690	c690	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 0 btime 0 winc 1000 binc 1000
+w691	c691	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go
+w692	c692	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go infinite
+w693	c693	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go nodes 1000
+w694	c694	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1000
+w695	c695	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go depth 0
+w696	c696	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go depth x
+w697	c697	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go depth 3
+w698	c698	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go movetime 0
+w699	c699	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go movetime 30
+w700	c700	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go movetime 1000
+w701	c701	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go movetime abc
+w702	c702	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime abc btime 1000
+w703	c703	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1e5 btime 1e5
+w704	c704	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime -100 btime 5000
+w705	c705	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 60000 btime 60000 movestogo x
+w706	c706	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 60000 btime 60000 movestogo -3
+w707	c707	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 60000 btime 60000 movestogo 0
+w708	c708	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 60000 btime 60000 movestogo 1
+w709	c709	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 60000 btime 60000 movestogo 150
+w710	c710	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 60000 btime 60000 winc
+w711	c711	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go mate 3
+w712	c712	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go ponder wtime 1000 btime 1000
+w713	c713	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go depth 5 wtime 1000 btime 1000
+w714	c714	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go movetime 500 wtime 1000 btime 1000
+w715	c715	4k3/4r3/8/8/8/8/3PPP2/4K3 w - - 0 30	e1d1	go wtime 1000.7 btime 999.9
+g716	c716	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 14999 btime 14999 winc 1000 binc 1000
+g717	c717	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 1999 btime 1999 winc 0 binc 0
+g718	c718	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 0 btime 0 winc 1000 binc 1000
+g719	c719	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 5000 btime 5000 winc 100 binc 100
+g720	c720	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 1003 btime 1003 winc 2000 binc 2000
+g721	c721	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 300000 btime 300000 winc 0 binc 0
+g722	c722	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 500 btime 500 winc 2000 binc 2000
+g723	c723	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 8000 btime 8000 winc -5 binc -5
+w724	c724	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go
+w725	c725	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go infinite
+w726	c726	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go nodes 1000
+w727	c727	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 1000
+w728	c728	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go depth 0
+w729	c729	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go depth x
+w730	c730	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go depth 3
+w731	c731	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go movetime 0
+w732	c732	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go movetime 30
+w733	c733	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go movetime 1000
+w734	c734	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go movetime abc
+w735	c735	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime abc btime 1000
+w736	c736	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 1e5 btime 1e5
+w737	c737	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime -100 btime 5000
+w738	c738	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 60000 btime 60000 movestogo x
+w739	c739	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 60000 btime 60000 movestogo -3
+w740	c740	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 60000 btime 60000 movestogo 0
+w741	c741	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 60000 btime 60000 movestogo 1
+w742	c742	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 60000 btime 60000 movestogo 150
+w743	c743	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 60000 btime 60000 winc
+w744	c744	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go mate 3
+w745	c745	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go ponder wtime 1000 btime 1000
+w746	c746	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go depth 5 wtime 1000 btime 1000
+w747	c747	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go movetime 500 wtime 1000 btime 1000
+w748	c748	startpos	g2g3 f7f5 h2h3 g8h6 g3g4 f5g4 c2c3 a7a6 h3h4 e7e6 c3c4 d8h4 b2b4 f8d6 d1b3 c7c5 b1a3 e6e5 a3b1 e8d8 b3d3 d8e7 d3g3 h4f6 g3f4 f6f4 h1h6 f4f7 h6h4 e7d8 f2f3 b7b6 e1d1 f7f8 b4c5 e5e4 b1c3 h7h5 c3e4 f8f4 e4f2 f4f3 f2g4 f3e2 f1e2 d6c7 h4h5 d7d5 h5h6 c8g4 c5b6 g4c8 g1h3 c7b6 h6b6 c8f5 d1e1 f5g4 b6a6 g7g5 a6b6 g4h3 e1d1 g5g4 c4d5 a8a2 d5d6 a2a7 a1a7 h8h4 a7g7 b8c6 d2d3 h4h8 g7g8 d8d7 g8g4 c6d8 g4h4 h3g4 e2g4 d7e8 h4h8 e8f7 c1d2 d8c6 d1e2 c6b4 g4h3 b4d5 b6b4 d5b4 e2f2 b4d3 f2e2 f7f6 d2a5 f6g5 h3d7 d3f4 e2f1 f4h5 h8c8 g5g6 f1e2 h5f4 e2f1 f4d5 f1g2 g6f7 a5c3 d5e7 c8e8 e7g6	go wtime 1000.7 btime 999.9
+g749	c749	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 90000 btime 90000 winc 1 binc 1
+g750	c750	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 1999 btime 1999 winc 1 binc 1
+g751	c751	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 2999 btime 2999 winc 1000 binc 1000
+g752	c752	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 131 btime 131 winc 2000 binc 2000
+g753	c753	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 0 btime 0 winc 2000 binc 2000
+g754	c754	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 7999 btime 7999 winc 100 binc 100
+g755	c755	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 900000 btime 900000 winc -5 binc -5
+g756	c756	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 3000 btime 3000 winc 2000 binc 2000
+w757	c757	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go
+w758	c758	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go infinite
+w759	c759	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go nodes 1000
+w760	c760	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 1000
+w761	c761	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go depth 0
+w762	c762	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go depth x
+w763	c763	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go depth 3
+w764	c764	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go movetime 0
+w765	c765	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go movetime 30
+w766	c766	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go movetime 1000
+w767	c767	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go movetime abc
+w768	c768	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime abc btime 1000
+w769	c769	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 1e5 btime 1e5
+w770	c770	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime -100 btime 5000
+w771	c771	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 60000 btime 60000 movestogo x
+w772	c772	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 60000 btime 60000 movestogo -3
+w773	c773	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 60000 btime 60000 movestogo 0
+w774	c774	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 60000 btime 60000 movestogo 1
+w775	c775	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 60000 btime 60000 movestogo 150
+w776	c776	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 60000 btime 60000 winc
+w777	c777	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go mate 3
+w778	c778	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go ponder wtime 1000 btime 1000
+w779	c779	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go depth 5 wtime 1000 btime 1000
+w780	c780	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go movetime 500 wtime 1000 btime 1000
+w781	c781	startpos	g2g3 b7b5 d2d4 c7c5 h2h3 c5d4 e1d2 d8c7 b1c3 e7e5 c3b5 d7d5 b5d4 e5d4 b2b4 c7c2 d2e1 c2c1 b4b5 c8a6 a1c1 a6b5 d1d2 b5d7 d2f4 d7f5 f4d4 g8e7 g3g4 f5b1 d4g7 e7c6 g7f7 e8d8 f7c7 d8c7 c1c6 c7c6 g1f3 f8e7 g4g5	go wtime 1000.7 btime 999.9
+g782	c782	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 7999 btime 7999 winc 1 binc 1
+g783	c783	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 180000 btime 180000 winc 1000 binc 1000
+g784	c784	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 1003 btime 1003 winc 2000 binc 2000
+g785	c785	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 30000 btime 30000 winc 2000 binc 2000
+g786	c786	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 89999 btime 89999 winc 0 binc 0
+g787	c787	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 8000 btime 8000 winc 100 binc 100
+g788	c788	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 2999 btime 2999 winc 2000 binc 2000
+g789	c789	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 50 btime 50 winc 2000 binc 2000
+w790	c790	startpos	h2h4 d7d5 b2b4 b8a6	go
+w791	c791	startpos	h2h4 d7d5 b2b4 b8a6	go infinite
+w792	c792	startpos	h2h4 d7d5 b2b4 b8a6	go nodes 1000
+w793	c793	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 1000
+w794	c794	startpos	h2h4 d7d5 b2b4 b8a6	go depth 0
+w795	c795	startpos	h2h4 d7d5 b2b4 b8a6	go depth x
+w796	c796	startpos	h2h4 d7d5 b2b4 b8a6	go depth 3
+w797	c797	startpos	h2h4 d7d5 b2b4 b8a6	go movetime 0
+w798	c798	startpos	h2h4 d7d5 b2b4 b8a6	go movetime 30
+w799	c799	startpos	h2h4 d7d5 b2b4 b8a6	go movetime 1000
+w800	c800	startpos	h2h4 d7d5 b2b4 b8a6	go movetime abc
+w801	c801	startpos	h2h4 d7d5 b2b4 b8a6	go wtime abc btime 1000
+w802	c802	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 1e5 btime 1e5
+w803	c803	startpos	h2h4 d7d5 b2b4 b8a6	go wtime -100 btime 5000
+w804	c804	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 60000 btime 60000 movestogo x
+w805	c805	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 60000 btime 60000 movestogo -3
+w806	c806	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 60000 btime 60000 movestogo 0
+w807	c807	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 60000 btime 60000 movestogo 1
+w808	c808	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 60000 btime 60000 movestogo 150
+w809	c809	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 60000 btime 60000 winc
+w810	c810	startpos	h2h4 d7d5 b2b4 b8a6	go mate 3
+w811	c811	startpos	h2h4 d7d5 b2b4 b8a6	go ponder wtime 1000 btime 1000
+w812	c812	startpos	h2h4 d7d5 b2b4 b8a6	go depth 5 wtime 1000 btime 1000
+w813	c813	startpos	h2h4 d7d5 b2b4 b8a6	go movetime 500 wtime 1000 btime 1000
+w814	c814	startpos	h2h4 d7d5 b2b4 b8a6	go wtime 1000.7 btime 999.9
