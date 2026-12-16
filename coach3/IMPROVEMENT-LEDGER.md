@@ -281,3 +281,17 @@ Keep current strict/release/compatibility gates and prove current engine source
 unchanged from the prior tested snapshot. No new engine code, default changes,
 local work or matches. Do not repeat until a lucky host appears; inconclusive
 results keep probe disabled. [Full protocol](Q-SAME-HOST-ABLATION.md).
+
+### Normalized-Path Ablation Outcome
+
+[Run 49697289645](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49697289645),
+protocol `e6c15dc4a644383c4f3a62918e796940e0f04960`: 288 fresh tests, 15 fixed-path builds and all
+1612 exact comparisons passed. A/A medians near one; pre-probe source near
+reference. All three disabled probe forms remained slower in every round
+(ordinary ratios about0.971-0.974, history0.964-0.977), while direct form changes
+were small/mixed. All probe-history forms beat pinned reference around1.30,
+but that does not clear the disabled-default regression. Keep unaccepted.
+Next: restore the frozen ordinary production quiescence entry point and gate
+experimental code at compile time; retain shared test oracles and normalized
+controls with A/A rebuild checks. No more unchanged form/host reruns.
+[Full result](Q-SAME-HOST-ABLATION.md), [derived JSON](evidence/q-normalized-ablation-20261215.json).

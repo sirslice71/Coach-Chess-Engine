@@ -1,6 +1,6 @@
 # Same-Host Quiescence Form Ablation
 
-Status: preregistered; validation/results pending. No engine change.
+Status: completed; disabled-path concern persists. No default promotion.
 
 ## Why This Experiment
 
@@ -96,3 +96,45 @@ If inconclusive or negative, keep probe disabled and pursue another measured
 bottleneck. If history-only benefit persists, retain only that conditional
 hypothesis pending appropriate hardware evidence and explicit promotion
 approval. The experiment cannot establish an Elo gain.
+
+## Completed Dataset
+
+- Protocol `e6c15dc4a644383c4f3a62918e796940e0f04960`; [run 49697289645](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49697289645)
+  passed both preflights, strict lint/format, 288 fresh engine test executions,
+  snapshot/hash/dependency-lock checks, 15 fixed-path builds and all 1612 exact
+  comparisons. Current engine source matched the prior tested snapshot.
+- Identical-input rebuild controls had median ratios 1.000359 ordinary and
+  1.003893 history, faster3/6 and4/6. Their variability is recorded, not a
+  post-hoc acceptance threshold or proof of identical binary bytes.
+- Pre-probe versus reference was near flat: 1.000141 ordinary / 0.997519 history.
+- All three disabled probe forms were slower than reference in all six rounds:
+  Option 0.971996 ordinary / 0.977301 history; plain 0.973889 / 0.963619;
+  profile-isolated 0.970724 / 0.967801. Nineteen position medians were slower
+  in nearly every disabled comparison. The default-path concern persists on
+  this normalized-path host and is not erased by a larger probe gain.
+- Direct adjacent form ratios were near one and mixed across rounds:
+  Option-to-plain 1.002752 ordinary / 0.999216 history / 1.005190 probe;
+  plain-to-profile-isolated 1.001106 / 1.001493 / 0.998727.
+  Do not claim the earlier cross-host percentage changes proved a form fix.
+- Probe-enabled history versus reference was consistently favorable, faster6/6:
+  Option 1.297554, plain 1.301458, isolated 1.302241. Matching-source probe-on
+  ratios were 1.349134 / 1.357551 / 1.352811, also faster6/6. The larger latter
+  numbers include the cost of the refactored disabled controls; prefer pinned
+  reference context for interpretation. No general or hardware/Elo acceptance.
+- Durable [derived timing evidence](evidence/q-normalized-ablation-20261215.json)
+  preserves all 22 comparisons, repeats and per-position distributions.
+  Expiring [artifact 16952979544](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49697289645/artifacts/16952979544)
+  includes build/source hashes and raw reports, but no executables/staged source.
+
+## Next Narrow Change
+
+Restore the original frozen quiescence function as the actual ordinary
+production entry point. Compile the experimental path only with its opt-in
+feature; keep a test-only full-mode oracle and explicit dispatcher equivalence
+checks. This is intentional production isolation rather than another buffer
+representation tweak. Never silently alter the frozen default body.
+
+Repeat the existing correctness/counter gates, with normalized build paths and
+identical-input rebuild controls for disabled defaults. Keep all prior failures
+and negative timing evidence; no seed/depth change, threshold relaxation,
+default promotion, match or unchanged-host lottery.
