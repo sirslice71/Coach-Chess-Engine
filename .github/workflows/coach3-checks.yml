@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    if: ${{ !contains(github.event.head_commit.message, '[coach3-analyze]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[coach3-analyze]') && !contains(github.event.head_commit.message, '[coach2-reference]') }}
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -385,5 +385,88 @@ jobs:
         with:
           name: coach3-packed-analysis
           path: coach3/artifacts/packed-analysis-cloud/*.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  coach2-reference:
+    if: contains(github.event.head_commit.message, '[coach2-reference]') && !contains(github.event.head_commit.message, '[coach3-analyze]')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      COACH2_REFERENCE_ROOT: ${{ github.workspace }}/.coach2-reference
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve frozen source bytes
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          architecture: x64
+
+      - name: Guard protected Rust source before reference-only work
+        run: |
+          node coach3/scripts/coach2_reference.mjs guard
+          if ($LASTEXITCODE -ne 0) { throw 'Protected Rust source changed; reference marker cannot bypass gates' }
+
+      - name: Check out exact released Coach2 reference
+        uses: actions/checkout@v6
+        with:
+          ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+          path: .coach2-reference
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Install pinned independent rules library and test validator
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules dependency failed' }
+          python coach3/scripts/test_coach2_reference.py
+          if ($LASTEXITCODE -ne 0) { throw 'Independent reference validator sentinels failed' }
+
+      - name: Test exporter and every full-history cold warm reimport case
+        run: |
+          node --test --test-reporter=tap coach3/scripts/test_coach2_reference.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Reference exporter tests failed' }
+
+      - name: Run released evaluation regression gates unchanged
+        working-directory: .coach2-reference
+        run: |
+          node --test --test-reporter=tap --test-concurrency=1 tests/incremental_eval.test.mjs tests/castle_fix.test.mjs tests/stopper_cap.test.mjs tests/minor_imbalance.test.mjs tests/trapped_rook.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Released evaluation regression failed' }
+
+      - name: Export default evaluation reference without search
+        run: |
+          New-Item -ItemType Directory -Force -Path coach3/artifacts | Out-Null
+          node coach3/scripts/coach2_reference.mjs export .coach2-reference coach3/artifacts/coach2-reference-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Reference export failed' }
+
+      - name: Independently replay and reconstruct material PST phase scores
+        run: |
+          python coach3/scripts/validate_coach2_reference.py --input coach3/artifacts/coach2-reference-cloud --reference .coach2-reference
+          if ($LASTEXITCODE -ne 0) { throw 'Independent legality/PST/material validation failed' }
+
+      - name: Preserve reference reports only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach2-evaluation-reference
+          path: |
+            coach3/artifacts/coach2-reference-cloud/*.json
+            coach3/artifacts/coach2-reference-cloud/*.jsonl
           retention-days: 7
           if-no-files-found: ignore
