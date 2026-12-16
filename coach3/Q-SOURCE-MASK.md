@@ -1,6 +1,6 @@
 # Conservative Tactical Source Masks
 
-Date: 2026-12-15. Status: implemented for cloud validation, no results yet.
+Date: 2026-12-15. Status: completed, promising opt-in candidate; not promoted.
 
 The exact-identity evaluation cache is correct but did not improve most
 non-short cases. Keep it OFF. Use filter/tables/probe/batch as the control
@@ -69,3 +69,37 @@ The full992 comparison/strict/profile/frozen evaluator/quiescence/layout/
 compatibility/default/A/A gate remains. Cache is OFF in both timed primary
 roles, though combined-feature compatibility tests still exercise it. No
 match, default, clock, evaluation or version change.
+
+## Completed Result
+
+Source `29ce0297a7016b3366e5dcb956cc400beb59721e`; [run 49736326909](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49736326909).
+688 engine test executions, all992 exact comparisons, strict/accounting/
+profile/compatibility and frozen evaluator/quiescence/layout gates passed.
+Direct masks/tactical sequence oracles cover2560 legal walk positions plus
+all special cases. No failed preliminary run or match.
+
+At depth5, base/history legal-generator calls fell5.728%/3.692%, callback move
+inventory51.883%/45.580%, and tactical-filter callback batches81.896%/78.692%.
+Empty-source skips190136/57978 exactly equal per-fixture legal API call savings.
+Extra cost is explicit:921170/359137 mask scans and10872839/4172873 attack
+API calls. Tactical appends, nodes, scores, roots, PVs, evaluation requests/
+computations and all non-target counters matched. Not fewer legal choices.
+
+| Comparison | Median Reference/Candidate | Faster Repeats | Non-Short Cases |
+|---|---:|---:|---|
+| Same-source base | 1.041547 | 6/6 | 11/11 faster |
+| Same-source history | 1.029924 | 6/6 | 9/9 faster |
+| Pinned previous base | 1.035209 | 6/6 | 11/11 faster |
+| Pinned previous history | 1.025861 | 6/6 | 9/9 faster |
+
+Same-source corpus time reductions about3.99%/2.91%, descriptive only.
+Kiwipete shares48.95%/54.25%; disabled ordinary/history medians1.010047/
+0.999349 and A/A0.999485/0.993219 retain host/build uncertainty. Never
+multiply these ratios by the earlier batch result from a different host.
+[Complete evidence](evidence/q-source-mask-20261215.json) retains all contexts,
+positions and extra operation costs.
+
+Keep source masks opt-in and static-eval-cache OFF in the preferred research
+stack. No default/version/release/main change or hardware/strength acceptance.
+Next a report-only cloud pass over existing artifacts: recover detailed cache
+costs and mine root-depth stability/clean losses before changing search policy.

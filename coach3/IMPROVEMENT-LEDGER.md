@@ -460,3 +460,21 @@ source bits/empty exits. Validate per-fixture gen-call savings exactly equal
 empty-source exits; all buffered tactics and other search/eval/TT work remain
 identical. Full992 strict/profile/frozen/pinned/default/A/A gates pending,
 with evaluation cache OFF. No speed/strength result or match claimed.
+
+
+### Source-Mask Outcome
+
+Source `29ce0297a7016b3366e5dcb956cc400beb59721e`; [run 49736326909](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49736326909):
+688 tests, all992 exact/strict/profile/frozen/accounting gates passed. Legal
+API calls down5.73%/3.69%, callbacks down51.88%/45.58%, with extra10.87m/
+4.17m attack calls explicitly counted. Same-source ratios1.041547/1.029924,
+faster6/6 rounds and all11/9 non-short fixtures, with pinned results favorable.
+Promising opt-in, not hardware/Elo/default acceptance. Keep cache OFF.
+[Full result](Q-SOURCE-MASK.md), [JSON](evidence/q-source-mask-20261215.json).
+
+Next switch evidence sources: a small cloud report-only pass to recover actual
+cache allocation/profile detail and mine old smoke root-depth stability plus
+clean-loss positions. Fixed25/50cp bands and selection rules are preregistered.
+No builds/searches/matches or engine edits in that pass; any analysis-only
+workflow marker must enforce an unchanged-source guard.
+[Mining protocol](ARTIFACT-MINING.md).
