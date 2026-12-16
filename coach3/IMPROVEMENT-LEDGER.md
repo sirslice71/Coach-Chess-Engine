@@ -639,3 +639,19 @@ match. Frozen nonTT king attacker penalty20000 ranks legal captures below
 quiets; measure prevalence/select<=6 examples from different opening pairs,
 not losses/scores. Require>=2pairs before a future ordering-only trial. No
 engine changes/oracle-error claims yet. [Prospective policy](KING-CAPTURE-AUDIT-PLAN.md).
+
+### Legal King Capture Audit Outcome
+
+Analysis `8527e293becd1955543b89e52c3ed4a88abc0711`; [run 49807439905](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49807439905)
+passed15+12+23 tests,protected-source guard,3889 legal saved moves/1072 exact
+records; zero engines.104 roots had king captures,98 behind quiets in static
+nonTT model,85 eligible roots/14 pairs yielded6 first-ply-selected examples
+from6 pairs.48 king captures were played; no bad-move/strength claim.
+[Result](KING-CAPTURE-AUDIT-RESULT.md),[JSON](evidence/king-capture-audit-20261216.json).
+
+Next fixed ordering-only king attacker1000 (abovequeen900),not material/eval
+value. Preserve disabled formula; require independent pinned equal-score/
+optimal-root policy gates,all1072 original exact checks OFF,1536 total lab
+checks plus raw/profile probes,secondary flags OFF. No outcome-based rank
+tuning,match/default promotion or local work.
+[Prospective protocol](KING-CAPTURE-ORDERING-PLAN.md).
