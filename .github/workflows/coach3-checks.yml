@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   verify:
+    if: ${{ !contains(github.event.head_commit.message, '[coach3-analyze]') }}
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -45,6 +46,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Rules-library installation failed' }
           python scripts/test_cloud_smoke.py
           if ($LASTEXITCODE -ne 0) { throw 'Independent-validator tests failed' }
+          python scripts/test_cloud_artifact_mining.py
+          if ($LASTEXITCODE -ne 0) { throw 'Artifact-mining tests failed' }
 
       - name: Install pinned Rust
         run: >
@@ -141,5 +144,74 @@ jobs:
             !coach3/artifacts/throughput-cloud/build-source/**
             coach3/artifacts/cloud-smoke/**
             coach3/artifacts/tt-cloud/**
+          retention-days: 7
+          if-no-files-found: ignore
+
+
+  analyze:
+    if: contains(github.event.head_commit.message, '[coach3-analyze]')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 10
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Require unchanged tested engine and scoped analysis-only diff
+        run: |
+          python scripts/cloud_artifact_mining.py guard
+          if ($LASTEXITCODE -ne 0) { throw 'Protected source changed; analysis marker cannot bypass verification' }
+
+      - name: Test independent validation and artifact miner
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules-library installation failed' }
+          python scripts/test_cloud_smoke.py
+          if ($LASTEXITCODE -ne 0) { throw 'Independent-validator tests failed' }
+          python scripts/test_cloud_artifact_mining.py
+          if ($LASTEXITCODE -ne 0) { throw 'Artifact-mining tests failed' }
+
+      - name: Read exact previous smoke reports
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "16959864559"
+          run-id: "49710474278"
+          github-token: ${{ github.token }}
+          path: ${{ github.workspace }}/coach3/artifacts/mining-input/smoke
+
+      - name: Read exact previous cache reports
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: "16967759775"
+          run-id: "49730284642"
+          github-token: ${{ github.token }}
+          path: ${{ github.workspace }}/coach3/artifacts/mining-input/cache
+
+      - name: Revalidate and mine reports without engine launches
+        run: |
+          python scripts/cloud_artifact_mining.py analyze --smoke artifacts/mining-input/smoke --cache artifacts/mining-input/cache --output artifacts/analysis-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Report-only validation/mining failed' }
+
+      - name: Preserve report-only analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach3-artifact-mining
+          path: coach3/artifacts/analysis-cloud/*.json
           retention-days: 7
           if-no-files-found: ignore

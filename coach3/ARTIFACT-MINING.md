@@ -1,6 +1,6 @@
 # Report-Only Artifact Mining
 
-Date: 2026-12-15. Status: preregistered next implementation; no mining result.
+Date: 2026-12-15. Status: implemented for cloud analysis; no mining result yet.
 
 ## Purpose and Fixed Inputs
 
@@ -66,3 +66,30 @@ exact completed-iteration/interruption/mate gates and forced-root optimal-score
 verification. Root flips do not by themselves prove tied moves or a bug.
 Otherwise choose a better supported hypothesis from the mined examples.
 No search/eval/time policy, version, default promotion or new match here.
+
+## Implemented Guard and Reader
+
+An explicit [coach3-analyze] head-commit marker selects the analysis-only job.
+Its Python guard checks the exact last tested source/HEAD ancestry and a
+NUL-delimited git diff with --no-renames, so a protected deletion cannot hide
+as an allowed doc rename. Only the two new analysis scripts, this workflow,
+Coach3 Markdown and derived evidence JSON may change. Protected-source edits
+make the job fail; normal commits retain the complete correctness pipeline.
+
+The guard needs only Python's standard library and runs before dependencies or
+artifact extraction. The analysis job has read-only contents/Actions access,
+a15-minute bound, no Rust setup/engine command, and seven-day JSON-only output.
+Guard helpers and negative path/rename cases are tested, along with lineage,
+profile accounting/memory, legal transcript integration, root band/mate/bound/
+gap partitions and fixed clean-loss selection. No artifact code is imported.
+
+The reader reuses validate_cloud_smoke.py and its existing pinned rules
+dependency. It verifies the older source/feature/status lineage, compares
+profile schemas and every non-target counter, records actual memory, and
+hashes the selected inputs before/after read-only analysis. Full position
+commands preserve history for later probes; FEN-only reprobes are insufficient.
+
+A marker is not a successful engine-build badge: report metadata explicitly
+identifies29ce0297a7016b3366e5dcb956cc400beb59721e as the unchanged tested engine,
+and the older smoke/cache sources as evidence. Current playing strength or
+aspiration speed is not established by this analysis.

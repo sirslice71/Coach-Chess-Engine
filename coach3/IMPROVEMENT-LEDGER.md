@@ -478,3 +478,17 @@ clean-loss positions. Fixed25/50cp bands and selection rules are preregistered.
 No builds/searches/matches or engine edits in that pass; any analysis-only
 workflow marker must enforce an unchanged-source guard.
 [Mining protocol](ARTIFACT-MINING.md).
+
+
+### Report-Only Mining Prepared
+
+New guarded analysis marker selects one15-minute read-only Actions job, not
+an engine build. Exact tested-source ancestry plus --no-renames/NUL diff
+rejects source/Cargo/tests/runtime/unrelated changes. Only new analyzer/tests,
+workflow and Coach3 docs/derived evidence may differ; normal source commits
+still use full verification.
+
+Read two pinned report artifacts, independently revalidate all smoke moves/
+clocks, recover actual cache bytes/all-row profiles, and summarize fixed25/50cp
+root-depth transitions/clean losses with full history. No tuning, engine launch,
+new match, local work or default change. Mining results pending.
