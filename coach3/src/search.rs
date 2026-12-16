@@ -215,7 +215,11 @@ impl TtProfile {
 struct Interrupted;
 
 pub struct Searcher {
-    #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+    #[cfg(all(
+        feature = "packed-ordering",
+        feature = "profile",
+        not(feature = "reference-ordering")
+    ))]
     scratch_profile: OrderingScratchProfile,
     table: Vec<Entry>,
     #[cfg(all(feature = "aspiration", feature = "profile"))]
@@ -247,7 +251,11 @@ impl Searcher {
         let entries = 1usize << (usize::BITS - 1 - requested.leading_zeros());
         Self {
             table: vec![Entry::default(); entries],
-            #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+            #[cfg(all(
+                feature = "packed-ordering",
+                feature = "profile",
+                not(feature = "reference-ordering")
+            ))]
             scratch_profile: OrderingScratchProfile::default(),
             #[cfg(all(feature = "aspiration", feature = "profile"))]
             aspiration_profile: AspirationProfile::default(),
@@ -275,7 +283,11 @@ impl Searcher {
 
     pub fn clear(&mut self) {
         self.table.fill(Entry::default());
-        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        #[cfg(all(
+            feature = "packed-ordering",
+            feature = "profile",
+            not(feature = "reference-ordering")
+        ))]
         {
             self.scratch_profile = OrderingScratchProfile::default();
         }
@@ -348,17 +360,29 @@ impl Searcher {
     }
 
     pub fn ordering_scratch_profile(&self) -> OrderingScratchProfile {
-        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        #[cfg(all(
+            feature = "packed-ordering",
+            feature = "profile",
+            not(feature = "reference-ordering")
+        ))]
         {
             self.scratch_profile
         }
-        #[cfg(not(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering"))))]
+        #[cfg(not(all(
+            feature = "packed-ordering",
+            feature = "profile",
+            not(feature = "reference-ordering")
+        )))]
         {
             OrderingScratchProfile::default()
         }
     }
 
-    #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+    #[cfg(all(
+        feature = "packed-ordering",
+        feature = "profile",
+        not(feature = "reference-ordering")
+    ))]
     fn record_ordering_scratch(&mut self, len: usize) {
         if len < 2 {
             return;
@@ -642,7 +666,11 @@ impl Searcher {
         #[cfg(feature = "profile")]
         let start = Instant::now();
         let _keys = order_moves(board, moves, tt_move);
-        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        #[cfg(all(
+            feature = "packed-ordering",
+            feature = "profile",
+            not(feature = "reference-ordering")
+        ))]
         self.record_ordering_scratch(moves.len());
         #[cfg(feature = "profile")]
         {
@@ -663,7 +691,11 @@ impl Searcher {
             #[cfg(feature = "profile")]
             let start = Instant::now();
             let _keys = order_moves_with_history(board, moves, tt_move, &self.quiet_history);
-            #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+            #[cfg(all(
+                feature = "packed-ordering",
+                feature = "profile",
+                not(feature = "reference-ordering")
+            ))]
             self.record_ordering_scratch(moves.len());
             #[cfg(feature = "profile")]
             {
@@ -759,7 +791,11 @@ impl Searcher {
         stop: Arc<AtomicBool>,
         report: impl FnMut(&SearchInfo),
     ) -> SearchResult {
-        #[cfg(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")))]
+        #[cfg(all(
+            feature = "packed-ordering",
+            feature = "profile",
+            not(feature = "reference-ordering")
+        ))]
         {
             self.scratch_profile = OrderingScratchProfile::default();
         }
@@ -1613,7 +1649,11 @@ fn order_packed(list: &mut MoveList, key: impl FnMut(Move) -> u64) -> u64 {
 
 #[cfg(any(
     all(feature = "packed-small-scratch", not(feature = "reference-ordering")),
-    all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering")),
+    all(
+        feature = "packed-ordering",
+        feature = "profile",
+        not(feature = "reference-ordering")
+    ),
     test
 ))]
 fn packed_scratch_capacity(len: usize) -> usize {
@@ -3930,23 +3970,37 @@ mod small_scratch_tests {
         let mut list = synthetic(17);
         assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             sort_packed_with_capacity::<16>(&mut list, |mv| packed_key(0, 0, mv));
-        })).is_err());
+        }))
+        .is_err());
     }
 
     #[test]
     fn instrumentation_partitions_and_search_clear_reset_are_exact() {
         let position = Position::default();
-        let limits = Limits { depth: 3, ..Limits::default() };
+        let limits = Limits {
+            depth: 3,
+            ..Limits::default()
+        };
         let mut searcher = Searcher::new(1);
         searcher.search(
-            &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+            &position,
+            limits.clone(),
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
         );
         let first = searcher.ordering_scratch_profile();
-        if cfg!(all(feature = "packed-ordering", feature = "profile", not(feature = "reference-ordering"))) {
+        if cfg!(all(
+            feature = "packed-ordering",
+            feature = "profile",
+            not(feature = "reference-ordering")
+        )) {
             assert!(first.sorts > 0);
             assert_eq!(first.sorts, first.small_sorts + first.large_sorts);
             assert_eq!(first.moves, first.small_moves + first.large_moves);
-            assert_eq!(first.logical_scratch_slots, first.small_sorts * 16 + first.large_sorts * 256);
+            assert_eq!(
+                first.logical_scratch_slots,
+                first.small_sorts * 16 + first.large_sorts * 256
+            );
             assert!(first.sorts <= searcher.profile().ordering_calls);
             if !cfg!(feature = "lazy-ordering") {
                 assert_eq!(first.moves, searcher.profile().ordering_keys);
@@ -3959,18 +4013,25 @@ mod small_scratch_tests {
             assert_eq!(first, OrderingScratchProfile::default());
         }
         searcher.clear();
-        assert_eq!(searcher.ordering_scratch_profile(), OrderingScratchProfile::default());
-        searcher.search(
-            &position, limits, Arc::new(AtomicBool::new(false)), |_| {},
+        assert_eq!(
+            searcher.ordering_scratch_profile(),
+            OrderingScratchProfile::default()
         );
+        searcher.search(&position, limits, Arc::new(AtomicBool::new(false)), |_| {});
         assert_eq!(searcher.ordering_scratch_profile(), first);
         let capped = searcher.search(
             &position,
-            Limits { nodes: Some(0), ..Limits::default() },
+            Limits {
+                nodes: Some(0),
+                ..Limits::default()
+            },
             Arc::new(AtomicBool::new(false)),
             |_| {},
         );
         assert_eq!(capped.depth, 0);
-        assert_eq!(searcher.ordering_scratch_profile(), OrderingScratchProfile::default());
+        assert_eq!(
+            searcher.ordering_scratch_profile(),
+            OrderingScratchProfile::default()
+        );
     }
 }
