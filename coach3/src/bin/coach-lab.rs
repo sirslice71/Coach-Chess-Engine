@@ -31,7 +31,9 @@ fn run() -> Result<(), String> {
                     policy = value;
                 }
                 "--seed" | "--pairs" => {
-                    let value = value.parse::<u64>().map_err(|_| "invalid openings number")?;
+                    let value = value
+                        .parse::<u64>()
+                        .map_err(|_| "invalid openings number")?;
                     if args[i] == "--seed" {
                         seed = value;
                     } else if (1..=1000).contains(&value) {
@@ -41,7 +43,9 @@ fn run() -> Result<(), String> {
                     }
                 }
                 _ => {
-                    return Err("openings options: --seed N --pairs N --policy legacy|smoke16".into());
+                    return Err(
+                        "openings options: --seed N --pairs N --policy legacy|smoke16".into(),
+                    );
                 }
             }
             i += 2;
