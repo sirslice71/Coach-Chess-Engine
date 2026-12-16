@@ -8,6 +8,7 @@ class ReferenceValidationTests(unittest.TestCase):
     def fixture(self):
         board=chess.Board()
         score={name:{"total":0} for name in ("material","opening","position","king","pawns","mobility","tactics")}
+        score["position"]["pieceSquares"]=0
         score.update(total=0,endgameScale=64)
         row={"source":SOURCE,"initialFen":board.fen(),"moves":[],"finalFen":board.fen(),
              "legalMoves":sorted(m.uci() for m in board.legal_moves),"sideToMove":"w",
