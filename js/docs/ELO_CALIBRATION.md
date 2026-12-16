@@ -7,7 +7,8 @@ rating estimates, and the tournament conditions used to produce them.
 
 Coach 1.0.1 is rated **1604 +/- 26** on the CCRL Blitz list at 2 minutes plus
 1 second per move. The initial independent sample contains 506 games: 217
-wins, 202 losses, and 87 draws for a 51.5% score.
+wins, 202 losses, and 87 draws for a 51.5% score. As of mid-December 2026, after 390 additional games (896 in total), CCRL lists Coach 1.0.1
+at **1597**.
 
 This is Coach's primary published engine rating. It supersedes the provisional
 local-pool rating below for public strength claims. CCRL ratings are not human

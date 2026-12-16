@@ -231,6 +231,38 @@ export default class GameController {
 
         }
 
+        //----------------------------------
+        // C3: most non-best root scores are fail-hard UPPER bounds
+        // (equal to alpha, not real scores). Comparing them with the
+        // best move's exact score could pick a much worse move as
+        // "within 75 cp". Re-search every non-exact candidate with a
+        // full window first, then rank on exact scores only.
+        //----------------------------------
+
+        if (
+            typeof this.search.rescoreRootMoves === "function" &&
+            candidates.some(candidate => candidate.bound && candidate.bound !== "exact") &&
+            result.depth > 0
+        ) {
+
+            const keys =
+                new Set(candidates.map(candidate => candidate.move.key));
+
+            const rescored =
+                this.search.rescoreRootMoves(
+                    candidates,
+                    result.depth,
+                    keys
+                );
+
+            candidates =
+                this.rankOpeningVarietyMoves(
+                    rescored,
+                    rootSideToMove
+                );
+
+        }
+
         const bestScore =
             candidates[0].score;
 

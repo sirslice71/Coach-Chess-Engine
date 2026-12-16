@@ -4,6 +4,60 @@ All notable changes to Coach will be documented here.
 
 ---
 
+# v2.0.0 - Strength Release
+Released: December 2026
+
+Measured vs Coach 1.0.1 at 2 minutes + 1 second (1,500 games, build before
+the final stopperfix step): 1313 wins, 60 losses, 127 draws, 91.8%,
++418.8 +/- 26.3 Elo. See
+`docs/release-notes-v2.0.0.md` for the gauntlet and Lucas STS results.
+
+Each playing change below passed its own fastchess SPRT against the previous
+accepted build (10+0.1 unless noted; kept on an early H1 verdict or above 50% at the
+1,500-game cap).
+Elo is that step's own measurement; the steps were measured one after another,
+so their sum (+498 +/- 89) is a rough total, not a head-to-head result.
+
+| Step | Change | Elo |
+| --- | --- | ---: |
+| speed | Q1/Q2, Zobrist/TT layout, attack tables, SEE (1.8x nps, identical play) | +165.1 +/- 29.9 |
+| stalemate2 | Quiescence stalemate guard | +2.4 +/- 18.3 |
+| q4v2 | Timeout: adopt a move from the unfinished iteration only if exact or a proven fail-high | +13.8 +/- 26.5 |
+| lmr | Late move reductions, log formula | +15.2 +/- 26.6 |
+| q5 | Soft time limit: no new iteration after 55% of the budget | +34.4 +/- 17.4 |
+| nullmove | Adaptive null move | +3.7 +/- 16.9 |
+| plateau | Time-aware root plateau rule (accepted on longer PC controls) | -8.0 +/- 25.1 |
+| rootpvs | PVS at the root | +13.7 +/- 15.5 |
+| matetie | Mate-aware root tie verification | +10.0 +/- 12.6 |
+| q6 | History gravity and malus | +6.2 +/- 15.1 |
+| evalblock | Tapered PSTs, bishop pair, mobility, rook terms, Texel tune | +87.1 +/- 22.0 |
+| razoring | Razoring | +5.1 +/- 14.2 |
+| seeprune | SEE pruning in the main search | +10.4 +/- 15.2 |
+| razorloose | Razoring margins 400/300 | +8.3 +/- 13.6 |
+| stability | Best-move-stability time management | +8.6 +/- 14.1 |
+| egscale | Endgame draw scaling | +14.8 +/- 13.4 |
+| threats | Pawn threats and outposts (Texel retune) | +5.1 +/- 15.8 |
+| fallback | Depth-0 fallback move (5+0.05) | +8.8 +/- 13.2 |
+| ksafety0 | Hand-set king-safety term removed | +45.2 +/- 16.1 |
+| passer | Endgame passed-pawn strength | +10.4 +/- 14.4 |
+| singular | Singular extensions | +3.5 +/- 14.0 |
+| minorimb | Two-minors-for-rook / minor-for-pawns corrections | +0.9 +/- 14.0 |
+| trappedrook | Rook boxed in on its king's wing | +7.0 +/- 14.5 |
+| castlefix | Castling-history penalty for a displaced castled king | +5.3 +/- 14.9 |
+| stopperfix | Passed-pawn stopper penalty capped at the passer's own worth | +20.9 +/- 14.3 |
+
+Also in this release:
+
+- Scaled plateau time gate is the default (2:00+1 PC test vs the fixed 90 s
+  gate: 500 games, 56.4%, +44.7 +/- 23.1 Elo, instant moves 26% -> 12.6%).
+  `PlateauGateMode=Fixed` restores the old gate.
+- Opening variety option, PV legality guard, no-legal-move search guard,
+  colour-symmetry evaluation fixes, invariant tests (eval symmetry,
+  incremental hash/eval, independent movegen check).
+- UCI identity `Coach 2.0.0`.
+
+---
+
 # v1.0.1 - Arena Shutdown Fix
 Released: November 2026
 

@@ -7,7 +7,8 @@ evaluation, time management, and playing strength are unchanged from 1.0.0.
 
 CCRL subsequently rated Coach 1.0.1 at **1604 +/- 26** at 2 minutes plus a
 1-second increment. The initial 506-game sample produced 217 wins, 202 losses,
-and 87 draws for a 51.5% score.
+and 87 draws for a 51.5% score. As of mid-December 2026, after 390 additional games (896 in total), CCRL lists it
+at **1597**.
 
 ## Fixed
 

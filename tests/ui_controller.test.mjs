@@ -286,8 +286,8 @@ test("player UI omits blocking analysis controls and labels depth honestly", asy
     assert.doesNotMatch(html, /stopAnalysisBtn/);
     assert.doesNotMatch(html, /gameAnalysisBtn/);
     assert.doesNotMatch(html, /Evaluation Breakdown/);
-    assert.match(html, /<title>Coach 1\.0\.1 Chess Engine<\/title>/);
-    assert.match(html, /Coach <span class="appVersion">1\.0\.1<\/span>/);
+    assert.match(html, /<title>Coach 2\.0\.0 Chess Engine<\/title>/);
+    assert.match(html, /Coach <span class="appVersion">2\.0\.0<\/span>/);
     assert.match(html, /Depth 5 \(Default\)/);
     assert.match(html, /id="gameStatus"/);
     assert.match(html, /White pieces lost/);
@@ -340,5 +340,39 @@ test("every static button has a handler path and the board has responsive bounds
     assert.match(css, /#leftPanel\s*\{\s*order:2;/s);
     assert.match(css, /#rightPanel\s*\{\s*order:3;/s);
     assert.match(css, /#moveHistory\s*\{[^}]*height:220px;[^}]*min-height:160px;/s);
+
+});
+
+test("opening variety re-scores bound root moves before choosing (C3)", () => {
+
+    // A move that only came back as an UPPER bound equal to the best
+    // score must not count as "within 75 cp" until re-searched.
+    const mk = (key, notation) => ({ key, toString: () => notation });
+    const best = { move: mk(1, "e2-e4"), notation: "e2-e4", score: 30, bound: "exact", depth: 6 };
+    const fake = { move: mk(2, "g2-g4"), notation: "g2-g4", score: 30, bound: "upper", depth: 6 };
+    let rescoredKeys = null;
+
+    const controller = Object.create(GameController.prototype);
+    controller.openingVarietyLimit = () => 5;
+    controller.isFirstCoachWhiteMove = () => false;
+    controller.openingVarietyStaticScore = () => 0;
+    controller.search = {
+        toWhiteRelativeScore: score => score,
+        rescoreRootMoves(rootMoves, depth, keys) {
+            rescoredKeys = [...keys];
+            assert.equal(depth, 6);
+            return rootMoves.map(m =>
+                m.bound === "exact" ? m : { ...m, score: -250, bound: "exact" }
+            );
+        }
+    };
+
+    for (let i = 0; i < 20; i++) {
+        const result = { depth: 6, rootMoves: [best, fake] };
+        controller.chooseOpeningVarietyMove(result, 1);
+        assert.equal(result.move.toString(), "e2-e4");
+    }
+
+    assert.deepEqual(rescoredKeys.sort(), [1, 2]);
 
 });

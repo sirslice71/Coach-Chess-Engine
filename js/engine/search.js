@@ -8,6 +8,8 @@ import EngineDebug from "../dev/enginedebug.js";
 import { Piece } from "../core/piece.js";
 import { algebraic } from "../core/square.js";
 import Zobrist from "./zobrist.js";
+import Attack from "./attack.js";
+import SEE from "./see.js";
 import TranspositionTable from "./transpositiontable.js";
 import {
     TTFlag,
@@ -211,6 +213,15 @@ const LAZY_QUIET_MIN_NON_KING_PIECES = 10;
 
 const PVS_MIN_DEPTH = 3;
 
+// Display-only guard for buildPV(): only follow TT moves that are
+// legal in the position being walked. COACH_PV_GUARD=0 restores
+// the old unguarded walk. Never affects search decisions.
+const PV_LEGALITY_GUARD = !(
+    typeof process !== "undefined" &&
+    process.env &&
+    process.env.COACH_PV_GUARD === "0"
+);
+
 //----------------------------------
 // Late Move Reductions (conservative v1)
 //
@@ -254,11 +265,37 @@ const PVS_MIN_DEPTH = 3;
 // 4-ply full-width core above every reduced child.
 //----------------------------------
 
-const LMR_MIN_DEPTH = 5;
+const LMR_MIN_DEPTH = 3;
 
-const LMR_MIN_MOVE_INDEX = 4;
+const LMR_MIN_MOVE_INDEX = 3;
 
-const LMR_REDUCTION = 1;
+const LMR_PV_MIN_MOVE_INDEX = 5;
+
+const LMR_V1_MIN_DEPTH = 5;
+const LMR_V1_MIN_MOVE_INDEX = 4;
+const LMR_V1_REDUCTION = 1;
+
+// Idea 1: logarithmic reduction table (replaces the flat 1-ply v1),
+// R = floor(0.75 + ln(depth) * ln(moveNumber) / 2.25), one less at PV
+// nodes; moveNumber is the 1-based position in the ordered list.
+const LMR_TABLE = (() => {
+    const t = [];
+    for (let d = 0; d < 64; d++) {
+        const row = new Int8Array(64);
+        for (let m = 1; m < 64; m++) {
+            row[m] = d < 1
+                ? 0
+                : Math.floor(0.75 + Math.log(d) * Math.log(m) / 2.25);
+        }
+        t.push(row);
+    }
+    return t;
+})();
+
+function lmrReduction(depth, moveIndex, pvNode) {
+    const r = LMR_TABLE[Math.min(63, depth)][Math.min(63, moveIndex + 1)];
+    return Math.max(0, r - (pvNode ? 1 : 0));
+}
 
 //----------------------------------
 // Null-Move Pruning (conservative v1)
@@ -271,6 +308,37 @@ const LMR_REDUCTION = 1;
 const NULL_MOVE_MIN_DEPTH = 3;
 
 const NULL_MOVE_REDUCTION = 2;
+
+const NULL_MOVE_BASE_R = 3;
+
+// Idea 14: razoring (depth <= 2, non-PV, margin 400 + 300*depth; was 300 + 250 until razorloose).
+// COACH_RAZORING=0 turns razoring off (exact pre-razoring search);
+// COACH_RAZOR_MARGIN_BASE / COACH_RAZOR_MARGIN_PER_DEPTH tune the
+// margins (defaults 400 / 300; 300 / 250 = original). Read once at load.
+const RAZOR_ENV = (typeof process !== "undefined" && process.env) || {};
+const RAZORING_ENABLED = RAZOR_ENV.COACH_RAZORING !== "0";
+const razorEnvInt = (name, fallback) => {
+    const v = Number.parseInt(RAZOR_ENV[name], 10);
+    return Number.isFinite(v) ? v : fallback;
+};
+const RAZOR_MAX_DEPTH = 2;
+const RAZOR_MARGIN_BASE = razorEnvInt("COACH_RAZOR_MARGIN_BASE", 400);
+const RAZOR_MARGIN_PER_DEPTH = razorEnvInt("COACH_RAZOR_MARGIN_PER_DEPTH", 300);
+
+const ASPIRATION_MAX_DELTA = 400;
+
+// Idea 15: SEE pruning in the main search (non-PV, not in check, not the
+// first move, move must not give check). Captures at depth <= 6 whose SEE
+// is below -100*depth; quiet non-king moves at depth <= 4 whose SEE (the
+// moved piece's fate on its destination) is below -50*depth^2.
+const SEE_PRUNE_CAPTURE_MAX_DEPTH = 6;
+const SEE_PRUNE_CAPTURE_MARGIN = 100;
+const SEE_PRUNE_QUIET_MAX_DEPTH = 4;
+const SEE_PRUNE_QUIET_MARGIN = 50;
+
+// Q6: history gravity bound (kept below the 3900/4000 killer scores)
+const HISTORY_MAX = 3000;
+const HISTORY_MAX_BONUS = 400;
 
 //----------------------------------
 // Null-move decisive-disadvantage margin (centipawns).
@@ -307,6 +375,7 @@ const QSEARCH_TT_MAX_MB = 8;
 const QSEARCH_TT_MIN_NON_KING_PIECES = 10;
 const QSEARCH_TT_HASH_MIX = 0x9e3779b97f4a7c15n;
 const QSEARCH_TT_HASH_MASK = (1n << 64n) - 1n;
+const QSEARCH_MIX_CACHE = new Map();
 
 //----------------------------------
 // Check Extension (near-horizon only, budget-capped v2)
@@ -378,6 +447,32 @@ function countRootScoreTies(rootMoves, score) {
 
 }
 
+//----------------------------------
+// Root score labels (C3, Codex review)
+//
+// Root moves are searched fail-hard inside a window that rises as
+// the loop goes. A score at or below the alpha it was searched with
+// is only an UPPER bound ("no better than this"); at or above beta a
+// LOWER bound; only strictly inside is EXACT. Many root moves come
+// back equal to alpha without really being tied with the best move,
+// so anything that compares root moves must read `bound` (or
+// re-search with a full window -- see rescoreRootMoves()).
+//----------------------------------
+
+export function rootScoreBound(score, alpha, beta) {
+
+    if (score <= alpha) {
+        return "upper";
+    }
+
+    if (score >= beta) {
+        return "lower";
+    }
+
+    return "exact";
+
+}
+
 function isNonMateRootPlateau(rootMoves) {
 
     if (
@@ -432,6 +527,18 @@ const ROOT_TIE_VERIFY_LOW_NON_PAWN_MAX_MOVES = 8;
 
 const ROOT_TIE_VERIFY_SCORE_TOLERANCE = 10;
 
+// Mate-aware root tie verification (Codex MDP review, 2026-12-10):
+// mate scores count plies, so a 2-point gap is a mate one move sooner or
+// later, not a near-tie. With the 10-point tolerance the verifier could
+// swap a longer defence (or a faster mate) for a worse one just because
+// it preferred the move's style. When either score is mate-class the
+// tolerance is 0. COACH_MATE_TIE=0 restores the old comparison.
+const ROOT_TIE_MATE_AWARE = !(
+    typeof process !== "undefined" &&
+    process.env &&
+    process.env.COACH_MATE_TIE === "0"
+);
+
 const ROOT_TIE_VERIFY_MAX_NON_PAWN_MATERIAL = 4;
 
 // Static evaluation is a pure function of the fully hashed board state.
@@ -442,6 +549,17 @@ const STATIC_EVAL_CACHE_ENTRIES =
     process.env?.COACH_STATIC_EVAL_CACHE_ENTRIES === "65536"
         ? 1 << 16
         : 1 << 17;
+
+// Singular extensions. At a deep non-PV-or-PV node whose TT move has a
+// trusted lower/exact score, search every OTHER move at about half depth
+// against (ttScore - SINGULAR_MARGIN*depth). If they all fail low the TT
+// move is "singular" (clearly the only good move) and is searched one ply
+// deeper. Extensions are capped by ply < 2 * root depth. Not used in
+// low-material endings (<= 2 non-pawn pieces), like LMR/IIR.
+const SINGULAR_MIN_DEPTH = 6;
+const SINGULAR_TT_DEPTH_SLACK = 3;
+const SINGULAR_MARGIN = 2;          // centipawns per ply of depth
+const SINGULAR_DEFAULT = 1;         // 1 = extend; |2 = also multicut
 
 export class SearchTimeout extends Error {}
 
@@ -463,6 +581,24 @@ export default class Search {
         typeof process === "undefined" ||
         process.env?.COACH_LATE_MOVE_PRUNING !== "0";
 
+    // Singular extensions bitmask: 1 = extend a singular TT move one ply,
+    // 2 = multicut (return early when even the alternatives beat beta).
+    // COACH_SINGULAR=0 turns it off (identical to the old search).
+    static SINGULAR =
+        typeof process === "undefined" ||
+        process.env?.COACH_SINGULAR === undefined
+            ? SINGULAR_DEFAULT
+            : Number(process.env.COACH_SINGULAR);
+
+
+    static SEE_PRUNING =
+        typeof process === "undefined" ||
+        process.env?.COACH_SEE_PRUNING !== "0";
+
+    static STABILITY_TIME =
+        typeof process === "undefined" ||
+        process.env?.COACH_STABILITY_TIME !== "0";
+
     static STATIC_EVAL_CACHE =
         typeof process === "undefined" ||
         process.env?.COACH_STATIC_EVAL_CACHE !== "0";
@@ -479,7 +615,7 @@ export default class Search {
 
     }
 
-    constructor(board, legalMoveGenerator, evaluation) {
+    constructor(board, legalMoveGenerator, evaluation, tables = null) {
 
         this.board = board;
 
@@ -540,20 +676,26 @@ export default class Search {
         // Initial Position Hash
         //----------------------------------
 
-        this.board.hashKey =
-            this.zobrist.generate(this.board);
+        this.zobrist.generateInto(this.board);
 
         //----------------------------------
         // Transposition Table
         //----------------------------------
 
-        this.tt = new TranspositionTable();
-        this.qtt = new TranspositionTable(
+        // tables: reuse already-reset tables (UCI fast position setup)
+        this.tt = tables?.tt ?? new TranspositionTable();
+        this.qtt = tables?.qtt ?? new TranspositionTable(
             Search.qsearchTableSizeMB(this.tt.sizeMB)
         );
 
-        this.staticEvalTable =
-            new Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalUsed =
+            new Uint8Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalLo =
+            new Int32Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalHi =
+            new Int32Array(STATIC_EVAL_CACHE_ENTRIES);
+        this.staticEvalScore =
+            new Float64Array(STATIC_EVAL_CACHE_ENTRIES);
 
         this.staticEvalMask =
             STATIC_EVAL_CACHE_ENTRIES - 1;
@@ -584,6 +726,7 @@ export default class Search {
         this.qttCutoffs = 0;
         this.qttStores = 0;
         this.lateMovePrunes = 0;
+        this.seePrunes = 0;
 
         //----------------------------------
         // History Heuristic
@@ -598,6 +741,7 @@ export default class Search {
         );
 
         this.searchDeadlineMs = null;
+        this.searchSoftDeadlineMs = null;
         this.searchQuiet = false;
         this.profileEnabled = false;
         
@@ -606,27 +750,32 @@ export default class Search {
     whiteRelativeEval() {
 
         if (!Search.STATIC_EVAL_CACHE) {
-            return this.evaluation.evaluate().total;
+            return this.evaluation.evaluateTotal();
         }
 
-        const hash = this.board.hashKey;
-        const index = Number(hash & BigInt(this.staticEvalMask));
-        const entry = this.staticEvalTable[index];
+        const lo = this.board.hashLo;
+        const hi = this.board.hashHi;
+        const index = lo & this.staticEvalMask;
 
         this.staticEvalProbes++;
 
-        if (entry && entry.hash === hash) {
-            this.staticEvalHits++;
-            return entry.score;
-        }
-
-        if (entry) {
+        if (this.staticEvalUsed[index] === 1) {
+            if (
+                this.staticEvalLo[index] === lo &&
+                this.staticEvalHi[index] === hi
+            ) {
+                this.staticEvalHits++;
+                return this.staticEvalScore[index];
+            }
             this.staticEvalCollisions++;
         }
 
-        const score = this.evaluation.evaluate().total;
+        const score = this.evaluation.evaluateTotal();
 
-        this.staticEvalTable[index] = { hash, score };
+        this.staticEvalUsed[index] = 1;
+        this.staticEvalLo[index] = lo;
+        this.staticEvalHi[index] = hi;
+        this.staticEvalScore[index] = score;
         this.staticEvalStores++;
 
         return score;
@@ -635,7 +784,7 @@ export default class Search {
 
     clearStaticEvalCache() {
 
-        this.staticEvalTable.fill(undefined);
+        this.staticEvalUsed.fill(0);
         this.staticEvalProbes = 0;
         this.staticEvalHits = 0;
         this.staticEvalStores = 0;
@@ -681,47 +830,109 @@ export default class Search {
             return captures;
         }
 
-        const captureKeys =
-            new Set(captures.map(move => move.key));
+        //----------------------------------
+        // Quiet forcing moves (quiet promotions + quiet checks).
+        //
+        // Speed path (exact): iterate the SAME pseudo-legal list the
+        // legal generator walks, in the same order, but only pay a
+        // make/undo for moves that can possibly give check:
+        //   - castling (rook may check),
+        //   - origin square on a line with the enemy king (discovered
+        //     check, including king moves),
+        //   - knight/pawn whose destination attacks the king,
+        //   - slider whose destination shares its line type with the
+        //     king (blockers ignored -> superset).
+        // Every candidate is then verified exactly as before
+        // (legality via own-king attack, check via isInCheck), so
+        // the resulting list is identical to the old full scan.
+        //----------------------------------
 
+        const board = this.board;
+        const white = board.sideToMove > 0;
+        const enemyKing = white ? board.blackKing : board.whiteKing;
+        const kf = enemyKing & 7, kr = enemyKing >> 3;
         const quietForcingMoves = [];
+        const pseudo =
+            this.legalMoveGenerator.moveGenerator.generateMoves(false);
 
-        for (const move of this.legalMoveGenerator.generateMoves()) {
+        for (let i = 0; i < pseudo.length; i++) {
 
-            if (captureKeys.has(move.key)) {
-                continue;
-            }
+            const move = pseudo[i];
 
             if (move.isCapture()) {
                 continue;
             }
 
-            if (move.isPromotion()) {
-                quietForcingMoves.push(move);
+            const promotion = move.isPromotion();
+            let candidate = promotion || move.isCastle();
+
+            if (!candidate && enemyKing >= 0) {
+                const from = move.fromSquare, to = move.toSquare;
+                const ff = from & 7, fr = from >> 3;
+                const tf = to & 7, tr = to >> 3;
+                const fdf = Math.abs(ff - kf), fdr = Math.abs(fr - kr);
+                if (fdf === 0 || fdr === 0 || fdf === fdr) {
+                    candidate = true;
+                }
+                else {
+                    const df = Math.abs(tf - kf), dr = Math.abs(tr - kr);
+                    const type = Math.abs(move.piece);
+                    if (type === 2) {
+                        candidate = (df === 1 && dr === 2) || (df === 2 && dr === 1);
+                    }
+                    else if (type === 1) {
+                        candidate = df === 1 && (white ? kr === tr - 1 : kr === tr + 1);
+                    }
+                    else if (type === 3) {
+                        candidate = df === dr;
+                    }
+                    else if (type === 4) {
+                        candidate = df === 0 || dr === 0;
+                    }
+                    else if (type === 5) {
+                        candidate = df === 0 || dr === 0 || df === dr;
+                    }
+                }
+            }
+
+            if (!candidate) {
                 continue;
             }
 
-            const movingPiece =
-                Math.abs(this.board.pieceAt(move.fromSquare));
-            this.board.makeMove(move);
+            const movingPiece = Math.abs(move.piece);
+            board.makeMove(move);
 
-            let givesCheck;
+            let illegal, givesCheck;
 
             try {
-                givesCheck = this.board.isInCheck();
+                const ownKing =
+                    board.sideToMove > 0 ? board.blackKing : board.whiteKing;
+                illegal = Attack.isSquareAttacked(
+                    board, ownKing, board.sideToMove > 0
+                );
+                givesCheck = !illegal && !promotion && board.isInCheck();
             }
 
             finally {
-                this.board.undoMove();
+                board.undoMove();
+            }
+
+            if (illegal) {
+                continue;
+            }
+
+            if (promotion) {
+                quietForcingMoves.push(move);
+                continue;
             }
 
             if (
                 givesCheck &&
                 !(
                     movingPiece === Math.abs(Piece.WQ) &&
-                    this.board.pieceCount() >=
+                    board.pieceCount() >=
                         QSEARCH_QUIET_QUEEN_MIN_NON_KING_PIECES &&
-                    this.board.pieceCount() <=
+                    board.pieceCount() <=
                         QSEARCH_QUIET_QUEEN_MAX_NON_KING_PIECES
                 )
             ) {
@@ -773,6 +984,9 @@ export default class Search {
             rootMove: tiedMoves[0],
             score: -SearchConstants.INFINITY
         };
+
+        // Full-window re-search scores (C3): exact by construction.
+        const verifiedScores = new Map();
 
         const useIsolatedVerificationTable =
             nonPawnMaterial <= 1;
@@ -829,13 +1043,23 @@ export default class Search {
 
                 }
 
+                verifiedScores.set(rootMove.move.key, score);
+
                 const scoreDelta =
                     score - bestVerified.score;
+                const tieTolerance =
+                    ROOT_TIE_MATE_AWARE &&
+                    (
+                        Math.abs(score) >= SearchConstants.MATE_THRESHOLD ||
+                        Math.abs(bestVerified.score) >= SearchConstants.MATE_THRESHOLD
+                    )
+                        ? 0
+                        : ROOT_TIE_VERIFY_SCORE_TOLERANCE;
 
                 if (
-                    scoreDelta > ROOT_TIE_VERIFY_SCORE_TOLERANCE ||
+                    scoreDelta > tieTolerance ||
                     (
-                        Math.abs(scoreDelta) <= ROOT_TIE_VERIFY_SCORE_TOLERANCE &&
+                        Math.abs(scoreDelta) <= tieTolerance &&
                         this.rootTiePreference(rootMove) >
                             this.rootTiePreference(bestVerified.rootMove)
                     )
@@ -870,10 +1094,11 @@ export default class Search {
             const verifiedRootMoves =
                 result.rootMoves
                     .map(rootMove =>
-                        rootMove.move.key === bestVerified.rootMove.move.key
+                        verifiedScores.has(rootMove.move.key)
                             ? {
                                 ...rootMove,
-                                score: bestVerified.score,
+                                score: verifiedScores.get(rootMove.move.key),
+                                bound: "exact",
                                 verified: true
                             }
                             : rootMove
@@ -884,8 +1109,9 @@ export default class Search {
 
             if (!this.hasRepetitionHistory()) {
 
-                this.tt.store(
-                    this.board.hashKey,
+                this.tt.storeLH(
+                this.board.hashLo,
+                this.board.hashHi,
                     depth,
                     scoreToTT(
                         bestVerified.score,
@@ -907,6 +1133,217 @@ export default class Search {
         }
 
         return result;
+
+    }
+
+    //----------------------------------
+    // rescoreRootMoves (C3)
+    //
+    // Give the listed root moves EXACT scores with fresh full-window
+    // searches, so callers that choose between root moves (opening
+    // variety, difficulty, diagnostics) never compare a bound with a
+    // real score. Runs after a search has finished (no deadline);
+    // `depth` is the root depth, children are searched at depth - 1
+    // like the root loop does. Returns a new array; moves already
+    // exact at `depth` are kept as they are.
+    //----------------------------------
+
+    rescoreRootMoves(rootMoves, depth, keys = null) {
+
+        if (!Array.isArray(rootMoves) || depth < 1) {
+            return rootMoves;
+        }
+
+        const savedDeadline = this.searchDeadlineMs;
+        const savedQuiet = this.searchQuiet;
+
+        this.searchDeadlineMs = null;
+        this.searchQuiet = true;
+
+        try {
+
+            return rootMoves
+                .map(rootMove => {
+
+                    if (
+                        (keys && !keys.has(rootMove.move.key)) ||
+                        (rootMove.bound === "exact" && rootMove.depth === depth)
+                    ) {
+                        return rootMove;
+                    }
+
+                    this.board.makeMove(rootMove.move);
+
+                    let score;
+
+                    try {
+                        score = -this.negamax(
+                            depth - 1,
+                            -SearchConstants.INFINITY,
+                            SearchConstants.INFINITY,
+                            1,
+                            false
+                        );
+                    }
+                    finally {
+                        this.board.undoMove();
+                    }
+
+                    this.rootRescores = (this.rootRescores ?? 0) + 1;
+
+                    return {
+                        ...rootMove,
+                        score,
+                        bound: "exact",
+                        depth,
+                        rescored: true
+                    };
+
+                })
+                .sort((a, b) => b.score - a.score);
+
+        }
+
+        finally {
+            this.searchDeadlineMs = savedDeadline;
+            this.searchQuiet = savedQuiet;
+        }
+
+    }
+
+    //----------------------------------
+    // Q4 (reworked after the Codex review): when the clock cuts off an
+    // iteration, root moves that FINISHED were searched one ply deeper
+    // than `result`. Publish one of them instead of `result.bestMove`
+    // only when that is provably safe:
+    //   1. the first move searched in the interrupted iteration is the
+    //      published best move, so the comparison is against the move
+    //      we would otherwise play, at the same new depth;
+    //   2. that first move's score is EXACT -- no unresolved aspiration
+    //      fail-low/high (an unresolved fail means we do not know its
+    //      real score, so nothing can be proven better than it);
+    //   3. the candidate's score is EXACT or a LOWER bound (a root
+    //      fail-high), and strictly above the first move's exact score.
+    // Mirrors Stockfish: a root move becomes best only once its own
+    // search completed with score > alpha; an aborted iteration keeps
+    // the previous result otherwise. Unsearched moves keep their
+    // previous-depth entries, after the new-depth ones.
+    //----------------------------------
+
+    adoptPartialIteration(result, depth) {
+
+        const p = this.partialRoot;
+
+        if (
+            !p ||
+            p.depth !== depth ||
+            p.rootMoves.length === 0
+        ) {
+            return result;
+        }
+
+        //----------------------------------
+        // No completed iteration yet (depth 1 interrupted): adopt
+        // the best exactly-scored root move searched so far. At
+        // depth 1 the window is full and root PVS is off, so every
+        // completed root move is exact; at deeper depths only exact
+        // moves qualify, exactly as in the path below. This is what
+        // keeps a depth-1 timeout from falling back to an unsearched
+        // move: a searched move, even at depth 1, beats the
+        // fallback. The hard deadline is untouched -- the search
+        // still stops on time; only what is published changes.
+        //----------------------------------
+
+        if (!result || !result.bestMove) {
+
+            let candidate = null;
+
+            for (const rootMove of p.rootMoves) {
+
+                if (
+                    rootMove.bound === "exact" &&
+                    (candidate === null || rootMove.score > candidate.score)
+                ) {
+                    candidate = rootMove;
+                }
+
+            }
+
+            if (candidate === null) {
+                return result;
+            }
+
+            this.partialAdoptions =
+                (this.partialAdoptions ?? 0) + 1;
+
+            return {
+                bestMove: candidate.move,
+                bestScore: candidate.score,
+                rootBound: candidate.bound,
+                rootMoves:
+                    p.rootMoves
+                        .slice()
+                        .sort((a, b) => b.score - a.score),
+                partialDepth: depth
+            };
+
+        }
+
+        if (p.rootMoves.length < 2) {
+            return result;
+        }
+
+        const first = p.rootMoves[0];
+
+        if (
+            first.move.key !== result.bestMove.key ||
+            first.bound !== "exact"
+        ) {
+            return result;
+        }
+
+        let candidate = null;
+
+        for (let i = 1; i < p.rootMoves.length; i++) {
+
+            const rootMove = p.rootMoves[i];
+
+            if (
+                (rootMove.bound === "exact" || rootMove.bound === "lower") &&
+                rootMove.score > first.score &&
+                (candidate === null || rootMove.score > candidate.score)
+            ) {
+                candidate = rootMove;
+            }
+
+        }
+
+        if (candidate === null) {
+            return result;
+        }
+
+        this.partialAdoptions =
+            (this.partialAdoptions ?? 0) + 1;
+
+        const searchedKeys =
+            new Set(p.rootMoves.map(rootMove => rootMove.move.key));
+
+        const rootMoves = [
+            ...p.rootMoves
+                .slice()
+                .sort((a, b) => b.score - a.score),
+            ...(result.rootMoves || [])
+                .filter(rootMove => !searchedKeys.has(rootMove.move.key))
+        ];
+
+        return {
+            ...result,
+            bestMove: candidate.move,
+            bestScore: candidate.score,
+            rootBound: candidate.bound,
+            rootMoves,
+            partialDepth: depth
+        };
 
     }
 
@@ -1099,6 +1536,47 @@ export default class Search {
 
     }
 
+    //----------------------------------
+    // Time-aware plateau gate (Lichess audit 2026-12-09). The old
+    // depth-7 root-plateau stop counts fail-hard root rows that merely
+    // equal alpha (upper bounds, C3), so it fires in most positions
+    // and ended healthy-clock searches with most of the budget unused.
+    // With options.plateauGate the stop may only fire after a minimum
+    // share of the budget (never later than the Q5 soft limit) and
+    // only when the root score is stable across the last two
+    // completed iterations. No gate => old behaviour.
+    //----------------------------------
+
+    plateauGateAllowsStop(options, prevScore, score) {
+
+        const gate = options.plateauGate;
+
+        if (!gate) {
+            return true;
+        }
+
+        if (
+            Number.isFinite(gate.scoreBandCp) &&
+            Math.abs(score - prevScore) > gate.scoreBandCp
+        ) {
+            return false;
+        }
+
+        if (Number.isFinite(gate.minStopMs)) {
+
+            const cap =
+                this.searchSoftDeadlineMs ?? Infinity;
+
+            if (performance.now() < Math.min(gate.minStopMs, cap)) {
+                return false;
+            }
+
+        }
+
+        return true;
+
+    }
+
     searchRoot(maxDepth = 1, options = {}) {
 
         const rootSideToMove =
@@ -1106,6 +1584,21 @@ export default class Search {
 
         this.searchDeadlineMs =
             options.deadlineMs ?? null;
+
+        // Q5: optional soft limit -- no new iteration starts after it.
+        // It can only end the search earlier than deadlineMs, never later.
+        this.searchSoftDeadlineMs =
+            options.softDeadlineMs ?? null;
+
+        // Idea 18: best-move-stability scaling of the soft limit.
+        const stabilityStartMs = performance.now();
+        const stabilityBaseSpan =
+            this.searchSoftDeadlineMs !== null
+                ? Math.max(0, this.searchSoftDeadlineMs - stabilityStartMs)
+                : 0;
+        let stabilityBestKey = null;
+        let stabilityCount = 0;
+        let stabilityPrevScore = null;
 
         this.searchQuiet =
             options.quiet ?? false;
@@ -1136,12 +1629,21 @@ export default class Search {
 
         let result = null;
         let completedDepth = 0;
+        let interruptedDepth = null;
+        // Plateau gate / telemetry: why the iterative deepening loop ended.
+        let stopReason = "depth";
+        let plateauDeferred = 0;
 
         let previousScore = 0;
         let previousRootPlateauBestKey = null;
 
-        const fallbackMove =
-            this.pickFallbackMove();
+        // Only the cheap TT half of the fallback runs up front; the
+        // 1-ply static-eval half (~35 evals, ~13ms on a cold process)
+        // runs lazily below, only when no iteration completed, so it
+        // never eats a tight clock's depth-1 budget (time tests,
+        // 2026-12-10: at wtime 150 it made depth 1 never complete).
+        const fallbackTTMove =
+            this.pickFallbackMove({ useStatic: false });
 
         //----------------------------------
         // Iterative Deepening
@@ -1168,7 +1670,41 @@ export default class Search {
 
         ) {
 
-            this.checkSearchDeadline();
+            this.partialRoot = null;
+
+            if (
+                depth > 1 &&
+                result &&
+                this.searchSoftDeadlineMs !== null &&
+                performance.now() >= this.searchSoftDeadlineMs
+            ) {
+                stopReason = "soft";
+                break;
+            }
+
+            // A timeout here used to escape searchRoot entirely and
+            // land in the UCI layer's runSearchSafely, which plays
+            // the first pseudo-legal move unsearched. Breaking
+            // instead keeps the result (or the improved fallback
+            // below, when no iteration completed) -- the hard
+            // deadline still stops the search; only the published
+            // move improves.
+            try {
+
+                this.checkSearchDeadline();
+
+            }
+
+            catch (error) {
+
+                if (error instanceof SearchTimeout) {
+                    interruptedDepth = depth;
+                    break;
+                }
+
+                throw error;
+
+            }
 
             const iterationStart = performance.now();
 
@@ -1211,6 +1747,9 @@ export default class Search {
             catch (error) {
 
                 if (error instanceof SearchTimeout) {
+                    interruptedDepth = depth;
+                        stopReason = "hard";
+                    result = this.adoptPartialIteration(result, depth);
                     break;
                 }
 
@@ -1222,46 +1761,66 @@ export default class Search {
             // Aspiration failed?
             //----------------------------------
 
-            if (
+            // Idea 9: widen the aspiration window geometrically
+            // (delta 25 -> 50 -> 100 -> 200 -> 400, then full window)
+            // on the failing side instead of jumping straight to a
+            // full-window re-search.
 
+            let aspAlpha = alpha;
+            let aspBeta = beta;
+            let aspDelta = this.aspirationWindow;
+            let aspTimedOut = false;
+
+            while (
                 depth > 1 &&
-
                 (
-
-                    iterationResult.bestScore <= alpha ||
-
-                    iterationResult.bestScore >= beta
-
+                    iterationResult.bestScore <= aspAlpha ||
+                    iterationResult.bestScore >= aspBeta
                 )
-
             ) {
 
                 this.aspirationResearches++;
+
+                aspDelta *= 2;
+
+                if (aspDelta > ASPIRATION_MAX_DELTA) {
+                    aspAlpha = -SearchConstants.INFINITY;
+                    aspBeta = SearchConstants.INFINITY;
+                }
+                else if (iterationResult.bestScore <= aspAlpha) {
+                    aspAlpha = Math.max(
+                        -SearchConstants.INFINITY,
+                        iterationResult.bestScore - aspDelta
+                    );
+                }
+                else {
+                    aspBeta = Math.min(
+                        SearchConstants.INFINITY,
+                        iterationResult.bestScore + aspDelta
+                    );
+                }
 
                 try {
 
                     iterationResult = this.searchIteration(
                         depth,
-                        -SearchConstants.INFINITY,
-                        SearchConstants.INFINITY
+                        aspAlpha,
+                        aspBeta
                     );
 
                 }
 
                 catch (error) {
 
-                    //----------------------------------
-                    // The full-window re-search was interrupted
-                    // before producing a trustworthy result.
-                    // iterationResult still holds the failed
-                    // narrow-window bound from just above -- that
-                    // is only a lower/upper bound, not a real
-                    // score, and must never be published. Discard
-                    // it and stop iterating; `result` still holds
-                    // the last fully completed, trusted depth.
-                    //----------------------------------
+                    // Interrupted before a trustworthy result: keep
+                    // the last completed depth (plus Q4's partial
+                    // adoption) and stop iterating.
 
                     if (error instanceof SearchTimeout) {
+                        interruptedDepth = depth;
+                        stopReason = "hard";
+                        result = this.adoptPartialIteration(result, depth);
+                        aspTimedOut = true;
                         break;
                     }
 
@@ -1269,6 +1828,17 @@ export default class Search {
 
                 }
 
+                if (
+                    aspAlpha === -SearchConstants.INFINITY &&
+                    aspBeta === SearchConstants.INFINITY
+                ) {
+                    break;
+                }
+
+            }
+
+            if (aspTimedOut) {
+                break;
             }
 
             //----------------------------------
@@ -1278,10 +1848,84 @@ export default class Search {
             // interrupted. Commit it as the new trusted result.
             //----------------------------------
 
+            const prevIterScore = previousScore;
+
             result = iterationResult;
+
+            //----------------------------------
+            // Idea 18: best-move stability. Once the soft limit is in
+            // use (clock mode), rescale it after every completed
+            // iteration: a best move unchanged for 3+ iterations gets
+            // 0.6x of the base share, 1-2 iterations 0.85x, a move that
+            // just changed 1.3x; a score drop of 30+ cp since the last
+            // iteration adds another 1.25x. Never past the hard deadline.
+            // Note (Codex review 2, 2026-12-14): the plateau gate's
+            // minimum is capped by this EFFECTIVE soft deadline, so a
+            // stable 0.6x soft (55% base -> 33% of the budget; 45% ->
+            // 27%) sits below the nominal 40% plateau minimum - stable
+            // positions can stop at the shrunken soft limit, not at 40%.
+            // Intended ("never later than soft"); the 40% is not a floor.
+            //----------------------------------
+
+            if (
+                Search.STABILITY_TIME &&
+                this.searchSoftDeadlineMs !== null &&
+                result.bestMove
+            ) {
+
+                if (result.bestMove.key === stabilityBestKey) {
+                    stabilityCount++;
+                } else {
+                    stabilityCount = 0;
+                    stabilityBestKey = result.bestMove.key;
+                }
+
+                let factor =
+                    depth <= 1
+                        ? 1
+                        : stabilityCount >= 3
+                            ? 0.6
+                            : stabilityCount >= 1
+                                ? 0.85
+                                : 1.3;
+
+                if (
+                    stabilityPrevScore !== null &&
+                    Math.abs(result.bestScore) < SearchConstants.MATE_THRESHOLD &&
+                    stabilityPrevScore - result.bestScore >= 30
+                ) {
+                    factor *= 1.25;
+                }
+
+                stabilityPrevScore = result.bestScore;
+
+                let soft = stabilityStartMs + stabilityBaseSpan * factor;
+
+                if (this.searchDeadlineMs !== null) {
+                    soft = Math.min(soft, this.searchDeadlineMs);
+                }
+
+                this.searchSoftDeadlineMs = soft;
+                this.stabilityFactor = factor;
+
+            }
 
             previousScore = result.bestScore;
             completedDepth = depth;
+
+            // Mate stop (Coach 2.0.0): a completed iteration's root score is
+            // exact; once it is a WINNING mate in N and depth >= 2N+2 the
+            // mate is confirmed and deeper search cannot improve on it.
+            if (
+                options.mateStop === true &&
+                result.bestMove &&
+                result.bestScore >= SearchConstants.MATE_THRESHOLD &&
+                completedDepth >=
+                    2 * Math.ceil((SearchConstants.MATE - result.bestScore) / 2) + 2
+            ) {
+                stopReason = "mate";
+                break;
+            }
 
             if (
                 options.rootPlateauEarlyStop === true &&
@@ -1295,7 +1939,17 @@ export default class Search {
                     completedDepth >= ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH &&
                     previousRootPlateauBestKey === result.bestMove.key
                 ) {
-                    break;
+                    if (
+                        this.plateauGateAllowsStop(
+                            options,
+                            prevIterScore,
+                            result.bestScore
+                        )
+                    ) {
+                        stopReason = "plateau";
+                        break;
+                    }
+                    plateauDeferred++;
                 }
 
                 previousRootPlateauBestKey = result.bestMove.key;
@@ -1354,6 +2008,10 @@ export default class Search {
 
         if (!result) {
 
+            const fallbackMove =
+                fallbackTTMove ??
+                this.pickFallbackMove({ useTT: false });
+
             result = {
                 bestMove: fallbackMove,
                 bestScore: 0,
@@ -1375,12 +2033,19 @@ export default class Search {
         result =
             this.verifyRootTie(completedDepth, result);
 
-        const pv =
+        let pv =
             completedDepth > 0 && result.bestMove
                 ? this.buildPV()
                 : result.bestMove
                     ? [result.bestMove]
                     : [];
+
+        if (
+            result.bestMove &&
+            (pv.length === 0 || pv[0].key !== result.bestMove.key)
+        ) {
+            pv = [result.bestMove];
+        }
 
         if (
             !this.searchQuiet &&
@@ -1456,6 +2121,7 @@ export default class Search {
             );
 
         this.searchDeadlineMs = null;
+        this.searchSoftDeadlineMs = null;
         this.searchQuiet = false;
         this.profileEnabled = false;
         this.board.profileEnabled = false;
@@ -1504,6 +2170,24 @@ export default class Search {
 
             rootMoves: result.rootMoves,
 
+            // C3: honest labels for diagnostics. rootBound is the
+            // bound type of the published iteration's root score
+            // (always "exact" for a completed iteration, since
+            // aspiration failures are re-searched full-window);
+            // interruptedDepth is the depth whose iteration the
+            // clock cut off (null if none was cut off).
+            rootBound: result.rootBound ?? null,
+
+            completedDepth,
+
+            interruptedDepth,
+
+            stopReason,
+
+            plateauDeferred,
+
+            partialDepth: result.partialDepth ?? null,
+
             pv
 
         };
@@ -1511,14 +2195,16 @@ export default class Search {
     }
 
     searchIteration(
-
         depth,
-
         alpha = -SearchConstants.INFINITY,
-
         beta = SearchConstants.INFINITY
-
     ) {
+
+        // Singular extensions: per-ply excluded move (-1 = none) and the
+        // root depth used to cap extensions.
+        this.seExcluded ??= new Int32Array(256).fill(-1);
+        this.seRootDepth = depth;
+
 
         //----------------------------------
         // Search
@@ -1545,6 +2231,14 @@ export default class Search {
 
         const rootMoves = [];
 
+        // Q4: live view of this (possibly interrupted) iteration.
+        this.partialRoot = {
+            depth,
+            alphaOriginal,
+            beta,
+            rootMoves
+        };
+
         let t =
             this.profileEnabled
                 ? performance.now()
@@ -1570,10 +2264,9 @@ export default class Search {
 
             this.hasRepetitionHistory()
                 ? null
-                : this.tt.probe(
-
-                    this.board.hashKey
-
+                : this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
                 );
 
         const ttMove =
@@ -1694,6 +2387,8 @@ export default class Search {
 
             let score;
 
+            const rootWindowAlpha = alpha;
+
             try {
 
                 const rootGivesCheck =
@@ -1724,19 +2419,48 @@ export default class Search {
                             : 0
                     );
 
-                score = -this.negamax(
+                // Idea 9: PVS at the root -- moves after the first
+                // get a null-window scout; only a scout that beats
+                // alpha (below beta) is re-searched with the full
+                // window, so the published score is never a scout.
+                if (rootMoveIndex > 1 && depth >= 2) {
 
-                    childDepth,
+                    score = -this.negamax(
+                        childDepth,
+                        -alpha - 1,
+                        -alpha,
+                        1,
+                        false
+                    );
 
-                    -beta,
+                    if (score > alpha && score < beta) {
 
-                    -alpha,
+                        this.rootPvsResearches =
+                            (this.rootPvsResearches ?? 0) + 1;
 
-                    1, 
-                    
-                    false
+                        score = -this.negamax(
+                            childDepth,
+                            -beta,
+                            -alpha,
+                            1,
+                            false
+                        );
 
-                );
+                    }
+
+                }
+
+                else {
+
+                    score = -this.negamax(
+                        childDepth,
+                        -beta,
+                        -alpha,
+                        1,
+                        false
+                    );
+
+                }
 
             }
 
@@ -1767,7 +2491,11 @@ export default class Search {
 
                 uci: moveToLabUci(move),
 
-                score
+                score,
+
+                bound: rootScoreBound(score, rootWindowAlpha, beta),
+
+                depth
 
             });
 
@@ -1872,9 +2600,9 @@ export default class Search {
 
         if (!this.hasRepetitionHistory()) {
 
-            this.tt.store(
-
-                this.board.hashKey,
+            this.tt.storeLH(
+                this.board.hashLo,
+                this.board.hashHi,
 
                 depth,
 
@@ -1897,7 +2625,18 @@ export default class Search {
 
             bestScore,
 
-            rootMoves
+            rootMoves,
+
+            rootBound:
+                flag === TTFlag.EXACT
+                    ? "exact"
+                    : flag === TTFlag.LOWER
+                        ? "lower"
+                        : "upper",
+
+            searchedMoves: rootMoves.length,
+
+            totalMoves: moves.length
 
         };
 
@@ -1928,14 +2667,17 @@ export default class Search {
         // Transposition Table Probe
         //----------------------------------
 
+        // Singular extensions: move excluded at this ply (-1 = none).
+        const seExcludedKey =
+            this.seExcluded && ply < 256 ? this.seExcluded[ply] : -1;
+
         const ttEntry =
 
-            repetitionHistory
+            repetitionHistory || seExcludedKey >= 0
                 ? null
-                : this.tt.probe(
-
-                    this.board.hashKey
-
+                : this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
                 );
 
             let ttMove = null;
@@ -2064,6 +2806,7 @@ export default class Search {
         };
 
         if (
+            seExcludedKey < 0 &&
             this.canReverseFutilityPrune(
                 depth,
                 alpha,
@@ -2077,6 +2820,32 @@ export default class Search {
             this.reverseFutilityCutoffs++;
 
             return beta;
+
+        }
+
+        // Idea 14: razoring. At depth 1-2 in a non-PV node, a
+        // static eval far below alpha drops straight into qsearch;
+        // if qsearch confirms the fail-low, return it.
+        if (
+            RAZORING_ENABLED &&
+            !isRoot &&
+            !inCheck &&
+            depth <= RAZOR_MAX_DEPTH &&
+            seExcludedKey < 0 &&
+            beta === alpha + 1 &&
+            Math.abs(alpha) < SearchConstants.MATE_THRESHOLD &&
+            Math.abs(beta) < SearchConstants.MATE_THRESHOLD &&
+            getStaticEval() + RAZOR_MARGIN_BASE +
+                RAZOR_MARGIN_PER_DEPTH * depth < alpha
+        ) {
+
+            const razorScore =
+                this.quiescence(alpha, alpha + 1, ply, 0);
+
+            if (razorScore <= alpha) {
+                this.razorCutoffs = (this.razorCutoffs ?? 0) + 1;
+                return razorScore;
+            }
 
         }
 
@@ -2096,7 +2865,10 @@ export default class Search {
                         ? this.board.whitePieces
                         : this.board.blackPieces;
 
+                // Idea 2: any non-pawn piece is enough (usual zugzwang guard).
                 const hasHeavyPiece =
+                    sidePieces.knights.length +
+                    sidePieces.bishops.length +
                     sidePieces.rooks.length +
                     sidePieces.queens.length > 0;
 
@@ -2126,9 +2898,18 @@ export default class Search {
 
                     try {
 
+                        // Idea 2: adaptive R = 3 + depth/4 + min(3, (eval-beta)/200)
+                        const nullR =
+                            NULL_MOVE_BASE_R +
+                            Math.floor(depth / 4) +
+                            Math.min(
+                                3,
+                                Math.floor((getStaticEval() - beta) / 200)
+                            );
+
                         nullScore =
                             -this.negamax(
-                                depth - 1 - NULL_MOVE_REDUCTION,
+                                Math.max(0, depth - nullR),
                                 -beta,
                                 -beta + 1,
                                 ply + 1,
@@ -2256,17 +3037,97 @@ export default class Search {
         // Search
         //----------------------------------
 
+        let seTTScore = 0;
+        const seCandidate =
+            (Search.SINGULAR & 3) !== 0 &&
+            !isRoot &&
+            seExcludedKey < 0 &&
+            !inCheck &&
+            ttMove !== null &&
+            !this.isLowMaterialEnding() &&
+            ttEntry !== null &&
+            depth >= SINGULAR_MIN_DEPTH &&
+            ply < 2 * (this.seRootDepth ?? 0) &&
+            ply < 250 &&
+            (ttEntry.flag === TTFlag.LOWER || ttEntry.flag === TTFlag.EXACT) &&
+            ttEntry.depth >= depth - SINGULAR_TT_DEPTH_SLACK &&
+            Math.abs(
+                (seTTScore = scoreFromTT(ttEntry.score, ply))
+            ) < SearchConstants.MATE_THRESHOLD;
+
         let bestScore = -SearchConstants.INFINITY;
 
         let bestMove = null;
 
         let moveIndex = 0;
 
+
+        // Q6: quiet moves searched at this node, for the history malus.
+        const quietsTried = [];
+
             let move;
 
             while ((move = movePicker.next()) !== null) {
 
+                if (move.key === seExcludedKey) {
+                    continue;
+                }
+
+                let seExtend = 0;
+
+                if (seCandidate && move.key === ttMove.key) {
+
+                    const sBeta = seTTScore - SINGULAR_MARGIN * depth;
+                    const sDepth = (depth - 1) >> 1;
+
+                    this.seExcluded[ply] = move.key;
+                    let sScore;
+                    try {
+                        sScore = this.negamax(
+                            sDepth,
+                            sBeta - 1,
+                            sBeta,
+                            ply,
+                            false,
+                            extensionsLeft,
+                            false
+                        );
+                    }
+                    finally {
+                        this.seExcluded[ply] = -1;
+                    }
+
+                    this.singularTests = (this.singularTests ?? 0) + 1;
+
+                    if (sScore < sBeta) {
+                        if ((Search.SINGULAR & 1) !== 0) {
+                            seExtend = 1;
+                            this.singularExtensions =
+                                (this.singularExtensions ?? 0) + 1;
+                        }
+                    }
+                    else if ((Search.SINGULAR & 2) !== 0 && sBeta >= beta) {
+                        this.multiCuts = (this.multiCuts ?? 0) + 1;
+                        return sBeta;
+                    }
+
+                }
+
+
+                const seePruneCandidate =
+                    this.canSeePrune(
+                        depth,
+                        alpha,
+                        beta,
+                        isRoot,
+                        inCheck,
+                        moveIndex,
+                        move,
+                        killers
+                    );
+
                 const pruneLateMoveCandidate =
+                    seePruneCandidate ||
                     this.canLateMovePrune(
                         depth,
                         alpha,
@@ -2331,7 +3192,7 @@ export default class Search {
                         ? 1
                         : 0;
 
-                const childDepth = depth - 1 + extend;
+                const childDepth = depth - 1 + Math.max(extend, seExtend);
 
                 const childExtensions = extensionsLeft - extend;
 
@@ -2340,7 +3201,11 @@ export default class Search {
                     !givesCheck
                 ) {
 
-                    this.lateMovePrunes++;
+                    if (seePruneCandidate) {
+                        this.seePrunes = (this.seePrunes ?? 0) + 1;
+                    } else {
+                        this.lateMovePrunes++;
+                    }
 
                     t =
                         this.profileEnabled
@@ -2408,11 +3273,36 @@ export default class Search {
                         // discovered checks.
                         //----------------------------------
 
+                        const pvNode = beta - alpha > 1;
+
+                        // Idea 1: low-material endings (<= 2 non-pawn
+                        // pieces on the board) keep the v1 rule exactly
+                        // (flat 1 ply, depth >= 5, move index >= 4).
+                        const lowMaterial =
+                            this.isLowMaterialEnding();
+
+                        const lmrR =
+                            lowMaterial
+                                ? LMR_V1_REDUCTION
+                                : lmrReduction(depth, moveIndex, pvNode);
+
                         const reduceMove =
 
-                            depth >= LMR_MIN_DEPTH &&
+                            lmrR > 0 &&
 
-                            moveIndex >= LMR_MIN_MOVE_INDEX &&
+                            depth >= (
+                                lowMaterial
+                                    ? LMR_V1_MIN_DEPTH
+                                    : LMR_MIN_DEPTH
+                            ) &&
+
+                            moveIndex >= (
+                                lowMaterial
+                                    ? LMR_V1_MIN_MOVE_INDEX
+                                    : pvNode
+                                        ? LMR_PV_MIN_MOVE_INDEX
+                                        : LMR_MIN_MOVE_INDEX
+                            ) &&
 
                             !move.isCapture() &&
 
@@ -2431,7 +3321,7 @@ export default class Search {
                             score =
                                 -this.negamax(
 
-                                    depth - 1 - LMR_REDUCTION,
+                                    Math.max(1, childDepth - lmrR),
 
                                     -alpha - 1,
 
@@ -2570,6 +3460,10 @@ export default class Search {
 
                 }
 
+                if (!move.isCapture() && !move.isPromotion()) {
+                    quietsTried.push(move);
+                }
+
                 moveIndex++;
 
 
@@ -2622,23 +3516,22 @@ export default class Search {
                     //----------------------------------
                     // History Heuristic
                     //----------------------------------
+                    // Q6: history gravity + malus. The cutoff move gets
+                    // +bonus, every quiet searched before it gets
+                    // -bonus; h += b - h*|b|/HISTORY_MAX keeps values
+                    // inside +/-HISTORY_MAX (below the killer scores).
                     if (!move.isPromotion()) {
 
-                        this.history
+                        const bonus =
+                            Math.min(HISTORY_MAX_BONUS, depth * depth);
 
-                            [
+                        this.updateHistory(move, bonus);
 
-                                move.fromSquare
-
-                            ]
-
-                            [
-
-                                move.toSquare
-
-                            ]
-
-                        += depth * depth;
+                        for (const quiet of quietsTried) {
+                            if (quiet.key !== key) {
+                                this.updateHistory(quiet, -bonus);
+                            }
+                        }
 
                     }
                 }
@@ -2654,6 +3547,10 @@ export default class Search {
             !movePicker.quietGenerated
         ) {
             this.lazyQuietGenerationSkips++;
+        }
+
+        if (seExcludedKey >= 0 && moveIndex === 0) {
+            return alpha;
         }
 
         if (moveIndex === 0) {
@@ -2686,11 +3583,10 @@ export default class Search {
         // Store Position
         //----------------------------------
 
-        if (!repetitionHistory) {
-
-            this.tt.store(
-
-                this.board.hashKey,
+        if (!repetitionHistory && seExcludedKey < 0) {
+            this.tt.storeLH(
+                this.board.hashLo,
+                this.board.hashHi,
 
                 depth,
 
@@ -2733,21 +3629,22 @@ export default class Search {
             !repetitionHistory &&
             this.board.pieceCount() >=
                 QSEARCH_TT_MIN_NON_KING_PIECES;
-        const qttKey =
+        const qttMix =
             qttEligible
-                ? this.qsearchTableKey(
-                    this.board.hashKey,
+                ? this.qsearchKeyMix(
                     qPly,
                     this.board.halfMoveClock
                 )
                 : null;
+        const qttLo = qttEligible ? this.board.hashLo ^ qttMix[0] : 0;
+        const qttHi = qttEligible ? this.board.hashHi ^ qttMix[1] : 0;
 
         if (qttEligible) {
 
             this.qttProbes++;
 
             const qttEntry =
-                this.qtt.probe(qttKey);
+                this.qtt.probeLH(qttLo, qttHi);
 
             if (qttEntry) {
 
@@ -2803,8 +3700,9 @@ export default class Search {
                 flag = TTFlag.LOWER;
             }
 
-            this.qtt.store(
-                qttKey,
+            this.qtt.storeLH(
+                qttLo,
+                qttHi,
                 0,
                 scoreToTT(score, ply),
                 flag,
@@ -2816,6 +3714,21 @@ export default class Search {
         }
 
         return score;
+
+    }
+
+    sideHasOnlyKingAndPawns() {
+
+        const side = this.board.sideToMove > 0
+            ? this.board.whitePieces
+            : this.board.blackPieces;
+
+        return (
+            side.knights.length === 0 &&
+            side.bishops.length === 0 &&
+            side.rooks.length === 0 &&
+            side.queens.length === 0
+        );
 
     }
 
@@ -2841,6 +3754,31 @@ export default class Search {
             if (standPat >= beta) {
 
                 return beta;
+
+            }
+
+            //----------------------------------
+            // Stalemate guard at the quiescence ply cap: no move
+            // generation happens below, so a stalemate here must
+            // still score 0. This is the only guard that runs
+            // before move generation -- everywhere else the guard
+            // runs after it (see below), where a non-empty move
+            // list already proves a legal move exists. The cheap
+            // king/pawn-only test below needs no move list.
+            // No legal move and not in check is a draw, not the
+            // static eval.
+            //----------------------------------
+
+            if (
+                qPly >= MAX_Q_PLY &&
+                this.sideHasOnlyKingAndPawns() &&
+                !this.legalMoveGenerator.hasLegalKingOrPawnMove(inCheck)
+            ) {
+
+                this.qsearchStalemates =
+                    (this.qsearchStalemates ?? 0) + 1;
+
+                return SearchConstants.DRAW;
 
             }
 
@@ -2877,6 +3815,46 @@ export default class Search {
         if (inCheck && moves.length === 0) {
 
             return -SearchConstants.MATE + ply;
+
+        }
+
+        //----------------------------------
+        // Stalemate guard: no legal capture or quiet forcing
+        // move. Before standing pat on that, make sure the side
+        // has ANY legal move. This runs AFTER move generation on
+        // purpose -- a non-empty move list (every qsearch move
+        // is legal) already proves a legal move exists, so the
+        // guard only ever runs when it could actually fire.
+        // King+pawns-only sides use the cheap no-allocation test;
+        // other sides try the allocation-free quick proof first
+        // (pawn push, king flight, or a non-aligned piece's move)
+        // and only pay for full move generation when the quick
+        // proof cannot certify a move. None and not in check =
+        // stalemate = draw.
+        //----------------------------------
+
+        if (
+            !inCheck &&
+            moves.length === 0
+        ) {
+
+            const kingAndPawnsOnly =
+                this.sideHasOnlyKingAndPawns();
+
+            const hasLegalMove =
+                kingAndPawnsOnly
+                    ? this.legalMoveGenerator.hasLegalKingOrPawnMove(inCheck)
+                    : this.legalMoveGenerator.hasLegalMoveQuick() ||
+                        this.legalMoveGenerator.hasLegalMove();
+
+            if (!hasLegalMove) {
+
+                this.qsearchStalemates =
+                    (this.qsearchStalemates ?? 0) + 1;
+
+                return SearchConstants.DRAW;
+
+            }
 
         }
 
@@ -2988,6 +3966,27 @@ export default class Search {
 
     }
 
+    // int32-pair version of the qsearchTableKey() context mix,
+    // memoised per (qPly, halfMoveClock): returns [mixLo, mixHi]
+    // with hashLo ^ mixLo / hashHi ^ mixHi equal to the BigInt key.
+    qsearchKeyMix(qPly, halfMoveClock) {
+
+        const id = (halfMoveClock + 1) * 4096 + (qPly + 1);
+        let mix = QSEARCH_MIX_CACHE.get(id);
+
+        if (mix === undefined) {
+            const context =
+                BigInt(qPly + 1) |
+                (BigInt(halfMoveClock + 1) << 8n);
+            const v = (context * QSEARCH_TT_HASH_MIX) & QSEARCH_TT_HASH_MASK;
+            mix = [Number(v & 0xffffffffn) | 0, Number(v >> 32n) | 0];
+            QSEARCH_MIX_CACHE.set(id, mix);
+        }
+
+        return mix;
+
+    }
+
     qsearchTableKey(
         hash,
         qPly,
@@ -3004,6 +4003,70 @@ export default class Search {
             ) & QSEARCH_TT_HASH_MASK;
 
         return hash ^ contextMix;
+
+    }
+
+    updateHistory(move, bonus) {
+
+        const row = this.history[move.fromSquare];
+        const h = row[move.toSquare];
+
+        row[move.toSquare] =
+            h + bonus - Math.trunc(h * Math.abs(bonus) / HISTORY_MAX);
+
+    }
+
+    canSeePrune(
+        depth,
+        alpha,
+        beta,
+        isRoot,
+        inCheck,
+        moveIndex,
+        move,
+        killers
+    ) {
+
+        if (
+            !Search.SEE_PRUNING ||
+            isRoot ||
+            inCheck ||
+            moveIndex === 0 ||
+            beta !== alpha + 1 ||
+            move.isPromotion() ||
+            Math.abs(alpha) >= SearchConstants.MATE_THRESHOLD ||
+            Math.abs(beta) >= SearchConstants.MATE_THRESHOLD
+        ) {
+            return false;
+        }
+
+        if (move.isCapture()) {
+
+            if (depth > SEE_PRUNE_CAPTURE_MAX_DEPTH) return false;
+
+            const see =
+                move.seeScore !== undefined
+                    ? move.seeScore
+                    : SEE.evaluateCapture(this.board, move);
+
+            return see < -SEE_PRUNE_CAPTURE_MARGIN * depth;
+
+        }
+
+        if (
+            depth > SEE_PRUNE_QUIET_MAX_DEPTH ||
+            move.key === killers[0] ||
+            move.key === killers[1] ||
+            Math.abs(move.piece) === Piece.WK ||
+            move.isCastle?.()
+        ) {
+            return false;
+        }
+
+        return (
+            SEE.evaluateMove(this.board, move) <
+                -SEE_PRUNE_QUIET_MARGIN * depth * depth
+        );
 
     }
 
@@ -3251,7 +4314,51 @@ export default class Search {
             "***** NEW BESTMOVE *****"
         );
 
+        // No legal moves (checkmate or stalemate): there is nothing to
+        // search. searchRoot() would build its iteration table from a
+        // null best move and throw, so answer directly instead.
+        if (this.legalMoveGenerator.generateMoves().length === 0) {
+            return this.noLegalMoveResult();
+        }
+
         return this.searchRoot(depth, options);
+
+    }
+
+    noLegalMoveResult() {
+
+        const rootSideToMove =
+            this.board.sideToMove;
+
+        // Side to move is mated (-MATE) or stalemated (0).
+        const score =
+            this.board.isInCheck()
+                ? -SearchConstants.MATE
+                : 0;
+
+        this.lastSearchScore =
+            this.toWhiteRelativeScore(score, rootSideToMove);
+
+        return {
+            move: null,
+            notation: null,
+            uci: null,
+            evaluation: (this.lastSearchScore / 100).toFixed(2),
+            depth: 0,
+            nodes: 0,
+            leafNodes: 0,
+            cutoffs: 0,
+            elapsedMs: "0.00",
+            nps: 0,
+            rootMoves: [],
+            rootBound: null,
+            completedDepth: 0,
+            interruptedDepth: null,
+            stopReason: "nomoves",
+            plateauDeferred: 0,
+            partialDepth: null,
+            pv: []
+        };
 
     }
 
@@ -3273,14 +4380,131 @@ export default class Search {
 
     }
 
-    pickFallbackMove() {
+    //----------------------------------
+    // Fallback Move
+    //
+    // Played only when no iteration completed at all (depth 1
+    // itself timed out, or the clock was already gone when the
+    // search started). The old version returned moves[0] -- the
+    // first pseudo-legal move in generator order, unsearched.
+    // At bullet time controls that played a blind move in 152 of
+    // the stalemate-match games. This version spends ~35 cheap
+    // static evals (one per root move) to play something sane:
+    //
+    //   1. the transposition-table move, if a previous search
+    //      left one for this exact position and it is still legal;
+    //   2. otherwise a 1-ply static-eval pick over all legal
+    //      moves, in the existing move-ordering order (captures by
+    //      SEE/MVV-LVA first) so ordering breaks ties. A capture
+    //      that loses material is charged its (negative) SEE, so
+    //      a queen grabbing a defended pawn does not beat a solid
+    //      quiet move.
+    //
+    // It never searches and never touches a deadline. searchRoot
+    // probes the TT half before the loop and runs the static half
+    // only after the loop, when no iteration completed.
+    //----------------------------------
+
+    // { useTT: false } skips step 1, { useStatic: false } skips step 2
+    // (returns null when there is no TT move). searchRoot probes the TT
+    // before the loop and does the static pick only if it is needed.
+    pickFallbackMove({ useTT = true, useStatic = true } = {}) {
 
         const moves =
             this.legalMoveGenerator.generateMoves();
 
-        return moves.length
-            ? moves[0]
-            : null;
+        if (moves.length === 0) {
+            return null;
+        }
+
+        //----------------------------------
+        // 1. Transposition-table move
+        //----------------------------------
+
+        const ttEntry =
+            !useTT || this.hasRepetitionHistory()
+                ? null
+                : this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
+                );
+
+        if (ttEntry && ttEntry.move) {
+
+            const ttMove =
+                moves.find(move => move.key === ttEntry.move.key);
+
+            if (ttMove) {
+                return ttMove;
+            }
+
+        }
+
+        //----------------------------------
+        // 2. Ordered 1-ply static-eval pick
+        //----------------------------------
+
+        if (!useStatic) {
+            return null;
+        }
+
+        this.moveOrdering.order(
+            moves,
+            [-1, -1],
+            null,
+            this.history
+        );
+
+        let bestMove = moves[0];
+        let bestScore = -SearchConstants.INFINITY;
+
+        // Score every move from the ROOT side's point of view.
+        // After makeMove() the board's side to move is the
+        // opponent, so the default toSideToMoveScore() side would
+        // maximise the opponent's eval (Codex review 2026-12-10:
+        // it declined a free queen).
+        const rootSide = this.board.sideToMove;
+
+        for (const move of moves) {
+
+            this.board.makeMove(move);
+
+            let score;
+
+            try {
+
+                score =
+                    this.toSideToMoveScore(
+                        this.whiteRelativeEval(),
+                        rootSide
+                    );
+
+            }
+
+            finally {
+
+                this.board.undoMove();
+
+            }
+
+            // A losing capture's static gain is an illusion -- the
+            // piece is lost on the reply. Charge the SEE deficit
+            // (seeScore is set by scoreMove() during ordering).
+            if (
+                move.isCapture() &&
+                (move.seeScore ?? 0) < 0
+            ) {
+                score += move.seeScore;
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestMove = move;
+            }
+
+        }
+
+        return bestMove;
 
     }
 
@@ -3288,7 +4512,15 @@ export default class Search {
     // Analyze Position
     //----------------------------------
 
-    analyze(depth = 4) {
+    // analyze(depth, { exact: true }) re-searches every root move with
+    // a full window (C3) so the table shows real scores, not bounds.
+    analyze(depth = 4, options = {}) {
+
+        // Checkmate/stalemate: no root moves to analyze.
+        if (this.legalMoveGenerator.generateMoves().length === 0) {
+            this.noLegalMoveResult();
+            return [];
+        }
 
         const rootSideToMove =
             this.board.sideToMove;
@@ -3296,9 +4528,14 @@ export default class Search {
         const result =
             this.searchRoot(depth);
 
+        const rootMoves =
+            options.exact
+                ? this.rescoreRootMoves(result.rootMoves, result.depth)
+                : result.rootMoves;
+
         console.table(
 
-            result.rootMoves.map(
+            rootMoves.map(
 
                 r => ({
 
@@ -3310,7 +4547,12 @@ export default class Search {
                                 r.score,
                                 rootSideToMove
                             ) / 100
-                        ).toFixed(2)
+                        ).toFixed(2),
+
+                    // upper = "no better than", lower = "at least"
+                    Bound: r.bound ?? "?",
+
+                    Depth: r.depth ?? ""
 
                 })
 
@@ -3318,7 +4560,7 @@ export default class Search {
 
         );
 
-        return result.rootMoves;
+        return rootMoves;
 
     }
 
@@ -3493,9 +4735,13 @@ export default class Search {
         this.leafNodes = 0;
         this.cutoffs = 0;
         this.killerCutoffs = 0;
+        this.razorCutoffs = 0;
         this.pvsResearches = 0;
         this.lmrReductions = 0;
         this.lmrResearches = 0;
+        this.singularTests = 0;
+        this.singularExtensions = 0;
+        this.multiCuts = 0;
         this.reverseFutilityCutoffs = 0;
         this.lazyMovePickerNodes = 0;
         this.lazyQuietGenerationCalls = 0;
@@ -3506,6 +4752,7 @@ export default class Search {
         this.qttCutoffs = 0;
         this.qttStores = 0;
         this.lateMovePrunes = 0;
+        this.seePrunes = 0;
 
         this.board.profileMakeMove = 0;
         this.board.profileUndoMove = 0;
@@ -3582,10 +4829,9 @@ export default class Search {
 
             const entry =
 
-                this.tt.probe(
-
-                    this.board.hashKey
-
+                this.tt.probeLH(
+                    this.board.hashLo,
+                    this.board.hashHi
                 );
 
             if (!entry)
@@ -3593,6 +4839,33 @@ export default class Search {
 
             if (!entry.move)
                 break;
+
+            //----------------------------------
+            // Legality Guard
+            //
+            // A TT slot can hold a move stored for a different
+            // position (index/key collision, or an entry
+            // overwritten mid-walk). Search validates TT moves
+            // before trusting them; the PV walk did not, so a
+            // stale move could appear in the displayed line
+            // (cutechess: "Illegal PV move a5a6"). Only follow
+            // the entry if its move is legal here; otherwise the
+            // PV simply ends. Display-only: search is unchanged.
+            //----------------------------------
+
+            if (PV_LEGALITY_GUARD) {
+
+                const legal =
+                    this.legalMoveGenerator.generateMoves();
+
+                const match = legal.find(
+                    (m) => m.key === entry.move.key
+                );
+
+                if (!match)
+                    break;
+
+            }
 
             pv.push(entry.move);
 

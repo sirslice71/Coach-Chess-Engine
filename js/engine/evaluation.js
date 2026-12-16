@@ -3,23 +3,37 @@
 //======================================
 
 import { Eval } from "./evalconstants.js";
+import { trappedRookScore } from "./trappedrook.js";
 import {
 
     PawnTable,
 
+    PawnEndGameTable,
+
     KnightTable,
+
+    KnightEndGameTable,
 
     BishopTable,
 
+    BishopEndGameTable,
+
     RookTable,
 
+    RookEndGameTable,
+
     QueenTable,
+
+    QueenEndGameTable,
 
     KingMiddleGameTable,
 
     KingEndGameTable,
 
-    mirror
+    mirror,
+    taperSym,
+
+    taper
 
 } 
 from "./pst.js";
@@ -47,9 +61,57 @@ const BISHOP_MOBILITY_DIRECTIONS = [
 
 ];
 
+const ROOK_MOBILITY_DIRECTIONS = [
+
+    [-1, 0], [1, 0],
+
+    [0, -1], [0, 1]
+
+];
+
+const QUEEN_MOBILITY_DIRECTIONS = [
+
+    [-1, -1], [-1, 1],
+
+    [1, -1], [1, 1],
+
+    [-1, 0], [1, 0],
+
+    [0, -1], [0, 1]
+
+];
+
 const PAWN_STRUCTURE_CACHE_ENTRIES = 1 << 15;
 
+// Stopper cap (stopperfix, 2026-12-10): a passed pawn's stopper-quality
+// penalty may cancel the passer's own bonus (passed + promotion danger)
+// times STOPPER_CAP_FRACTION, but never more - a well-stopped passer is
+// worth about an ordinary pawn, not a liability. COACH_STOPPER_CAP=0
+// restores the uncapped penalty.
+const STOPPER_CAP_ON = !(
+    typeof process !== "undefined" &&
+    process.env &&
+    process.env.COACH_STOPPER_CAP === "0"
+);
+// Codex review 2 (2026-12-14, P3): an explicit 0 is honoured (it used to
+// become 1 via "|| 1"); negative/invalid values fall back to the default 1
+// instead of turning the penalty into a bonus. Unset = 1 (unchanged).
+const STOPPER_CAP_FRACTION_RAW =
+    typeof process !== "undefined" && process.env &&
+    process.env.COACH_STOPPER_CAP_FRACTION !== undefined &&
+    process.env.COACH_STOPPER_CAP_FRACTION !== ""
+        ? Number(process.env.COACH_STOPPER_CAP_FRACTION)
+        : NaN;
+const STOPPER_CAP_FRACTION =
+    Number.isFinite(STOPPER_CAP_FRACTION_RAW) && STOPPER_CAP_FRACTION_RAW >= 0
+        ? STOPPER_CAP_FRACTION_RAW
+        : 1;
+
 export default class Evaluation {
+
+    static ENDGAME_SCALING =
+        typeof process === "undefined" ||
+        process.env?.COACH_ENDGAME_SCALING !== "0";
 
     static PAWN_STRUCTURE_CACHE =
         typeof process === "undefined" ||
@@ -75,6 +137,206 @@ export default class Evaluation {
     //==================================
     // Main Evaluation
     //==================================
+
+    //----------------------------------
+    // C2: numeric-only evaluation. Same terms, same summation order
+    // as evaluate().total, without building the breakdown object.
+    // The search hot path uses this; evaluate() stays for the UI,
+    // diagnostics and tests. Equivalence is pinned by a random-
+    // position test (engine_regressions).
+    //----------------------------------
+
+    evaluateTotal() {
+
+        const material = this.material();
+
+        // Call order matches evaluate() (some terms share caches).
+        const centerOccupation = this.evaluateCenterOccupation();
+        const development = this.evaluateDevelopment();
+        const coordination = this.evaluateOpeningPrinciples();
+        const bishopFreedom = this.evaluateBishopFreedom();
+        const queenDiscipline = this.evaluateQueenDiscipline();
+        const castlingUrgency = this.evaluateCastlingUrgency().total;
+
+        const opening =
+            centerOccupation +
+            development +
+            bishopFreedom +
+            queenDiscipline +
+            castlingUrgency +
+            0 +
+            coordination;
+
+        const pieceSquares = this.evaluatePieceSquares();
+        const bishopPair = this.evaluateBishopPair();
+        const activity = this.evaluateRookActivity();
+        const openFiles = this.evaluateRookFileActivity();
+        const rookConnection = this.evaluateKingRookCoordination();
+
+        const outposts = this.evaluateOutposts();
+
+        const position =
+            pieceSquares +
+            activity +
+            0 +
+            openFiles +
+            bishopPair +
+            rookConnection +
+            outposts;
+
+        const pawnShield = this.evaluatePawnShield();
+        const kingSafety = this.evaluateKingSafety();
+        const mopUp = this.evaluateLoneKingMopUp();
+
+        const king =
+            0 +
+            pawnShield +
+            kingSafety +
+            mopUp;
+
+        const pawns = this.evaluatePawnStructure().total;
+
+        const mobility = this.evaluateMinorPieceMobility().total;
+
+        const tactics =
+            0 +
+            0 +
+            this.evaluateHangingPieces() +
+            0 +
+            this.evaluateThreats();
+
+        return this.applyEndgameScale(
+            material +
+            opening +
+            position +
+            king +
+            pawns +
+            mobility +
+            tactics
+        );
+
+    }
+
+    //----------------------------------
+    // Idea 19: endgame draw scaling. Multiplies the total by
+    // scale/64 for material configurations that are much more
+    // drawish than the raw numbers say. The scale is chosen by the
+    // side the score favours, so the term is colour-symmetric, and
+    // Math.trunc keeps it symmetric under sign flips.
+    //   - strong side has no pawns and is less than a rook ahead in
+    //     non-pawn material (KB v K, KR v KB, KRN v KR...): 8/64
+    //   - only two knights v bare king: 0/64
+    //   - bishop + rook pawn(s) on one rook file whose promotion
+    //     square is the wrong colour for the bishop, and the
+    //     defending king is on or next to that square: 0/64
+    //   - opposite-coloured bishops, no other pieces: 32/64; with
+    //     other pieces still on: 48/64
+    //----------------------------------
+
+    endgameScale(total) {
+
+        if (total === 0) return 64;
+
+        const strongWhite = total > 0;
+        const board = this.board;
+        const strong = strongWhite ? board.whitePieces : board.blackPieces;
+        const weak = strongWhite ? board.blackPieces : board.whitePieces;
+
+        const npm = side =>
+            side.knights.length * 300 +
+            side.bishops.length * 310 +
+            side.rooks.length * 500 +
+            side.queens.length * 900;
+
+        const strongNpm = npm(strong);
+        const weakNpm = npm(weak);
+
+        if (strong.pawns.length === 0) {
+
+            if (
+                weakNpm === 0 &&
+                weak.pawns.length === 0 &&
+                strong.knights.length === 2 &&
+                strongNpm === 600
+            ) {
+                return 0;
+            }
+
+            if (strongNpm - weakNpm < 400) {
+                return 8;
+            }
+
+        }
+
+        // wrong-coloured bishop + rook pawn(s)
+        if (
+            strong.pawns.length > 0 &&
+            strong.bishops.length === 1 &&
+            strong.knights.length === 0 &&
+            strong.rooks.length === 0 &&
+            strong.queens.length === 0 &&
+            weakNpm === 0 &&
+            // Defender pawns can let the rook pawn change file by a
+            // capture (7k/6p1/6KP/5B2: hxg7+ Kg8 Be6#), so the
+            // hard draw needs a bare defending king (Codex review
+            // 2026-12-10).
+            weak.pawns.length === 0
+        ) {
+
+            const file = strong.pawns[0] & 7;
+
+            if (
+                (file === 0 || file === 7) &&
+                strong.pawns.every(sq => (sq & 7) === file)
+            ) {
+
+                const promo = strongWhite ? file : 56 + file;
+                const bishopSq = strong.bishops[0];
+                const colour = sq => ((sq >> 3) + (sq & 7)) & 1;
+                const weakKing = strongWhite ? board.blackKing : board.whiteKing;
+
+                if (
+                    colour(bishopSq) !== colour(promo) &&
+                    Math.max(
+                        Math.abs((weakKing & 7) - (promo & 7)),
+                        Math.abs((weakKing >> 3) - (promo >> 3))
+                    ) <= 1
+                ) {
+                    return 0;
+                }
+
+            }
+
+        }
+
+        // opposite-coloured bishops
+        if (
+            strong.bishops.length === 1 &&
+            weak.bishops.length === 1
+        ) {
+
+            const c1 = ((strong.bishops[0] >> 3) + (strong.bishops[0] & 7)) & 1;
+            const c2 = ((weak.bishops[0] >> 3) + (weak.bishops[0] & 7)) & 1;
+
+            if (c1 !== c2) {
+                return (strongNpm === 310 && weakNpm === 310) ? 32 : 48;
+            }
+
+        }
+
+        return 64;
+
+    }
+
+    applyEndgameScale(total) {
+
+        if (!Evaluation.ENDGAME_SCALING) return total;
+
+        const scale = this.endgameScale(total);
+
+        return scale === 64 ? total : Math.trunc(total * scale / 64);
+
+    }
 
     evaluate() {
 
@@ -130,6 +392,8 @@ export default class Evaluation {
 
                 rookConnection: 0,
 
+                outposts: 0,
+
                 total: 0
 
             },
@@ -174,6 +438,10 @@ export default class Evaluation {
 
                 bishops: 0,
 
+                rooks: 0,
+
+                queens: 0,
+
                 total: 0
 
             },
@@ -187,6 +455,8 @@ export default class Evaluation {
                 hanging: 0,
 
                 discovered: 0,
+
+                threats: 0,
 
                 total: 0
 
@@ -238,6 +508,14 @@ export default class Evaluation {
         score.opening.castlingUrgency =
             castlingUrgency.total;
 
+        // Tempo stays 0: Coach's static evaluation is strictly
+        // White-relative (see the "stays White-relative regardless
+        // of side to move" regression test), so a side-to-move
+        // tempo bonus cannot live here -- it would make the same
+        // position score differently with Black to move. A tempo
+        // term belongs at the search level (added after the
+        // White-relative -> side-to-move conversion), not in eval.
+
         score.opening.total =
 
             score.opening.centerOccupation +
@@ -261,11 +539,20 @@ export default class Evaluation {
         score.position.pieceSquares =
             this.evaluatePieceSquares();
 
+        score.position.bishopPair =
+            this.evaluateBishopPair();
+
+        score.position.activity =
+            this.evaluateRookActivity();
+
         score.position.openFiles =
             this.evaluateRookFileActivity();
 
         score.position.rookConnection =
             this.evaluateKingRookCoordination();
+
+        score.position.outposts =
+            this.evaluateOutposts();
 
         score.position.total =
 
@@ -279,7 +566,9 @@ export default class Evaluation {
 
             score.position.bishopPair +
 
-            score.position.rookConnection;
+            score.position.rookConnection +
+
+            score.position.outposts;
 
         //----------------------------------
         // King
@@ -325,6 +614,12 @@ export default class Evaluation {
         score.mobility.bishops =
             mobilityScore.bishops;
 
+        score.mobility.rooks =
+            mobilityScore.rooks;
+
+        score.mobility.queens =
+            mobilityScore.queens;
+
         score.mobility.total =
             mobilityScore.total;
 
@@ -335,6 +630,9 @@ export default class Evaluation {
         score.tactics.hanging =
             this.evaluateHangingPieces();
 
+        score.tactics.threats =
+            this.evaluateThreats();
+
         score.tactics.total =
 
             score.tactics.pins +
@@ -343,13 +641,15 @@ export default class Evaluation {
 
             score.tactics.hanging +
 
-            score.tactics.discovered;
+            score.tactics.discovered +
+
+            score.tactics.threats;
 
         //----------------------------------
         // Final Score
         //----------------------------------
 
-        score.total =
+        const rawTotal =
 
             score.material.total +
 
@@ -364,6 +664,12 @@ export default class Evaluation {
             score.mobility.total +
 
             score.tactics.total;
+
+        // Idea 19: endgame draw scaling (scale/64; 64 = none).
+        score.endgameScale =
+            Evaluation.ENDGAME_SCALING ? this.endgameScale(rawTotal) : 64;
+
+        score.total = this.applyEndgameScale(rawTotal);
 
         return score;
 
@@ -473,6 +779,10 @@ export default class Evaluation {
         let blackKnightMobility = 0;
         let whiteBishopMobility = 0;
         let blackBishopMobility = 0;
+        let whiteRookMobility = 0;
+        let blackRookMobility = 0;
+        let whiteQueenMobility = 0;
+        let blackQueenMobility = 0;
 
         for (const square of this.board.whitePieces.knights) {
 
@@ -502,6 +812,42 @@ export default class Evaluation {
 
         }
 
+        for (const square of this.board.whitePieces.rooks) {
+
+            whiteRookMobility +=
+                this.countSlidingMobility(
+                    square, true, ROOK_MOBILITY_DIRECTIONS
+                );
+
+        }
+
+        for (const square of this.board.blackPieces.rooks) {
+
+            blackRookMobility +=
+                this.countSlidingMobility(
+                    square, false, ROOK_MOBILITY_DIRECTIONS
+                );
+
+        }
+
+        for (const square of this.board.whitePieces.queens) {
+
+            whiteQueenMobility +=
+                this.countSlidingMobility(
+                    square, true, QUEEN_MOBILITY_DIRECTIONS
+                );
+
+        }
+
+        for (const square of this.board.blackPieces.queens) {
+
+            blackQueenMobility +=
+                this.countSlidingMobility(
+                    square, false, QUEEN_MOBILITY_DIRECTIONS
+                );
+
+        }
+
         const knights =
             (whiteKnightMobility - blackKnightMobility) *
             Eval.KNIGHT_MOBILITY;
@@ -510,15 +856,104 @@ export default class Evaluation {
             (whiteBishopMobility - blackBishopMobility) *
             Eval.BISHOP_MOBILITY;
 
+        const rooks =
+            (whiteRookMobility - blackRookMobility) *
+            Eval.ROOK_MOBILITY;
+
+        const queens =
+            (whiteQueenMobility - blackQueenMobility) *
+            Eval.QUEEN_MOBILITY;
+
         return {
 
             knights,
 
             bishops,
 
-            total: knights + bishops
+            rooks,
+
+            queens,
+
+            total: knights + bishops + rooks + queens
 
         };
+
+    }
+
+    //----------------------------------
+    // Sliding-piece mobility (idea 7):
+    // pseudo-legal destinations (empty or
+    // enemy-occupied), excluding squares
+    // attacked by an enemy pawn.
+    //----------------------------------
+
+    countSlidingMobility(square, white, directions) {
+
+        const rank = square >> 3;
+        const file = square & 7;
+
+        let mobility = 0;
+
+        for (const [rankStep, fileStep] of directions) {
+
+            let targetRank = rank + rankStep;
+            let targetFile = file + fileStep;
+
+            while (
+                targetRank >= 0 &&
+                targetRank <= 7 &&
+                targetFile >= 0 &&
+                targetFile <= 7
+            ) {
+
+                const targetSquare =
+                    targetRank * 8 + targetFile;
+
+                const targetPiece =
+                    this.board.pieceAt(targetSquare);
+
+                if (targetPiece === Piece.EMPTY) {
+
+                    if (
+                        !Attack.pawn(
+                            this.board, targetSquare, !white
+                        )
+                    ) {
+                        mobility++;
+                    }
+
+                }
+
+                else {
+
+                    if (
+                        white
+                            ? targetPiece < 0
+                            : targetPiece > 0
+                    ) {
+
+                        if (
+                            !Attack.pawn(
+                                this.board, targetSquare, !white
+                            )
+                        ) {
+                            mobility++;
+                        }
+
+                    }
+
+                    break;
+
+                }
+
+                targetRank += rankStep;
+                targetFile += fileStep;
+
+            }
+
+        }
+
+        return mobility;
 
     }
 
@@ -809,15 +1244,121 @@ export default class Evaluation {
     // Material
     //==================================
 
+    //----------------------------------
+    // Minor-piece imbalance (minorimb, 2026-12-10).
+    // Plain material scores two minors (N 300 + B 310) almost level
+    // with rook + pawn (600), so Coach happily gave B+N for R+P on
+    // f7 against a castled king. Two minors are clearly better in the
+    // middlegame and the gap shrinks toward the endgame. For every
+    // net "two minors for one rook" a side has given, it loses
+    // MINOR_IMB_MG (full middlegame) .. MINOR_IMB_EG (bare endgame),
+    // tapered by game phase. Magnitude is rounded before the sign is
+    // applied, so the term is exactly colour-symmetric.
+    // COACH_MINOR_IMBALANCE=0 restores plain material exactly.
+    //----------------------------------
+
+    static MINOR_IMBALANCE =
+        typeof process === "undefined" ||
+        process.env?.COACH_MINOR_IMBALANCE !== "0";
+
+    static MINOR_IMB_MG =
+        (typeof process !== "undefined" &&
+            process.env?.COACH_MINOR_IMB_MG !== undefined)
+            ? Number(process.env.COACH_MINOR_IMB_MG)
+            : 200;   // default
+
+    static MINOR_IMB_EG =
+        (typeof process !== "undefined" &&
+            process.env?.COACH_MINOR_IMB_EG !== undefined)
+            ? Number(process.env.COACH_MINOR_IMB_EG)
+            : 20;   // default
+
+    static MINOR_FOR_PAWNS =
+        typeof process === "undefined" ||
+        process.env?.COACH_MINOR_FOR_PAWNS !== "0";
+
+    static MINOR_PAWNS_MG =
+        (typeof process !== "undefined" &&
+            process.env?.COACH_MINOR_PAWNS_MG !== undefined)
+            ? Number(process.env.COACH_MINOR_PAWNS_MG)
+            : 100;   // default
+
+    static MINOR_PAWNS_EG =
+        (typeof process !== "undefined" &&
+            process.env?.COACH_MINOR_PAWNS_EG !== undefined)
+            ? Number(process.env.COACH_MINOR_PAWNS_EG)
+            : 20;   // default
+
+    minorImbalance() {
+
+        const w = this.board.whitePieces;
+        const b = this.board.blackPieces;
+
+        const dm =
+            (w.knights.length + w.bishops.length) -
+            (b.knights.length + b.bishops.length);
+        const dr = w.rooks.length - b.rooks.length;
+
+        let units = 0;
+
+        if (Evaluation.MINOR_IMBALANCE) {
+            if (dm <= -2 && dr >= 1) {
+                units = -Math.min((-dm) >> 1, dr);      // White gave the minors
+            } else if (dm >= 2 && dr <= -1) {
+                units = Math.min(dm >> 1, -dr);         // Black gave the minors
+            }
+        }
+
+        // Part 2 (COACH_MINOR_FOR_PAWNS=0 restores old): a side that is
+        // down exactly one minor for one or two pawns, rooks and queens
+        // level, queens still on.
+        let pawnUnits = 0;
+
+        if (
+            Evaluation.MINOR_FOR_PAWNS &&
+            (dm === 1 || dm === -1) &&
+            dr === 0 &&
+            w.queens.length === b.queens.length &&
+            w.queens.length > 0
+        ) {
+            const dp = w.pawns.length - b.pawns.length;
+            if (dm === -1 && dp >= 1 && dp <= 2) pawnUnits = -1;   // White gave the minor
+            else if (dm === 1 && dp <= -1 && dp >= -2) pawnUnits = 1; // Black gave it
+        }
+
+        if (units === 0 && pawnUnits === 0) return 0;
+
+        const phase = this.gamePhase();   // 24 = full middlegame, 0 = bare
+
+        let score = 0;
+
+        if (units !== 0) {
+            score += units * Math.round(
+                (Evaluation.MINOR_IMB_MG * phase +
+                    Evaluation.MINOR_IMB_EG * (24 - phase)) / 24
+            );
+        }
+
+        if (pawnUnits !== 0) {
+            score += pawnUnits * Math.round(
+                (Evaluation.MINOR_PAWNS_MG * phase +
+                    Evaluation.MINOR_PAWNS_EG * (24 - phase)) / 24
+            );
+        }
+
+        return score;
+
+    }
+
     material() {
 
-        return (
-
+        const plain =
             this.board.whiteMaterial -
+            this.board.blackMaterial;
 
-            this.board.blackMaterial
-
-        );
+        return (Evaluation.MINOR_IMBALANCE || Evaluation.MINOR_FOR_PAWNS)
+            ? plain + this.minorImbalance()
+            : plain;
 
     }
 
@@ -861,6 +1402,329 @@ export default class Evaluation {
             score -= whiteFiles[file] === 0
                 ? Eval.ROOK_OPEN_FILE
                 : Eval.ROOK_HALF_OPEN_FILE;
+
+        }
+
+        // Trapped rooks (trappedrook step; COACH_TRAPPED_ROOK=0 = old).
+        return score + trappedRookScore(this.board, this.gamePhase());
+
+    }
+
+    //----------------------------------
+    // Bishop Pair (idea 7)
+    //
+    // Two bishops are worth more than the sum of
+    // their parts; the bonus grows into the
+    // endgame, where the pair covers both colours
+    // unopposed. Tapered by game phase.
+    //----------------------------------
+
+    //----------------------------------
+    // Idea 20: pawn attack maps (file-guarded; a8 = 0, White
+    // pawns move toward lower indices).
+    //----------------------------------
+
+    pawnAttackMaps() {
+
+        const w = this._pawnAttW || (this._pawnAttW = new Uint8Array(64));
+        const b = this._pawnAttB || (this._pawnAttB = new Uint8Array(64));
+        w.fill(0);
+        b.fill(0);
+
+        for (const sq of this.board.whitePieces.pawns) {
+            const f = sq & 7;
+            if (f > 0 && sq >= 9) w[sq - 9] = 1;
+            if (f < 7 && sq >= 7) w[sq - 7] = 1;
+        }
+
+        for (const sq of this.board.blackPieces.pawns) {
+            const f = sq & 7;
+            if (f > 0 && sq + 7 < 64) b[sq + 7] = 1;
+            if (f < 7 && sq + 9 < 64) b[sq + 9] = 1;
+        }
+
+        return { w, b };
+
+    }
+
+    // Idea 20: own pawn attacks an enemy N/B/R/Q.
+    evaluateThreats() {
+
+        const { w, b } = this.pawnAttackMaps();
+        const W = this.board.whitePieces;
+        const B = this.board.blackPieces;
+        let score = 0;
+
+        for (const sq of B.knights) if (w[sq]) score += Eval.THREAT_PAWN_ON_MINOR;
+        for (const sq of B.bishops) if (w[sq]) score += Eval.THREAT_PAWN_ON_MINOR;
+        for (const sq of B.rooks) if (w[sq]) score += Eval.THREAT_PAWN_ON_ROOK;
+        for (const sq of B.queens) if (w[sq]) score += Eval.THREAT_PAWN_ON_QUEEN;
+
+        for (const sq of W.knights) if (b[sq]) score -= Eval.THREAT_PAWN_ON_MINOR;
+        for (const sq of W.bishops) if (b[sq]) score -= Eval.THREAT_PAWN_ON_MINOR;
+        for (const sq of W.rooks) if (b[sq]) score -= Eval.THREAT_PAWN_ON_ROOK;
+        for (const sq of W.queens) if (b[sq]) score -= Eval.THREAT_PAWN_ON_QUEEN;
+
+        return score;
+
+    }
+
+    // Idea 20: knight/bishop outposts -- relative rank 4-6, defended
+    // by an own pawn, and no enemy pawn on an adjacent file that
+    // could ever advance to attack the square.
+    //----------------------------------
+    // Idea 20 Texel: feature counts for the tuner. Threat counts are
+    // white-minus-black numbers of enemy pieces attacked by an own
+    // pawn, split by piece type; outpost counts the same for
+    // knight/bishop outposts. Read-only; search behaviour unchanged.
+    //----------------------------------
+
+    threatCounts() {
+
+        const { w, b } = this.pawnAttackMaps();
+        const W = this.board.whitePieces;
+        const B = this.board.blackPieces;
+        const c = { knights: 0, bishops: 0, rooks: 0, queens: 0 };
+
+        for (const sq of B.knights) if (w[sq]) c.knights++;
+        for (const sq of B.bishops) if (w[sq]) c.bishops++;
+        for (const sq of B.rooks) if (w[sq]) c.rooks++;
+        for (const sq of B.queens) if (w[sq]) c.queens++;
+        for (const sq of W.knights) if (b[sq]) c.knights--;
+        for (const sq of W.bishops) if (b[sq]) c.bishops--;
+        for (const sq of W.rooks) if (b[sq]) c.rooks--;
+        for (const sq of W.queens) if (b[sq]) c.queens--;
+
+        return c;
+
+    }
+
+    outpostCounts() {
+
+        const { w, b } = this.pawnAttackMaps();
+        const W = this.board.whitePieces;
+        const B = this.board.blackPieces;
+
+        const safeFromBlack = sq => {
+            const f = sq & 7, row = sq >> 3;
+            for (const p of B.pawns) {
+                const pf = p & 7;
+                if ((pf === f - 1 || pf === f + 1) && (p >> 3) < row) return false;
+            }
+            return true;
+        };
+
+        const safeFromWhite = sq => {
+            const f = sq & 7, row = sq >> 3;
+            for (const p of W.pawns) {
+                const pf = p & 7;
+                if ((pf === f - 1 || pf === f + 1) && (p >> 3) > row) return false;
+            }
+            return true;
+        };
+
+        const c = { knights: 0, bishops: 0 };
+
+        for (const sq of W.knights) {
+            const row = sq >> 3;
+            if (row >= 2 && row <= 4 && w[sq] && safeFromBlack(sq)) c.knights++;
+        }
+        for (const sq of W.bishops) {
+            const row = sq >> 3;
+            if (row >= 2 && row <= 4 && w[sq] && safeFromBlack(sq)) c.bishops++;
+        }
+        for (const sq of B.knights) {
+            const row = sq >> 3;
+            if (row >= 3 && row <= 5 && b[sq] && safeFromWhite(sq)) c.knights--;
+        }
+        for (const sq of B.bishops) {
+            const row = sq >> 3;
+            if (row >= 3 && row <= 5 && b[sq] && safeFromWhite(sq)) c.bishops--;
+        }
+
+        return c;
+
+    }
+
+    evaluateOutposts() {
+
+        const { w, b } = this.pawnAttackMaps();
+        const W = this.board.whitePieces;
+        const B = this.board.blackPieces;
+
+        const safeFromBlack = sq => {
+            const f = sq & 7, row = sq >> 3;
+            for (const p of B.pawns) {
+                const pf = p & 7;
+                if ((pf === f - 1 || pf === f + 1) && (p >> 3) < row) return false;
+            }
+            return true;
+        };
+
+        const safeFromWhite = sq => {
+            const f = sq & 7, row = sq >> 3;
+            for (const p of W.pawns) {
+                const pf = p & 7;
+                if ((pf === f - 1 || pf === f + 1) && (p >> 3) > row) return false;
+            }
+            return true;
+        };
+
+        let score = 0;
+
+        // White: relative ranks 4-6 = rows 4..2; Black: rows 3..5.
+        for (const sq of W.knights) {
+            const row = sq >> 3;
+            if (row >= 2 && row <= 4 && w[sq] && safeFromBlack(sq)) score += Eval.KNIGHT_OUTPOST;
+        }
+        for (const sq of W.bishops) {
+            const row = sq >> 3;
+            if (row >= 2 && row <= 4 && w[sq] && safeFromBlack(sq)) score += Eval.BISHOP_OUTPOST;
+        }
+        for (const sq of B.knights) {
+            const row = sq >> 3;
+            if (row >= 3 && row <= 5 && b[sq] && safeFromWhite(sq)) score -= Eval.KNIGHT_OUTPOST;
+        }
+        for (const sq of B.bishops) {
+            const row = sq >> 3;
+            if (row >= 3 && row <= 5 && b[sq] && safeFromWhite(sq)) score -= Eval.BISHOP_OUTPOST;
+        }
+
+        return score;
+
+    }
+
+    evaluateBishopPair() {
+
+        const phase = this.gamePhase();
+
+        const pairBonus = taper(
+            Eval.BISHOP_PAIR_MG,
+            Eval.BISHOP_PAIR_EG,
+            phase
+        );
+
+        let score = 0;
+
+        if (this.board.whitePieces.bishops.length >= 2) {
+            score += pairBonus;
+        }
+
+        if (this.board.blackPieces.bishops.length >= 2) {
+            score -= pairBonus;
+        }
+
+        return score;
+
+    }
+
+    //----------------------------------
+    // Rook Activity (idea 7)
+    //
+    // Rook on the 7th rank (2nd for Black) and
+    // rook behind a friendly passed pawn. This is
+    // separate from evaluateRookFileActivity(),
+    // which only scores open / half-open files.
+    //----------------------------------
+
+    evaluateRookActivity() {
+
+        let score = 0;
+
+        const whitePassers =
+            this.computePassedPawnSquares(
+                this.board.whitePieces.pawns,
+                this.board.blackPieces.pawns,
+                true
+            );
+
+        const blackPassers =
+            this.computePassedPawnSquares(
+                this.board.blackPieces.pawns,
+                this.board.whitePieces.pawns,
+                false
+            );
+
+        // Count rooks behind a friendly passer per side first: the
+        // endgame extra below is one rounding over the net count
+        // (like the king-safety taper), so the linear Texel model
+        // reproduces it to 0.5 cp.
+        let whiteBehind = 0;
+        let blackBehind = 0;
+
+        for (const square of this.board.whitePieces.rooks) {
+
+            const rank = square >> 3;
+            const file = square & 7;
+
+            if (rank === 1) {
+                score += Eval.ROOK_ON_SEVENTH;
+            }
+
+            for (const passer of whitePassers) {
+
+                if (
+                    (passer & 7) === file &&
+                    (passer >> 3) < rank
+                ) {
+                    score += Eval.ROOK_BEHIND_PASSER;
+                    whiteBehind++;
+                    break;
+                }
+
+            }
+
+        }
+
+        for (const square of this.board.blackPieces.rooks) {
+
+            const rank = square >> 3;
+            const file = square & 7;
+
+            if (rank === 6) {
+                score -= Eval.ROOK_ON_SEVENTH;
+            }
+
+            for (const passer of blackPassers) {
+
+                if (
+                    (passer & 7) === file &&
+                    (passer >> 3) > rank
+                ) {
+                    score -= Eval.ROOK_BEHIND_PASSER;
+                    blackBehind++;
+                    break;
+                }
+
+            }
+
+        }
+
+        //----------------------------------
+        // Rook behind passer, endgame extra (EVAL_GAPS candidate #4)
+        //
+        // The base ROOK_BEHIND_PASSER (idea 7, Texel-tuned to 7) is
+        // a single constant, but a rook behind a passer is worth
+        // much more in the endgame than in the middlegame. This
+        // extra is scaled by the endgame weight only, so at the
+        // hand-set start values the endgame total is 14 against
+        // the middlegame 7. One rounding over the net count.
+        //----------------------------------
+
+        if (whiteBehind !== blackBehind) {
+
+            const phase = this.gamePhase();
+
+            // taperSym (rounding half away from zero), not
+            // Math.round: a position and its colour flip must
+            // score exactly opposite -- Math.round(-3.5) is -3
+            // while Math.round(3.5) is 4.
+            score += taperSym(
+                0,
+                Eval.ROOK_BEHIND_PASSER_EG_EXTRA *
+                    (whiteBehind - blackBehind),
+                phase
+            );
 
         }
 
@@ -931,9 +1795,29 @@ export default class Evaluation {
 
     }
 
+    // Texel step: the whole PST (kings included) is the board's running
+    // MG/EG sums blended once by phase. See pst.js.
     evaluatePieceSquares() {
 
+        return taperSym(
+            this.board.psqMG,
+            this.board.psqEG,
+            this.gamePhase()
+        );
+
+    }
+
+    // Pre-Texel per-piece tapered loop (each piece rounded separately).
+    // Not used by the evaluation; kept as a reference for diagnostics.
+    evaluatePieceSquaresPerPiece() {
+
         let score = 0;
+
+        // Game phase: 24 = opening, 0 = bare-king endgame. Every
+        // piece-square table is now a tapered MG/EG pair blended by
+        // this phase (the king already was).
+
+        const phase = this.gamePhase();
 
         //----------------------------------
         // White Pawns
@@ -941,7 +1825,11 @@ export default class Evaluation {
 
         for (const square of this.board.whitePieces.pawns) {
 
-            score += PawnTable[square];
+            score += taper(
+                PawnTable[square],
+                PawnEndGameTable[square],
+                phase
+            );
 
         }
 
@@ -951,7 +1839,11 @@ export default class Evaluation {
 
         for (const square of this.board.blackPieces.pawns) {
 
-            score -= PawnTable[mirror(square)];
+            score -= taper(
+                PawnTable[mirror(square)],
+                PawnEndGameTable[mirror(square)],
+                phase
+            );
 
         }
 
@@ -961,7 +1853,11 @@ export default class Evaluation {
 
         for (const square of this.board.whitePieces.knights) {
 
-            score += KnightTable[mirror(square)];
+            score += taper(
+                KnightTable[mirror(square)],
+                KnightEndGameTable[mirror(square)],
+                phase
+            );
 
         }
 
@@ -971,7 +1867,11 @@ export default class Evaluation {
 
         for (const square of this.board.blackPieces.knights) {
 
-            score -= KnightTable[square];
+            score -= taper(
+                KnightTable[square],
+                KnightEndGameTable[square],
+                phase
+            );
 
         }
 
@@ -981,7 +1881,11 @@ export default class Evaluation {
 
         for (const square of this.board.whitePieces.bishops) {
 
-            score += BishopTable[mirror(square)];
+            score += taper(
+                BishopTable[mirror(square)],
+                BishopEndGameTable[mirror(square)],
+                phase
+            );
 
         }
 
@@ -991,7 +1895,11 @@ export default class Evaluation {
 
         for (const square of this.board.blackPieces.bishops) {
 
-            score -= BishopTable[square];
+            score -= taper(
+                BishopTable[square],
+                BishopEndGameTable[square],
+                phase
+            );
 
         }
 
@@ -1001,7 +1909,11 @@ export default class Evaluation {
 
         for (const square of this.board.whitePieces.rooks) {
 
-            score += RookTable[mirror(square)];
+            score += taper(
+                RookTable[mirror(square)],
+                RookEndGameTable[mirror(square)],
+                phase
+            );
 
         }
 
@@ -1011,7 +1923,11 @@ export default class Evaluation {
 
         for (const square of this.board.blackPieces.rooks) {
 
-            score -= RookTable[square];
+            score -= taper(
+                RookTable[square],
+                RookEndGameTable[square],
+                phase
+            );
 
         }
 
@@ -1021,7 +1937,11 @@ export default class Evaluation {
 
         for (const square of this.board.whitePieces.queens) {
 
-            score += QueenTable[mirror(square)];
+            score += taper(
+                QueenTable[mirror(square)],
+                QueenEndGameTable[mirror(square)],
+                phase
+            );
 
         }
 
@@ -1031,15 +1951,17 @@ export default class Evaluation {
 
         for (const square of this.board.blackPieces.queens) {
 
-            score -= QueenTable[square];
+            score -= taper(
+                QueenTable[square],
+                QueenEndGameTable[square],
+                phase
+            );
 
         }
 
         //----------------------------------
         // King Tables
         //----------------------------------
-
-        const phase = this.gamePhase();
 
         const whiteMG =
             KingMiddleGameTable[
@@ -1061,231 +1983,100 @@ export default class Evaluation {
                 this.board.blackKing
             ];
 
-        score += Math.round(
+        score += taper(whiteMG, whiteEG, phase);
 
-            (whiteMG * phase +
-
-            whiteEG * (24 - phase))
-
-            / 24
-
-        );
-
-        score -= Math.round(
-
-            (blackMG * phase +
-
-            blackEG * (24 - phase))
-
-            / 24
-
-        );
+        score -= taper(blackMG, blackEG, phase);
 
         return score;
 
     }
 
+    // Lab breakdown of the piece-square term. Rows are summed
+    // UNROUNDED per category (MG and EG separately) and the total is
+    // the once-rounded aggregate the evaluation actually uses
+    // (evaluatePieceSquares). Rows are rounded and then reconciled
+    // (largest remainder) so they add up to that total exactly
+    // (Codex review 2026-12-10: rows/total used the pre-Texel
+    // per-piece rounding and could disagree with the real term).
     debugPieceSquares(logPawns = false) {
 
-        const score = {
+        const phase = this.gamePhase();
+        const board = this.board;
 
-            pawn: 0,
+        const mg = { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0 };
+        const eg = { pawn: 0, knight: 0, bishop: 0, rook: 0, queen: 0, king: 0 };
 
-            knight: 0,
-
-            bishop: 0,
-
-            rook: 0,
-
-            queen: 0,
-
-            king: 0,
-
-            total: 0
-
+        const add = (row, mgTable, egTable, index, sign) => {
+            mg[row] += sign * mgTable[index];
+            eg[row] += sign * egTable[index];
         };
 
-        //----------------------------------
-        // White Pawns
-        //----------------------------------
-
-        for (const square of this.board.whitePieces.pawns) {
-
-            const index = square;
-            const value = PawnTable[index];
-
+        for (const square of board.whitePieces.pawns) {
             if (logPawns) {
                 console.log(
-
-                    `White Pawn ${square} -> PST[${index}] = ${value}`
-
+                    `White Pawn ${square} -> PST[${square}] = ${taper(PawnTable[square], PawnEndGameTable[square], phase)}`
                 );
             }
-
-            score.pawn += value;
-
+            add("pawn", PawnTable, PawnEndGameTable, square, 1);
         }
 
-        //----------------------------------
-        // Black Pawns
-        //----------------------------------
-
-        for (const square of this.board.blackPieces.pawns) {
-
+        for (const square of board.blackPieces.pawns) {
             const index = mirror(square);
-            const value = PawnTable[index];
-
             if (logPawns) {
                 console.log(
-
-                    `Black Pawn ${square} -> PST[${index}] = ${value}`
-
+                    `Black Pawn ${square} -> PST[${index}] = ${taper(PawnTable[index], PawnEndGameTable[index], phase)}`
                 );
             }
-
-            score.pawn -= value;
-
+            add("pawn", PawnTable, PawnEndGameTable, index, -1);
         }
 
-        //----------------------------------
-        // White Knights
-        //----------------------------------
+        const pieces = [
+            ["knight", "knights", KnightTable, KnightEndGameTable],
+            ["bishop", "bishops", BishopTable, BishopEndGameTable],
+            ["rook", "rooks", RookTable, RookEndGameTable],
+            ["queen", "queens", QueenTable, QueenEndGameTable]
+        ];
 
-        for (const square of this.board.whitePieces.knights) {
-
-            score.knight += KnightTable[mirror(square)];
-
+        for (const [row, list, mgTable, egTable] of pieces) {
+            for (const square of board.whitePieces[list]) {
+                add(row, mgTable, egTable, mirror(square), 1);
+            }
+            for (const square of board.blackPieces[list]) {
+                add(row, mgTable, egTable, square, -1);
+            }
         }
 
-        //----------------------------------
-        // Black Knights
-        //----------------------------------
+        add("king", KingMiddleGameTable, KingEndGameTable, mirror(board.whiteKing), 1);
+        add("king", KingMiddleGameTable, KingEndGameTable, board.blackKing, -1);
 
-        for (const square of this.board.blackPieces.knights) {
+        const rows = Object.keys(mg);
+        const exact = {};
+        const score = {};
 
-            score.knight -= KnightTable[square];
-
+        for (const row of rows) {
+            exact[row] = (mg[row] * phase + eg[row] * (24 - phase)) / 24;
+            score[row] = taperSym(mg[row], eg[row], phase);
         }
 
-        //----------------------------------
-        // White Bishops
-        //----------------------------------
+        const total = this.evaluatePieceSquares();
+        let diff = total - rows.reduce((sum, row) => sum + score[row], 0);
 
-        for (const square of this.board.whitePieces.bishops) {
-
-            score.bishop += BishopTable[mirror(square)];
-
+        while (diff !== 0) {
+            const step = diff > 0 ? 1 : -1;
+            let pick = rows[0];
+            let bestGap = -Infinity;
+            for (const row of rows) {
+                const gap = step * (exact[row] - score[row]);
+                if (gap > bestGap) {
+                    bestGap = gap;
+                    pick = row;
+                }
+            }
+            score[pick] += step;
+            diff -= step;
         }
 
-        //----------------------------------
-        // Black Bishops
-        //----------------------------------
-
-        for (const square of this.board.blackPieces.bishops) {
-
-            score.bishop -= BishopTable[square];
-
-        }
-
-        //----------------------------------
-        // White Rooks
-        //----------------------------------
-
-        for (const square of this.board.whitePieces.rooks) {
-
-            score.rook += RookTable[mirror(square)];
-
-        }
-
-        //----------------------------------
-        // Black Rooks
-        //----------------------------------
-
-        for (const square of this.board.blackPieces.rooks) {
-
-            score.rook -= RookTable[square];
-
-        }
-
-        //----------------------------------
-        // White Queens
-        //----------------------------------
-
-        for (const square of this.board.whitePieces.queens) {
-
-            score.queen += QueenTable[mirror(square)];
-
-        }
-
-        //----------------------------------
-        // Black Queens
-        //----------------------------------
-
-        for (const square of this.board.blackPieces.queens) {
-
-            score.queen -= QueenTable[square];
-
-        }
-
-        //----------------------------------
-        // King Tables
-        //----------------------------------
-
-        const phase = this.gamePhase();
-
-        const whiteMG =
-            KingMiddleGameTable[
-                mirror(this.board.whiteKing)
-            ];
-
-        const blackMG =
-            KingMiddleGameTable[
-                this.board.blackKing
-            ];
-
-        const whiteEG =
-            KingEndGameTable[
-                mirror(this.board.whiteKing)
-            ];
-
-        const blackEG =
-            KingEndGameTable[
-                this.board.blackKing
-            ];
-
-        score.king += Math.round(
-
-            (whiteMG * phase +
-
-            whiteEG * (24 - phase))
-
-            / 24
-
-        );
-
-        score.king -= Math.round(
-
-            (blackMG * phase +
-
-            blackEG * (24 - phase))
-
-            / 24
-
-        );
-
-        score.total =
-
-            score.pawn +
-
-            score.knight +
-
-            score.bishop +
-
-            score.rook +
-
-            score.queen +
-
-            score.king;
+        score.total = total;
 
         return score;
 
@@ -1304,6 +2095,10 @@ export default class Evaluation {
             promotionDanger: 0,
 
             stopperQuality: 0,
+
+            advance: 0,
+
+            distantKing: 0,
 
             isolated: 0,
 
@@ -1399,6 +2194,28 @@ export default class Evaluation {
 
         }
 
+        //----------------------------------
+        // Endgame passer advancement + distant
+        // defending king (EVAL_GAPS candidate
+        // #4). Aggregate terms over all passers
+        // (one taperSym each), so the linear
+        // Texel model reproduces them exactly
+        // -- see evaluatePassedPawnAdvance /
+        // evaluatePassedPawnDistantKing below.
+        //----------------------------------
+
+        score.advance = this.evaluatePassedPawnAdvance(
+            whitePassedSquares,
+            blackPassedSquares,
+            phase
+        );
+
+        score.distantKing = this.evaluatePassedPawnDistantKing(
+            whitePassedSquares,
+            blackPassedSquares,
+            phase
+        );
+
         score.total =
 
             score.passed +
@@ -1406,6 +2223,10 @@ export default class Evaluation {
             score.promotionDanger +
 
             score.stopperQuality +
+
+            score.advance +
+
+            score.distantKing +
 
             score.connected +
 
@@ -1425,13 +2246,15 @@ export default class Evaluation {
             return this.buildPawnStructureFacts();
         }
 
-        const key = this.pawnStructureKey();
-        const index = Number(key & BigInt(this.pawnStructureMask));
+        this.pawnStructureKeyInto();
+        const keyLo = this.pawnKeyLo;
+        const keyHi = this.pawnKeyHi;
+        const index = keyLo & this.pawnStructureMask;
         const entry = this.pawnStructureTable[index];
 
         this.pawnStructureProbes++;
 
-        if (entry && entry.key === key) {
+        if (entry && entry.keyLo === keyLo && entry.keyHi === keyHi) {
             this.pawnStructureHits++;
             return entry.facts;
         }
@@ -1442,10 +2265,31 @@ export default class Evaluation {
 
         const facts = this.buildPawnStructureFacts();
 
-        this.pawnStructureTable[index] = { key, facts };
+        this.pawnStructureTable[index] = { keyLo, keyHi, facts };
         this.pawnStructureStores++;
 
         return facts;
+
+    }
+
+    // int32-pair pawn key (same XOR of the same Zobrist keys as
+    // pawnStructureKey(), split into halves).
+    pawnStructureKeyInto() {
+
+        let lo = 0, hi = 0;
+        const z = this.board.zobrist;
+        const PL = z.pieceLo, PH = z.pieceHi;
+
+        for (const square of this.board.whitePieces.pawns) {
+            lo ^= PL[square]; hi ^= PH[square];
+        }
+
+        for (const square of this.board.blackPieces.pawns) {
+            lo ^= PL[384 + square]; hi ^= PH[384 + square];
+        }
+
+        this.pawnKeyLo = lo;
+        this.pawnKeyHi = hi;
 
     }
 
@@ -1810,6 +2654,130 @@ export default class Evaluation {
     }
 
     //----------------------------------
+    // Passed Pawn Advancement, Endgame (EVAL_GAPS candidate #4)
+    //
+    // The v1 by-rank table grows with advancement, but the blunder
+    // analysis shows advanced passers are still undervalued in
+    // endgames (13/100 endgame blunders: Stockfish rates the mover
+    // >=150 cp better than Coach while Coach's passed-pawn term is
+    // >=30 cp). This term adds a per-rank-of-advancement bonus on
+    // top of the table, so a 7th-rank passer earns 5x the per-rank
+    // value and a 2nd-rank passer earns nothing. MG starts at 0:
+    // middlegame advancement is already priced by the table, and
+    // the finding is endgame-specific -- the Texel tune decides
+    // whether MG should stay 0.
+    //
+    // Distant defending king: a king that has to walk across the
+    // board cannot stop the pawn. Per square of Chebyshev distance
+    // from the defending king to the promotion square beyond
+    // PASSED_PAWN_DISTANT_KING_FREE. A king already on top of the
+    // promotion square earns nothing (the near-king discount
+    // already lives in promotionDanger).
+    //
+    // Both terms are white-minus-black aggregates with one
+    // taperSym each (like king safety / king flight), so the
+    // linear Texel model reproduces them to 0.5 cp and a colour
+    // flip negates them exactly. The read-only *Values() helpers
+    // expose the raw per-side features for the tuner.
+    //----------------------------------
+
+    passedPawnAdvanceValues(whitePassedSquares, blackPassedSquares) {
+
+        let white = 0;
+        let black = 0;
+
+        for (const square of whitePassedSquares) {
+
+            const advancement = 8 - (square >> 3);
+
+            white += Math.max(0, advancement - 2);
+
+        }
+
+        for (const square of blackPassedSquares) {
+
+            const advancement = (square >> 3) + 1;
+
+            black += Math.max(0, advancement - 2);
+
+        }
+
+        return { white, black };
+
+    }
+
+    evaluatePassedPawnAdvance(whitePassedSquares, blackPassedSquares, phase) {
+
+        const values =
+            this.passedPawnAdvanceValues(
+                whitePassedSquares,
+                blackPassedSquares
+            );
+
+        const diff = values.white - values.black;
+
+        return taperSym(
+            Eval.PASSED_PAWN_ADVANCE_MG * diff,
+            Eval.PASSED_PAWN_ADVANCE_EG * diff,
+            phase
+        );
+
+    }
+
+    passedPawnDistantKingValues(whitePassedSquares, blackPassedSquares) {
+
+        let white = 0;
+        let black = 0;
+
+        const whiteKingSquare = this.board.whiteKing;
+        const blackKingSquare = this.board.blackKing;
+        const free = Eval.PASSED_PAWN_DISTANT_KING_FREE;
+
+        for (const square of whitePassedSquares) {
+
+            const promotionSquare = square & 7;
+
+            const distance =
+                this.squareDistance(blackKingSquare, promotionSquare);
+
+            white += Math.max(0, distance - free);
+
+        }
+
+        for (const square of blackPassedSquares) {
+
+            const promotionSquare = 56 + (square & 7);
+
+            const distance =
+                this.squareDistance(whiteKingSquare, promotionSquare);
+
+            black += Math.max(0, distance - free);
+
+        }
+
+        return { white, black };
+
+    }
+
+    evaluatePassedPawnDistantKing(whitePassedSquares, blackPassedSquares, phase) {
+
+        const values =
+            this.passedPawnDistantKingValues(
+                whitePassedSquares,
+                blackPassedSquares
+            );
+
+        const diff = values.white - values.black;
+
+        return taperSym(
+            Eval.PASSED_PAWN_DISTANT_KING_MG * diff,
+            Eval.PASSED_PAWN_DISTANT_KING_EG * diff,
+            phase
+        );
+
+    }
+
+    //----------------------------------
     // Promotion Danger (v1)
     //
     // Separate from the raw passed-pawn bonus above:
@@ -2150,6 +3118,32 @@ export default class Evaluation {
             score +=
                 Math.min(resources.promotionOnlyControl, 2) *
                 Eval.STOPPER_FAKE_PROMOTION_CONTROL;
+        }
+
+        if (STOPPER_CAP_ON && score < 0) {
+
+            const facts = this.pawnStructureFacts();
+
+            const ownPassed = white
+                ? facts.whitePassedSquares
+                : facts.blackPassedSquares;
+
+            const phase = this.gamePhase();
+
+            const worth =
+                this.evaluatePassedPawnBonus(
+                    square, white, phase, ownPassed
+                ) +
+                this.evaluatePromotionDanger(square, white, phase);
+
+            const floor = -Math.round(
+                Math.max(0, worth) * STOPPER_CAP_FRACTION
+            );
+
+            if (score < floor) {
+                score = floor;
+            }
+
         }
 
         return white ? score : -score;
@@ -2724,6 +3718,18 @@ export default class Evaluation {
 
     gamePhase() {
 
+        // C2: incremental (board.phaseUnits = 4Q + 2R + B + N over
+        // both sides, kept through addPiece/removePiece). Same value
+        // as the old list-length count, clamped to 0..24.
+        const units = this.board.phaseUnits;
+
+        return units > 24 ? 24 : (units < 0 ? 0 : units);
+
+    }
+
+    // Reference (pre-C2) phase count, kept for the equivalence test.
+    gamePhaseFromLists() {
+
         let phase = 24;
 
         phase -= this.board.whitePieces.queens.length * 4;
@@ -2899,24 +3905,386 @@ export default class Evaluation {
 
     }
 
+    //----------------------------------
+    // King safety (idea 8, reworked for
+    // EVAL_GAPS candidate #3)
+    //
+    // No phase gate any more: the old
+    // `phase < 8` cut-off made the term
+    // exactly 0 in every endgame, so
+    // endgame king danger (exposed king,
+    // no flight squares) was completely
+    // unscored. The old `phase / 24`
+    // scaling is replaced by a taper with
+    // tunable MG/EG scalars, so the tune
+    // decides how much of the term survives
+    // into the endgame instead of the
+    // scaling deciding it a priori.
+    //
+    // A single attacker now counts too, at
+    // KING_ATTACK_SINGLE_SCALE of the
+    // multi-attacker value: a lone queen
+    // on the king zone is real danger, it
+    // just is not a mating net yet.
+    //
+    // The value is tapered MG -> EG with
+    // taperSym over the already-multiplied
+    // totals (one rounding, like the C2
+    // piece-square sums), so the linear
+    // Texel model reproduces it to within
+    // 0.5 cp and a colour flip negates it
+    // exactly.
+    //----------------------------------
+
     evaluateKingSafety() {
 
-        const phase = this.gamePhase();
-
-        if (phase < 8) {
+        // All four scalars 0 (ksafety0): the term is identically 0,
+        // so skip the attack/exposure scans (they cost real time in
+        // every eval). kingSafetyValues() stays available to the
+        // tuner and the Lab (Codex review 2026-12-10).
+        if (
+            Eval.KING_ATTACK_MG === 0 &&
+            Eval.KING_ATTACK_EG === 0 &&
+            Eval.KING_EXPOSURE_MG === 0 &&
+            Eval.KING_EXPOSURE_EG === 0
+        ) {
             return 0;
         }
 
-        const whiteSafety =
-            this.evaluateKingExposureForSide(true);
+        const phase = this.gamePhase();
 
-        const blackSafety =
-            this.evaluateKingExposureForSide(false);
+        const values = this.kingSafetyValues();
 
-        return Math.round(
-            (whiteSafety - blackSafety) *
-            phase / 24
+        const attack =
+            values.attack.white - values.attack.black;
+
+        const exposure =
+            values.exposure.white - values.exposure.black;
+
+        const mg =
+            Eval.KING_EXPOSURE_MG * exposure -
+            Eval.KING_ATTACK_MG * attack;
+
+        const eg =
+            Eval.KING_EXPOSURE_EG * exposure -
+            Eval.KING_ATTACK_EG * attack;
+
+        return taperSym(mg, eg, phase);
+
+    }
+
+    //----------------------------------
+    // Read-only king-safety components.
+    // The tuner needs the attack and
+    // exposure parts separately (they get
+    // their own MG/EG scalars); the caller
+    // takes white minus black.
+    //----------------------------------
+
+    kingSafetyValues() {
+
+        return {
+
+            attack: {
+                white: this.evaluateKingAttackForSide(true),
+                black: this.evaluateKingAttackForSide(false)
+            },
+
+            exposure: {
+                white: this.evaluateKingExposureForSide(true),
+                black: this.evaluateKingExposureForSide(false)
+            }
+
+        };
+
+    }
+
+    //----------------------------------
+    // King attack units (idea 8)
+    //
+    // Danger to one side's king from enemy
+    // pieces attacking the king zone plus an
+    // enemy pawn storm. Positive = danger to
+    // that side's king, so evaluateKingSafety()
+    // subtracts it. A single attacker counts
+    // at KING_ATTACK_SINGLE_SCALE of the
+    // multi-attacker value; the pawn-storm
+    // term always applies.
+    //----------------------------------
+
+    evaluateKingAttackForSide(white) {
+
+        let score = this.evaluateKingPawnStorm(white);
+
+        const attack =
+            this.countKingZoneAttacks(white);
+
+        if (attack.attackers === 0) {
+            return score;
+        }
+
+        const table = Eval.KING_ATTACK_TABLE;
+
+        const index = Math.min(
+            attack.weight,
+            table.length - 1
         );
+
+        let pieceAttack =
+            table[index] +
+            attack.attackedCount *
+                Eval.KING_ATTACK_PER_SQUARE;
+
+        if (attack.attackers === 1) {
+            pieceAttack *= Eval.KING_ATTACK_SINGLE_SCALE;
+        }
+
+        return score + pieceAttack;
+
+    }
+
+    //----------------------------------
+    // King zone: the king square, its eight
+    // neighbours, and the three squares one
+    // rank further forward.
+    //----------------------------------
+
+    kingZoneSquares(kingSquare, white) {
+
+        const rank = kingSquare >> 3;
+        const file = kingSquare & 7;
+
+        const forward = white ? -1 : 1;
+
+        const zone = [];
+
+        for (let rankStep = -1; rankStep <= 1; rankStep++) {
+
+            for (let fileStep = -1; fileStep <= 1; fileStep++) {
+
+                const targetRank = rank + rankStep;
+                const targetFile = file + fileStep;
+
+                if (
+                    targetRank < 0 || targetRank > 7 ||
+                    targetFile < 0 || targetFile > 7
+                ) {
+                    continue;
+                }
+
+                zone.push(targetRank * 8 + targetFile);
+
+            }
+
+        }
+
+        const farRank = rank + 2 * forward;
+
+        if (farRank >= 0 && farRank <= 7) {
+
+            for (let fileStep = -1; fileStep <= 1; fileStep++) {
+
+                const targetFile = file + fileStep;
+
+                if (targetFile < 0 || targetFile > 7) {
+                    continue;
+                }
+
+                zone.push(farRank * 8 + targetFile);
+
+            }
+
+        }
+
+        return zone;
+
+    }
+
+    //----------------------------------
+    // Count distinct enemy pieces (N/B/R/Q)
+    // attacking the king zone, their summed
+    // weight (N 2, B 2, R 3, Q 5), and how
+    // many zone squares they attack between
+    // them. Knights jump; sliders are
+    // blocked by the first occupied square.
+    //----------------------------------
+
+    countKingZoneAttacks(white) {
+
+        const kingSquare = white
+            ? this.board.whiteKing
+            : this.board.blackKing;
+
+        const zone = new Set(
+            this.kingZoneSquares(kingSquare, white)
+        );
+
+        const enemy = white
+            ? this.board.blackPieces
+            : this.board.whitePieces;
+
+        const attacked = new Set();
+
+        let attackers = 0;
+        let weight = 0;
+
+        for (const square of enemy.knights) {
+
+            const knightRank = square >> 3;
+            const knightFile = square & 7;
+
+            let hit = false;
+
+            for (const [rankOffset, fileOffset] of KNIGHT_MOBILITY_OFFSETS) {
+
+                const targetRank = knightRank + rankOffset;
+                const targetFile = knightFile + fileOffset;
+
+                if (
+                    targetRank < 0 || targetRank > 7 ||
+                    targetFile < 0 || targetFile > 7
+                ) {
+                    continue;
+                }
+
+                const target = targetRank * 8 + targetFile;
+
+                if (zone.has(target)) {
+                    attacked.add(target);
+                    hit = true;
+                }
+
+            }
+
+            if (hit) {
+                attackers++;
+                weight += 2;
+            }
+
+        }
+
+        const sliders = [
+            [enemy.bishops, BISHOP_MOBILITY_DIRECTIONS, 2],
+            [enemy.rooks, ROOK_MOBILITY_DIRECTIONS, 3],
+            [enemy.queens, QUEEN_MOBILITY_DIRECTIONS, 5]
+        ];
+
+        for (const [pieces, directions, pieceWeight] of sliders) {
+
+            for (const square of pieces) {
+
+                const pieceRank = square >> 3;
+                const pieceFile = square & 7;
+
+                let hit = false;
+
+                for (const [rankStep, fileStep] of directions) {
+
+                    let targetRank = pieceRank + rankStep;
+                    let targetFile = pieceFile + fileStep;
+
+                    while (
+                        targetRank >= 0 && targetRank <= 7 &&
+                        targetFile >= 0 && targetFile <= 7
+                    ) {
+
+                        const target =
+                            targetRank * 8 + targetFile;
+
+                        const targetPiece =
+                            this.board.pieceAt(target);
+
+                        if (targetPiece === Piece.EMPTY) {
+
+                            if (zone.has(target)) {
+                                attacked.add(target);
+                                hit = true;
+                            }
+
+                        }
+
+                        else {
+
+                            if (zone.has(target)) {
+                                attacked.add(target);
+                                hit = true;
+                            }
+
+                            break;
+
+                        }
+
+                        targetRank += rankStep;
+                        targetFile += fileStep;
+
+                    }
+
+                }
+
+                if (hit) {
+                    attackers++;
+                    weight += pieceWeight;
+                }
+
+            }
+
+        }
+
+        return {
+            attackers,
+            weight,
+            attackedCount: attacked.size
+        };
+
+    }
+
+    //----------------------------------
+    // Pawn storm (idea 8): enemy pawns on
+    // the king's file or an adjacent file
+    // that have advanced to the 5th rank or
+    // beyond (from their own side).
+    //----------------------------------
+
+    evaluateKingPawnStorm(white) {
+
+        const kingSquare = white
+            ? this.board.whiteKing
+            : this.board.blackKing;
+
+        const kingFile = kingSquare & 7;
+
+        const enemyPawns = white
+            ? this.board.blackPieces.pawns
+            : this.board.whitePieces.pawns;
+
+        let score = 0;
+
+        for (const square of enemyPawns) {
+
+            const file = square & 7;
+
+            if (Math.abs(file - kingFile) > 1) {
+                continue;
+            }
+
+            const rank = square >> 3;
+
+            const advancement = white
+                ? rank - 1
+                : 6 - rank;
+
+            if (
+                advancement >= 2 &&
+                advancement <
+                    Eval.PAWN_STORM_BY_ADVANCEMENT.length
+            ) {
+                score +=
+                    Eval.PAWN_STORM_BY_ADVANCEMENT[advancement];
+            }
+
+        }
+
+        return score;
 
     }
 
@@ -3127,7 +4495,7 @@ export default class Evaluation {
         else if (this.board.whiteKing !== 60) {
 
             castlingAbortedHistory +=
-                Eval.CASTLING_ABORTED;
+                this.castlingAbortedValue(true);
 
         }
         else if (whiteDevelopmentStarted) {
@@ -3159,7 +4527,7 @@ export default class Evaluation {
         else if (this.board.blackKing !== 4) {
 
             castlingAbortedHistory -=
-                Eval.CASTLING_ABORTED;
+                this.castlingAbortedValue(false);
 
         }
         else if (blackDevelopmentStarted) {
@@ -3191,6 +4559,97 @@ export default class Evaluation {
                 liveReadiness +
                 castlingHistoricalTotal
         };
+
+    }
+
+    //----------------------------------
+    // Castle-history fix (castlefix)
+    //
+    // The old history term scores ANY king that is neither on its
+    // home square nor on g1/c1 as "castling aborted" (-60), so a
+    // castled king that steps to h1, or is dragged to f2 by a
+    // sacrifice (...Nxf2 Rxf2 Bxf2+ Kxf2), swings 78cp against its
+    // side -- the sac looked almost a pawn better than it is.
+    // With the fix, a king on its own wing's first two ranks whose
+    // corner rook has already left the corner (it castled, or that
+    // rook is gone) is treated as a castled-type king, not an aborted
+    // one: g2/h1/h2 and a1/b1/a2/b2 (and c2) score CASTLE_FIX_WING
+    // (-15), f1/f2 and d1/d2 score CASTLE_FIX_DISPLACED (-30), instead
+    // of -60. Values from Stockfish static agreement on 1,500 self-play
+    // positions with such kings (wing kings: Coach too harsh by ~30cp;
+    // f/d-file kings: SF agrees they are worse, so only halved). A king that walks
+    // off e1 while its corner rook still sits at home (Kf1/Kd8 king
+    // walks) keeps the full aborted penalty. Actual shelter is still
+    // judged by the king-safety terms.
+    // COACH_CASTLE_HISTORY_FIX=0 restores the old scoring exactly.
+    //----------------------------------
+
+    static CASTLE_HISTORY_FIX =
+        typeof process === "undefined" ||
+        process.env?.COACH_CASTLE_HISTORY_FIX !== "0";
+
+    static CASTLE_FIX_WING =
+        (typeof process !== "undefined" &&
+            process.env?.COACH_CASTLE_FIX_WING !== undefined)
+            ? Number(process.env.COACH_CASTLE_FIX_WING)
+            : -15;   // default
+
+    static CASTLE_FIX_DISPLACED =
+        (typeof process !== "undefined" &&
+            process.env?.COACH_CASTLE_FIX_DISPLACED !== undefined)
+            ? Number(process.env.COACH_CASTLE_FIX_DISPLACED)
+            : -30;   // default
+
+    castlingAbortedValue(white) {
+
+        if (!Evaluation.CASTLE_HISTORY_FIX) {
+            return Eval.CASTLING_ABORTED;
+        }
+
+        const king = white
+            ? this.board.whiteKing
+            : this.board.blackKing;
+
+        // Relative rank 0 = own back rank, 1 = second rank.
+        const rank = white
+            ? 7 - (king >> 3)
+            : (king >> 3);
+
+        if (rank > 1) {
+            return Eval.CASTLING_ABORTED;
+        }
+
+        const file = king & 7;
+        const rook = white ? Piece.WR : Piece.BR;
+        const back = white ? 56 : 0;
+
+        if (file >= 5) {
+
+            // Kingside: corner rook must have left h1/h8.
+            if (this.board.pieceAt(back + 7) === rook) {
+                return Eval.CASTLING_ABORTED;
+            }
+
+            return file === 5
+                ? Evaluation.CASTLE_FIX_DISPLACED
+                : Evaluation.CASTLE_FIX_WING;
+
+        }
+
+        if (file <= 3) {
+
+            // Queenside: corner rook must have left a1/a8.
+            if (this.board.pieceAt(back) === rook) {
+                return Eval.CASTLING_ABORTED;
+            }
+
+            return file === 3
+                ? Evaluation.CASTLE_FIX_DISPLACED
+                : Evaluation.CASTLE_FIX_WING;
+
+        }
+
+        return Eval.CASTLING_ABORTED;
 
     }
 

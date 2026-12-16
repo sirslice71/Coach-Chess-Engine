@@ -7,6 +7,7 @@ import Search, { SearchTimeout } from "../engine/search.js";
 import TranspositionTable from "../engine/transpositiontable.js";
 import { SearchConstants } from "../engine/searchconstants.js";
 import { Piece } from "../core/piece.js";
+import SEE from "../engine/see.js";
 import { UCI_ENGINE_NAME } from "./version.js";
 import {
     algebraic,
@@ -441,7 +442,7 @@ function withMutedConsole(fn) {
 
 }
 
-export function createEngineCore(fen = null) {
+export function createEngineCore(fen = null, tables = null) {
 
     const board = new Board();
     const search =
@@ -451,7 +452,8 @@ export function createEngineCore(fen = null) {
                 board,
                 new MoveGenerator(board)
             ),
-            new Evaluation(board)
+            new Evaluation(board),
+            tables
         );
 
     const moveGenerator =
@@ -593,6 +595,263 @@ function lowClockReserve(remainingTime) {
 
 }
 
+export const UCI_SOFT_ITERATION_FRACTION = 0.55;
+
+//----------------------------------
+// Soft iteration limit setting (Craig, 2026-12-14): the Q5 "no new
+// iteration after this share of the clock-mode budget" fraction as a
+// percent. Default 55 = UCI_SOFT_ITERATION_FRACTION exactly (unchanged
+// behaviour). Applies only to clock searches (wtime/btime), the only
+// path that has a soft limit; fixed "go movetime"/depth searches have
+// none and are unaffected. The hard deadline is unchanged, so a higher
+// value can only let the search start one more iteration (which the
+// existing interrupted-iteration logic handles), never overrun the
+// per-move allocation. The plateau gate's minimum stop (40% of budget)
+// stays below the soft limit across the whole range.
+// UCI option SoftIterationPct (spin 45..90); env COACH_SOFT_ITERATION_PCT
+//----------------------------------
+export const SOFT_ITERATION_PCT_DEFAULT = 55;
+export const SOFT_ITERATION_PCT_MIN = 45;
+export const SOFT_ITERATION_PCT_MAX = 90;
+
+export function clampSoftIterationPct(value) {
+    const v = Number.parseInt(value, 10);
+    if (!Number.isFinite(v)) {
+        return null;
+    }
+    return Math.max(SOFT_ITERATION_PCT_MIN, Math.min(SOFT_ITERATION_PCT_MAX, v));
+}
+
+export const UCI_SOFT_ITERATION_PCT_DEFAULT =
+    (typeof process !== "undefined" &&
+        process.env?.COACH_SOFT_ITERATION_PCT !== undefined &&
+        clampSoftIterationPct(process.env.COACH_SOFT_ITERATION_PCT)) ||
+    SOFT_ITERATION_PCT_DEFAULT;
+
+// Fraction used for the soft limit. The default keeps the exact
+// historical constant (0.55) so default behaviour is bit-identical.
+export function softIterationFraction(pct) {
+    return pct === SOFT_ITERATION_PCT_DEFAULT
+        ? UCI_SOFT_ITERATION_FRACTION
+        : pct / 100;
+}
+
+//----------------------------------
+// Middlegame time boost (Craig, 2026-12-10): optional extra spend on
+// fullmoves 9-20 while many pieces remain, to try for an extra depth in
+// the stretch where Coach's CCRL blunders cluster. Percent on top of
+// the normal allocation; 0 (default) = unchanged behaviour. Applied
+// after the complexity multiplier and still clamped by the per-move
+// clock cap (maximumBudget), so it can never spend past the existing
+// safety limits; skipped when the clock is low (<= 8s, same tier as the
+// complexity low-clock clamp). Because the soft iteration limit and the
+// plateau gate's minimum stop are both fractions of this allocation,
+// they scale up with it -- otherwise the boost would be inert (the 55%
+// soft stop would fire before the extra time could be used).
+// Negative values (Craig, 2026-12-14) spend LESS on fullmoves 9-20 to
+// save clock for later: -25 multiplies the budget by 0.75. Same gating;
+// the existing minimumBudget floor still applies.
+// UCI option MiddlegameBoost (spin -50..100); env COACH_MIDDLEGAME_BOOST
+// sets the default for test packs.
+//----------------------------------
+export const MIDDLEGAME_BOOST_FULLMOVE_MIN = 9;
+export const MIDDLEGAME_BOOST_FULLMOVE_MAX = 20;
+export const MIDDLEGAME_BOOST_MIN_CLOCK_MS = 8000;
+export const MIDDLEGAME_BOOST_MAX_PCT = 100;
+export const MIDDLEGAME_BOOST_MIN_PCT = -50;
+
+export function clampMiddlegameBoost(value) {
+    const v = Number.parseInt(value, 10);
+    if (!Number.isFinite(v)) {
+        return null;
+    }
+    return Math.max(MIDDLEGAME_BOOST_MIN_PCT, Math.min(MIDDLEGAME_BOOST_MAX_PCT, v));
+}
+
+export const UCI_MIDDLEGAME_BOOST_DEFAULT =
+    (typeof process !== "undefined" &&
+        process.env?.COACH_MIDDLEGAME_BOOST !== undefined &&
+        clampMiddlegameBoost(process.env.COACH_MIDDLEGAME_BOOST)) || 0;
+
+export function middlegameBoostApplies({ fullMoveNumber, totalMaterial, remainingTime }) {
+    return (
+        fullMoveNumber >= MIDDLEGAME_BOOST_FULLMOVE_MIN &&
+        fullMoveNumber <= MIDDLEGAME_BOOST_FULLMOVE_MAX &&
+        totalMaterial >= MIDDLEGAME_MATERIAL_FLOOR &&
+        remainingTime > MIDDLEGAME_BOOST_MIN_CLOCK_MS
+    );
+}
+
+//----------------------------------
+// Time-aware plateau gate (Lichess audit 2026-12-09): on a healthy
+// increment clock the root-plateau stop may not end the search before
+// max(increment, PLATEAU_GATE_MIN_FRACTION * budget) has elapsed (the
+// search caps that at the Q5 soft limit), and only if the root score
+// stayed within PLATEAU_GATE_SCORE_BAND_CP over the last two
+// iterations. No increment or a low clock keeps the old stop, which
+// protects 5+0 play (2026-10-12 ledger: relaxing it there regressed).
+//----------------------------------
+
+const envFlag = (name, fallback) =>
+    typeof process === "undefined" || process.env?.[name] === undefined
+        ? fallback
+        : process.env[name] !== "0";
+
+export const UCI_PLATEAU_GATE = envFlag("COACH_PLATEAU_GATE", true);
+export const UCI_MATE_STOP = envFlag("COACH_MATE_STOP", true);
+export const UCI_FAST_POSITION = envFlag("COACH_FAST_POSITION", true);
+
+// A legal move that checkmates at once, or null. Pure move generation.
+export function findMateInOne(engine, rootLegalMoves) {
+
+    for (const move of rootLegalMoves) {
+
+        engine.board.makeMove(move);
+
+        const mates =
+            engine.board.isInCheck() &&
+            engine.legalMoveGenerator.generateMoves().length === 0;
+
+        engine.board.undoMove();
+
+        if (mates) {
+            return move;
+        }
+
+    }
+
+    return null;
+
+}
+
+// Reset a transposition table to exactly the state of a new one.
+function resetTableToFresh(table) {
+
+    table.used.fill(0);
+    table.moves.fill(null);
+    table.age = 0;
+    table.probes = 0;
+    table.hits = 0;
+    table.stores = 0;
+
+}
+
+export const UCI_PLATEAU_GATE_NOINC = envFlag("COACH_PLATEAU_GATE_NOINC", false);
+export const PLATEAU_GATE_MIN_FRACTION = 0.40;
+export const PLATEAU_GATE_SCORE_BAND_CP = 20;
+// 90s (Craig, 2026-12-09): one clock rule for all games - 1-minute games
+// (whose clocks can climb a little above 60s with +2) and the low-clock
+// phase of longer games keep the old plateau stop; Lichess 60+x replays
+// leaned worse with the gate.
+export const PLATEAU_GATE_MIN_CLOCK_MS = 90000;
+
+//----------------------------------
+// Scaled plateau-gate threshold (Craig, 2026-12-14; Reckless gauntlet
+// at real 2:00+1): with the fixed 90s threshold the gate is off from
+// about move 20 in a 2-minute game, and 38 of 40 replayed <0.5s Coach
+// moves were the depth-7 plateau stop firing with the gate off.
+// Mode "Scaled" sets the threshold to
+//     min(90s, max(floor, pct% of the game's starting clock))
+// where the starting clock is the largest own clock seen since
+// ucinewgame. It can only switch the gate on in MORE situations than
+// Fixed, never fewer: games of 3:45 or longer play exactly as Fixed.
+// Defaults pct 40 / floor 30s: 1:00 -> 30s, 2:00 -> 48s, 3:00 -> 72s.
+// Mode "Fixed" = 90s exactly, bit-identical to before. Default is Scaled since
+// 2026-12-15 (Craig; PC 2:00+1 Scaled vs Fixed 500g 56.4%, +44.7 +-23.1).
+// UCI options PlateauGateMode (combo Fixed/Scaled), PlateauGateScalePct
+// (spin 10..75), PlateauGateFloorSec (spin 5..90); env
+// COACH_PLATEAU_GATE_MODE=scaled, COACH_PLATEAU_GATE_SCALE_PCT,
+// COACH_PLATEAU_GATE_FLOOR_SEC set the defaults for test packs.
+// The gate itself (minimum stop = max(inc, 40% of budget), capped at
+// the soft limit; 20cp score band), the budget and the hard deadline
+// are unchanged.
+//----------------------------------
+export const PLATEAU_GATE_SCALE_PCT_DEFAULT = 40;
+export const PLATEAU_GATE_SCALE_PCT_MIN = 10;
+export const PLATEAU_GATE_SCALE_PCT_MAX = 75;
+export const PLATEAU_GATE_FLOOR_SEC_DEFAULT = 30;
+export const PLATEAU_GATE_FLOOR_SEC_MIN = 5;
+export const PLATEAU_GATE_FLOOR_SEC_MAX = 90;
+
+export function clampIntOption(value, min, max) {
+    const v = Number.parseInt(value, 10);
+    if (!Number.isFinite(v)) {
+        return null;
+    }
+    return Math.max(min, Math.min(max, v));
+}
+
+export function parsePlateauGateMode(value) {
+    const v = String(value ?? "").trim().toLowerCase();
+    return v === "scaled" ? "scaled" : v === "fixed" ? "fixed" : null;
+}
+
+const envValue = name =>
+    typeof process !== "undefined" ? process.env?.[name] : undefined;
+
+export const UCI_PLATEAU_GATE_MODE_DEFAULT =
+    parsePlateauGateMode(envValue("COACH_PLATEAU_GATE_MODE")) ?? "scaled";
+export const UCI_PLATEAU_GATE_SCALE_PCT_DEFAULT =
+    clampIntOption(envValue("COACH_PLATEAU_GATE_SCALE_PCT"),
+        PLATEAU_GATE_SCALE_PCT_MIN, PLATEAU_GATE_SCALE_PCT_MAX) ??
+    PLATEAU_GATE_SCALE_PCT_DEFAULT;
+export const UCI_PLATEAU_GATE_FLOOR_SEC_DEFAULT =
+    clampIntOption(envValue("COACH_PLATEAU_GATE_FLOOR_SEC"),
+        PLATEAU_GATE_FLOOR_SEC_MIN, PLATEAU_GATE_FLOOR_SEC_MAX) ??
+    PLATEAU_GATE_FLOOR_SEC_DEFAULT;
+
+export function plateauGateMinClockMs({
+    mode = "fixed",
+    startClockMs = 0,
+    scalePct = PLATEAU_GATE_SCALE_PCT_DEFAULT,
+    floorSec = PLATEAU_GATE_FLOOR_SEC_DEFAULT
+} = {}) {
+
+    if (mode !== "scaled") {
+        return PLATEAU_GATE_MIN_CLOCK_MS;
+    }
+
+    return Math.min(
+        PLATEAU_GATE_MIN_CLOCK_MS,
+        Math.max(floorSec * 1000, (scalePct / 100) * startClockMs)
+    );
+
+}
+
+export function plateauGateFor({
+    remainingTime,
+    increment,
+    budgetMs,
+    searchStartMs,
+    enabled = UCI_PLATEAU_GATE,
+    noIncrement = UCI_PLATEAU_GATE_NOINC,
+    minClockMs = PLATEAU_GATE_MIN_CLOCK_MS
+}) {
+
+    if (!enabled) {
+        return null;
+    }
+
+    if (remainingTime < minClockMs) {
+        return null;
+    }
+
+    if (!(increment > 0) && !noIncrement) {
+        return null;
+    }
+
+    return {
+        minStopMs:
+            searchStartMs +
+            Math.max(
+                increment > 0 ? increment : 0,
+                PLATEAU_GATE_MIN_FRACTION * budgetMs
+            ),
+        scoreBandCp: PLATEAU_GATE_SCORE_BAND_CP
+    };
+
+}
+
 export function allocateMoveTime({
     sideToMove,
     wtime = 0,
@@ -615,7 +874,10 @@ export function allocateMoveTime({
     totalMaterial = STARTING_MATERIAL_TOTAL,
     inCheck = false,
     legalMoveCount = 0,
-    captureCount = 0
+    captureCount = 0,
+
+    // Middlegame time boost percent (0 = off, the default; -50..100).
+    middlegameBoostPct = 0
 }) {
 
     const remainingTime =
@@ -707,8 +969,15 @@ export function allocateMoveTime({
             Math.floor(usableTime * maxPercentage)
         );
 
-    const rawBudget =
+    let rawBudget =
         Math.floor(base + incrementPart);
+
+    if (
+        middlegameBoostPct !== 0 &&
+        middlegameBoostApplies({ fullMoveNumber, totalMaterial, remainingTime })
+    ) {
+        rawBudget = Math.floor(rawBudget * (1 + middlegameBoostPct / 100));
+    }
 
     return Math.max(
         1,
@@ -836,15 +1105,233 @@ function formatUciScore(scoreCp) {
 
 }
 
+//----------------------------------
+// Opening variety (Coach 2.0.0). Without an opening book a
+// deterministic search always plays the same first moves. When
+// the game reaches Coach as "position startpos [moves ...]" (or
+// the standard start FEN + moves) and the go is a game clock or
+// movetime command, Coach plays a weighted-random opening move
+// instantly instead of searching:
+//   * White, no moves played: the "start" row.
+//   * Black after exactly one White move: that move's row.
+//   * Black after 1.e4 c6 + any White 2nd move: 2...d5 (real
+//     Caro-Kann) when d5 is legal, Black is not in check, and no
+//     White capture on d5 wins material by SEE. Otherwise search.
+// Anything else (other first moves, FEN positions that are not
+// the start FEN + moves, transpositions, "go depth") searches
+// normally, so analysis output stays deterministic.
+//
+// UCI options:
+//   OpeningVariety  check  (default true; env COACH_OPENING_VARIETY=0
+//                   sets the default to false) -- false = old behaviour
+//   OpeningCaroD5   check  (default true) -- the 2...d5 follow-up
+//   OpeningWeights  string -- the whole table, e.g. the default:
+//     start: e4 30, d4 30, c4 20, Nf3 20; e4: c6 50, e5 25, c5 25; ...
+//   Rows are separated by ";", entries by ",". Each entry is a move
+//   (SAN like e4 / Nf3, or UCI like g1f3) and a weight; weights are
+//   relative (they need not sum to 100; 0 disables a move). The key
+//   is "start" for White's first move, or White's first move for a
+//   Black reply row. An invalid string is rejected with an info
+//   string and the previous table is kept.
+//----------------------------------
+
+export const DEFAULT_OPENING_WEIGHTS =
+    "start: e4 30, d4 30, c4 20, Nf3 20; " +
+    "e4: c6 50, e5 25, c5 25; " +
+    "d4: d5 50, Nf6 50; " +
+    "c4: Nf6 40, e5 30, c5 30; " +
+    "Nf3: d5 50, Nf6 50";
+
+function resolveOpeningToken(engine, token) {
+
+    const moves =
+        engine.legalMoveGenerator.generateMoves();
+
+    let match = null;
+
+    if (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(token)) {
+        match = moves.find(m => moveToUci(m) === token);
+    }
+    else {
+        const m = /^([NBRQK]?)([a-h][1-8])$/.exec(token);
+        if (m) {
+            const pieceType = { "": Piece.WP, N: Piece.WN, B: Piece.WB, R: Piece.WR, Q: Piece.WQ, K: Piece.WK }[m[1]];
+            const found = moves.filter(mv =>
+                Math.abs(mv.piece) === pieceType &&
+                !mv.isCapture() &&
+                moveToUci(mv).slice(2, 4) === m[2]
+            );
+            if (found.length === 1) {
+                match = found[0];
+            }
+        }
+    }
+
+    return match ? moveToUci(match) : null;
+
+}
+
+export function parseOpeningWeights(text) {
+
+    const table = { start: null, replies: new Map() };
+
+    const rows =
+        String(text).split(";").map(r => r.trim()).filter(Boolean);
+
+    if (rows.length === 0) {
+        return { error: "empty table" };
+    }
+
+    for (const row of rows) {
+
+        const colon = row.indexOf(":");
+
+        if (colon === -1) {
+            return { error: `row "${row}" has no ":"` };
+        }
+
+        const key = row.slice(0, colon).trim();
+        const isStart = key.toLowerCase() === "start";
+
+        const engine = createEngineCore();
+        let keyUci = null;
+
+        if (!isStart) {
+            keyUci = resolveOpeningToken(engine, key);
+            if (!keyUci) {
+                return { error: `"${key}" is not a legal White first move` };
+            }
+            applyUciMove(engine, keyUci);
+        }
+
+        const entries = [];
+
+        for (const part of row.slice(colon + 1).split(",")) {
+
+            const bits = part.trim().split(/\s+/);
+
+            if (bits.length !== 2) {
+                return { error: `entry "${part.trim()}" must be "<move> <weight>"` };
+            }
+
+            const weight = Number(bits[1]);
+
+            if (!Number.isFinite(weight) || weight < 0) {
+                return { error: `bad weight in "${part.trim()}"` };
+            }
+
+            const uci = resolveOpeningToken(engine, bits[0]);
+
+            if (!uci) {
+                return { error: `"${bits[0]}" is not legal after ${isStart ? "the start" : key}` };
+            }
+
+            entries.push({ token: bits[0], uci, weight });
+
+        }
+
+        if (entries.reduce((sum, e) => sum + e.weight, 0) <= 0) {
+            return { error: `row "${key}" has no positive weight` };
+        }
+
+        if (isStart) {
+            table.start = entries;
+        }
+        else {
+            table.replies.set(keyUci, entries);
+        }
+
+    }
+
+    return { table };
+
+}
+
+export function pickWeightedOpening(entries, rng = Math.random) {
+
+    const live = entries.filter(e => e.weight > 0);
+    const total = live.reduce((sum, e) => sum + e.weight, 0);
+
+    let roll = rng() * total;
+
+    for (const entry of live) {
+        if (roll < entry.weight) {
+            return entry.uci;
+        }
+        roll -= entry.weight;
+    }
+
+    return live[live.length - 1].uci;
+
+}
+
+const STANDARD_START_PLACEMENT_SIDE_CASTLING =
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+
+export function isStandardStartFen(fen) {
+
+    if (typeof fen !== "string") {
+        return false;
+    }
+
+    return fen.trim().split(/\s+/).slice(0, 4).join(" ") ===
+        STANDARD_START_PLACEMENT_SIDE_CASTLING;
+
+}
+
+// After 1.e4 c6 2.<line[2]>: is 2...d5 legal and safe?
+export function caroKannD5IsSafe(line) {
+
+    const engine = createEngineCore();
+
+    for (const uci of line) {
+        applyUciMove(engine, uci);
+    }
+
+    if (engine.board.isInCheck()) {
+        return false;
+    }
+
+    const d5 = engine.legalMoveGenerator
+        .generateMoves()
+        .find(m => moveToUci(m) === "d7d5");
+
+    if (!d5) {
+        return false;
+    }
+
+    applyUciMove(engine, "d7d5");
+
+    return !engine.legalMoveGenerator
+        .generateMoves()
+        .some(m =>
+            m.isCapture() &&
+            moveToUci(m).slice(2, 4) === "d5" &&
+            SEE.evaluateCapture(engine.board, m) > 0
+        );
+
+}
+
 export class UciSession {
 
     constructor() {
 
         this.quitRequested = false;
         this.debugEnabled = false;
+        this.telemetryEnabled =
+            typeof process !== "undefined" &&
+            process.env?.COACH_TELEMETRY === "1";
+        this.lastTiming = null;
         this.hashSizeMB = UCI_HASH_DEFAULT_MB;
         this.moveOverheadMs =
             UCI_MOVE_OVERHEAD_DEFAULT_MS;
+        this.middlegameBoostPct = UCI_MIDDLEGAME_BOOST_DEFAULT;
+        this.softIterationPct = UCI_SOFT_ITERATION_PCT_DEFAULT;
+        this.plateauGateMode = UCI_PLATEAU_GATE_MODE_DEFAULT;
+        this.plateauGateScalePct = UCI_PLATEAU_GATE_SCALE_PCT_DEFAULT;
+        this.plateauGateFloorSec = UCI_PLATEAU_GATE_FLOOR_SEC_DEFAULT;
+        // Largest own clock seen since ucinewgame (Scaled gate only).
+        this.gameStartClockMs = 0;
 
         //----------------------------------
         // Tracked fullmove number for clock-based time
@@ -862,11 +1349,44 @@ export class UciSession {
 
         this.currentFullMoveNumber = 1;
 
+        this.openingVarietyEnabled =
+            (typeof process === "undefined" ||
+                process.env?.COACH_OPENING_VARIETY !== "0");
+        this.openingCaroD5 = true;
+        this.openingWeightsText = DEFAULT_OPENING_WEIGHTS;
+        this.openingTable =
+            parseOpeningWeights(DEFAULT_OPENING_WEIGHTS).table;
+        this.openingRng = Math.random;
+        // Moves since the standard start, or null. Only an explicit
+        // "position" command can arm opening variety.
+        this.openingLine = null;
+
         this.resetEngine();
 
     }
 
     resetEngine(fen = null) {
+
+        const old = this.engine?.search;
+
+        if (
+            UCI_FAST_POSITION &&
+            old?.tt?.sizeMB === this.hashSizeMB &&
+            old?.qtt?.sizeMB === Search.qsearchTableSizeMB(this.hashSizeMB)
+        ) {
+
+            resetTableToFresh(old.tt);
+            resetTableToFresh(old.qtt);
+
+            this.engine =
+                createEngineCore(fen, { tt: old.tt, qtt: old.qtt });
+
+            this.currentFullMoveNumber =
+                this.engine.board.fullMoveNumber;
+
+            return;
+
+        }
 
         this.engine =
             createEngineCore(fen);
@@ -908,6 +1428,15 @@ export class UciSession {
                     `option name Hash type spin default ${UCI_HASH_DEFAULT_MB} min ${UCI_HASH_MIN_MB} max ${UCI_HASH_MAX_MB}`,
                     `option name Move Overhead type spin default ${UCI_MOVE_OVERHEAD_DEFAULT_MS} min ${UCI_MOVE_OVERHEAD_MIN_MS} max ${UCI_MOVE_OVERHEAD_MAX_MS}`,
                     "option name Clear Hash type button",
+                    `option name OpeningVariety type check default ${this.openingVarietyEnabled ? "true" : "false"}`,
+                    "option name OpeningCaroD5 type check default true",
+                    `option name OpeningWeights type string default ${DEFAULT_OPENING_WEIGHTS}`,
+                    "option name Telemetry type check default false",
+                    `option name MiddlegameBoost type spin default ${this.middlegameBoostPct} min ${MIDDLEGAME_BOOST_MIN_PCT} max ${MIDDLEGAME_BOOST_MAX_PCT}`,
+                    `option name SoftIterationPct type spin default ${this.softIterationPct} min ${SOFT_ITERATION_PCT_MIN} max ${SOFT_ITERATION_PCT_MAX}`,
+                    `option name PlateauGateMode type combo default ${this.plateauGateMode === "scaled" ? "Scaled" : "Fixed"} var Fixed var Scaled`,
+                    `option name PlateauGateScalePct type spin default ${this.plateauGateScalePct} min ${PLATEAU_GATE_SCALE_PCT_MIN} max ${PLATEAU_GATE_SCALE_PCT_MAX}`,
+                    `option name PlateauGateFloorSec type spin default ${this.plateauGateFloorSec} min ${PLATEAU_GATE_FLOOR_SEC_MIN} max ${PLATEAU_GATE_FLOOR_SEC_MAX}`,
                     "uciok"
                 ];
 
@@ -918,6 +1447,8 @@ export class UciSession {
             case "ucinewgame":
 
                 this.resetEngine();
+                this.openingLine = null;
+                this.gameStartClockMs = 0;
                 return [];
 
             case "stop":
@@ -959,7 +1490,18 @@ export class UciSession {
 
             case "go":
 
-                return this.handleGo(tokens.slice(1));
+                {
+
+                this.lastGoWasOpeningVariety = false;
+
+                const goLines =
+                    this.handleGo(tokens.slice(1));
+
+                return this.lastGoWasOpeningVariety
+                    ? ["info string OpeningVariety move (no search)", ...goLines]
+                    : goLines;
+
+            }
 
             case "quit":
 
@@ -984,9 +1526,12 @@ export class UciSession {
                 ? []
                 : tokens.slice(movesIndex + 1);
 
+        this.openingLine = null;
+
         if (tokens[0] === "startpos") {
 
             this.resetEngine();
+            this.openingLine = moveTokens.slice();
 
         }
 
@@ -1000,6 +1545,10 @@ export class UciSession {
             this.resetEngine(
                 fenTokens.join(" ")
             );
+
+            if (isStandardStartFen(fenTokens.join(" "))) {
+                this.openingLine = moveTokens.slice();
+            }
 
         }
 
@@ -1084,6 +1633,99 @@ export class UciSession {
                     ),
                     this.moveOverheadMs
                 );
+
+            return [];
+
+        }
+
+        if (option.name === "MiddlegameBoost") {
+
+            const v = clampMiddlegameBoost(option.value);
+            if (v === null) {
+                return [`info string MiddlegameBoost rejected: ${option.value}`];
+            }
+            this.middlegameBoostPct = v;
+            return [];
+
+        }
+
+        if (option.name === "SoftIterationPct") {
+
+            const v = clampSoftIterationPct(option.value);
+            if (v === null) {
+                return [`info string SoftIterationPct rejected: ${option.value}`];
+            }
+            this.softIterationPct = v;
+            return [];
+
+        }
+
+        if (option.name === "PlateauGateMode") {
+
+            const v = parsePlateauGateMode(option.value);
+            if (v === null) {
+                return [`info string PlateauGateMode rejected: ${option.value}`];
+            }
+            this.plateauGateMode = v;
+            return [];
+
+        }
+
+        if (option.name === "PlateauGateScalePct" || option.name === "PlateauGateFloorSec") {
+
+            const scale = option.name === "PlateauGateScalePct";
+            const v = scale
+                ? clampIntOption(option.value, PLATEAU_GATE_SCALE_PCT_MIN, PLATEAU_GATE_SCALE_PCT_MAX)
+                : clampIntOption(option.value, PLATEAU_GATE_FLOOR_SEC_MIN, PLATEAU_GATE_FLOOR_SEC_MAX);
+            if (v === null) {
+                return [`info string ${option.name} rejected: ${option.value}`];
+            }
+            if (scale) {
+                this.plateauGateScalePct = v;
+            }
+            else {
+                this.plateauGateFloorSec = v;
+            }
+            return [];
+
+        }
+
+        if (option.name === "Telemetry") {
+
+            this.telemetryEnabled =
+                String(option.value).toLowerCase() === "true";
+
+            return [];
+
+        }
+
+        if (option.name === "OpeningVariety" || option.name === "OpeningCaroD5") {
+
+            const value = option.value.toLowerCase();
+
+            if (value === "true" || value === "false") {
+                if (option.name === "OpeningVariety") {
+                    this.openingVarietyEnabled = value === "true";
+                }
+                else {
+                    this.openingCaroD5 = value === "true";
+                }
+            }
+
+            return [];
+
+        }
+
+        if (option.name === "OpeningWeights") {
+
+            const parsed = parseOpeningWeights(option.value);
+
+            if (parsed.error) {
+                return [`info string OpeningWeights rejected (${parsed.error}); keeping previous table`];
+            }
+
+            this.openingWeightsText = option.value;
+            this.openingTable = parsed.table;
 
             return [];
 
@@ -1174,6 +1816,74 @@ export class UciSession {
 
     }
 
+    formatTimingTelemetry(result) {
+
+        const t = this.lastTiming ?? { mode: "depth" };
+        const ms = v => (Number.isFinite(v) ? Math.round(v) : "-");
+        const elapsed =
+            Number.isFinite(t.start) ? performance.now() - t.start : Number(result.elapsedMs);
+
+        return [
+            "info string time",
+            "mode", t.mode,
+            "alloc", ms(t.alloc),
+            "soft", ms(t.soft),
+            "elapsed", ms(elapsed),
+            "depth", result.completedDepth ?? result.depth ?? 0,
+            "aborted", result.interruptedDepth ?? "none",
+            "stop", t.stop ?? result.stopReason ?? (t.mode === "depth" ? "depth" : "-"),
+            "gate", t.gate ? "on" : "off",
+            "deferred", result.plateauDeferred ?? 0,
+            "fullmove", t.fullmove ?? "-",
+            "boost", t.boost ?? 0,
+            // Scaled plateau gate only; Fixed mode output is unchanged.
+            ...(Number.isFinite(t.gateMin) ? ["gatemin", Math.round(t.gateMin)] : [])
+        ].join(" ");
+
+    }
+
+    chooseOpeningVarietyMove() {
+
+        const line = this.openingLine;
+
+        if (this.openingVarietyEnabled !== true || !Array.isArray(line)) {
+            return null;
+        }
+
+        let uci = null;
+
+        if (line.length === 0 && this.engine.board.sideToMove > 0) {
+            if (this.openingTable.start) {
+                uci = pickWeightedOpening(this.openingTable.start, this.openingRng);
+            }
+        }
+        else if (line.length === 1 && this.engine.board.sideToMove < 0) {
+            const row = this.openingTable.replies.get(line[0]);
+            if (row) {
+                uci = pickWeightedOpening(row, this.openingRng);
+            }
+        }
+        else if (
+            line.length === 3 &&
+            this.openingCaroD5 === true &&
+            line[0] === "e2e4" &&
+            line[1] === "c7c6" &&
+            withMutedConsole(() => caroKannD5IsSafe(line))
+        ) {
+            uci = "d7d5";
+        }
+
+        if (!uci) {
+            return null;
+        }
+
+        return uciToMove(
+            uci,
+            this.engine.legalMoveGenerator.generateMoves()
+        ) || null;
+
+    }
+
     handleGo(tokens) {
 
         if (tokens.includes("infinite")) {
@@ -1244,6 +1954,9 @@ export class UciSession {
                 : [];
 
         let result = null;
+        let openingMove = null;
+
+        this.lastTiming = null;
 
         if (
             (hasDepth || hasClock || hasMovetime) &&
@@ -1283,6 +1996,28 @@ export class UciSession {
                 depth: 0,
                 nodes: 0,
                 pv: []
+            };
+
+        }
+
+        else if (
+            !hasDepth &&
+            (hasClock || hasMovetime) &&
+            (openingMove = this.chooseOpeningVarietyMove())
+        ) {
+
+            // No search ran, so report a neutral book-style score
+            // rather than a raw static eval.
+            this.engine.search.lastSearchScore = 0;
+
+            this.lastGoWasOpeningVariety = true;
+
+            result = {
+                move: openingMove,
+                notation: openingMove.toString(),
+                depth: 1,
+                nodes: 1,
+                pv: [openingMove]
             };
 
         }
@@ -1328,7 +2063,18 @@ export class UciSession {
             // real to report, at negligible cost.
             //----------------------------------
 
-            if (rootLegalMoves.length === 1) {
+            const mateInOne =
+                rootLegalMoves.length > 1 && UCI_MATE_STOP
+                    ? findMateInOne(this.engine, rootLegalMoves)
+                    : null;
+
+            if (rootLegalMoves.length === 1 || mateInOne) {
+
+                this.lastTiming = {
+                    mode: "clock",
+                    stop: mateInOne ? "mate-in-1" : "single-move",
+                    start: performance.now()
+                };
 
                 result =
                     this.runSearchSafely(
@@ -1413,12 +2159,79 @@ export class UciSession {
                             this.engine.board.isInCheck(),
                         legalMoveCount:
                             rootLegalMoves.length,
-                        captureCount
+                        captureCount,
+                        middlegameBoostPct:
+                            this.middlegameBoostPct
                     });
 
+                const searchStartMs =
+                    performance.now();
+
                 const deadlineMs =
-                    performance.now() +
+                    searchStartMs +
                     Math.max(0, movetime - 5);
+
+                // Q5: don't start a new iteration after this share
+                // of the clock-mode budget (saves time, never spends more).
+                const softDeadlineMs =
+                    searchStartMs +
+                    Math.max(0, movetime - 5) * softIterationFraction(this.softIterationPct);
+
+                const ownClock = (name) => {
+                    const i = tokens.indexOf(name);
+                    return i !== -1 && i < tokens.length - 1
+                        ? Number.parseInt(tokens[i + 1], 10) || 0
+                        : 0;
+                };
+
+                const whiteToMove =
+                    this.engine.board.sideToMove > 0;
+
+                const ownRemaining =
+                    ownClock(whiteToMove ? "wtime" : "btime");
+
+                this.gameStartClockMs =
+                    Math.max(this.gameStartClockMs, ownRemaining);
+
+                const gateMinClockMs =
+                    plateauGateMinClockMs({
+                        mode: this.plateauGateMode,
+                        startClockMs: this.gameStartClockMs,
+                        scalePct: this.plateauGateScalePct,
+                        floorSec: this.plateauGateFloorSec
+                    });
+
+                const plateauGate =
+                    plateauGateFor({
+                        remainingTime: ownRemaining,
+                        increment:
+                            ownClock(whiteToMove ? "winc" : "binc"),
+                        budgetMs: Math.max(0, movetime - 5),
+                        searchStartMs,
+                        minClockMs: gateMinClockMs
+                    });
+
+                this.lastTiming = {
+                    mode: "clock",
+                    alloc: movetime,
+                    soft: Math.max(0, movetime - 5) * softIterationFraction(this.softIterationPct),
+                    gate: plateauGate !== null,
+                    gateMin: this.plateauGateMode === "scaled" ? gateMinClockMs : null,
+                    start: searchStartMs,
+                    fullmove: this.currentFullMoveNumber,
+                    boost:
+                        this.middlegameBoostPct !== 0 &&
+                        middlegameBoostApplies({
+                            fullMoveNumber: this.currentFullMoveNumber,
+                            totalMaterial:
+                                this.engine.board.whiteMaterial +
+                                this.engine.board.blackMaterial,
+                            remainingTime:
+                                ownClock(whiteToMove ? "wtime" : "btime")
+                        })
+                            ? this.middlegameBoostPct
+                            : 0
+                };
 
                 result =
                     this.runSearchSafely(
@@ -1428,8 +2241,11 @@ export class UciSession {
                                     64,
                                     {
                                         deadlineMs,
+                                        softDeadlineMs,
                                         quiet: true,
-                                        rootPlateauEarlyStop: true
+                                        rootPlateauEarlyStop: true,
+                                        plateauGate,
+                                        mateStop: UCI_MATE_STOP
                                     }
                                 )
                             ),
@@ -1450,6 +2266,12 @@ export class UciSession {
                         10
                     ) || 1
                 );
+
+            this.lastTiming = {
+                mode: "movetime",
+                alloc: movetime,
+                start: performance.now()
+            };
 
             const deadlineMs =
                 performance.now() +
@@ -1519,6 +2341,13 @@ export class UciSession {
                 "info",
                 "depth", result.depth,
                 "score", ...formatUciScore(sideRelativeScore),
+                // C3/Q4: a move published from an interrupted
+                // iteration can carry a proven lower bound.
+                ...(result.rootBound === "lower"
+                    ? ["lowerbound"]
+                    : result.rootBound === "upper"
+                        ? ["upperbound"]
+                        : []),
                 "nodes", result.nodes
             ];
 
@@ -1526,10 +2355,15 @@ export class UciSession {
             info.push("pv", pv);
         }
 
-        return [
-            info.join(" "),
-            `bestmove ${bestMove}`
-        ];
+        const lines = [info.join(" ")];
+
+        if (this.telemetryEnabled) {
+            lines.push(this.formatTimingTelemetry(result));
+        }
+
+        lines.push(`bestmove ${bestMove}`);
+
+        return lines;
 
     }
 

@@ -77,6 +77,15 @@ export function scoreFromTT(score, ply) {
 
 export default class TranspositionTable {
 
+    //----------------------------------
+    // Structure-of-arrays table keyed by the 64-bit Zobrist hash
+    // held as two int32 halves (lo, hi). Same entry count and the
+    // same always-/depth-/age-replacement rule as the previous
+    // Array-of-objects version, so search behaviour is identical;
+    // stores no longer allocate and probes no longer touch BigInt.
+    // probe()/store() still accept a BigInt hash (tests, tools).
+    //----------------------------------
+
     constructor(sizeMB = 32) {
 
         this.sizeMB = sizeMB;
@@ -86,30 +95,26 @@ export default class TranspositionTable {
         const bytes =
             sizeMB * 1024 * 1024;
 
-        //----------------------------------
-        // Power-of-two size
-        //----------------------------------
-
         let entries = 1;
 
         while (
-
             entries * 2 <=
-
             Math.floor(bytes / ENTRY_SIZE)
-
         ) {
-
             entries *= 2;
-
         }
 
         this.size = entries;
-
         this.mask = entries - 1;
 
-        this.table =
-            new Array(entries);
+        this.keyLo = new Int32Array(entries);
+        this.keyHi = new Int32Array(entries);
+        this.depths = new Float64Array(entries);
+        this.scores = new Float64Array(entries);
+        this.flags = new Int8Array(entries);
+        this.ages = new Int32Array(entries);
+        this.used = new Uint8Array(entries);
+        this.moves = new Array(entries).fill(null);
 
         this.age = 0;
 
@@ -121,16 +126,15 @@ export default class TranspositionTable {
 
     clear() {
 
-        this.table.fill(undefined);
+        this.used.fill(0);
+        this.moves.fill(null);
 
         this.probes = 0;
         this.hits = 0;
         this.stores = 0;
 
         console.log(
-
             "✓ Transposition Table cleared."
-
         );
 
     }
@@ -141,39 +145,51 @@ export default class TranspositionTable {
 
     }
 
+    static split(hash) {
+        const v = BigInt.asUintN(64, hash);
+        return [Number(v & 0xffffffffn) | 0, Number(v >> 32n) | 0];
+    }
+
     index(hash) {
 
-        return Number(
-
-            hash & BigInt(this.mask)
-
-        );
+        return TranspositionTable.split(hash)[0] & this.mask;
 
     }
 
-    probe(hash) {
+    entryAt(index, lo, hi) {
+
+        return {
+            hash: (BigInt(hi >>> 0) << 32n) | BigInt(lo >>> 0),
+            depth: this.depths[index],
+            score: this.scores[index],
+            flag: this.flags[index],
+            move: this.moves[index],
+            age: this.ages[index]
+        };
+
+    }
+
+    probeLH(lo, hi) {
 
         this.probes++;
 
-        const entry =
-
-            this.table[
-
-                this.index(hash)
-
-            ];
+        const index = lo & this.mask;
 
         if (
-
-            entry &&
-
-            entry.hash === hash
-
+            this.used[index] === 1 &&
+            this.keyLo[index] === lo &&
+            this.keyHi[index] === hi
         ) {
 
             this.hits++;
 
-            return entry;
+            return {
+                depth: this.depths[index],
+                score: this.scores[index],
+                flag: this.flags[index],
+                move: this.moves[index],
+                age: this.ages[index]
+            };
 
         }
 
@@ -181,100 +197,62 @@ export default class TranspositionTable {
 
     }
 
-    //----------------------------------
-    // Replacement policy
-    //
-    // Conservative depth/age-aware replacement, replacing the
-    // previous always-replace behavior. A new entry replaces
-    // whatever occupies its slot when any of these hold:
-    //   1. The slot is empty.
-    //   2. The slot already stores this same position (hash
-    //      match) -- always keep the position's entry current.
-    //   3. The new entry is meaningfully deeper (strictly
-    //      deeper) than the entry it would displace.
-    //   4. The existing entry is from an older search (age
-    //      generation) than the current one, so it's stale
-    //      regardless of its depth.
-    // Otherwise the existing (deeper, current-generation, and
-    // for a different position) entry is kept. This does not
-    // change probe() semantics or hash generation.
-    //----------------------------------
+    probe(hash) {
 
-    shouldReplace(existing, hash, depth) {
+        const [lo, hi] = TranspositionTable.split(hash);
+        const entry = this.probeLH(lo, hi);
 
-        if (!existing) {
-
-            return true;
-
+        if (entry) {
+            entry.hash = BigInt.asUintN(64, hash);
         }
 
-        if (existing.hash === hash) {
-
-            return true;
-
-        }
-
-        if (depth > existing.depth) {
-
-            return true;
-
-        }
-
-        if (existing.age !== this.age) {
-
-            return true;
-
-        }
-
-        return false;
+        return entry;
 
     }
 
-    store(
-
-        hash,
-
+    storeLH(
+        lo,
+        hi,
         depth,
-
         score,
-
         flag,
-
         move
-
     ) {
 
         this.stores++;
 
-        const index = this.index(hash);
+        const index = lo & this.mask;
 
-        const existing = this.table[index];
-
-        if (!this.shouldReplace(existing, hash, depth)) {
-
+        if (
+            this.used[index] === 1 &&
+            !(this.keyLo[index] === lo && this.keyHi[index] === hi) &&
+            !(depth > this.depths[index]) &&
+            this.ages[index] === this.age
+        ) {
             return;
-
         }
 
-        this.table[
+        this.used[index] = 1;
+        this.keyLo[index] = lo;
+        this.keyHi[index] = hi;
+        this.depths[index] = depth;
+        this.scores[index] = score;
+        this.flags[index] = flag;
+        this.moves[index] = move;
+        this.ages[index] = this.age;
 
-            index
+    }
 
-        ] = {
+    store(
+        hash,
+        depth,
+        score,
+        flag,
+        move
+    ) {
 
-            hash,
-
-            depth,
-
-            score,
-
-            flag,
-
-            move,
-
-            age: this.age
-
-        };
+        const [lo, hi] = TranspositionTable.split(hash);
+        this.storeLH(lo, hi, depth, score, flag, move);
 
     }
 
@@ -282,10 +260,8 @@ export default class TranspositionTable {
 
         let used = 0;
 
-        for (const entry of this.table)
-
-            if (entry)
-
+        for (let i = 0; i < this.size; i++)
+            if (this.used[i])
                 used++;
 
         return {
@@ -295,15 +271,10 @@ export default class TranspositionTable {
             used,
 
             fill:
-
                 (
-
                     used /
-
                     this.size *
-
                     100
-
                 ).toFixed(2) + "%",
 
             probes: this.probes,
@@ -313,19 +284,12 @@ export default class TranspositionTable {
             stores: this.stores,
 
             hitRate:
-
                 this.probes
-
                     ? (
-
                         this.hits /
-
                         this.probes *
-
                         100
-
                     ).toFixed(1) + "%"
-
                     : "0.0%",
                     age: this.age
 

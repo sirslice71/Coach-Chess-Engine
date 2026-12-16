@@ -10,9 +10,10 @@ Open `index.html` in a modern browser to run the current interface. Engine code 
 
 ## CCRL rating
 
-Coach 1.0.1 is rated **1604 +/- 26** on the CCRL Blitz list at 2 minutes plus
-1 second per move. Its first 506 independently tested games produced 217 wins,
-202 losses, and 87 draws for a 51.5% score. See the
+Coach 1.0.1 is rated **1597** on the CCRL Blitz list at 2 minutes plus 1
+second per move, updated in mid-December 2026 after 390 additional games (896 in total).
+Its first rating, from 506 independently tested games (217 wins, 202 losses,
+87 draws; 51.5%), was 1604 +/- 26. See the
 [CCRL result breakdown](docs/ccrl-blitz-2026-12.md) and the
 [current CCRL Blitz list](https://computerchess.org.uk/404/index.html).
 
@@ -31,9 +32,9 @@ Coach can also run as a UCI engine.
 
 - Direct Node.js entry: `node uci.js`
 - Windows launcher: `coach-uci.cmd`
-- Self-contained Windows release: `npm run build:ccrl` (creates `Coach-1.0.1.exe`)
+- Self-contained Windows release: `npm run build:ccrl` (creates `Coach-2.0.0.exe`)
 - Compact Node.js release: `npm run build:ccrl:node` (creates a self-contained
-  `Coach-1.0.1-node.zip` bundle; Node.js 18+ required)
+  `Coach-2.0.0-node.zip` bundle; Node.js 18+ required)
 
 Setup and current limitations are documented in [`js/docs/UCI.md`](js/docs/UCI.md).
 

@@ -323,6 +323,36 @@ test("forced-move shortcut is unchanged: single legal move returns immediately",
 
 });
 
+// Engine-independent load probe for the tight-clock test (#13): runs a
+// fixed CPU loop in short slices and returns the worst wall/CPU ratio
+// (1.0 = the process got the CPU the whole time). The tight clock is then
+// the smallest wtime whose allocateMoveTime() budget covers the original
+// 10ms budget x starvation x 3, starting from the original 150ms.
+function tightClockForCurrentLoad() {
+    let starvation = 1;
+    for (let slice = 0; slice < 25; slice++) {
+        const c0 = process.cpuUsage();
+        const t0 = performance.now();
+        let x = 0;
+        while (performance.now() - t0 < 4) { x = (x * 1103515245 + 12345) % 2147483647; }
+        const wall = performance.now() - t0;
+        const c1 = process.cpuUsage(c0);
+        const cpu = Math.max(0.5, (c1.user + c1.system) / 1000);
+        starvation = Math.max(starvation, wall / cpu);
+        if (x < 0) break;
+    }
+    const alloc = wtime => allocateMoveTime({
+        wtime, btime: wtime, winc: 0, binc: 0, sideToMove: 1,
+        totalMaterial: STARTING_MATERIAL_TOTAL, fullMoveNumber: 3,
+        legalMoveCount: 33, captureCount: 0, inCheck: false
+    });
+    if (starvation <= 1.25) return { wtime: 150, starvation };
+    const need = alloc(150) * starvation * 3;
+    let wtime = 150;
+    while (wtime < 60000 && alloc(wtime) < need) wtime = Math.ceil(wtime * 1.25);
+    return { wtime, starvation };
+}
+
 //----------------------------------
 // 13. Timeout preserves the last completed depth: an extremely tight
 // clock-based search must still return a legal move and a
@@ -340,11 +370,23 @@ test("an extremely tight clock still returns a legal bestmove with a valid compl
     // is not what "timeout preserves the last completed depth" is
     // about, so this test targets a deadline that actually exercises
     // depth preservation.
+    //
+    // Load robustness (2026-12-15, tightclock step): the 150ms clock gives
+    // a 10ms budget, a wall-clock window. On a loaded machine (the 1.5-CPU
+    // VM at nice 19 beside a running match) the engine process can go
+    // unscheduled for that whole window, and depth 1 (27 nodes) never
+    // starts -- measured 2026-12-15: under load base and candidate both
+    // fail at 150ms and even at a 50ms budget, both pass when idle.
+    // So the clock is scaled by how starved THIS machine is right now,
+    // measured with a fixed engine-independent CPU loop (a slower engine
+    // gets no extra time). Idle machine (starvation <= 1.25x) = the
+    // original 150ms test exactly. The assertions are unchanged.
+    const tightClock = tightClockForCurrentLoad();
     const { exitCode, stderr, lines } =
         await spawnUci([
             "uci", "isready",
             "position startpos moves e2e4 e7e5 g1f3 b8c6",
-            "go wtime 150 btime 150 winc 0 binc 0",
+            `go wtime ${tightClock.wtime} btime ${tightClock.wtime} winc 0 binc 0`,
             "quit"
         ]);
 
@@ -356,7 +398,10 @@ test("an extremely tight clock still returns a legal bestmove with a valid compl
 
     const depthMatch = infoLine.match(/^info depth (\d+) /);
     assert.ok(depthMatch);
-    assert.ok(Number.parseInt(depthMatch[1], 10) >= 1);
+    assert.ok(
+        Number.parseInt(depthMatch[1], 10) >= 1,
+        `depth ${depthMatch[1]} at wtime ${tightClock.wtime} (starvation ${tightClock.starvation.toFixed(2)}x)`
+    );
 
     const bestMoveLine = lines.find(l => l.startsWith("bestmove "));
     assert.ok(bestMoveLine);
@@ -381,36 +426,40 @@ test("an extremely tight clock still returns a legal bestmove with a valid compl
 //----------------------------------
 test("root plateau early stop is opt-in and deadline-only", () => {
 
-    const plateauFen =
-        "r1b1k2r/1pp1qppp/p1p5/8/4n3/2PN4/PPP1QPPP/R1B2RK1 b kq - 3 11";
-
-    const withoutDeadline =
-        createEngineCore(plateauFen)
-            .search
-            .bestMove(
-                8,
-                {
-                    quiet: true,
-                    rootPlateauEarlyStop: true
-                }
-            );
-
-    assert.equal(withoutDeadline.depth, 8);
+    // Pins the rule, not one tree: the plateau depth moves with
+    // search-shape steps, so measure it (P) on a cheap dead-drawn
+    // ending, then check that without a deadline the same search runs
+    // to P + 1 with no plateau stop.
+    const plateauFen = "8/2b5/4k3/8/8/3BK3/8/8 w - - 0 1";
 
     const withDeadline =
         createEngineCore(plateauFen)
             .search
             .bestMove(
-                8,
+                12,
                 {
                     quiet: true,
-                    deadlineMs: performance.now() + 30000,
+                    deadlineMs: performance.now() + 120000,
                     rootPlateauEarlyStop: true
                 }
             );
 
-    assert.equal(withDeadline.depth, 7);
-    assert.equal(withDeadline.uci, "c8f5");
+    assert.equal(withDeadline.stopReason, "plateau");
+    assert.ok(withDeadline.depth >= 7 && withDeadline.depth < 12, "depth " + withDeadline.depth);
+
+    const withoutDeadline =
+        createEngineCore(plateauFen)
+            .search
+            .bestMove(
+                withDeadline.depth + 1,
+                {
+                    quiet: true,
+                    rootPlateauEarlyStop: true
+                }
+            );
+
+    assert.equal(withoutDeadline.depth, withDeadline.depth + 1);
+    assert.notEqual(withoutDeadline.stopReason, "plateau");
 
 });
 

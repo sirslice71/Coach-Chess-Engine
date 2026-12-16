@@ -28,7 +28,8 @@ Every release should improve one or more of:
 
 CCRL Blitz Rating
 
-Coach 1.0.1 is rated 1604 +/- 26 at 2 minutes plus 1 second after 506 games.
+Coach 1.0.1 is rated 1597 at 2 minutes plus 1 second (first rated 1604 +/- 26
+after 506 games; updated after 390 more games (896 in total) in mid-December 2026).
 The earlier Lucas Chess R results remain position-test estimates and are not
 directly comparable with the CCRL tournament rating.
 

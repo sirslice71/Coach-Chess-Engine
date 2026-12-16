@@ -2,6 +2,10 @@
 
 Coach 1.0.1 received its first independent CCRL rating in December 2026.
 
+> **Update (mid-December 2026):** after 390 additional games (896 in total), CCRL now
+> lists Coach 1.0.1 at **1597**. The table and breakdown below describe the
+> original 506-game result (1604 +/- 26).
+
 ## Published Result
 
 | Measure | Result |

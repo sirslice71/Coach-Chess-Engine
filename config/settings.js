@@ -4,7 +4,7 @@ export default {
         "Coach",
 
     ENGINE_VERSION:
-        "1.0.1",
+        "2.0.0",
 
     DEFAULT_DEPTH:
         4,

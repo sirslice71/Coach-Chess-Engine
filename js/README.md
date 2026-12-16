@@ -163,12 +163,12 @@ Coach Lab is intended to become the heart of Coach's development process.
 
 Release Version
 
-**1.0.1**
+**2.0.0** (Coach 1.0.1 remains the CCRL-rated release)
 
 CCRL Blitz Rating
 
-**1604 +/- 26 at 2 minutes plus 1 second, based on 506 independently tested
-games (217 wins, 202 losses, 87 draws; 51.5%).**
+**Coach 1.0.1: 1597 at 2 minutes plus 1 second (first rated 1604 +/- 26 after
+506 games; updated after 390 more games (896 in total) in mid-December 2026).**
 
 Current Development Focus
 

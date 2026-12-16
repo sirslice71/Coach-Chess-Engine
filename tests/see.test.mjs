@@ -511,3 +511,18 @@ test("capture ordering prefers a winning capture over a losing queen grab", () =
     );
 
 });
+
+test("idea 15: quiet-move SEE is the moved piece's loss on its destination", () => {
+    // knight e4->d6?? walks into the c7 pawn; Nf3-e5 is defended (d4) and attacked by d6? none
+    const { board, legalMoveGenerator } = createEngine("4k3/2p5/8/8/4N3/8/8/4K3 w - - 0 1");
+    const moves = legalMoveGenerator.generateMoves();
+    const bad = moves.find(m => moveToUci(m) === "e4d6");
+    const safe = moves.find(m => moveToUci(m) === "e4f6");
+    assert.equal(SEE.evaluateMove(board, bad), -300);
+    assert.equal(SEE.evaluateMove(board, safe), 0);
+    // captures: evaluateMove agrees with evaluateCapture
+    const { board: b2, legalMoveGenerator: g2 } = createEngine("4k3/8/3p4/4p3/8/8/4Q3/4K3 w - - 0 1");
+    const qx = g2.generateMoves().find(m => moveToUci(m) === "e2e5");
+    assert.equal(SEE.evaluateMove(b2, qx), SEE.evaluateCapture(b2, qx));
+    assert.ok(SEE.evaluateCapture(b2, qx) < 0);
+});
