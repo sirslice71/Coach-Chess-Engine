@@ -12,7 +12,7 @@
   "exactComparisons": 992,
   "cacheEntries": 8192,
   "cacheAllocationBoundBytes": 1048576,
-  "actualAllocationExport": "eval_cache_bytes in profile/plain TSVs in the report artifact; bound and absent-control zero validated. Exact bytes not extracted into this derived summary.",
+  "actualAllocationExport": "Recovered all-row allocation:655360 bytes,80 bytes/entry,8192 entries; report-only analysis49742422312 independently checked raw profile partitions.",
   "controlFeatures": [
     "q-tactical-ordering",
     "eval-tables",
@@ -2856,5 +2856,11 @@
     ],
     "interpretation": "Descriptive internal-search timings only; shared-runner noise and short searches prevent speed acceptance. Startup/Hash allocation excluded. Not Elo."
   },
-  "decision": "Correct but not supported as a broad generic speed candidate: same-source medians1.009000/1.005421, mixed positions; 6/11 base and7/9 history non-short fixtures slower. Kiwipete favors cache and dominates totals. Do not add to preferred stack, promote, resize/rerun or match it. Next isolate conservative tactical source masks over verified batch stack with cache OFF."
+  "decision": "Correct but not supported as a broad generic speed candidate: same-source medians1.009000/1.005421, mixed positions; 6/11 base and7/9 history non-short fixtures slower. Kiwipete favors cache and dominates totals. Do not add to preferred stack, promote, resize/rerun or match it. Next isolate conservative tactical source masks over verified batch stack with cache OFF.",
+  "recoveredAllocation": {
+    "actualTableBytes": 655360,
+    "entryBytes": 80,
+    "analysisRun": 49742422312,
+    "analysisSource": "f52fc5c89470628492da6866b091a46d8e7806a8"
+  }
 }

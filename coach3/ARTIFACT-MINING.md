@@ -1,6 +1,6 @@
 # Report-Only Artifact Mining
 
-Date: 2026-12-15. Status: implemented for cloud analysis; no mining result yet.
+Date: 2026-12-15. Status: completed successfully; no engine builds, searches or games.
 
 ## Purpose and Fixed Inputs
 
@@ -93,3 +93,33 @@ A marker is not a successful engine-build badge: report metadata explicitly
 identifies29ce0297a7016b3366e5dcb956cc400beb59721e as the unchanged tested engine,
 and the older smoke/cache sources as evidence. Current playing strength or
 aspiration speed is not established by this analysis.
+
+## Completed Result
+
+Analysis `f52fc5c89470628492da6866b091a46d8e7806a8`; [run 49742422312](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49742422312).
+Guarded unchanged engine source29ce0297a7016b3366e5dcb956cc400beb59721e;
+15 validator and12 mining tests passed. All3444 saved game moves were legally
+revalidated; no engine build/search/game ran.
+
+Recovered cache allocation **655360 bytes (640KiB),80 bytes per entry**,
+fixed8192 entries. Requests/computations/hits/misses and every non-target
+profile field matched all20 rows in both contexts. Its mixed timing outcome
+is unchanged; memory/hit counts do not make it a preferred candidate.
+
+At current depth>=5, candidate has4437 exact CP transitions,181 outside or
+at the25cp boundary (4.0793%),149 at50cp (3.3581%); median absolute change0,
+p90=12cp,p95=20cp. Reference4529 transitions gives3.9965%/3.0912% escapes.
+Mate transitions210/216 are separate, no bound/gap or missing-PV cases.
+These are correlated observations from an older32-game sample, not CIs,
+guaranteed retry rates or proof of aspiration speed.
+
+Found26 eligible clean drops; retained10 unique positions, one per loss game,
+with full validated history. Largest examples: game5 (-31 ->-542cp) and
+game9 (-67 ->-523cp). Different own-turn depths and opponent responses can
+explain drops; no move is declared objectively wrong from those numbers.
+
+[Complete report/lineage/input hashes](evidence/artifact-mining-20261215.json).
+Next a separate opt-in aspiration trial, startdepth5,25cp half-width, one
+full-window fallback and mate-center bypass. Preserve inactive lower-depth
+fingerprints and independently verify all active policy scores/optimal roots.
+No default promotion, new match or code change is claimed by this report.

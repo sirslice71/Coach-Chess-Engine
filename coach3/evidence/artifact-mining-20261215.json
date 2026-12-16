@@ -1,0 +1,770 @@
+{
+  "date": "2026-12-15",
+  "analysisCommit": "f52fc5c89470628492da6866b091a46d8e7806a8",
+  "runId": 49742422312,
+  "jobId": 153234003742,
+  "artifactId": 16972657362,
+  "status": "PASS",
+  "engineBuildsSearchesGames": 0,
+  "pythonValidatorTests": 15,
+  "miningTests": 12,
+  "report": {
+    "status": "PASS",
+    "guard": {
+      "status": "PASS",
+      "testedEngineSource": "29ce0297a7016b3366e5dcb956cc400beb59721e",
+      "head": "f52fc5c89470628492da6866b091a46d8e7806a8",
+      "changedPaths": [
+        ".github/workflows/coach3-checks.yml",
+        "coach3/ARTIFACT-MINING.md",
+        "coach3/IMPROVEMENT-LEDGER.md",
+        "coach3/Q-SOURCE-MASK.md",
+        "coach3/evidence/q-source-mask-20261215.json",
+        "coach3/scripts/cloud_artifact_mining.py",
+        "coach3/scripts/test_cloud_artifact_mining.py"
+      ],
+      "engineBuildsSearchesGames": 0
+    },
+    "lineage": {
+      "smoke": {
+        "run": 49710474278,
+        "artifact": 16959864559,
+        "source": "eab389dd47082dbcc8c6b434115ae3adaf23a4ec",
+        "referenceFeatures": [
+          "q-tactical-ordering",
+          "eval-tables",
+          "pvs",
+          "quiet-history",
+          "movetime-overhead"
+        ],
+        "candidateFeatures": [
+          "q-tactical-ordering",
+          "eval-tables",
+          "pvs",
+          "quiet-history",
+          "movetime-overhead",
+          "q-legal-probe"
+        ]
+      },
+      "cache": {
+        "run": 49730284642,
+        "artifact": 16967759775,
+        "source": "9953db87d9d3dffba8733e5d1a3df09922aac02e"
+      }
+    },
+    "inputSha256": {
+      "artifacts\\mining-input\\smoke\\coach3-q-probe-smoke\\throughput-cloud\\manifest.json": "039cc0449212ff4665ab2def36273fe2f9ead7816f21b09ba3110b26a6b81aa0",
+      "artifacts\\mining-input\\cache\\coach3-static-eval-cache\\throughput-cloud\\manifest.json": "92149c1ef12b4b92d18a5966befe96b0f8fcbbd74404481b4b4d53ca0367f249",
+      "artifacts\\mining-input\\smoke\\coach3-q-probe-smoke\\cloud-smoke\\provenance.json": "5a8b819cebd36270a82b5939ed8486bd5b6472a7b539972257b09537f4eb123f",
+      "artifacts\\mining-input\\smoke\\coach3-q-probe-smoke\\cloud-smoke\\config.json": "966dbb78a247c34065a6be94b57a13089da0dd0c50a0411f3960ed9e0d14dbed",
+      "artifacts\\mining-input\\smoke\\coach3-q-probe-smoke\\cloud-smoke\\match.pgn": "6e6fc6df8ef2baf58eba410836719754a2a2ad4dafd0da4fefb4f3a0866fa2fc",
+      "artifacts\\mining-input\\smoke\\coach3-q-probe-smoke\\cloud-smoke\\protocol.jsonl": "776deca0376583774fedaca31e5c4d8df7682c722ab2a4023e520dce7478180b",
+      "artifacts\\mining-input\\cache\\coach3-static-eval-cache\\throughput-cloud\\control-profile.tsv": "7e70769e43b8e739cb334c2722f650f849e3309fe948216d22402fc96fe2801b",
+      "artifacts\\mining-input\\cache\\coach3-static-eval-cache\\throughput-cloud\\candidate-profile.tsv": "f0cd68811f6738a3103c4606ce6400a1b404921549e2d4dce0318301fb3554a5",
+      "artifacts\\mining-input\\cache\\coach3-static-eval-cache\\throughput-cloud\\history-control-profile.tsv": "dce0f50a58e0e8350e4ed8f0a457d1bbe104d4d4c7c71b82de60d2e96ed0cac1",
+      "artifacts\\mining-input\\cache\\coach3-static-eval-cache\\throughput-cloud\\history-candidate-profile.tsv": "b70f9ee34f383bbc69351bbab495fc7e7999cf24f7b5a7d86ab808a63ecd9a9f"
+    },
+    "cacheProfiles": {
+      "entries": 8192,
+      "actualTableBytes": 655360,
+      "actualEntryBytes": 80,
+      "comparisons": [
+        {
+          "control": "control",
+          "candidate": "candidate",
+          "totals": {
+            "requests": 2296027,
+            "computations": 1562322,
+            "hits": 733705,
+            "misses": 1562322
+          },
+          "positions": [
+            {
+              "id": "italian",
+              "requests": 241808,
+              "computations": 210969,
+              "hits": 30839,
+              "misses": 210969,
+              "cacheBytes": 655360,
+              "hitPercent": 12.753506914576855
+            },
+            {
+              "id": "queens-gambit",
+              "requests": 132859,
+              "computations": 117100,
+              "hits": 15759,
+              "misses": 117100,
+              "cacheBytes": 655360,
+              "hitPercent": 11.861447098051318
+            },
+            {
+              "id": "sicilian",
+              "requests": 47532,
+              "computations": 37052,
+              "hits": 10480,
+              "misses": 37052,
+              "cacheBytes": 655360,
+              "hitPercent": 22.048304300260877
+            },
+            {
+              "id": "caro-kann",
+              "requests": 96387,
+              "computations": 84767,
+              "hits": 11620,
+              "misses": 84767,
+              "cacheBytes": 655360,
+              "hitPercent": 12.05556765953915
+            },
+            {
+              "id": "english",
+              "requests": 85693,
+              "computations": 75754,
+              "hits": 9939,
+              "misses": 75754,
+              "cacheBytes": 655360,
+              "hitPercent": 11.598380264432334
+            },
+            {
+              "id": "french",
+              "requests": 92415,
+              "computations": 79529,
+              "hits": 12886,
+              "misses": 79529,
+              "cacheBytes": 655360,
+              "hitPercent": 13.94362387058378
+            },
+            {
+              "id": "ruy-lopez",
+              "requests": 102638,
+              "computations": 84061,
+              "hits": 18577,
+              "misses": 84061,
+              "cacheBytes": 655360,
+              "hitPercent": 18.099534285547264
+            },
+            {
+              "id": "slav",
+              "requests": 83796,
+              "computations": 68973,
+              "hits": 14823,
+              "misses": 68973,
+              "cacheBytes": 655360,
+              "hitPercent": 17.689388514964914
+            },
+            {
+              "id": "startpos",
+              "requests": 89113,
+              "computations": 74129,
+              "hits": 14984,
+              "misses": 74129,
+              "cacheBytes": 655360,
+              "hitPercent": 16.81460617418334
+            },
+            {
+              "id": "kiwipete",
+              "requests": 1204680,
+              "computations": 643099,
+              "hits": 561581,
+              "misses": 643099,
+              "cacheBytes": 655360,
+              "hitPercent": 46.616611880333366
+            },
+            {
+              "id": "rook-ending",
+              "requests": 8969,
+              "computations": 5161,
+              "hits": 3808,
+              "misses": 5161,
+              "cacheBytes": 655360,
+              "hitPercent": 42.45735310513992
+            },
+            {
+              "id": "pawn-race",
+              "requests": 973,
+              "computations": 456,
+              "hits": 517,
+              "misses": 456,
+              "cacheBytes": 655360,
+              "hitPercent": 53.13463514902364
+            },
+            {
+              "id": "promotion",
+              "requests": 2581,
+              "computations": 1050,
+              "hits": 1531,
+              "misses": 1050,
+              "cacheBytes": 655360,
+              "hitPercent": 59.31809376210771
+            },
+            {
+              "id": "legal-ep",
+              "requests": 1243,
+              "computations": 540,
+              "hits": 703,
+              "misses": 540,
+              "cacheBytes": 655360,
+              "hitPercent": 56.55671761866452
+            },
+            {
+              "id": "pinned-ep",
+              "requests": 1844,
+              "computations": 865,
+              "hits": 979,
+              "misses": 865,
+              "cacheBytes": 655360,
+              "hitPercent": 53.09110629067245
+            },
+            {
+              "id": "castling",
+              "requests": 3113,
+              "computations": 2156,
+              "hits": 957,
+              "misses": 2156,
+              "cacheBytes": 655360,
+              "hitPercent": 30.742049469964666
+            },
+            {
+              "id": "mate-one",
+              "requests": 11268,
+              "computations": 2530,
+              "hits": 8738,
+              "misses": 2530,
+              "cacheBytes": 655360,
+              "hitPercent": 77.54703585374511
+            },
+            {
+              "id": "rule50",
+              "requests": 1,
+              "computations": 1,
+              "hits": 0,
+              "misses": 1,
+              "cacheBytes": 655360,
+              "hitPercent": 0
+            },
+            {
+              "id": "history-twofold",
+              "requests": 89113,
+              "computations": 74129,
+              "hits": 14984,
+              "misses": 74129,
+              "cacheBytes": 655360,
+              "hitPercent": 16.81460617418334
+            },
+            {
+              "id": "history-threefold",
+              "requests": 1,
+              "computations": 1,
+              "hits": 0,
+              "misses": 1,
+              "cacheBytes": 655360,
+              "hitPercent": 0
+            }
+          ]
+        },
+        {
+          "control": "history-control",
+          "candidate": "history-candidate",
+          "totals": {
+            "requests": 1145231,
+            "computations": 755756,
+            "hits": 389475,
+            "misses": 755756
+          },
+          "positions": [
+            {
+              "id": "italian",
+              "requests": 65454,
+              "computations": 52710,
+              "hits": 12744,
+              "misses": 52710,
+              "cacheBytes": 655360,
+              "hitPercent": 19.470162251352093
+            },
+            {
+              "id": "queens-gambit",
+              "requests": 49995,
+              "computations": 38297,
+              "hits": 11698,
+              "misses": 38297,
+              "cacheBytes": 655360,
+              "hitPercent": 23.3983398339834
+            },
+            {
+              "id": "sicilian",
+              "requests": 38651,
+              "computations": 28777,
+              "hits": 9874,
+              "misses": 28777,
+              "cacheBytes": 655360,
+              "hitPercent": 25.546557656981708
+            },
+            {
+              "id": "caro-kann",
+              "requests": 56602,
+              "computations": 43997,
+              "hits": 12605,
+              "misses": 43997,
+              "cacheBytes": 655360,
+              "hitPercent": 22.269531111974842
+            },
+            {
+              "id": "english",
+              "requests": 48479,
+              "computations": 37303,
+              "hits": 11176,
+              "misses": 37303,
+              "cacheBytes": 655360,
+              "hitPercent": 23.053280801996742
+            },
+            {
+              "id": "french",
+              "requests": 63826,
+              "computations": 48412,
+              "hits": 15414,
+              "misses": 48412,
+              "cacheBytes": 655360,
+              "hitPercent": 24.150032901952184
+            },
+            {
+              "id": "ruy-lopez",
+              "requests": 60567,
+              "computations": 47102,
+              "hits": 13465,
+              "misses": 47102,
+              "cacheBytes": 655360,
+              "hitPercent": 22.23157825218353
+            },
+            {
+              "id": "slav",
+              "requests": 57634,
+              "computations": 42326,
+              "hits": 15308,
+              "misses": 42326,
+              "cacheBytes": 655360,
+              "hitPercent": 26.56071069160565
+            },
+            {
+              "id": "startpos",
+              "requests": 10114,
+              "computations": 7722,
+              "hits": 2392,
+              "misses": 7722,
+              "cacheBytes": 655360,
+              "hitPercent": 23.65038560411311
+            },
+            {
+              "id": "kiwipete",
+              "requests": 657893,
+              "computations": 391434,
+              "hits": 266459,
+              "misses": 391434,
+              "cacheBytes": 655360,
+              "hitPercent": 40.5018749249498
+            },
+            {
+              "id": "rook-ending",
+              "requests": 6588,
+              "computations": 3399,
+              "hits": 3189,
+              "misses": 3399,
+              "cacheBytes": 655360,
+              "hitPercent": 48.40619307832423
+            },
+            {
+              "id": "pawn-race",
+              "requests": 1142,
+              "computations": 330,
+              "hits": 812,
+              "misses": 330,
+              "cacheBytes": 655360,
+              "hitPercent": 71.10332749562171
+            },
+            {
+              "id": "promotion",
+              "requests": 2367,
+              "computations": 1045,
+              "hits": 1322,
+              "misses": 1045,
+              "cacheBytes": 655360,
+              "hitPercent": 55.85128855090832
+            },
+            {
+              "id": "legal-ep",
+              "requests": 736,
+              "computations": 353,
+              "hits": 383,
+              "misses": 353,
+              "cacheBytes": 655360,
+              "hitPercent": 52.03804347826087
+            },
+            {
+              "id": "pinned-ep",
+              "requests": 1117,
+              "computations": 529,
+              "hits": 588,
+              "misses": 529,
+              "cacheBytes": 655360,
+              "hitPercent": 52.64100268576544
+            },
+            {
+              "id": "castling",
+              "requests": 3129,
+              "computations": 2046,
+              "hits": 1083,
+              "misses": 2046,
+              "cacheBytes": 655360,
+              "hitPercent": 34.61169702780441
+            },
+            {
+              "id": "mate-one",
+              "requests": 10821,
+              "computations": 2250,
+              "hits": 8571,
+              "misses": 2250,
+              "cacheBytes": 655360,
+              "hitPercent": 79.20709731078459
+            },
+            {
+              "id": "rule50",
+              "requests": 1,
+              "computations": 1,
+              "hits": 0,
+              "misses": 1,
+              "cacheBytes": 655360,
+              "hitPercent": 0
+            },
+            {
+              "id": "history-twofold",
+              "requests": 10114,
+              "computations": 7722,
+              "hits": 2392,
+              "misses": 7722,
+              "cacheBytes": 655360,
+              "hitPercent": 23.65038560411311
+            },
+            {
+              "id": "history-threefold",
+              "requests": 1,
+              "computations": 1,
+              "hits": 0,
+              "misses": 1,
+              "cacheBytes": 655360,
+              "hitPercent": 0
+            }
+          ]
+        }
+      ],
+      "interpretation": "Profile costs only, not a speed or strength claim."
+    },
+    "smokeMining": {
+      "validation": {
+        "status": "PASS",
+        "rulesLibrary": "chess 1.11.2",
+        "games": 32,
+        "distinctPairedStarts": 16,
+        "legalProtocolMoves": 3444,
+        "candidateWins": 14,
+        "candidateLosses": 11,
+        "draws": 7,
+        "candidatePoints": 17.5,
+        "candidateScorePercent": 54.6875,
+        "observations": {
+          "Reference Coach3": {
+            "moves": 1722,
+            "medianCompletedDepth": 7,
+            "maxManagerElapsedMs": 176,
+            "maxReportedInfoMs": 175,
+            "missingCompletedDepth": 0
+          },
+          "Candidate Coach3": {
+            "moves": 1722,
+            "medianCompletedDepth": 7,
+            "maxManagerElapsedMs": 177,
+            "maxReportedInfoMs": 175,
+            "missingCompletedDepth": 0
+          }
+        },
+        "interpretation": "Bounded smoke only, not Elo, acceptance or a general real-time guarantee. Info is last completed iteration, not necessarily final interrupted work."
+      },
+      "rootStability": [
+        {
+          "player": "Reference Coach3",
+          "scope": "all-depths",
+          "searches": 1722,
+          "transitions": 9911,
+          "exactCpTransitions": 9505,
+          "gapTransitions": 0,
+          "boundTransitions": 0,
+          "mateTransitions": 406,
+          "medianAbsCpChange": 0,
+          "p90AbsCpChange": 17,
+          "p95AbsCpChange": 64,
+          "bands": [
+            {
+              "cp": 25,
+              "wouldEscape": 679,
+              "escapePercent": 7.143608627038401
+            },
+            {
+              "cp": 50,
+              "wouldEscape": 515,
+              "escapePercent": 5.418200946870068
+            }
+          ],
+          "rootPvFirstMoveChanges": 1448,
+          "cpTransitionsMissingPv": 0
+        },
+        {
+          "player": "Reference Coach3",
+          "scope": "depth5plus",
+          "searches": 1722,
+          "transitions": 4745,
+          "exactCpTransitions": 4529,
+          "gapTransitions": 0,
+          "boundTransitions": 0,
+          "mateTransitions": 216,
+          "medianAbsCpChange": 0,
+          "p90AbsCpChange": 11,
+          "p95AbsCpChange": 19,
+          "bands": [
+            {
+              "cp": 25,
+              "wouldEscape": 181,
+              "escapePercent": 3.9964672113049238
+            },
+            {
+              "cp": 50,
+              "wouldEscape": 140,
+              "escapePercent": 3.091190108191654
+            }
+          ],
+          "rootPvFirstMoveChanges": 499,
+          "cpTransitionsMissingPv": 0
+        },
+        {
+          "player": "Candidate Coach3",
+          "scope": "all-depths",
+          "searches": 1722,
+          "transitions": 9813,
+          "exactCpTransitions": 9414,
+          "gapTransitions": 0,
+          "boundTransitions": 0,
+          "mateTransitions": 399,
+          "medianAbsCpChange": 0,
+          "p90AbsCpChange": 17,
+          "p95AbsCpChange": 83,
+          "bands": [
+            {
+              "cp": 25,
+              "wouldEscape": 694,
+              "escapePercent": 7.371999150201827
+            },
+            {
+              "cp": 50,
+              "wouldEscape": 538,
+              "escapePercent": 5.714892712980667
+            }
+          ],
+          "rootPvFirstMoveChanges": 1503,
+          "cpTransitionsMissingPv": 0
+        },
+        {
+          "player": "Candidate Coach3",
+          "scope": "depth5plus",
+          "searches": 1722,
+          "transitions": 4647,
+          "exactCpTransitions": 4437,
+          "gapTransitions": 0,
+          "boundTransitions": 0,
+          "mateTransitions": 210,
+          "medianAbsCpChange": 0,
+          "p90AbsCpChange": 12,
+          "p95AbsCpChange": 20,
+          "bands": [
+            {
+              "cp": 25,
+              "wouldEscape": 181,
+              "escapePercent": 4.079332882578319
+            },
+            {
+              "cp": 50,
+              "wouldEscape": 149,
+              "escapePercent": 3.358124859139058
+            }
+          ],
+          "rootPvFirstMoveChanges": 518,
+          "cpTransitionsMissingPv": 0
+        }
+      ],
+      "cleanLosses": {
+        "eligibleDrops": 26,
+        "selected": [
+          {
+            "game": 5,
+            "gamePly": 58,
+            "candidateColor": "black",
+            "previousOwnCp": -31,
+            "currentOwnCp": -542,
+            "dropCp": 511,
+            "previousDepth": 5,
+            "currentDepth": 6,
+            "previousOwnMove": "a1c3",
+            "playedMove": "g8h7",
+            "fen": "3Q2k1/1R3p2/4r1p1/5b1p/2P1nB1P/2q3P1/6BK/8 b - - 4 29",
+            "canonical": "3Q2k1/1R3p2/4r1p1/5b1p/2P1nB1P/2q3P1/6BK/8 b - -",
+            "positionCommand": "position fen rnbq1rk1/pp2bppp/2p1pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w - - 0 1 moves c4d5 e6d5 b1c3 c8f5 a2a4 b8d7 c1f4 a7a5 h2h4 h7h5 f3g5 d8b6 d1d2 e7b4 g1h1 g7g6 f2f3 a8e8 f1e1 c6c5 e2e4 d5e4 f3e4 f5g4 e4e5 c5d4 e5f6 e8e1 d2e1 d4c3 b2c3 b4c5 g5e4 d7f6 a1b1 b6c6 e4c5 c6c5 b1b5 c5c4 b5a5 b7b6 a5b5 c4a4 b5b6 f8e8 e1d2 f6e4 d2d5 g4f5 b6b7 e8e6 c3c4 a4a1 h1h2 a1c3 d5d8",
+            "pieces": 16
+          },
+          {
+            "game": 9,
+            "gamePly": 24,
+            "candidateColor": "black",
+            "previousOwnCp": -67,
+            "currentOwnCp": -523,
+            "dropCp": 456,
+            "previousDepth": 5,
+            "currentDepth": 7,
+            "previousOwnMove": "f5g4",
+            "playedMove": "f7f5",
+            "fen": "1r3b1r/1p1knppp/2n5/pN1pP3/5PB1/4B3/PPP4P/3R1RK1 b - - 0 12",
+            "canonical": "1r3b1r/1p1knppp/2n5/pN1pP3/5PB1/4B3/PPP4P/3R1RK1 b - -",
+            "positionCommand": "position fen rn1qkb1r/pp2nppp/4p3/2ppPb2/3P4/5N2/PPP1BPPP/RNBQ1RK1 w kq - 0 1 moves d4c5 d8a5 f3d4 a5c5 d4f5 e6f5 c1e3 c5b4 d1d2 b8c6 d2b4 c6b4 b1a3 b4c6 a3b5 e8d7 f2f4 a7a5 g2g4 a8b8 a1d1 f5g4 e2g4",
+            "pieces": 24
+          },
+          {
+            "game": 29,
+            "gamePly": 64,
+            "candidateColor": "black",
+            "previousOwnCp": -418,
+            "currentOwnCp": -782,
+            "dropCp": 364,
+            "previousDepth": 6,
+            "currentDepth": 6,
+            "previousOwnMove": "b7a6",
+            "playedMove": "d7c8",
+            "fen": "8/3k3Q/b1p1nB2/b1p5/3p4/8/2P2K1P/r2B3R b - - 6 32",
+            "canonical": "8/3k3Q/b1p1nB2/b1p5/3p4/8/2P2K1P/r2B3R b - -",
+            "positionCommand": "position fen r1bqk2r/p1pp1ppp/2p2n2/8/1b2P3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 1 moves f2f3 d7d5 e4e5 f6d7 f3f4 f7f6 e5e6 d7f8 f4f5 d5d4 a2a3 b4a5 b2b4 a5b6 c3e4 g7g6 g2g4 a7a5 c1f4 h7h5 d1f3 e8e7 f5g6 f8e6 f4e5 h8f8 f3f6 e7e8 f6d8 e8d8 g6g7 f8g8 e5f6 d8d7 f6h4 g8g7 e4f6 d7d6 f6e8 d6d7 e8g7 e6g7 g4h5 a5b4 h5h6 g7e6 h6h7 c8b7 h4f6 c6c5 f1b5 c7c6 b5e2 b4a3 a1a3 a8a3 h7h8q a3a1 e2d1 b6a5 e1f2 b7a6 h8h7",
+            "pieces": 15
+          },
+          {
+            "game": 27,
+            "gamePly": 62,
+            "candidateColor": "black",
+            "previousOwnCp": -242,
+            "currentOwnCp": -597,
+            "dropCp": 355,
+            "previousDepth": 6,
+            "currentDepth": 8,
+            "previousOwnMove": "c3c2",
+            "playedMove": "g7f6",
+            "fen": "8/1R4k1/8/R4B2/P4n1r/3P4/2r5/6K1 b - - 0 31",
+            "canonical": "8/1R4k1/8/R4B2/P4n1r/3P4/2r5/6K1 b - -",
+            "positionCommand": "position fen r1bqk2r/pp2ppbp/2np1np1/2p5/4P3/2NP2P1/PPP1NPBP/R1BQK2R w KQkq - 0 1 moves c1e3 c8e6 e2f4 e6d7 h2h4 f6g4 g2h3 f7f5 e4f5 g6f5 e1g1 g4e3 d1h5 e8f8 f2e3 d8c8 g3g4 h8g8 h5h7 g7c3 b2c3 c6e5 h7h6 f8f7 g4g5 a7a5 e3e4 g8h8 g5g6 f7g8 h6g5 e7e6 e4f5 e6f5 f4d5 c8d8 g5f6 d8f6 d5f6 g8g7 f6d7 e5d7 h3f5 d7e5 a1b1 a8a7 b1b6 h8h4 b6d6 a7a6 d6d5 e5g6 d5c5 g6f4 a2a4 a6c6 c5a5 c6c3 f1b1 c3c2 b1b7",
+            "pieces": 10
+          },
+          {
+            "game": 22,
+            "gamePly": 51,
+            "candidateColor": "white",
+            "previousOwnCp": -347,
+            "currentOwnCp": -689,
+            "dropCp": 342,
+            "previousDepth": 5,
+            "currentDepth": 5,
+            "previousOwnMove": "c1f4",
+            "playedMove": "d3e2",
+            "fen": "r3k2r/1p3p2/p1n3p1/8/PP1pPB2/3K3q/1R4p1/R2Q4 w kq - 0 26",
+            "canonical": "r3k2r/1p3p2/p1n3p1/8/PP1pPB2/3K3q/1R4p1/R2Q4 w kq -",
+            "positionCommand": "position fen rnbqkb1r/1p3ppp/p2p1n2/4p3/3NP3/2N5/PPP1BPPP/R1BQK2R w KQkq - 0 1 moves d4f5 d6d5 c1g5 d5d4 c3b1 g7g6 f5g3 h7h6 g5c1 b8c6 b1d2 f8c5 e1g1 c8e6 a2a4 h6h5 h2h4 f6h7 d2f3 c5e7 c2c3 e7h4 c3d4 e5d4 f3h4 d8h4 b2b4 h7f6 e2f3 f6g4 f1e1 e6c4 f3e2 c4e2 e1e2 h4h2 g1f1 h5h4 e2b2 g4f2 b2f2 h4g3 f2b2 h2h1 f1e2 h1g2 e2d3 g2h3 c1f4 g3g2",
+            "pieces": 19
+          },
+          {
+            "game": 15,
+            "gamePly": 38,
+            "candidateColor": "black",
+            "previousOwnCp": -458,
+            "currentOwnCp": -795,
+            "dropCp": 337,
+            "previousDepth": 5,
+            "currentDepth": 6,
+            "previousOwnMove": "b7b6",
+            "playedMove": "h8e8",
+            "fen": "3r3r/p2qb1R1/1k6/8/3P2P1/P4N1p/1PQ2P1P/4R1K1 b - - 5 19",
+            "canonical": "3r3r/p2qb1R1/1k6/8/3P2P1/P4N1p/1PQ2P1P/4R1K1 b - -",
+            "positionCommand": "position fen r1bqkb1r/ppp2ppp/2n5/3p4/3Pn3/3B1N2/PPP2PPP/RNBQK2R w KQkq - 0 1 moves b1d2 c8f5 e1g1 h7h5 f1e1 d8e7 a2a3 c6d8 c2c4 c7c6 f3e5 f7f6 c4d5 f6e5 d3e4 f5e4 e1e4 d8f7 d5c6 e8c8 c6b7 c8b7 d2f3 g7g5 c1g5 f7g5 e4e5 e7d7 e5g5 h5h4 g2g4 h4h3 d1c2 f8e7 g5g7 b7b6 a1e1",
+            "pieces": 18
+          },
+          {
+            "game": 2,
+            "gamePly": 87,
+            "candidateColor": "white",
+            "previousOwnCp": -492,
+            "currentOwnCp": -763,
+            "dropCp": 271,
+            "previousDepth": 11,
+            "currentDepth": 12,
+            "previousOwnMove": "f2f1",
+            "playedMove": "f1g2",
+            "fen": "6k1/8/8/4pp2/3p4/3P2p1/8/5K2 w - - 0 44",
+            "canonical": "6k1/8/8/4pp2/3p4/3P2p1/8/5K2 w - -",
+            "positionCommand": "position fen r1bq1rk1/ppp2ppp/2np1n2/1Bb1p3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 1 moves c3a4 c6d4 a4c5 d4b5 a2a4 b5d4 c5b3 c7c5 b3d4 c5d4 c2c3 c8g4 c3d4 e5d4 c1f4 a7a5 h2h4 h7h5 d1b3 g4f3 g2f3 a8a7 b3c4 d8b6 a1b1 f6d7 b2b4 d7e5 f4e5 d6e5 b4a5 b6g6 g1h2 a7a5 b1b7 g6f6 h2g3 f6f4 g3g2 f4h4 b7b5 a5a6 f1e1 a6g6 g2f1 h4h3 f1e2 g6f6 e2d1 f8c8 c4a2 h3f3 a2e2 f3f4 e2d2 f4g4 d2e2 f6f3 b5b3 f3f2 e2g4 h5g4 a4a5 f2a2 b3b5 f7f6 e1e2 a2a1 d1d2 c8a8 b5b2 a8a5 b2c2 a5a2 c2a2 a1a2 d2d1 a2e2 d1e2 g7g6 e2f2 f6f5 e4f5 g6f5 f2f1 g4g3",
+            "pieces": 7
+          },
+          {
+            "game": 32,
+            "gamePly": 85,
+            "candidateColor": "white",
+            "previousOwnCp": -653,
+            "currentOwnCp": -835,
+            "dropCp": 182,
+            "previousDepth": 7,
+            "currentDepth": 8,
+            "previousOwnMove": "f2e2",
+            "playedMove": "a3e7",
+            "fen": "8/8/6k1/1p1r1p2/5P2/B1b5/4K3/8 w - - 2 43",
+            "canonical": "8/8/6k1/1p1r1p2/5P2/B1b5/4K3/8 w - -",
+            "positionCommand": "position fen r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 0 1 moves b2b4 c5b6 b1d2 d6d5 e4d5 f6d5 b4b5 d5c3 d1e1 c6d4 e1e5 f8e8 e5h5 g7g6 h5g5 d4c2 g5d8 e8d8 c1b2 c3e2 g1h1 c2a1 b2a1 c8f5 f3e5 f5e6 a2a4 e6c4 d2c4 e2f4 f1d1 f7f6 e5g4 f6f5 g4f6 g8f7 f6h7 f4d3 d1d3 d8d3 c4e5 f7g7 e5d3 g7h7 a1e5 a7a6 h2h4 a6b5 a4b5 a8a3 d3b4 a3b3 b4d5 b6f2 d5f6 h7h6 e5f4 h6g7 f6e8 g7f7 e8c7 f2h4 g2g3 h4d8 b5b6 g6g5 f4e5 b3b6 h1g1 f7g6 g1f2 b6c6 c7d5 c6c5 d5f4 g5f4 g3f4 d8f6 e5d6 c5d5 d6a3 b7b5 f2e2 f6c3",
+            "pieces": 8
+          },
+          {
+            "game": 17,
+            "gamePly": 26,
+            "candidateColor": "black",
+            "previousOwnCp": -251,
+            "currentOwnCp": -372,
+            "dropCp": 121,
+            "previousDepth": 6,
+            "currentDepth": 6,
+            "previousOwnMove": "d4e2",
+            "playedMove": "f8f7",
+            "fen": "r4rk1/p4Rbp/6p1/2pQp3/8/2q1BNP1/P3nPBP/5R1K b - - 2 13",
+            "canonical": "r4rk1/p4Rbp/6p1/2pQp3/8/2q1BNP1/P3nPBP/5R1K b - -",
+            "positionCommand": "position fen r1bq1rk1/pp1pppbp/2n2np1/2p5/2P5/2N2NP1/PP1PPPBP/R1BQ1RK1 w - - 0 1 moves d2d3 d7d5 c1f4 c8f5 c4d5 f6d5 c3d5 e7e5 f4g5 d8d5 e2e4 f5e4 d3e4 d5e4 g5e3 e4b4 d1d5 b4b2 a1b1 b2c3 b1b7 c6d4 b7f7 d4e2 g1h1",
+            "pieces": 22
+          },
+          {
+            "game": 11,
+            "gamePly": 50,
+            "candidateColor": "black",
+            "previousOwnCp": -276,
+            "currentOwnCp": -382,
+            "dropCp": 106,
+            "previousDepth": 6,
+            "currentDepth": 6,
+            "previousOwnMove": "d7b6",
+            "playedMove": "b6d7",
+            "fen": "2Rbk3/6p1/1n5r/1B1N1p1p/3P3P/6P1/1P1K1P2/8 b - - 4 25",
+            "canonical": "2Rbk3/6p1/1n5r/1B1N1p1p/3P3P/6P1/1P1K1P2/8 b - -",
+            "positionCommand": "position fen rn2kbnr/pp3ppp/2p1p3/q4b2/2BP4/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 1 moves c1d2 g8f6 c3d5 a5d8 d5e3 f5e4 c2c3 b7b5 c4e2 b8d7 f3g5 f8d6 a2a4 d8b8 a4b5 c6b5 g5e4 f6e4 a1a5 a7a6 d1a1 e4d2 e1d2 e6e5 a5a6 a8a6 a1a6 e5d4 c3d4 b5b4 h2h4 h7h5 h1c1 d6c7 g2g3 b8b6 a6b6 c7b6 e3d5 b4b3 c1c8 b6d8 e2c4 f7f5 c4b3 h8h6 b3c4 d7b6 c4b5",
+            "pieces": 16
+          }
+        ],
+        "interpretation": "Older engine's own eval drops in losses, not an oracle error, tied-move claim or demonstrated improvement."
+      },
+      "interpretation": "Fixed25/50cp retry exposure is descriptive, not aspiration savings, optimality, near ties or current strength."
+    },
+    "engineBuildsSearchesGames": 0
+  },
+  "decision": "Cache remains out of preferred stack (actual640KiB). Observed late root CP transitions support a separately gated opt-in aspiration trial: startdepth5,25cp half-window, one full-window fallback on any fail, mate-center full-window. Root flips/loss drops are not oracle errors or strength evidence. No engine changes in this analysis."
+}

@@ -492,3 +492,22 @@ Read two pinned report artifacts, independently revalidate all smoke moves/
 clocks, recover actual cache bytes/all-row profiles, and summarize fixed25/50cp
 root-depth transitions/clean losses with full history. No tuning, engine launch,
 new match, local work or default change. Mining results pending.
+
+
+### Report Mining Outcome
+
+Analysis `f52fc5c89470628492da6866b091a46d8e7806a8`; [run 49742422312](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49742422312):
+unchanged engine29ce verified,15+12 Python tests and all3444 saved moves
+revalidated; zero engine builds/searches/games. Cache actual640KiB/80-byte
+entries, assessment unchanged. Candidate late-root4437 CP transitions,
+4.079% escape25cp,3.358% escape50cp; mate cases separated, no gaps/bounds.
+26 eligible drops yielded10 unique loss-game positions with full histories.
+No oracle-error, tie or strength claim.
+[Full report](ARTIFACT-MINING.md), [JSON](evidence/artifact-mining-20261215.json).
+
+Next separate opt-in aspiration trial: startdepth5,half-width25cp, exactlyone
+full-window retry on fail; mate-center full-window, last-exact-only publication
+and accumulated interruption budgets. Preserve literal disabled root body and
+all992 transparent checks, add324 exact+184 policy lab cases with independently
+forced roots/raw mate checks. Cache stays OFF. No match or promotion.
+[Preregistered aspiration protocol](ASPIRATION-PLAN.md).
