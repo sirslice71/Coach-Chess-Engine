@@ -25,11 +25,15 @@ jobs:
       RUSTUP_TOOLCHAIN: "1.100.1"
       CARGO_TARGET_DIR: ${{ github.workspace }}/coach3/target/ci
       RUSTFLAGS: ""
+      COACH2_REFERENCE_ROOT: ${{ github.workspace }}/.coach2-reference
     defaults:
       run:
         shell: pwsh
         working-directory: coach3
     steps:
+      - name: Preserve canonical source line endings
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -129,10 +133,10 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/lib.rs','src/coach2_eval/mod.rs','src/coach2_eval/tables.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
-            Write-Host ('KING_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'KING_FORMAT_END')
+            Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
             throw 'Strict formatting gate failed; diagnostic formatted source printed'
           }
           cargo test --release --locked --lib tt_score_range_tests -- --nocapture
@@ -154,6 +158,42 @@ jobs:
         run: >
           .\scripts\verify-king-ordering.ps1 -Mode Prepare
           -ReferenceRoot ..\.coach3-previous\coach3
+
+      - name: Check out frozen Coach2 evaluation reference
+        uses: actions/checkout@v6
+        with:
+          ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+          path: .coach2-reference
+          persist-credentials: false
+
+      - name: Prepare and independently validate expanded Coach2 reference
+        run: |
+          python scripts/test_coach2_reference.py
+          if ($LASTEXITCODE -ne 0) { throw 'Reference validator sentinels failed' }
+          python scripts/test_coach2_foundation.py
+          if ($LASTEXITCODE -ne 0) { throw 'Rust foundation reporter sentinels failed' }
+          node --test --test-reporter=tap scripts/test_coach2_reference.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Expanded reference tests failed' }
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          node scripts/coach2_reference.mjs export ../.coach2-reference artifacts/coach2-reference-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen reference export failed' }
+          python scripts/validate_coach2_reference.py --input artifacts/coach2-reference-cloud --reference ../.coach2-reference
+          if ($LASTEXITCODE -ne 0) { throw 'Expanded independent reference validation failed' }
+
+      - name: Isolated Coach2 foundation release tests lint and prepared probe
+        run: |
+          cargo test --release --locked --features coach2-eval
+          if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation release tests failed' }
+          cargo test --release --locked --lib --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering coach2_eval
+          if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation feature compatibility failed' }
+          cargo clippy --all-targets --locked --features coach2-eval -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation strict lint failed' }
+          cargo clippy --all-targets --locked --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation compatibility lint failed' }
+          cargo build --release --locked --bin coach2-eval-lab --features coach2-eval
+          if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation probe build failed' }
+          New-Item -ItemType Directory -Force -Path artifacts/coach2-port-cloud/binaries | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-eval-lab.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe
 
       - name: Default verification
         run: .\scripts\verify.ps1
@@ -236,12 +276,19 @@ jobs:
           COACH3_SMOKE_EXPERIMENT: ${{ contains(github.event.head_commit.message, '[coach3-king-smoke]') && 'king-capture-ordering' || 'packed-ordering' }}
         run: .\scripts\run-cloud-smoke.ps1 -Experiment $env:COACH3_SMOKE_EXPERIMENT
 
+      - name: Compare isolated Rust foundation with all frozen reference values
+        run: |
+          python scripts/verify_coach2_foundation.py --executable artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe --input artifacts/coach2-reference-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Rust foundation parity failed' }
+
       - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coach3-king-ordering
           path: |
+            coach3/artifacts/coach2-reference-cloud/*.json
+            coach3/artifacts/coach2-reference-cloud/*.jsonl
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**
             !coach3/artifacts/throughput-cloud/build-source/**

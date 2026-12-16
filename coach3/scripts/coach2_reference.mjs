@@ -133,6 +133,46 @@ export const CASES=[
     "id": "mop-up",
     "fen": "7k/8/8/8/8/8/Q7/K7 w - - 0 1",
     "moves": []
+  },
+  {
+    "id": "minor-one-pawn",
+    "fen": "2n1k2q/8/8/8/8/8/P7/4K2Q w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "minor-two-pawns",
+    "fen": "2n1k2q/8/8/8/8/8/PP6/4K2Q w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "minor-three-pawns",
+    "fen": "2n1k2q/8/8/8/8/8/PPP5/4K2Q w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "minor-no-queens",
+    "fen": "2n1k3/8/8/8/8/8/PP6/4K3 w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "minor-unequal-rooks",
+    "fen": "2n1k2q/8/8/8/8/8/PP6/R3K2Q w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "minor-multiple",
+    "fen": "2nnk2q/8/8/8/8/2N5/PP6/4K2Q w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "minor-no-pawns",
+    "fen": "2n1k2q/8/8/8/8/8/8/4K2Q w - - 0 1",
+    "moves": []
+  },
+  {
+    "id": "start-black",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": []
   }
 ];
 const CATEGORIES=["material","opening","position","king","pawns","mobility","tactics"];

@@ -592,7 +592,7 @@ try {
         [ordered]@{ status='PASS'; additionalMinedExactChecks=$minedComparisons; seed=20261215 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
         Get-Content -LiteralPath (Join-Path $OutputDirectory 'mined-verification.json')
     }
-    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering,packed-small-scratch,q-pawn-source,tt-compact,king-capture-ordering'
+    $compatibilityFeatures = 'profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering,aspiration,packed-ordering,packed-small-scratch,q-pawn-source,tt-compact,king-capture-ordering,coach2-eval'
     Invoke-Cargo -Arguments @('test','--locked','--lib','--features',$compatibilityFeatures) -Log 'compatibility-tests.log'
     Invoke-Cargo -Arguments @('clippy','--all-targets','--locked','--features',$compatibilityFeatures,'--','-D','warnings') -Log 'compatibility-clippy.log'
     # All builds are complete. These serial timings remain descriptive on a shared host.

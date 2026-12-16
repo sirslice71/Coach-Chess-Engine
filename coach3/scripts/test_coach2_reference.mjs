@@ -15,9 +15,9 @@ test("rank-colour flip is involutive including EP rights and underpromotion",()=
  assert.equal(flipMove("a7b8n"),"a2b1n");
  assert.equal(flipFen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 7 9"),"4k3/8/8/8/3Pp3/8/8/4K3 b - d3 7 9");
 });
-test("fixed corpus has 20 distinct IDs and both colours per case",()=>{
- const rows=corpus();assert.equal(rows.length,40);assert.equal(new Set(rows.map(x=>x.id)).size,40);
- assert.equal(rows.filter(x=>x.flipOf).length,20);assert.ok(CASES.some(x=>x.moves.length>0));
+test("fixed corpus has 28 distinct IDs and both colours per case",()=>{
+ const rows=corpus();assert.equal(rows.length,56);assert.equal(new Set(rows.map(x=>x.id)).size,56);
+ assert.equal(rows.filter(x=>x.flipOf).length,28);assert.ok(CASES.some(x=>x.moves.length>0));
 });
 function score(){return Object.fromEntries([...["material","opening","position","king","pawns","mobility","tactics"].map(k=>[k,{total:0}]),["total",0],["endgameScale",64]]);}
 test("numeric/category/scale gates reject false or nonfinite oracle data",()=>{

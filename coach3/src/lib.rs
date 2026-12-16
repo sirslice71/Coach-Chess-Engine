@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 pub mod bench;
+#[cfg(feature = "coach2-eval")]
+pub mod coach2_eval;
 #[cfg(any(feature = "static-eval-cache", test))]
 mod eval_cache;
 pub mod fixtures;

@@ -16,11 +16,17 @@ path = "src/lib.rs"
 name = "coach"
 path = "src/main.rs"
 
+[[bin]]
+name = "coach2-eval-lab"
+path = "src/bin/coach2-eval-lab.rs"
+required-features = ["coach2-eval"]
+
 [dependencies]
 cozy-chess = "=0.3.4"
 
 [features]
 default = []
+coach2-eval = []
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

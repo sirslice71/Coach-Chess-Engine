@@ -80,10 +80,10 @@ def validate(directory, reference):
     parameters = json.loads((directory / "parameters.json").read_text(encoding="utf-8"))
     rows = [json.loads(line) for line in (directory / "reference.jsonl").read_text(encoding="utf-8").splitlines()]
     require(report["status"] == "PASS" and report["source"] == SOURCE and parameters["source"] == SOURCE, "Reference provenance")
-    require(report["rows"] == len(rows) == 40 and report["baseCases"] == 20, "Corpus inventory differs")
+    require(report["rows"] == len(rows) == 56 and report["baseCases"] == 28, "Corpus inventory differs")
     require(report["defaultsOnly"] is True and report["searchesGamesRustBuilds"] == 0, "Wrong scope")
     ids = {row["id"] for row in rows}
-    require(len(ids) == 40, "Duplicate corpus IDs")
+    require(len(ids) == 56, "Duplicate corpus IDs")
     expected = {"js/core/board.js","js/core/fen.js","js/core/piece.js","js/engine/evaluation.js","js/engine/evalconstants.js","js/engine/pst.js","js/engine/trappedrook.js","js/engine/attack.js","js/engine/movegen.js","js/engine/legalmovegen.js","js/engine/zobrist.js"}
     require({item["path"] for item in report["sourceFiles"]} == expected and len(report["sourceFiles"]) == len(expected), "Source inventory differs")
     for item in report["sourceFiles"]:
@@ -91,7 +91,7 @@ def validate(directory, reference):
     for row in rows:
         validate_row(row, parameters)
     sums = [item["totalSum"] for item in report["symmetry"]]
-    require(len(sums) == 20, "Colour pair count")
+    require(len(sums) == 28, "Colour pair count")
     result = {"status":"PASS","source":SOURCE,"independentLegalRows":len(rows),"materialPstPhaseRows":len(rows),
               "nonzeroColourTotalPairs":sum(value != 0 for value in sums),
               "interpretation":"Reference quirks reported,not silently repaired; no Rust parity or strength claim"}
