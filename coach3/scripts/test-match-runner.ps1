@@ -77,7 +77,9 @@ $badSmoke = $smokeParams.Clone()
 $badSmoke.Pairs = 17
 $badSmoke.OutputDirectory = Join-Path $testRoot 'bad-smoke'
 $rejected = $false
+$savedNativeExitCode = $global:LASTEXITCODE
 try { & (Join-Path $PSScriptRoot 'match.ps1') @badSmoke | Out-Null } catch { $rejected = $true }
+finally { $global:LASTEXITCODE = $savedNativeExitCode }
 if (-not $rejected) { throw 'Smoke policy allowed recycled starts' }
 $oldActions = $env:GITHUB_ACTIONS
 try {
