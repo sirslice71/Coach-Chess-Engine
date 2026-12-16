@@ -270,3 +270,14 @@ history and disabled-default controls, not an unchanged rerun or a match.
 [Full analysis](Q-LEGAL-PROBE-PLAN.md), [durable JSON](evidence/q-legal-probe-profile-isolation-20261215.json).
 Automatic goal still usage-limited; this explicit manual continuation only
 records the completed run. No new workflow or default promotion.
+
+## Next Experiment - Same-Host Normalized-Path Ablation
+
+The goal service now reports active again; the agent did not reset its budget.
+Preregister one dataset comparing five frozen source forms, with identical
+manifest/source paths and A/A rebuild controls. Fifteen uninstrumented builds,
+1612 exact comparisons, 22 paired timing diagnostics after all builds finish.
+Keep current strict/release/compatibility gates and prove current engine source
+unchanged from the prior tested snapshot. No new engine code, default changes,
+local work or matches. Do not repeat until a lucky host appears; inconclusive
+results keep probe disabled. [Full protocol](Q-SAME-HOST-ABLATION.md).
