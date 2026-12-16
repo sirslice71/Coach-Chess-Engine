@@ -70,3 +70,9 @@ reference/data correctness as a prerequisite to performance or strength claims.
 pack. Scope/verification limits and next integration are tracked in
 [PORT-AUDIT1-DECISIONS.md](PORT-AUDIT1-DECISIONS.md). Corpus-derived symmetry
 claims are not universal;add the independent passed-pawn/edge witnesses.
+
+## Continuous Claude Goal
+
+Ready-to-share [CLAUDE-CONTINUOUS-GOAL.md](CLAUDE-CONTINUOUS-GOAL.md) defines
+independent continuous review/adversarial gates,not a second Rust implementation.
+Prepared at the user's request;must be started in Claude,not dispatched here.
