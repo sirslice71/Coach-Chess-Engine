@@ -697,3 +697,17 @@ acceptance/loop/resource boundaries and continuous operation.
 [Proposed Muse/Claude briefs](COLLABORATION-BRIEFS.md) separate frozen Coach2
 semantics/reference data,independent adversarial review,and Codex integration.
 No external assignment dispatched;app goal status is separate from repo docs.
+
+### Coach2 Frozen Evaluation Reference Checkpoint
+
+Source d9d440ce35efbdd4f9a30b27b16c78ec462238b4;
+[run49857491100](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/49857491100)
+passed6 exporter+6 validator+29 unchanged released evaltests,
+18474 incrementalpositions and40 independent legal/material/PST/phase rows.
+One documented+1cp stopper colour-total asymmetry isolated to pawnShield.
+Castling-history term is geometric/right-based,no hidden historical flag.
+No Rust/default/search/strength change. [Protocol](COACH2-EVALUATION-REFERENCE.md),
+[result](COACH2-REFERENCE-RESULT.md),[JSON](evidence/coach2-reference-20261216.json).
+
+Next isolated Rust material/phase/tuned-PST foundation,then term-by-term
+evaluation parity. Keep the continuous successor objective active.
