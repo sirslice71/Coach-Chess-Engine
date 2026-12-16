@@ -26,7 +26,6 @@ fn benchmark_rejects_unbounded_or_invalid_depths() {
     assert!(bench::run(11, &mut Vec::new()).is_err());
 }
 
-
 #[test]
 fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
     let mut bytes = Vec::new();
@@ -62,7 +61,9 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         );
         assert_eq!(
             value("ttp_stores"),
-            value("ttp_empty_stores") + value("ttp_same_key_stores") + value("ttp_collision_stores")
+            value("ttp_empty_stores")
+                + value("ttp_same_key_stores")
+                + value("ttp_collision_stores")
         );
     }
     assert_eq!(rows, 20);

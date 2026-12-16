@@ -647,7 +647,8 @@ impl Searcher {
         let index = key as usize & (self.table.len() - 1);
         let entry = self.table[index];
         #[cfg(feature = "profile")]
-        self.tt_profile.record_probe(entry, key, depth, ply, (alpha, beta));
+        self.tt_profile
+            .record_probe(entry, key, depth, ply, (alpha, beta));
         let hit = entry.bound != Bound::Empty && entry.key == key;
         #[cfg(feature = "profile")]
         if hit {
