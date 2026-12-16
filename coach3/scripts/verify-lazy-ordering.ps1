@@ -409,6 +409,7 @@ try {
     $aspirationFields=@('asp_direct_requests','asp_direct_interruptions','asp_narrow_attempts','asp_narrow_interruptions','asp_window_successes','asp_fail_lows','asp_fail_highs','asp_full_researches','asp_research_interruptions','asp_reported_iterations')
     $counterFields = $fingerprint + @('gen_calls','eval_calls','order_calls','order_keys','generated_moves','qnodes','tt_hits','tt_cutoffs','pvs_scouts','pvs_researches','pvs_root_scouts','pvs_root_researches','quiet_history_rewards','quiet_history_penalties','buffered_moves','q_legal_probes')
     $scratchFields=@('scratch_sorts','scratch_small_sorts','scratch_large_sorts','scratch_moves','scratch_small_moves','scratch_large_moves','scratch_logical_scratch_slots')
+    $counterFields += @('ttord_main_sorts','ttord_main_moves','ttord_tt_first_eligible','ttord_tt_first_cutoffs','ttord_tt_first_tail_keys','ttord_root_eligible','ttord_root_cutoffs','ttord_root_tail_keys','ttord_null_eligible','ttord_null_cutoffs')
     $counterFields += @('tt_entries','tt_entry_bytes','tt_reference_entry_bytes','tt_table_bytes')
     $counterFields += @('q_pawn_maps','q_pawn_origins')
     $counterFields += $scratchFields

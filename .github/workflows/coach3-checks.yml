@@ -68,7 +68,7 @@ jobs:
       - name: Check out pinned pre-aspiration control
         uses: actions/checkout@v6
         with:
-          ref: 5a405a27aa99dfce8f8736f6163828abeed68f3a
+          ref: 213f190ba0ef8938b82f94a7faee25777479529b
           path: .coach3-previous
           persist-credentials: false
 
@@ -132,7 +132,7 @@ jobs:
             foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
-            Write-Host ('COMPACT_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'COMPACT_FORMAT_END')
+            Write-Host ('TTFIRST_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'TTFIRST_FORMAT_END')
             throw 'Strict formatting gate failed; diagnostic formatted source printed'
           }
           cargo test --release --locked --lib tt_score_range_tests -- --nocapture
@@ -142,6 +142,9 @@ jobs:
 
       - name: Smoke role isolation preflight
         run: .\scripts\test-smoke-features.ps1
+
+      - name: TT-first opportunity report preflight
+        run: .\scripts\test-tt-first-report.ps1
 
       - name: Default verification
         run: .\scripts\verify.ps1
@@ -190,13 +193,16 @@ jobs:
 
       - name: Frozen default and normalized compact TT verification
         env:
-          COACH3_REFERENCE_COMMIT: 5a405a27aa99dfce8f8736f6163828abeed68f3a
+          COACH3_REFERENCE_COMMIT: 213f190ba0ef8938b82f94a7faee25777479529b
         run: >
           .\scripts\verify-lazy-ordering.ps1
           -ReferenceRoot ..\.coach3-previous\coach3
           -OutputDirectory artifacts\throughput-cloud -Cloud
           -Experiment tt-compact -ControlFeatures 'q-tactical-ordering,eval-tables,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering'
           -MeasureDepth 5 -WalkValidation -NormalizeBuildPath
+
+      - name: Profile-only TT-first opportunity diagnostic
+        run: .\scripts\run-tt-first-diagnostic.ps1
 
       - name: Aspiration policy raw-score root-verification and diagnostic timings
         if: contains(github.event.head_commit.message, '[coach3-aspiration]')
@@ -216,7 +222,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-tt-compact
+          name: coach3-tt-first
           path: |
             coach3/artifacts/throughput-cloud/**
             !coach3/artifacts/throughput-cloud/binaries/**
@@ -226,6 +232,7 @@ jobs:
             !coach3/artifacts/aspiration-cloud/build-source/**
             coach3/artifacts/cloud-smoke/**
             coach3/artifacts/tt-cloud/**
+            coach3/artifacts/tt-first-cloud/**
           retention-days: 7
           if-no-files-found: ignore
 

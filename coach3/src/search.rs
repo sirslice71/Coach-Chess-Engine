@@ -137,6 +137,20 @@ pub struct OrderingScratchProfile {
     pub logical_scratch_slots: u64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OrderingOpportunityProfile {
+    pub main_sorts: u64,
+    pub main_moves: u64,
+    pub tt_first_eligible: u64,
+    pub tt_first_cutoffs: u64,
+    pub tt_first_tail_keys: u64,
+    pub root_eligible: u64,
+    pub root_cutoffs: u64,
+    pub root_tail_keys: u64,
+    pub null_eligible: u64,
+    pub null_cutoffs: u64,
+}
+
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Bound {
     #[default]
@@ -232,6 +246,8 @@ impl TtProfile {
 struct Interrupted;
 
 pub struct Searcher {
+    #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+    ordering_opportunities: OrderingOpportunityProfile,
     #[cfg(all(
         feature = "packed-ordering",
         feature = "profile",
@@ -267,6 +283,8 @@ impl Searcher {
         let entries = tt_entry_count(hash_mb);
         Self {
             table: vec![Entry::default(); entries],
+            #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+            ordering_opportunities: OrderingOpportunityProfile::default(),
             #[cfg(all(
                 feature = "packed-ordering",
                 feature = "profile",
@@ -299,6 +317,10 @@ impl Searcher {
 
     pub fn clear(&mut self) {
         self.table.fill(Entry::default());
+        #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+        {
+            self.ordering_opportunities = OrderingOpportunityProfile::default();
+        }
         #[cfg(all(
             feature = "packed-ordering",
             feature = "profile",
@@ -325,6 +347,17 @@ impl Searcher {
         #[cfg(not(feature = "profile"))]
         {
             QuiescenceProfile::default()
+        }
+    }
+
+    pub fn ordering_opportunity_profile(&self) -> OrderingOpportunityProfile {
+        #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+        {
+            self.ordering_opportunities
+        }
+        #[cfg(not(all(feature = "profile", not(feature = "reference-ordering"))))]
+        {
+            OrderingOpportunityProfile::default()
         }
     }
 
@@ -942,6 +975,10 @@ impl Searcher {
         {
             self.scratch_profile = OrderingScratchProfile::default();
         }
+        #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+        {
+            self.ordering_opportunities = OrderingOpportunityProfile::default();
+        }
         self.search_impl::<{ cfg!(feature = "pvs") }>(position, limits, stop, report)
     }
 
@@ -1377,6 +1414,24 @@ impl Searcher {
         if !LAZY {
             self.order_main::<HISTORY>(board, &mut moves, tt_move);
         }
+        #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+        let tt_first_diagnostic = if !LAZY && moves.len() >= 2 {
+            self.ordering_opportunities.main_sorts += 1;
+            self.ordering_opportunities.main_moves += moves.len() as u64;
+            let eligible = tt_move.is_some_and(|mv| {
+                moves.as_slice().first() == Some(&mv)
+                    && (ply != 0
+                        || self.limits.root_moves.as_ref().is_none_or(|allowed| allowed.contains(&mv)))
+            });
+            if eligible {
+                self.ordering_opportunities.tt_first_eligible += 1;
+                self.ordering_opportunities.root_eligible += u64::from(ply == 0);
+                self.ordering_opportunities.null_eligible += u64::from(beta - alpha == 1);
+            }
+            eligible
+        } else {
+            false
+        };
         let original_alpha = alpha;
         let mut best = -INF;
         let mut best_move = None;
@@ -1469,6 +1524,17 @@ impl Searcher {
             }
             alpha = alpha.max(score);
             if alpha >= beta {
+                #[cfg(all(feature = "profile", not(feature = "reference-ordering")))]
+                if tt_first_diagnostic && move_index == 0 {
+                    let tails = (moves.len() - 1) as u64;
+                    self.ordering_opportunities.tt_first_cutoffs += 1;
+                    self.ordering_opportunities.tt_first_tail_keys += tails;
+                    if ply == 0 {
+                        self.ordering_opportunities.root_cutoffs += 1;
+                        self.ordering_opportunities.root_tail_keys += tails;
+                    }
+                    self.ordering_opportunities.null_cutoffs += u64::from(beta - original_alpha == 1);
+                }
                 #[cfg(feature = "profile")]
                 if LAZY {
                     self.profile.lazy_unselected_moves += (moves.len() - move_index - 1) as u64;
@@ -4478,6 +4544,91 @@ mod tt_compact_tests {
                     }
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tt_first_opportunity_tests {
+    use super::*;
+
+    fn partitions(searcher: &Searcher) {
+        let p = searcher.ordering_opportunity_profile();
+        assert!(p.main_sorts <= searcher.profile().ordering_calls);
+        assert!(p.main_moves <= searcher.profile().ordering_keys);
+        assert!(p.tt_first_eligible <= p.main_sorts);
+        assert!(p.tt_first_cutoffs <= p.tt_first_eligible);
+        assert!(p.root_eligible <= p.tt_first_eligible && p.root_cutoffs <= p.root_eligible);
+        assert!(p.root_cutoffs <= p.tt_first_cutoffs && p.root_tail_keys <= p.tt_first_tail_keys);
+        assert!(p.null_eligible <= p.tt_first_eligible && p.null_cutoffs <= p.null_eligible);
+        assert!(p.null_cutoffs <= p.tt_first_cutoffs);
+        assert!(p.tt_first_tail_keys >= p.tt_first_cutoffs);
+        assert!(p.tt_first_tail_keys <= p.main_moves - p.tt_first_cutoffs);
+    }
+
+    #[test]
+    fn real_search_opportunities_partition_reset_and_do_not_survive_empty_searches() {
+        let position = Position::default();
+        let limits = Limits { depth: 4, ..Limits::default() };
+        let mut searcher = Searcher::new(1);
+        searcher.search(
+            &position, limits.clone(), Arc::new(AtomicBool::new(false)), |_| {},
+        );
+        let first = searcher.ordering_opportunity_profile();
+        partitions(&searcher);
+        if cfg!(all(feature = "profile", not(feature = "reference-ordering"), not(feature = "lazy-ordering"))) {
+            assert!(first.main_sorts > 0 && first.main_moves > 0);
+            assert!(first.tt_first_eligible > 0 && first.root_eligible > 0);
+        } else {
+            assert_eq!(first, OrderingOpportunityProfile::default());
+        }
+        searcher.clear();
+        assert_eq!(searcher.ordering_opportunity_profile(), OrderingOpportunityProfile::default());
+        searcher.search(
+            &position, limits, Arc::new(AtomicBool::new(false)), |_| {},
+        );
+        assert_eq!(searcher.ordering_opportunity_profile(), first);
+        searcher.search(
+            &position,
+            Limits { root_moves: Some(vec![]), ..Limits::default() },
+            Arc::new(AtomicBool::new(false)),
+            |_| {},
+        );
+        assert_eq!(searcher.ordering_opportunity_profile(), OrderingOpportunityProfile::default());
+    }
+
+    #[test]
+    fn root_restrictions_interruption_and_draw_history_keep_eligible_counts_honest() {
+        let position = Position::default();
+        let allowed = crate::position::parse_move(position.board(), "h2h3").unwrap();
+        for nodes in [None, Some(0), Some(300)] {
+            let mut searcher = Searcher::new(1);
+            let result = searcher.search(
+                &position,
+                Limits {
+                    depth: 4,
+                    nodes,
+                    root_moves: Some(vec![allowed]),
+                    ..Limits::default()
+                },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(result.best_move, Some(allowed));
+            assert!(crate::uci::legal_pv(position.board(), &result.pv));
+            assert_eq!(searcher.keys, position.history_keys());
+            partitions(&searcher);
+        }
+        for fixture in crate::fixtures::suite().filter(|fixture| fixture.id == "history-threefold") {
+            let mut searcher = Searcher::new(1);
+            let result = searcher.search(
+                &fixture.position().unwrap(),
+                Limits { depth: 4, ..Limits::default() },
+                Arc::new(AtomicBool::new(false)),
+                |_| {},
+            );
+            assert_eq!(result.score, 0);
+            assert_eq!(searcher.ordering_opportunity_profile(), OrderingOpportunityProfile::default());
         }
     }
 }

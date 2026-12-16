@@ -43,6 +43,32 @@ fn suite_exports_tt_partitions_and_zeroes_them_without_instrumentation() {
         assert_eq!(values.len(), columns.len());
         let value = |name| values[index(name)].parse::<u64>().unwrap();
         let probes = value("ttp_probes");
+        assert!(value("ttord_main_sorts") <= value("order_calls"));
+        assert!(value("ttord_main_moves") <= value("order_keys"));
+        assert!(value("ttord_tt_first_eligible") <= value("ttord_main_sorts"));
+        assert!(value("ttord_tt_first_cutoffs") <= value("ttord_tt_first_eligible"));
+        assert!(value("ttord_root_eligible") <= value("ttord_tt_first_eligible"));
+        assert!(value("ttord_root_cutoffs") <= value("ttord_tt_first_cutoffs"));
+        assert!(value("ttord_null_eligible") <= value("ttord_tt_first_eligible"));
+        assert!(value("ttord_null_cutoffs") <= value("ttord_tt_first_cutoffs"));
+        assert!(value("ttord_tt_first_tail_keys") >= value("ttord_tt_first_cutoffs"));
+        if !cfg!(all(feature = "profile", not(feature = "reference-ordering"))) {
+            assert_eq!(
+                [
+                    "ttord_main_sorts",
+                    "ttord_main_moves",
+                    "ttord_tt_first_eligible",
+                    "ttord_tt_first_cutoffs",
+                    "ttord_tt_first_tail_keys",
+                    "ttord_root_eligible",
+                    "ttord_root_cutoffs",
+                    "ttord_root_tail_keys",
+                    "ttord_null_eligible",
+                    "ttord_null_cutoffs",
+                ].into_iter().map(value).sum::<u64>(),
+                0
+            );
+        }
         assert!(value("tt_entries").is_power_of_two());
         assert_eq!(
             value("tt_table_bytes"),

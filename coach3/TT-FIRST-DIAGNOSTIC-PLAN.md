@@ -33,6 +33,13 @@ plain/profile fingerprints, plus all1072 existing normalized strict/counter/
 frozen/default/A/A gates. Pinned control213f190ba0ef8938b82f94a7faee25777479529b,
 not oldNode baselines. No new engine feature or match.
 
+Pre-implementation matrix clarification:160 means20 cases x2 depths x4 roles:
+wide control/history primary roles plus the already-built compact candidate/
+history parity roles as secondary consistency checks. The>=10% decision uses
+only primary wide history, never the compact parity roles. No extra builds
+after timed gates; later repeated gate timings do not replace the original
+compact-TT decision evidence.
+
 ## Prospective Decision Rule
 
 Only implement a TT-first deferred-tail trial if conservative saved tail keys
