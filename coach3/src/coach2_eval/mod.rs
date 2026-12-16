@@ -1,6 +1,11 @@
 //! Isolated released-Coach2 evaluation foundation, not the playing evaluator.
+mod full;
 mod tables;
 mod terms;
+pub use full::{
+    evaluate, passed_pawn_squares, CastlingUrgency, FullEvaluation, Opening, Pawns, Position,
+    Tactics,
+};
 pub use terms::{
     bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
     BISHOP_MOBILITY_WEIGHT, KNIGHT_MOBILITY_WEIGHT, QUEEN_MOBILITY_WEIGHT, ROOK_MOBILITY_WEIGHT,

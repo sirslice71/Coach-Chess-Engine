@@ -20,7 +20,14 @@ Component parity:210 rows x21 component fields including5 mobility fields,210 sc
 Isolated coach2-eval feature remains defaultOFF and is not called by playing search.
 Previous verified source:3528392e9da2009efdd0b093e314bd5c2e31f38b, run49881220959/job153717043590/artifact17041089077 (UCI safety).
 
-## Latest Completed Work: Coach2 Mobility Port (verified)
+## Submitted Work: Full Released Static Evaluation (pending CI)
+
+Rust now computes every released default evaluation category (opening, position, king, pawns, mobility, tactics, endgame scale, total) in isolated src/coach2_eval/full.rs, a literal a8-indexed port of evaluation.js/trappedrook.js/attack.js at efc9907 with the released quirks kept (raw-index passer test, unguarded defender pawn geometry, Math.round/taperSym/trunc rounding). Probe: coach2-eval-lab --full FEN and --full-batch (FENs on stdin): rawTotal plus 46 leaf/total fields.
+Local evidence (not CI): 0 mismatches over 47 fields on 20,000 random-playout positions generated from the released JS (4 seeds, endgame scale non-64 in 1467) and on the 56 original reference rows. The 154 audit rows need python-chess, not run locally.
+CI gate: verify_coach2_components.py now also compares all 47 full fields per row against the 210 reference rows, requires reference rawTotal to equal the category sum and the released always-zero leaves (pins/forks/discovered/legalMoves) to stay zero. 9 Rust fixture tests pin category totals on positions exercising each new term.
+Still not done: playing search does not use this evaluator; no default promotion; no strength claim.
+
+## Previous Work: Coach2 Mobility Port (verified)
 
 Implements released evaluateMinorPieceMobility semantics (efc9907) in isolated coach2-eval feature module. Knights/bishops count geometric pseudo-legal empty+enemy destinations WITHOUT enemy-pawn exclusion. Rooks/queens additionally exclude enemy-pawn-attacked squares. All four default weights=4. Output signed White-minus-Black per piece type.
 
@@ -41,7 +48,7 @@ Safety fix verified;see UCI-POSITION-SAFETY-RESULT.md.
 
 Frozen JavaScript reference:v2.0.0 / efc9907e55ab2f4550b71d1cc767c6eb3c0932dd, branch coach-2.0. Rust is NOT a complete port. Keep the root1.0.1 snapshot on this development branch untouched; do not merge the Coach2 tree over it.
 
-Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181). Remaining opening/rook/outpost/pawn/tactical evaluation is not yet fully ported. Scaling uses a reference raw-total input in the probe, not a completed Rust HCE total.
+Ported isolated components:material/minor imbalance,phase,tuned PSTs,king pawnshield/default safety/mop-up,staticbishop pair,endgame scaling helper,mobility (verified run49898353181), and the full remaining static evaluation (opening/rook/outpost/pawn/tactical terms, Rust rawTotal and scaled total; submitted, see above).
 Continue remaining HCE terms with component-level independent oracles,then accepted Coach2 search (SEE/LMR/null/pruning/singular/root verification) and clock policy. No Coach3-versus-Coach2 strength comparison exists yet.
 
 ## Collaborator Evidence And Open Issues
@@ -50,6 +57,8 @@ Continue remaining HCE terms with component-level independent oracles,then accep
 
 [Muse lab1 receipt](MUSE-REFERENCE-LAB1-RECEIPT.md):447released+447all3 rows internally checked;NOT independently regenerated in cloud yet. SHA manifests are committed,full new archive/corpora are NOT yet committed. Current cloud regenerated reference coverage remains56original+167external rows. Earlier112Muse+13rollback cases are in reference-inputs/ and their limitations are recorded in PORT-AUDIT-REPLAY-RESULT.md.
 New archive provided by Craig:coach3_lab (1).zip,SHA25621512691ac10bf25e1092bcb28648d6c7191861500da4d016dab2326f8df159a. Ask for archive only if needed and unavailable to the new agent;do not invent access or download locations. Two big executable lab patches were NOT applied.
+
+[Muse lab2 receipt](MUSE-REFERENCE-LAB2-RECEIPT.md): search switches, draw-rule and clock notes plus a VM smoke run, archive SHA256 0a4776ed...6c6e. Read only; patch not applied, scripts not run. Its draw/clock findings are inputs for the search and clock steps and must be re-derived from the pinned source before use.
 
 Released compatibility and corrected evaluation must remain separate. Muse's passed_rank/edge_wrap/signed_round/all3 are untested strength candidates. all3 changes61/447 rows,max257cp;exact flip symmetry is not an Elo result. COACH_STOPPER_CAP=0 is the uncapped rollback;COACH_STOPPER_CAP_FRACTION=0 removes the stopper penalty. Do not confuse them.
 Slow sentinel classifications are external research,not permission to rebaseline tests. Keep historical exact expectations and new diagnostic policies explicit.
@@ -94,4 +103,4 @@ User-authorized operating rule (2026-12-16, Craig), part of this continuous goal
 
 ## Takeover State
 
-Claude takeover active since 2026-12-16 (Codex paused). Verified source ef05acd/run49898353181 SUCCESS; no running jobs. Next action: port the remaining Coach2 HCE terms (opening/rook/outpost/pawn/tactical) one isolated component at a time with independent oracles, then accepted Coach2 search and clock policy. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.
+Claude takeover active since 2026-12-16 (Codex paused). Last verified source ef05acd/run49898353181. Full static evaluation port submitted (see Submitted Work); its CI run is the pending handle. Next action: confirm that run, then port the accepted Coach2 search (SEE/LMR/null/pruning/singular/root) and clock policy using the Rust full evaluator behind coach2-eval. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.

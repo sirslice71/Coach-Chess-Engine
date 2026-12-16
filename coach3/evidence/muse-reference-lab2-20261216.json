@@ -1,0 +1,75 @@
+{
+  "archiveSha256": "0a4776ed3fb570e33e0b82ab235b6fe33b529e9d7f288011a8b9515f1bed6c6e",
+  "base": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+  "entries": 13,
+  "files": [
+    {
+      "path": "03/03_search_draw_clock.md",
+      "bytes": 12187,
+      "sha256": "37ef27a30a64765cf2c8a93dcf11690d28911d0fff855e0032748c3ee907d9b6"
+    },
+    {
+      "path": "03/alloc_model_vs_engine.jsonl.gz",
+      "bytes": 87239,
+      "sha256": "d72ab8f48eb828fbab88d2133134353bc2f1bc825c916be65a4ec02ace5decd2"
+    },
+    {
+      "path": "03/clock_probe.jsonl",
+      "bytes": 18981,
+      "sha256": "d27b3a99a6219df7b753fb1deef05421aa4b429aecb5932ec5ab18ff97f305bb"
+    },
+    {
+      "path": "03/draw_rules.jsonl",
+      "bytes": 29076,
+      "sha256": "0f3f934fad5ecf4aca14affe121be0e96c0f016625716f57629dbc3d101ff0b7"
+    },
+    {
+      "path": "03/header.json",
+      "bytes": 378,
+      "sha256": "33580fbea86655a958887ff9991b86561e8fbad66011b0acd6b1b36a0c26f1df"
+    },
+    {
+      "path": "03/lab_403bd57.patch",
+      "bytes": 1063054,
+      "sha256": "ce70ccfcafbece8d537fc902b3bbbf80a68812c97bd051e1fc719bf9a26aaa17"
+    },
+    {
+      "path": "03/search_switches.jsonl",
+      "bytes": 190132,
+      "sha256": "c9ecb0fed275775c89c8d26dad67fda2683994a239d0237215801a66eb911fb0"
+    },
+    {
+      "path": "03/summary.json",
+      "bytes": 25871,
+      "sha256": "5950933d02c48af7f4097631a89ca8b15fa592e8c07ef4ba2d38379e31928994"
+    },
+    {
+      "path": "04_vm_smoke/04_vm_smoke_and_pc_pack.md",
+      "bytes": 3411,
+      "sha256": "26e8824c26574c24bd9dda46295b8a29279d51a1e10585d807156db2e08ebb67"
+    },
+    {
+      "path": "04_vm_smoke/tally.py",
+      "bytes": 1191,
+      "sha256": "a218bd3172a276d103428a6e748fdfa897df3ea7a29e3498804947ba6b486b03"
+    },
+    {
+      "path": "04_vm_smoke/vm_smoke.log",
+      "bytes": 34484,
+      "sha256": "19fe45733f7da4ff0242ba86099e815c8d949a4fb85f38c17344ee7fba624b65"
+    },
+    {
+      "path": "04_vm_smoke/vm_smoke.pgn",
+      "bytes": 735464,
+      "sha256": "981e43e92aff75ef9066806fb0a46b33786da9c5a64aa323fa35893c49c97b64"
+    },
+    {
+      "path": "04_vm_smoke/vm_smoke.sh",
+      "bytes": 2194,
+      "sha256": "87ed4ced8a29c057b75a782775ea83d28c05490ee5af8390281c1b84329c2582"
+    }
+  ],
+  "applied": false,
+  "scriptsRun": false,
+  "interpretation": "Reference data from Muse; read only, nothing applied or executed"
+}
