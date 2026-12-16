@@ -1,0 +1,400 @@
+[
+  {
+    "id": "SYM-PASSED-SAMERANK",
+    "initial_fen": "7k/3p4/8/4P3/8/8/8/4K3 b - - 0 1",
+    "moves": [
+      "d7d5"
+    ],
+    "final_fen": "7k/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+    "invariant": "eval(P) == -eval(flip(P)); by Coach2's own documented rule (no enemy pawn ahead on own/adjacent file) both e5 and d5 are passed; exd6 e.p. must be legal",
+    "coach2_v2_observed": {
+      "total": 20,
+      "flip_total": -91,
+      "passed_white": [],
+      "passed_black": [],
+      "flip_pawns_total": -71
+    },
+    "source": "evaluation.js computePassedPawnSquares: blocksWhite = enemy < square (square index, not rank)",
+    "outside_tuning_sets": true
+  },
+  {
+    "id": "SYM-ROUND-SHIELD-NOPAWNS",
+    "initial_fen": "4k3/8/8/8/8/8/r7/2K5 b - - 3 2",
+    "moves": [],
+    "final_fen": "4k3/8/8/8/8/8/r7/2K5 b - - 3 2",
+    "invariant": "eval(P) == -eval(flip(P))",
+    "coach2_v2_observed": {
+      "total": -672,
+      "flip_total": 673,
+      "pawnShield": -1,
+      "flip_pawnShield": 2
+    },
+    "source": "evaluation.js evaluatePawnShield: Math.round((white-black)*phase/24) on a signed value (JS rounds -x.5 toward +inf)"
+  },
+  {
+    "id": "SYM-ROUND-SHIELD-MIDDLEGAME",
+    "initial_fen": "6b1/2p3pk/7p/4Qpb1/1N5R/q7/7P/6K1 b - - 29 59",
+    "moves": [],
+    "final_fen": "6b1/2p3pk/7p/4Qpb1/1N5R/q7/7P/6K1 b - - 29 59",
+    "invariant": "eval(P) == -eval(flip(P))",
+    "coach2_v2_observed": {
+      "total": -223,
+      "flip_total": 224,
+      "pawnShield": -6,
+      "flip_pawnShield": 7
+    },
+    "source": "same as SYM-ROUND-SHIELD-NOPAWNS"
+  },
+  {
+    "id": "SYM-PAWN-ATTACK-WRAP",
+    "initial_fen": "2rn1k2/R7/1pb5/5NP1/p1p3N1/6PP/5K2/8 b - - 0 69",
+    "moves": [],
+    "final_fen": "2rn1k2/R7/1pb5/5NP1/p1p3N1/6PP/5K2/8 b - - 0 69",
+    "invariant": "eval(P) == -eval(flip(P)); a pawn never attacks across the a/h edge",
+    "coach2_v2_observed": {
+      "total": 17,
+      "flip_total": 23,
+      "stopperQuality": 58,
+      "flip_stopperQuality": -18
+    },
+    "source": "evaluation.js pawnAttacksSquare: delta === -7/-9 or 7/9 with no adjacent-file check"
+  },
+  {
+    "id": "SYM-PASSED-ADVANCE",
+    "initial_fen": "7k/8/2N4p/2R2ppP/8/6K1/q7/2b5 b - - 0 73",
+    "moves": [],
+    "final_fen": "7k/8/2N4p/2R2ppP/8/6K1/q7/2b5 b - - 0 73",
+    "invariant": "eval(P) == -eval(flip(P))",
+    "coach2_v2_observed": {
+      "total": -684,
+      "flip_total": 751,
+      "passed": -23,
+      "flip_passed": 80
+    },
+    "source": "computePassedPawnSquares index comparison"
+  },
+  {
+    "id": "ROUND-INTDIV-HAZARD",
+    "initial_fen": "8/3k1N2/5P2/4p1pp/8/1b2p1K1/8/b7 b - - 0 61",
+    "moves": [],
+    "final_fen": "8/3k1N2/5P2/4p1pp/8/1b2p1K1/8/b7 b - - 0 61",
+    "invariant": "Rust port total must equal Coach2 total; taper() is JS float division + Math.round, not integer truncation",
+    "coach2_v2_observed": {
+      "total": -895,
+      "total_if_taper_truncates": -894
+    },
+    "source": "pst.js taper(); measured 1,098 of 22,970 walk positions differ under integer truncation, 0 under round-half-away-from-zero"
+  },
+  {
+    "id": "RIGHTS-ONLY-A",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "e2e4",
+      "b8c6",
+      "f1c4",
+      "c6b8"
+    ],
+    "final_fen": "rnbqkb1r/pppppppp/5n2/8/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 3 4",
+    "invariant": "pair with RIGHTS-ONLY-B: identical placement, different castling rights -> eval must differ; eval(history) == eval(fresh FEN)",
+    "coach2_v2_observed": {
+      "total": 90,
+      "castlingLiveReadiness": -4
+    }
+  },
+  {
+    "id": "RIGHTS-ONLY-B",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "e2e4",
+      "b8c6",
+      "f1c4",
+      "c6b8",
+      "h1g1",
+      "b8c6",
+      "g1h1",
+      "c6b8"
+    ],
+    "final_fen": "rnbqkb1r/pppppppp/5n2/8/2B1P3/5N2/PPPP1PPP/RNBQK2R w Qkq - 7 6",
+    "invariant": "see RIGHTS-ONLY-A",
+    "coach2_v2_observed": {
+      "total": 46,
+      "castlingLiveReadiness": 4
+    }
+  },
+  {
+    "id": "CASTLE-REAL-OO",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "e2e4",
+      "b8c6",
+      "f1e2",
+      "c6b8",
+      "e1g1",
+      "b8c6"
+    ],
+    "final_fen": "r1bqkb1r/pppppppp/2n2n2/8/4P3/5N2/PPPPBPPP/RNBQ1RK1 w kq - 5 5",
+    "invariant": "castlingCompleteHistory = +CASTLING_COMPLETE (18)",
+    "coach2_v2_observed": {
+      "total": 64,
+      "castlingCompleteHistory": 18
+    }
+  },
+  {
+    "id": "CASTLE-WALKED-KING-G1",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "e2e4",
+      "b8c6",
+      "f1e2",
+      "c6b8",
+      "e1f1",
+      "b8c6",
+      "f1g1",
+      "c6b8"
+    ],
+    "final_fen": "rnbqkb1r/pppppppp/5n2/8/4P3/5N2/PPPPBPPP/RNBQ2KR w kq - 7 6",
+    "invariant": "PARITY: Coach2 treats a king on g1 as castled by geometry (isCastled), although it never castled; a port using true history diverges",
+    "coach2_v2_observed": {
+      "total": -4,
+      "castlingCompleteHistory": 18
+    },
+    "source": "evaluation.js isCastled(): king on 62/58 (white), 6/2 (black)"
+  },
+  {
+    "id": "CASTLE-FIX-WING-H1",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "e2e4",
+      "b8c6",
+      "f1e2",
+      "c6b8",
+      "e1g1",
+      "b8c6",
+      "g1h1",
+      "c6b8"
+    ],
+    "final_fen": "rnbqkb1r/pppppppp/5n2/8/4P3/5N2/PPPPBPPP/RNBQ1R1K w kq - 7 6",
+    "invariant": "castlefix: king h1, corner rook gone -> aborted = CASTLE_FIX_WING (-15)",
+    "coach2_v2_observed": {
+      "total": 103,
+      "castlingAbortedHistory": -15
+    }
+  },
+  {
+    "id": "CASTLE-ABORTED-F1",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "e2e4",
+      "b8c6",
+      "f1e2",
+      "c6b8",
+      "e1f1",
+      "b8c6"
+    ],
+    "final_fen": "r1bqkb1r/pppppppp/2n2n2/8/4P3/5N2/PPPPBPPP/RNBQ1K1R w kq - 5 5",
+    "invariant": "king walk with h1 rook home keeps full CASTLING_ABORTED (-60)",
+    "coach2_v2_observed": {
+      "total": -118,
+      "castlingAbortedHistory": -60
+    }
+  },
+  {
+    "id": "PROMO-KNN-V-K",
+    "initial_fen": "8/1P6/8/8/8/8/k5N1/4K3 w - - 0 1",
+    "moves": [
+      "b7b8n"
+    ],
+    "final_fen": "1N6/8/8/8/8/8/k5N1/4K3 b - - 0 1",
+    "invariant": "two knights v bare king scale 0 -> total 0",
+    "coach2_v2_observed": {
+      "total": 0,
+      "endgameScale": 0
+    }
+  },
+  {
+    "id": "PROMO-SAME-COLOUR-BISHOPS",
+    "initial_fen": "4k3/1P6/8/8/8/8/8/2B1K3 w - - 0 1",
+    "moves": [
+      "b7b8b"
+    ],
+    "final_fen": "1B2k3/8/8/8/8/8/8/2B1K3 b - - 0 1",
+    "invariant": "FIDE dead position (two same-colour bishops cannot mate). Coach2 eval +656 incl. bishop pair +53, scale 64; Coach2 search has no insufficient-material draw. Intentional divergence if Rust scores a draw.",
+    "coach2_v2_observed": {
+      "total": 656,
+      "bishopPair": 53,
+      "endgameScale": 64
+    }
+  },
+  {
+    "id": "PROMO-PHASE-ABOVE-24",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "a2a4",
+      "b7b5",
+      "a4b5",
+      "a7a6",
+      "b5a6",
+      "c8b7",
+      "a6b7",
+      "g8f6",
+      "b7a8q"
+    ],
+    "final_fen": "Qn1qkb1r/2pppppp/5n2/8/8/8/1PPPPPPP/RNBQKBNR b KQk - 0 5",
+    "invariant": "board.phaseUnits may exceed 24 (observed 25); every phase consumer must clamp to 24 at use",
+    "coach2_v2_observed": {
+      "total": 1865,
+      "phaseUnits": 25
+    }
+  },
+  {
+    "id": "REP-IRRELEVANT-EP",
+    "initial_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "g8f6",
+      "f3g1",
+      "f6g8",
+      "g1f3",
+      "g8f6",
+      "f3g1",
+      "f6g8"
+    ],
+    "final_fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 8 6",
+    "invariant": "FIDE threefold: the first occurrence's e6 e.p. right is not exercisable, so the position occurred three times",
+    "coach2_v2_observed": {
+      "repetitionCount": 2,
+      "isThreefold": false
+    },
+    "expected_correct": {
+      "isThreefold": true
+    },
+    "source": "board.js sets enPassantSquare after every double push and hashes it"
+  },
+  {
+    "id": "REP-RELEVANT-EP-CONTROL",
+    "initial_fen": "4k3/8/8/8/1p6/8/P7/4K3 w - - 0 1",
+    "moves": [
+      "a2a4",
+      "e8d8",
+      "e1d1",
+      "d8e8",
+      "d1e1",
+      "e8d8",
+      "e1d1",
+      "d8e8",
+      "d1e1"
+    ],
+    "final_fen": "4k3/8/8/8/Pp6/8/8/4K3 b - - 8 5",
+    "invariant": "first occurrence had a legal bxa3 e.p. -> only two identical occurrences; not threefold",
+    "coach2_v2_observed": {
+      "repetitionCount": 2,
+      "isThreefold": false
+    },
+    "expected_correct": {
+      "isThreefold": false
+    }
+  },
+  {
+    "id": "R50-MATE-PRECEDENCE-IN-TREE",
+    "initial_fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 99 120",
+    "moves": [],
+    "final_fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 99 120",
+    "invariant": "Qe8#, Qf8# and Qg7# each give mate on the 100th half-move; checkmate takes precedence over the 50-move rule -> root score mate 1",
+    "coach2_v2_observed": {
+      "depth3_best": "f7e8",
+      "score_white_relative": "0.00",
+      "same_position_halfmove0": "999.99"
+    },
+    "expected_correct": {
+      "score": "mate 1"
+    },
+    "source": "search.js negamax: isRuleDraw() runs before move generation/mate detection"
+  },
+  {
+    "id": "R50-ROOT-MATED-CONTROL",
+    "initial_fen": "7k/6Q1/6K1/8/8/8/8/8 b - - 100 120",
+    "moves": [],
+    "final_fen": "7k/6Q1/6K1/8/8/8/8/8 b - - 100 120",
+    "invariant": "side to move is checkmated at halfmove 100 -> mated, not draw",
+    "coach2_v2_observed": {
+      "score_white_relative": "1000.00",
+      "stopReason": "nomoves"
+    }
+  },
+  {
+    "id": "EGSCALE-OCB-WITH-QUEEN",
+    "initial_fen": "4k3/8/8/8/8/3b4/8/2BQK3 w - - 0 1",
+    "moves": [],
+    "final_fen": "4k3/8/8/8/8/3b4/8/2BQK3 w - - 0 1",
+    "invariant": "PARITY: Coach2 applies 48/64 opposite-bishop scaling with a queen on board; compare control 4k3/8/8/8/8/3b4/8/2NQK3 w (868, scale 64)",
+    "coach2_v2_observed": {
+      "total": 645,
+      "endgameScale": 48
+    }
+  },
+  {
+    "id": "ORACLE-FAILHARD-ROOT-ROWS",
+    "initial_fen": "8/8/4k3/2K1p2p/8/5r2/8/8 w - - 4 76",
+    "moves": [],
+    "final_fen": "8/8/4k3/2K1p2p/8/5r2/8/8 w - - 4 76",
+    "invariant": "non-best root rows are fail-hard bounds; any 'equal score = tie' assertion must also require bound == exact",
+    "coach2_v2_observed": {
+      "depth": 9,
+      "rows": [
+        [
+          "c5c6",
+          -1842,
+          "exact"
+        ],
+        [
+          "c5c4",
+          -1842,
+          "upper"
+        ],
+        [
+          "c5b4",
+          -1842,
+          "upper"
+        ],
+        [
+          "c5b6",
+          -1842,
+          "upper"
+        ],
+        [
+          "c5b5",
+          -1842,
+          "upper"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "INPUT-ILLEGAL-NONMOVER-IN-CHECK",
+    "initial_fen": "7k/8/5QK1/8/8/8/8/8 w - - 0 1",
+    "moves": [],
+    "final_fen": null,
+    "invariant": "illegal position (side not to move is in check) must be rejected, never searched",
+    "coach2_v2_observed": {
+      "accepted": true,
+      "bestmove": "f6h8 (king capture)"
+    },
+    "expected_correct": {
+      "accepted": false
+    }
+  }
+]

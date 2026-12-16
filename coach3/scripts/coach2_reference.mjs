@@ -6,7 +6,7 @@ import {resolve, join, dirname} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 
 export const SOURCE="efc9907e55ab2f4550b71d1cc767c6eb3c0932dd";
-export const TESTED_RUST="7c7b3173298aa121d39218989b649b4402f4883e";
+export const TESTED_RUST="c7c16d69179e204ebbe2bbaecc41c09379f367bf";
 export const CASES=[
   {
     "id": "start",
@@ -181,13 +181,16 @@ export function allowedPath(path) {
  if(typeof path!=="string" || /[\\:\x00-\x1f]/.test(path) || path.startsWith("/") || path.split("/").some(p=>!p||["..",".",".git",".codex",".agents"].includes(p)))return false;
  return [".github/workflows/coach3-checks.yml",
  "coach3/scripts/coach2_reference.mjs","coach3/scripts/test_coach2_reference.mjs",
- "coach3/scripts/validate_coach2_reference.py","coach3/scripts/test_coach2_reference.py"].includes(path)
+ "coach3/scripts/validate_coach2_reference.py","coach3/scripts/test_coach2_reference.py",
+ "coach3/scripts/port_audit_replay.mjs","coach3/scripts/test_port_audit_replay.mjs",
+ "coach3/scripts/validate_port_audit.py","coach3/scripts/test_port_audit.py",
+ "coach3/reference-inputs/muse-port1-cases.json","coach3/reference-inputs/claude-port1-fixtures.json"].includes(path)
  || (path.startsWith("coach3/")&&path.endsWith(".md"))
  || (path.startsWith("coach3/evidence/")&&path.endsWith(".json"));
 }
 export function assertPaths(paths) {assert.ok(paths.length&&paths.every(allowedPath),"Reference marker includes protected changes");}
 export function cleanEnvironment(env) {
- const keys=Object.keys(env).filter(k=>k.startsWith("COACH_"));
+ const keys=Object.keys(env).filter(k=>k.toUpperCase().startsWith("COACH_"));
  assert.deepEqual(keys,[],"Reference must use released defaults,not COACH_ overrides");
 }
 function git(root,...args){return execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();}
@@ -229,8 +232,19 @@ export function validateScore(score,fast) {
  assert.equal(score.total,scaled,"category/scale reconstruction");
  return raw;
 }
-export async function loadReference(root) {
- root=resolve(root);cleanEnvironment(process.env);
+export const ROLLBACK_KEYS=Object.freeze(["COACH_STOPPER_CAP","COACH_CASTLE_HISTORY_FIX","COACH_TRAPPED_ROOK","COACH_ENDGAME_SCALING","COACH_MINOR_IMBALANCE","COACH_MINOR_FOR_PAWNS"]);
+export function cleanRollbackEnvironment(env,key) {
+ assert.ok(ROLLBACK_KEYS.includes(key),"Unsupported rollback");
+ const keys=Object.keys(env).filter(k=>k.toUpperCase().startsWith("COACH_"));
+ assert.deepEqual(keys,[key],"Exactly the declared rollback is permitted");
+ assert.equal(env[key],"0","Only released off/rollback value supported");
+}
+let loadedRole=null;
+export async function loadReference(root,rollback=null) {
+ root=resolve(root);
+ if(rollback===null)cleanEnvironment(process.env);else cleanRollbackEnvironment(process.env,rollback);
+ const role=rollback??"default";
+ assert.ok(loadedRole===null||loadedRole===role,"Different reference settings require a fresh process");
  assert.equal(git(root,"rev-parse","HEAD"),SOURCE,"Wrong Coach2 reference");
  assert.equal(git(root,"status","--porcelain","--untracked-files=no"),"","Modified Coach2 reference");
  const imported={};
@@ -241,7 +255,7 @@ export async function loadReference(root) {
  pst:"js/engine/pst.js",constants:"js/engine/evalconstants.js",piece:"js/core/piece.js"})){
  const mod=await import(pathToFileURL(join(root,file)).href);imported[name]=mod.default??mod;
  }
- imported.root=root;return imported;
+ loadedRole=role;imported.root=root;return imported;
 }
 function state(r,b) {return JSON.stringify({
  fen:r.FEN.export(b),squares:b.squares,white:b.whitePieces,black:b.blackPieces,
@@ -277,8 +291,18 @@ export function recordFixture(r,fixture) {
  phase:e.gamePhase(),phaseUnits:b.phaseUnits,psqMG:b.psqMG,psqEG:b.psqEG,
  rawMaterial:b.whiteMaterial-b.blackMaterial,minorImbalance:e.minorImbalance(),
  rawTotal,score,leaves:numericLeaves(score),legalMoves,
+ repetitionCount:b.repetitionCount(),isThreefold:b.isThreefoldRepetition(),
+ passers:{
+ white:[...e.computePassedPawnSquares(b.whitePieces.pawns,b.blackPieces.pawns,true)].map(s=>r.square.algebraic(s)).sort(),
+ black:[...e.computePassedPawnSquares(b.blackPieces.pawns,b.whitePieces.pawns,false)].map(s=>r.square.algebraic(s)).sort()
+ },
  semantics:"castling-history labels are position/right heuristics,not an extra historical board flag; full move history retained for search"
  };
+}
+export function referenceParameters(r) {
+ return {source:SOURCE,constants:r.constants.Eval,pieceValues:r.piece.PieceValue,
+ staticSettings:Object.fromEntries(Object.getOwnPropertyNames(r.Evaluation).filter(k=>/^[A-Z][A-Z0-9_]*$/.test(k)).map(k=>[k,r.Evaluation[k]])),
+ pst:Object.fromEntries(Object.entries(r.pst).filter(([,v])=>Array.isArray(v)||ArrayBuffer.isView(v)).map(([k,v])=>[k,Array.from(v)]))};
 }
 export async function exportReference(root,out) {
  assert.equal(process.env.GITHUB_ACTIONS,"true","Cloud-only reference export");
@@ -292,9 +316,7 @@ export async function exportReference(root,out) {
  });
  mkdirSync(out,{recursive:false});
  writeFileSync(join(out,"reference.jsonl"),rows.map(x=>JSON.stringify(x)).join("\n")+"\n");
- const parameters={source:SOURCE,constants:r.constants.Eval,pieceValues:r.piece.PieceValue,
- staticSettings:Object.fromEntries(Object.getOwnPropertyNames(r.Evaluation).filter(k=>/^[A-Z][A-Z0-9_]*$/.test(k)).map(k=>[k,r.Evaluation[k]])),
- pst:Object.fromEntries(Object.entries(r.pst).filter(([,v])=>Array.isArray(v)||ArrayBuffer.isView(v)).map(([k,v])=>[k,Array.from(v)]))};
+ const parameters=referenceParameters(r);
  writeFileSync(join(out,"parameters.json"),JSON.stringify(parameters,null,2)+"\n");
  const report={status:"PASS",source:SOURCE,head:process.env.GITHUB_SHA,node:process.version,
  rows:rows.length,baseCases:CASES.length,defaultsOnly:true,searchesGamesRustBuilds:0,

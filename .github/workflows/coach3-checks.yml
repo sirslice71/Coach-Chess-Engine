@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    if: ${{ !contains(github.event.head_commit.message, '[coach3-analyze]') && !contains(github.event.head_commit.message, '[coach2-reference]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[coach3-analyze]') && !contains(github.event.head_commit.message, '[coach2-reference]') && !contains(github.event.head_commit.message, '[coach2-audit]') }}
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -516,5 +516,95 @@ jobs:
           path: |
             coach3/artifacts/coach2-reference-cloud/*.json
             coach3/artifacts/coach2-reference-cloud/*.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  coach2-port-audit:
+    if: contains(github.event.head_commit.message, '[coach2-audit]') && !contains(github.event.head_commit.message, '[coach3-analyze]')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      COACH2_REFERENCE_ROOT: ${{ github.workspace }}/.coach2-reference
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Preserve pinned source bytes
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          architecture: x64
+
+      - name: Require unchanged verified Rust before audit-only work
+        run: |
+          node coach3/scripts/coach2_reference.mjs guard
+          if ($LASTEXITCODE -ne 0) { throw 'Audit marker cannot bypass protected source verification' }
+
+      - uses: actions/checkout@v6
+        with:
+          ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+          path: .coach2-reference
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Test independent legality and input boundaries
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules library installation failed' }
+          python coach3/scripts/test_coach2_reference.py
+          if ($LASTEXITCODE -ne 0) { throw 'Prior reference validator tests failed' }
+          python coach3/scripts/test_port_audit.py
+          if ($LASTEXITCODE -ne 0) { throw 'Audit validator tests failed' }
+          node --test --test-reporter=tap coach3/scripts/test_coach2_reference.mjs coach3/scripts/test_port_audit_replay.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Reference/worker isolation sentinels failed' }
+
+      - name: Independently approve legal histories before any Coach2 calls
+        run: |
+          python coach3/scripts/validate_port_audit.py prepare --muse coach3/reference-inputs/muse-port1-cases.json --claude coach3/reference-inputs/claude-port1-fixtures.json --approved coach3/artifacts/port-audit-input/approved.json
+          if ($LASTEXITCODE -ne 0) { throw 'External input legality/provenance failed' }
+
+      - name: Recheck unchanged original56 reference contract
+        run: |
+          node coach3/scripts/coach2_reference.mjs export .coach2-reference coach3/artifacts/port-audit-original
+          if ($LASTEXITCODE -ne 0) { throw 'Original reference export failed' }
+          python coach3/scripts/validate_coach2_reference.py --input coach3/artifacts/port-audit-original --reference .coach2-reference
+          if ($LASTEXITCODE -ne 0) { throw 'Original reference contract changed' }
+
+      - name: Replay default and rollback groups in separate processes
+        run: |
+          node coach3/scripts/port_audit_replay.mjs run .coach2-reference coach3/artifacts/port-audit-input/approved.json coach3/reference-inputs/claude-port1-fixtures.json coach3/artifacts/port-audit-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Audit observations or rollback isolation failed' }
+
+      - name: Independently validate all regenerated rows
+        run: |
+          python coach3/scripts/validate_port_audit.py verify --approved coach3/artifacts/port-audit-input/approved.json --output coach3/artifacts/port-audit-cloud
+          if ($LASTEXITCODE -ne 0) { throw 'Independent audit row reconstruction failed' }
+
+      - name: Preserve audit reports only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach2-port-audit-replay
+          path: |
+            coach3/artifacts/port-audit-input/*.json
+            coach3/artifacts/port-audit-original/*.json
+            coach3/artifacts/port-audit-original/*.jsonl
+            coach3/artifacts/port-audit-cloud/*.json
+            coach3/artifacts/port-audit-cloud/*.jsonl
+            coach3/artifacts/port-audit-cloud/*.txt
           retention-days: 7
           if-no-files-found: ignore

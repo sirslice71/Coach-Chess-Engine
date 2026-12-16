@@ -1,0 +1,1121 @@
+[
+  {
+    "id": "start",
+    "fen": "startpos",
+    "moves": [],
+    "note": "start position"
+  },
+  {
+    "id": "start~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [],
+    "note": "colour flip of start",
+    "flipOf": "start"
+  },
+  {
+    "id": "open.e4",
+    "fen": "startpos",
+    "moves": [
+      "e2e4"
+    ],
+    "note": "1.e4 (e.p. square recorded)"
+  },
+  {
+    "id": "open.e4~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5"
+    ],
+    "note": "colour flip of open.e4",
+    "flipOf": "open.e4"
+  },
+  {
+    "id": "open.italian.wOO",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "f1c4",
+      "g8f6",
+      "e1g1"
+    ],
+    "note": "Italian, White castled short, Black still has kq"
+  },
+  {
+    "id": "open.italian.wOO~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "b1c3",
+      "f8c5",
+      "g1f3",
+      "e8g8"
+    ],
+    "note": "colour flip of open.italian.wOO",
+    "flipOf": "open.italian.wOO"
+  },
+  {
+    "id": "open.italian.bothOO",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "f1c4",
+      "f8c5",
+      "e1g1",
+      "g8f6",
+      "d2d3",
+      "e8g8"
+    ],
+    "note": "Italian, both castled short"
+  },
+  {
+    "id": "open.italian.bothOO~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "b1c3",
+      "f8c5",
+      "f1c4",
+      "e8g8",
+      "g1f3",
+      "d7d6",
+      "e1g1"
+    ],
+    "note": "colour flip of open.italian.bothOO",
+    "flipOf": "open.italian.bothOO"
+  },
+  {
+    "id": "open.qgd.bothOOO",
+    "fen": "startpos",
+    "moves": [
+      "d2d4",
+      "d7d5",
+      "b1c3",
+      "b8c6",
+      "c1f4",
+      "c8f5",
+      "d1d2",
+      "d8d7",
+      "e1c1",
+      "e8c8"
+    ],
+    "note": "both castled long"
+  },
+  {
+    "id": "open.qgd.bothOOO~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "d7d5",
+      "d2d4",
+      "b8c6",
+      "b1c3",
+      "c8f5",
+      "c1f4",
+      "d8d7",
+      "d1d2",
+      "e8c8",
+      "e1c1"
+    ],
+    "note": "colour flip of open.qgd.bothOOO",
+    "flipOf": "open.qgd.bothOOO"
+  },
+  {
+    "id": "open.sicilian",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "c7c5",
+      "g1f3",
+      "d7d6",
+      "d2d4",
+      "c5d4",
+      "f3d4",
+      "g8f6",
+      "b1c3",
+      "a7a6"
+    ],
+    "note": "Najdorf move order, captures, uncastled"
+  },
+  {
+    "id": "open.sicilian~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "c2c4",
+      "g8f6",
+      "d2d3",
+      "d7d5",
+      "c4d5",
+      "f6d5",
+      "g1f3",
+      "b8c6",
+      "a2a3"
+    ],
+    "note": "colour flip of open.sicilian",
+    "flipOf": "open.sicilian"
+  },
+  {
+    "id": "open.scholar.qh5",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "d1h5",
+      "b8c6",
+      "f1c4",
+      "g8f6"
+    ],
+    "note": "early queen sortie (queen discipline term)"
+  },
+  {
+    "id": "open.scholar.qh5~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "d8h4",
+      "b1c3",
+      "f8c5",
+      "g1f3"
+    ],
+    "note": "colour flip of open.scholar.qh5",
+    "flipOf": "open.scholar.qh5"
+  },
+  {
+    "id": "open.promo.race",
+    "fen": "startpos",
+    "moves": [
+      "a2a4",
+      "h7h5",
+      "a4a5",
+      "h5h4",
+      "a5a6",
+      "h4h3",
+      "a6b7",
+      "h3g2",
+      "b7a8q",
+      "g2h1q"
+    ],
+    "note": "both sides capture-promote to queens"
+  },
+  {
+    "id": "open.promo.race~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "a7a5",
+      "h2h4",
+      "a5a4",
+      "h4h5",
+      "a4a3",
+      "h5h6",
+      "a3b2",
+      "h6g7",
+      "b2a1q",
+      "g7h8q"
+    ],
+    "note": "colour flip of open.promo.race",
+    "flipOf": "open.promo.race"
+  },
+  {
+    "id": "hist.castle",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "g8f6",
+      "f1c4",
+      "f8c5",
+      "e1g1"
+    ],
+    "note": "castled O-O (king g1, rook f1)"
+  },
+  {
+    "id": "hist.castle~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "g1f3",
+      "f8c5",
+      "f1c4",
+      "e8g8"
+    ],
+    "note": "colour flip of hist.castle",
+    "flipOf": "hist.castle"
+  },
+  {
+    "id": "hist.kingwalk",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "g8f6",
+      "f1c4",
+      "f8c5",
+      "e1f1",
+      "b8c6",
+      "f1g1"
+    ],
+    "note": "king WALKED e1-f1-g1, never castled, rook still h1: isCastled() is placement-only, so it still scores castlingCompleteHistory"
+  },
+  {
+    "id": "hist.kingwalk~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "g1f3",
+      "f8c5",
+      "f1c4",
+      "e8f8",
+      "b1c3",
+      "f8g8"
+    ],
+    "note": "colour flip of hist.kingwalk",
+    "flipOf": "hist.kingwalk"
+  },
+  {
+    "id": "hist.kingout.back",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "e1e2",
+      "e8e7",
+      "e2e1",
+      "e7e8"
+    ],
+    "note": "kings stepped out and back: placement as after 1.e4 e5 but castling rights '-'"
+  },
+  {
+    "id": "hist.kingout.back~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "e8e7",
+      "e1e2",
+      "e7e8",
+      "e2e1"
+    ],
+    "note": "colour flip of hist.kingout.back",
+    "flipOf": "hist.kingout.back"
+  },
+  {
+    "id": "hist.kingout.back.control",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "g8f6",
+      "f3g1",
+      "f6g8"
+    ],
+    "note": "control: same placement as hist.kingout.back, rights KQkq kept"
+  },
+  {
+    "id": "hist.kingout.back.control~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "g1f3",
+      "f6g8",
+      "f3g1"
+    ],
+    "note": "colour flip of hist.kingout.back.control",
+    "flipOf": "hist.kingout.back.control"
+  },
+  {
+    "id": "hist.rookout.back",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "h2h4",
+      "h7h5",
+      "h1h3",
+      "h8h6",
+      "h3h1",
+      "h6h8"
+    ],
+    "note": "h-rooks out and back: kingside rights lost (Qq)"
+  },
+  {
+    "id": "hist.rookout.back~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "h7h5",
+      "h2h4",
+      "h8h6",
+      "h1h3",
+      "h6h8",
+      "h3h1"
+    ],
+    "note": "colour flip of hist.rookout.back",
+    "flipOf": "hist.rookout.back"
+  },
+  {
+    "id": "hist.transpose.a",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6"
+    ],
+    "note": "move-order A"
+  },
+  {
+    "id": "hist.transpose.a~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "b1c3"
+    ],
+    "note": "colour flip of hist.transpose.a",
+    "flipOf": "hist.transpose.a"
+  },
+  {
+    "id": "hist.transpose.b",
+    "fen": "startpos",
+    "moves": [
+      "g1f3",
+      "b8c6",
+      "e2e4",
+      "e7e5"
+    ],
+    "note": "move-order B, same final FEN as A (incl. e.p. e6)",
+    "sameFinalAs": "hist.transpose.a"
+  },
+  {
+    "id": "hist.transpose.b~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "g8f6",
+      "b1c3",
+      "e7e5",
+      "e2e4"
+    ],
+    "note": "colour flip of hist.transpose.b",
+    "flipOf": "hist.transpose.b",
+    "sameFinalAs": "hist.transpose.a~flip"
+  },
+  {
+    "id": "hist.nf3.shuffle",
+    "fen": "startpos",
+    "moves": [
+      "g1f3",
+      "g8f6",
+      "f3g1",
+      "f6g8"
+    ],
+    "note": "knights out and back: start placement and rights, halfmove 4, repetition count 2"
+  },
+  {
+    "id": "hist.nf3.shuffle~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "g8f6",
+      "g1f3",
+      "f6g8",
+      "f3g1"
+    ],
+    "note": "colour flip of hist.nf3.shuffle",
+    "flipOf": "hist.nf3.shuffle"
+  },
+  {
+    "id": "hist.kingside.walk.castlefix",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "f1c4",
+      "f8c5",
+      "e1f1",
+      "g8f6",
+      "h1g1"
+    ],
+    "note": "king on f1 with h-rook gone from h1 (castlefix displaced -30)"
+  },
+  {
+    "id": "hist.kingside.walk.castlefix~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "g8f6",
+      "b1c3",
+      "f8c5",
+      "f1c4",
+      "e8f8",
+      "g1f3",
+      "h8g8"
+    ],
+    "note": "colour flip of hist.kingside.walk.castlefix",
+    "flipOf": "hist.kingside.walk.castlefix"
+  },
+  {
+    "id": "hist.king.e2",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "e1e2"
+    ],
+    "note": "king on e2: file e is not covered by castlefix -> full -60 aborted"
+  },
+  {
+    "id": "hist.king.e2~flip",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [
+      "e7e5",
+      "e2e4",
+      "e8e7"
+    ],
+    "note": "colour flip of hist.king.e2",
+    "flipOf": "hist.king.e2"
+  },
+  {
+    "id": "castlefix.f2",
+    "fen": "r2qk2r/ppp2ppp/2p1b3/4p3/4P3/3P1N1P/PPPN1KP1/R1BQ4 b kq - 0 10",
+    "moves": [],
+    "note": "king dragged to f2 (rank 2, f-file, h-rook gone): displaced"
+  },
+  {
+    "id": "castlefix.f2~flip",
+    "fen": "r1bq4/pppn1kp1/3p1n1p/4p3/4P3/2P1B3/PPP2PPP/R2QK2R w KQ - 0 10",
+    "moves": [],
+    "note": "colour flip of castlefix.f2",
+    "flipOf": "castlefix.f2"
+  },
+  {
+    "id": "castlefix.h1",
+    "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1R1K b - - 0 6",
+    "moves": [],
+    "note": "castled king on h1: wing"
+  },
+  {
+    "id": "castlefix.h1~flip",
+    "fen": "rnbq1r1k/ppp2ppp/3p1n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 0 6",
+    "moves": [],
+    "note": "colour flip of castlefix.h1",
+    "flipOf": "castlefix.h1"
+  },
+  {
+    "id": "castlefix.f1.rookhome",
+    "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1K1R b kq - 0 6",
+    "moves": [],
+    "note": "king on f1 with h1 rook at home: full aborted penalty"
+  },
+  {
+    "id": "castlefix.f1.rookhome~flip",
+    "fen": "rnbq1k1r/ppp2ppp/3p1n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQ - 0 6",
+    "moves": [],
+    "note": "colour flip of castlefix.f1.rookhome",
+    "flipOf": "castlefix.f1.rookhome"
+  },
+  {
+    "id": "castlefix.g1rook",
+    "fen": "r1bq1rk1/ppp2ppp/2n2n2/3pp3/8/5NP1/PPPPPPBP/RNBQ1KR1 b - - 0 1",
+    "moves": [],
+    "note": "king f1, rook g1"
+  },
+  {
+    "id": "castlefix.g1rook~flip",
+    "fen": "rnbq1kr1/ppppppbp/5np1/8/3PP3/2N2N2/PPP2PPP/R1BQ1RK1 w - - 0 1",
+    "moves": [],
+    "note": "colour flip of castlefix.g1rook",
+    "flipOf": "castlefix.g1rook"
+  },
+  {
+    "id": "castlefix.calib.e2",
+    "fen": "r3k2r/8/8/8/8/3P4/4K3/R6R w kq - 0 1",
+    "moves": [],
+    "note": "skipped 'castling calibration' test FEN: queenless aborted-history residue"
+  },
+  {
+    "id": "castlefix.calib.e2~flip",
+    "fen": "r6r/4k3/3p4/8/8/8/8/R3K2R b KQ - 0 1",
+    "moves": [],
+    "note": "colour flip of castlefix.calib.e2",
+    "flipOf": "castlefix.calib.e2"
+  },
+  {
+    "id": "trapped.rV9AUsLH",
+    "fen": "r1k1r3/1pp2p2/p1n1bB1p/8/8/2NBR1Pn/P1P2P1P/1R4K1 w - - 3 26",
+    "moves": [],
+    "note": "rV9AUsLH after 25...Nh3+: Black a8 rook boxed in by the walked king, no rights (tests RV_25)"
+  },
+  {
+    "id": "trapped.rV9AUsLH~flip",
+    "fen": "1r4k1/p1p2p1p/2nbr1pN/8/8/P1N1Bb1P/1PP2P2/R1K1R3 b - - 3 26",
+    "moves": [],
+    "note": "colour flip of trapped.rV9AUsLH",
+    "flipOf": "trapped.rV9AUsLH"
+  },
+  {
+    "id": "trapped.rV9AUsLH.36",
+    "fen": "2k5/rpp2rB1/p4P1p/4p3/4N2P/3P4/P3KP2/1R6 w - - 2 37",
+    "moves": [],
+    "note": "same game after 36...Ra7 shuffle (tests RV_36)"
+  },
+  {
+    "id": "trapped.rV9AUsLH.36~flip",
+    "fen": "1r6/p3kp2/3p4/4n2p/4P3/P4p1P/RPP2Rb1/2K5 b - - 2 37",
+    "moves": [],
+    "note": "colour flip of trapped.rV9AUsLH.36",
+    "flipOf": "trapped.rV9AUsLH.36"
+  },
+  {
+    "id": "trapped.free",
+    "fen": "2kr4/1pp1rp2/p1n1bB1p/8/8/2NBR1Pn/P1P2P1P/1R4K1 w - - 3 26",
+    "moves": [],
+    "note": "rooks on d8/e7, nothing boxed in (tests FREE)"
+  },
+  {
+    "id": "trapped.free~flip",
+    "fen": "1r4k1/p1p2p1p/2nbr1pN/8/8/P1N1Bb1P/1PP1RP2/2KR4 b - - 3 26",
+    "moves": [],
+    "note": "colour flip of trapped.free",
+    "flipOf": "trapped.free"
+  },
+  {
+    "id": "trapped.rights.exempt",
+    "fen": "4k3/8/8/8/8/8/6PP/4K1NR w K - 0 1",
+    "moves": [],
+    "note": "castling right on the rook's wing exempts the rook"
+  },
+  {
+    "id": "trapped.rights.exempt~flip",
+    "fen": "4k1nr/6pp/8/8/8/8/8/4K3 b k - 0 1",
+    "moves": [],
+    "note": "colour flip of trapped.rights.exempt",
+    "flipOf": "trapped.rights.exempt"
+  },
+  {
+    "id": "trapped.norights",
+    "fen": "4k3/8/8/8/8/8/6PP/4K1NR w - - 0 1",
+    "moves": [],
+    "note": "same placement, no rights: penalty doubled"
+  },
+  {
+    "id": "trapped.norights~flip",
+    "fen": "4k1nr/6pp/8/8/8/8/8/4K3 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of trapped.norights",
+    "flipOf": "trapped.norights"
+  },
+  {
+    "id": "trapped.second.rook",
+    "fen": "4k3/8/8/8/8/7P/6NR/4K2R w K - 0 20",
+    "moves": [],
+    "note": "second rook not exempted by castling rights"
+  },
+  {
+    "id": "trapped.second.rook~flip",
+    "fen": "4k2r/6nr/7p/8/8/8/8/4K3 b k - 0 20",
+    "moves": [],
+    "note": "colour flip of trapped.second.rook",
+    "flipOf": "trapped.second.rook"
+  },
+  {
+    "id": "minor.2for1.mg",
+    "fen": "r1bq4/ppp2kpp/2np1n2/2b1p3/4P3/2PP4/PP3PPP/RNBQR1K1 w - - 0 10",
+    "moves": [],
+    "note": "two minors for a rook, middlegame (4AekCpj8 line)"
+  },
+  {
+    "id": "minor.2for1.mg~flip",
+    "fen": "rnbqr1k1/pp3ppp/2pp4/4p3/2B1P3/2NP1N2/PPP2KPP/R1BQ4 b - - 0 10",
+    "moves": [],
+    "note": "colour flip of minor.2for1.mg",
+    "flipOf": "minor.2for1.mg"
+  },
+  {
+    "id": "minor.forpawns",
+    "fen": "1rr3k1/ppp2ppp/2nq4/3p4/3P2b1/P1P5/2P1P1BP/1RBQ1RK1 w - - 0 16",
+    "moves": [],
+    "note": "position from the Op4crOLS test line (minor-for-pawns term is NOT active here; see minor.forpawns.active)"
+  },
+  {
+    "id": "minor.forpawns~flip",
+    "fen": "1rbq1rk1/2p1p1bp/p1p5/3p2B1/3P4/2NQ4/PPP2PPP/1RR3K1 b - - 0 16",
+    "moves": [],
+    "note": "colour flip of minor.forpawns",
+    "flipOf": "minor.forpawns"
+  },
+  {
+    "id": "minor.forpawns.active",
+    "fen": "rnbqkbnr/2pppppp/8/8/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1",
+    "moves": [],
+    "note": "synthetic: White a knight down for two pawns, queens on (minor-for-pawns term active)"
+  },
+  {
+    "id": "minor.forpawns.active~flip",
+    "fen": "r1bqkbnr/pppppppp/8/8/8/8/2PPPPPP/RNBQKBNR b KQkq - 0 1",
+    "moves": [],
+    "note": "colour flip of minor.forpawns.active",
+    "flipOf": "minor.forpawns.active"
+  },
+  {
+    "id": "minor.2for1.eg",
+    "fen": "8/5kpp/2n5/2b5/8/8/5PPP/4R1K1 w - - 0 40",
+    "moves": [],
+    "note": "two minors vs rook in an ending (fades toward EG)"
+  },
+  {
+    "id": "minor.2for1.eg~flip",
+    "fen": "4r1k1/5ppp/8/8/2B5/2N5/5KPP/8 b - - 0 40",
+    "moves": [],
+    "note": "colour flip of minor.2for1.eg",
+    "flipOf": "minor.2for1.eg"
+  },
+  {
+    "id": "stopper.passers",
+    "fen": "3rr1k1/1bn2p2/1p4pp/2qP4/PpPNPpP1/1R3R1P/5Q2/1B4K1 b - - 1 53",
+    "moves": [],
+    "note": "blockaded passers: stopper cap active"
+  },
+  {
+    "id": "stopper.passers.flipfile",
+    "fen": "1b4k1/5q2/1r3r1p/pPpnpPp1/2Qp4/1P4PP/1BN2P2/3RR1K1 w - - 1 53",
+    "moves": [],
+    "note": "the release test's own flip FEN of stopper.passers",
+    "flipOf": "stopper.passers"
+  },
+  {
+    "id": "stopper.rook.blockade",
+    "fen": "8/8/3r4/3P4/8/8/8/4K2k w - - 0 1",
+    "moves": [],
+    "note": "rook blockades a lone passer"
+  },
+  {
+    "id": "stopper.rook.blockade~flip",
+    "fen": "4k2K/8/8/8/3p4/3R4/8/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of stopper.rook.blockade",
+    "flipOf": "stopper.rook.blockade"
+  },
+  {
+    "id": "passer.a7.race",
+    "fen": "7k/P7/8/8/8/8/8/K7 w - - 0 1",
+    "moves": [],
+    "note": "advanced passer, bare kings (promotion danger)"
+  },
+  {
+    "id": "passer.a7.race~flip",
+    "fen": "k7/8/8/8/8/8/p7/7K b - - 0 1",
+    "moves": [],
+    "note": "colour flip of passer.a7.race",
+    "flipOf": "passer.a7.race"
+  },
+  {
+    "id": "passer.connected",
+    "fen": "6k1/8/8/3PP3/8/8/8/6K1 w - - 0 1",
+    "moves": [],
+    "note": "connected passers"
+  },
+  {
+    "id": "passer.connected~flip",
+    "fen": "6k1/8/8/8/3pp3/8/8/6K1 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of passer.connected",
+    "flipOf": "passer.connected"
+  },
+  {
+    "id": "pawns.structure",
+    "fen": "4k3/pp3p1p/2p3p1/8/2P5/1P2P3/P4P1P/4K3 w - - 0 1",
+    "moves": [],
+    "note": "isolated/doubled/connected pawn mix"
+  },
+  {
+    "id": "pawns.structure~flip",
+    "fen": "4k3/p4p1p/1p2p3/2p5/8/2P3P1/PP3P1P/4K3 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of pawns.structure",
+    "flipOf": "pawns.structure"
+  },
+  {
+    "id": "scale.KBK",
+    "fen": "8/8/8/4k3/8/8/3B4/4K3 w - - 0 1",
+    "moves": [],
+    "note": "no pawns, <400 up: scale 8"
+  },
+  {
+    "id": "scale.KBK~flip",
+    "fen": "4k3/3b4/8/8/4K3/8/8/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.KBK",
+    "flipOf": "scale.KBK"
+  },
+  {
+    "id": "scale.KNNK",
+    "fen": "8/8/8/4k3/8/8/3NN3/4K3 w - - 0 1",
+    "moves": [],
+    "note": "KNN v K: scale 0"
+  },
+  {
+    "id": "scale.KNNK~flip",
+    "fen": "4k3/3nn3/8/8/4K3/8/8/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.KNNK",
+    "flipOf": "scale.KNNK"
+  },
+  {
+    "id": "scale.KQKR",
+    "fen": "8/8/3r4/4k3/8/8/8/3QK3 w - - 0 1",
+    "moves": [],
+    "note": "KQ v KR: >=400 up, stays 64"
+  },
+  {
+    "id": "scale.KQKR~flip",
+    "fen": "3qk3/8/8/8/4K3/3R4/8/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.KQKR",
+    "flipOf": "scale.KQKR"
+  },
+  {
+    "id": "scale.KRKB",
+    "fen": "8/8/3b4/4k3/8/8/8/3RK3 w - - 0 1",
+    "moves": [],
+    "note": "KR v KB: <400 up, scale 8"
+  },
+  {
+    "id": "scale.KRKB~flip",
+    "fen": "3rk3/8/8/8/4K3/3B4/8/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.KRKB",
+    "flipOf": "scale.KRKB"
+  },
+  {
+    "id": "scale.wrongbishop",
+    "fen": "7k/8/7P/8/8/8/8/3BK3 w - - 0 1",
+    "moves": [],
+    "note": "wrong bishop + rook pawn, king in corner: 0"
+  },
+  {
+    "id": "scale.wrongbishop~flip",
+    "fen": "3bk3/8/8/8/8/7p/8/7K b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.wrongbishop",
+    "flipOf": "scale.wrongbishop"
+  },
+  {
+    "id": "scale.rightbishop",
+    "fen": "7k/8/7P/8/8/8/8/2B1K3 w - - 0 1",
+    "moves": [],
+    "note": "right-coloured bishop: 64. Also shows the placement-only opening gate: the c1 bishop makes isOpening() true, so Black's h8 king scores castlefix wing -15"
+  },
+  {
+    "id": "scale.rightbishop~flip",
+    "fen": "2b1k3/8/8/8/8/7p/8/7K b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.rightbishop",
+    "flipOf": "scale.rightbishop"
+  },
+  {
+    "id": "scale.wrongbishop.far",
+    "fen": "8/8/7P/3k4/8/8/8/3BK3 w - - 0 1",
+    "moves": [],
+    "note": "wrong bishop, defender far: 64"
+  },
+  {
+    "id": "scale.wrongbishop.far~flip",
+    "fen": "3bk3/8/8/8/3K4/7p/8/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.wrongbishop.far",
+    "flipOf": "scale.wrongbishop.far"
+  },
+  {
+    "id": "scale.ocb.pure",
+    "fen": "8/5k2/3b4/3p4/2PP4/3B4/5K2/8 w - - 0 1",
+    "moves": [],
+    "note": "opposite bishops alone: 32"
+  },
+  {
+    "id": "scale.ocb.pure~flip",
+    "fen": "8/5k2/3b4/2pp4/3P4/3B4/5K2/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.ocb.pure",
+    "flipOf": "scale.ocb.pure"
+  },
+  {
+    "id": "scale.ocb.rooks",
+    "fen": "3r4/5k2/3b4/3p4/2PP4/3B4/5K2/3R4 w - - 0 1",
+    "moves": [],
+    "note": "opposite bishops + rooks: 48"
+  },
+  {
+    "id": "scale.ocb.rooks~flip",
+    "fen": "3r4/5k2/3b4/2pp4/3P4/3B4/5K2/3R4 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.ocb.rooks",
+    "flipOf": "scale.ocb.rooks"
+  },
+  {
+    "id": "scale.scb",
+    "fen": "8/5k2/3b4/3p4/2PP4/4B3/5K2/8 w - - 0 1",
+    "moves": [],
+    "note": "same-coloured bishops: 64"
+  },
+  {
+    "id": "scale.scb~flip",
+    "fen": "8/5k2/4b3/2pp4/3P4/3B4/5K2/8 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of scale.scb",
+    "flipOf": "scale.scb"
+  },
+  {
+    "id": "threat.pawn.forks",
+    "fen": "4k3/8/8/2r1n3/3P4/8/8/4K3 w - - 0 1",
+    "moves": [],
+    "note": "pawn attacks rook and knight"
+  },
+  {
+    "id": "threat.pawn.forks~flip",
+    "fen": "4k3/8/8/3p4/2R1N3/8/8/4K3 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of threat.pawn.forks",
+    "flipOf": "threat.pawn.forks"
+  },
+  {
+    "id": "outpost.knight",
+    "fen": "4k3/8/8/4N3/3P4/8/8/4K3 w - - 0 1",
+    "moves": [],
+    "note": "knight outpost supported by pawn"
+  },
+  {
+    "id": "outpost.knight~flip",
+    "fen": "4k3/8/8/3p4/4n3/8/8/4K3 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of outpost.knight",
+    "flipOf": "outpost.knight"
+  },
+  {
+    "id": "outpost.knight.challenged",
+    "fen": "4k3/5p2/8/4N3/3P4/8/8/4K3 w - - 0 1",
+    "moves": [],
+    "note": "outpost square attackable by f-pawn"
+  },
+  {
+    "id": "outpost.knight.challenged~flip",
+    "fen": "4k3/8/8/3p4/4n3/8/5P2/4K3 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of outpost.knight.challenged",
+    "flipOf": "outpost.knight.challenged"
+  },
+  {
+    "id": "mopup.KQK",
+    "fen": "7q/8/8/8/8/2k5/8/1K6 w - - 0 1",
+    "moves": [],
+    "note": "KQ v K (Black strong): mop-up"
+  },
+  {
+    "id": "mopup.KQK~flip",
+    "fen": "1k6/8/2K5/8/8/8/8/7Q b - - 0 1",
+    "moves": [],
+    "note": "colour flip of mopup.KQK",
+    "flipOf": "mopup.KQK"
+  },
+  {
+    "id": "mopup.KQK.corner",
+    "fen": "q7/k7/8/8/4K3/8/8/8 w - - 0 1",
+    "moves": [],
+    "note": "KQ v K, strong king far"
+  },
+  {
+    "id": "mopup.KQK.corner~flip",
+    "fen": "8/8/8/4k3/8/8/K7/Q7 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of mopup.KQK.corner",
+    "flipOf": "mopup.KQK.corner"
+  },
+  {
+    "id": "ksafety.zero",
+    "fen": "4q3/8/5k2/8/8/8/5K2/8 w - - 0 1",
+    "moves": [],
+    "note": "king-safety test FEN: term is 0 under defaults (ksafety0)"
+  },
+  {
+    "id": "ksafety.zero~flip",
+    "fen": "8/5k2/8/8/8/5K2/8/4Q3 b - - 0 1",
+    "moves": [],
+    "note": "colour flip of ksafety.zero",
+    "flipOf": "ksafety.zero"
+  },
+  {
+    "id": "round.shield.p20",
+    "fen": "r1b2rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N1P/PPP2PP1/RNBQ1RK1 b - - 0 7",
+    "moves": [],
+    "note": "phase 20, White shield h3 advanced: pawnShield = Math.round(-3*20/24) = Math.round(-2.5) (signed-round probe)"
+  },
+  {
+    "id": "round.shield.p20~flip",
+    "fen": "rnbq1rk1/ppp2pp1/3p1n1p/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1B2RK1 w - - 0 7",
+    "moves": [],
+    "note": "colour flip of round.shield.p20",
+    "flipOf": "round.shield.p20"
+  },
+  {
+    "id": "round.kingrook.p23",
+    "fen": "r1bqk2r/pppp1ppp/2n5/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1K1R b kq - 0 6",
+    "moves": [],
+    "note": "phase 23, White king f1 blocks h1 rook: rookConnection = Math.round(-12*23/24) = Math.round(-11.5) (signed-round probe)"
+  },
+  {
+    "id": "round.kingrook.p23~flip",
+    "fen": "rnbq1k1r/ppp2ppp/3p1n2/2b1p3/2B1P3/2N5/PPPP1PPP/R1BQK2R w KQ - 0 6",
+    "moves": [],
+    "note": "colour flip of round.kingrook.p23",
+    "flipOf": "round.kingrook.p23"
+  },
+  {
+    "id": "stopper.passers@COACH_STOPPER_CAP=0",
+    "fen": "3rr1k1/1bn2p2/1p4pp/2qP4/PpPNPpP1/1R3R1P/5Q2/1B4K1 b - - 1 53",
+    "moves": [],
+    "note": "rollback COACH_STOPPER_CAP=0 of stopper.passers",
+    "env": {
+      "COACH_STOPPER_CAP": "0"
+    }
+  },
+  {
+    "id": "stopper.passers.flipfile@COACH_STOPPER_CAP=0",
+    "fen": "1b4k1/5q2/1r3r1p/pPpnpPp1/2Qp4/1P4PP/1BN2P2/3RR1K1 w - - 1 53",
+    "moves": [],
+    "note": "rollback COACH_STOPPER_CAP=0 of stopper.passers.flipfile",
+    "env": {
+      "COACH_STOPPER_CAP": "0"
+    }
+  },
+  {
+    "id": "castlefix.f2@COACH_CASTLE_HISTORY_FIX=0",
+    "fen": "r2qk2r/ppp2ppp/2p1b3/4p3/4P3/3P1N1P/PPPN1KP1/R1BQ4 b kq - 0 10",
+    "moves": [],
+    "note": "rollback COACH_CASTLE_HISTORY_FIX=0 of castlefix.f2",
+    "env": {
+      "COACH_CASTLE_HISTORY_FIX": "0"
+    }
+  },
+  {
+    "id": "castlefix.h1@COACH_CASTLE_HISTORY_FIX=0",
+    "fen": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1R1K b - - 0 6",
+    "moves": [],
+    "note": "rollback COACH_CASTLE_HISTORY_FIX=0 of castlefix.h1",
+    "env": {
+      "COACH_CASTLE_HISTORY_FIX": "0"
+    }
+  },
+  {
+    "id": "hist.kingside.walk.castlefix@COACH_CASTLE_HISTORY_FIX=0",
+    "fen": "startpos",
+    "moves": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "f1c4",
+      "f8c5",
+      "e1f1",
+      "g8f6",
+      "h1g1"
+    ],
+    "note": "rollback COACH_CASTLE_HISTORY_FIX=0 of hist.kingside.walk.castlefix",
+    "env": {
+      "COACH_CASTLE_HISTORY_FIX": "0"
+    }
+  },
+  {
+    "id": "trapped.rV9AUsLH@COACH_TRAPPED_ROOK=0",
+    "fen": "r1k1r3/1pp2p2/p1n1bB1p/8/8/2NBR1Pn/P1P2P1P/1R4K1 w - - 3 26",
+    "moves": [],
+    "note": "rollback COACH_TRAPPED_ROOK=0 of trapped.rV9AUsLH",
+    "env": {
+      "COACH_TRAPPED_ROOK": "0"
+    }
+  },
+  {
+    "id": "trapped.norights@COACH_TRAPPED_ROOK=0",
+    "fen": "4k3/8/8/8/8/8/6PP/4K1NR w - - 0 1",
+    "moves": [],
+    "note": "rollback COACH_TRAPPED_ROOK=0 of trapped.norights",
+    "env": {
+      "COACH_TRAPPED_ROOK": "0"
+    }
+  },
+  {
+    "id": "scale.KBK@COACH_ENDGAME_SCALING=0",
+    "fen": "8/8/8/4k3/8/8/3B4/4K3 w - - 0 1",
+    "moves": [],
+    "note": "rollback COACH_ENDGAME_SCALING=0 of scale.KBK",
+    "env": {
+      "COACH_ENDGAME_SCALING": "0"
+    }
+  },
+  {
+    "id": "scale.ocb.pure@COACH_ENDGAME_SCALING=0",
+    "fen": "8/5k2/3b4/3p4/2PP4/3B4/5K2/8 w - - 0 1",
+    "moves": [],
+    "note": "rollback COACH_ENDGAME_SCALING=0 of scale.ocb.pure",
+    "env": {
+      "COACH_ENDGAME_SCALING": "0"
+    }
+  },
+  {
+    "id": "scale.wrongbishop@COACH_ENDGAME_SCALING=0",
+    "fen": "7k/8/7P/8/8/8/8/3BK3 w - - 0 1",
+    "moves": [],
+    "note": "rollback COACH_ENDGAME_SCALING=0 of scale.wrongbishop",
+    "env": {
+      "COACH_ENDGAME_SCALING": "0"
+    }
+  },
+  {
+    "id": "minor.2for1.mg@COACH_MINOR_IMBALANCE=0",
+    "fen": "r1bq4/ppp2kpp/2np1n2/2b1p3/4P3/2PP4/PP3PPP/RNBQR1K1 w - - 0 10",
+    "moves": [],
+    "note": "rollback COACH_MINOR_IMBALANCE=0 of minor.2for1.mg",
+    "env": {
+      "COACH_MINOR_IMBALANCE": "0"
+    }
+  },
+  {
+    "id": "minor.2for1.eg@COACH_MINOR_IMBALANCE=0",
+    "fen": "8/5kpp/2n5/2b5/8/8/5PPP/4R1K1 w - - 0 40",
+    "moves": [],
+    "note": "rollback COACH_MINOR_IMBALANCE=0 of minor.2for1.eg",
+    "env": {
+      "COACH_MINOR_IMBALANCE": "0"
+    }
+  },
+  {
+    "id": "minor.forpawns.active@COACH_MINOR_FOR_PAWNS=0",
+    "fen": "rnbqkbnr/2pppppp/8/8/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1",
+    "moves": [],
+    "note": "rollback COACH_MINOR_FOR_PAWNS=0 of minor.forpawns.active",
+    "env": {
+      "COACH_MINOR_FOR_PAWNS": "0"
+    }
+  }
+]
