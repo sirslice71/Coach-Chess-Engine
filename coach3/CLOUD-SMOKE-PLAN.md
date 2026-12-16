@@ -1,6 +1,6 @@
 # Bounded Cloud Smoke Plan
 
-Status: preregistered next implementation; no games have run.
+Status: implemented for the next bounded cloud run; no games have run yet.
 
 ## Purpose and Engines
 
@@ -104,3 +104,18 @@ A successful smoke is not default promotion or proof of strength. If the
 clock/legality gates fail, keep the candidate off and diagnose first. If the
 score is neutral/negative, record it without launching a longer favorable-seed
 match. If promising, choose the next independent evidence policy explicitly.
+
+## Implementation
+
+`coach-lab openings --policy smoke16` enforces non-recycling; legacy remains the
+CLI default. `scripts/run-cloud-smoke.ps1` checks the current full-verification
+manifest and binary/source hashes before fetching the pinned manager. It uses
+only the verified history-control/history-candidate binaries. The runner records
+complete debug JSONL while suppressing wire chatter in the job console.
+
+`validate_cloud_smoke.py` independently replays positions, PVs and PGNs using the
+pinned external rules library, pairs every move with its command, rejects clock
+and protocol failures, and reports candidate W/L/D plus depth/time observations.
+Synthetic tests include tampered settings/openings, illegal/null replies/PVs,
+missing/unsolicited replies, wrong colors, non-natural results and overruns.
+The legacy dry-run tests also check the new policy without launching games.

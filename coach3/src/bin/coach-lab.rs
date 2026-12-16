@@ -21,23 +21,38 @@ fn run() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("openings") {
         let mut seed = 1;
-        let mut pairs = fixtures::OPENINGS.len();
+        let mut pairs = None;
+        let mut policy = "legacy";
         let mut i = 1;
         while i < args.len() {
-            let value = args
-                .get(i + 1)
-                .ok_or("missing openings option value")?
-                .parse::<u64>()
-                .map_err(|_| "invalid openings number")?;
+            let value = args.get(i + 1).ok_or("missing openings option value")?;
             match args[i].as_str() {
-                "--seed" => seed = value,
-                "--pairs" if (1..=1000).contains(&value) => pairs = value as usize,
-                _ => return Err("openings options: --seed NUMBER --pairs 1..1000".into()),
+                "--policy" if matches!(value.as_str(), "legacy" | "smoke16") => {
+                    policy = value;
+                }
+                "--seed" | "--pairs" => {
+                    let value = value.parse::<u64>().map_err(|_| "invalid openings number")?;
+                    if args[i] == "--seed" {
+                        seed = value;
+                    } else if (1..=1000).contains(&value) {
+                        pairs = Some(value as usize);
+                    } else {
+                        return Err("pairs must be 1..1000".into());
+                    }
+                }
+                _ => {
+                    return Err("openings options: --seed N --pairs N --policy legacy|smoke16".into());
+                }
             }
             i += 2;
         }
+        let plan = if policy == "smoke16" {
+            fixtures::paired_smoke_openings(seed, pairs.unwrap_or(16))?
+        } else {
+            fixtures::paired_openings(seed, pairs.unwrap_or(fixtures::OPENINGS.len()))
+        };
         let mut out = io::stdout().lock();
-        for fixture in fixtures::paired_openings(seed, pairs) {
+        for fixture in plan {
             let fen = fixture.position()?.board().to_string();
             let fields = fen.split_whitespace().take(4).collect::<Vec<_>>().join(" ");
             writeln!(out, "{fields} id \"{}\";", fixture.id).map_err(|e| e.to_string())?;

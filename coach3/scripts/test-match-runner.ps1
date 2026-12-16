@@ -59,4 +59,33 @@ $fenTag = '[FEN "4k3/8/8/8/8/8/8/4K3 w - - 0 1"]'
 $rejected = $false
 try { & (Join-Path $PSScriptRoot 'summarize-match.ps1') -Pgn $badFen -ExpectedPairs 1 | Out-Null } catch { $rejected=$true }
 if (-not $rejected) { throw 'Different paired FENs accepted' }
+$smokeParams = $params.Clone()
+$smokeParams.OutputDirectory = Join-Path $testRoot 'smoke-preview'
+$smokeParams.Pairs = 16
+$smokeParams.Seed = 20261215
+$smokeParams.SecondsPerMove = 0.2
+$smokeParams.MaxMoves = 100
+$smokeParams.OpeningPolicy = 'smoke16'
+$smokeParams.TimeMarginMs = 20
+& (Join-Path $PSScriptRoot 'match.ps1') @smokeParams -DebugProtocol -QuietProtocol | Out-Null
+$smoke = Get-Content -LiteralPath (Join-Path $smokeParams.OutputDirectory 'config.json') -Raw | ConvertFrom-Json
+if ($smoke.openingPolicyId -ne 'smoke16' -or $smoke.timeMarginMs -ne 20 -or $smoke.games -ne 32) { throw 'Smoke policy missing' }
+$smokeRows = @(Get-Content -LiteralPath (Join-Path $smokeParams.OutputDirectory 'openings.epd'))
+if ($smokeRows.Count -ne 16 -or @($smokeRows | Sort-Object -Unique).Count -ne 16) { throw 'Smoke opening plan recycled' }
+if ($smoke.cloud -or $smoke.timingEligible -or $smoke.arguments -notcontains 'timemargin=20') { throw 'Smoke preview safety flags wrong' }
+$badSmoke = $smokeParams.Clone()
+$badSmoke.Pairs = 17
+$badSmoke.OutputDirectory = Join-Path $testRoot 'bad-smoke'
+$rejected = $false
+try { & (Join-Path $PSScriptRoot 'match.ps1') @badSmoke | Out-Null } catch { $rejected = $true }
+if (-not $rejected) { throw 'Smoke policy allowed recycled starts' }
+$oldActions = $env:GITHUB_ACTIONS
+try {
+    $env:GITHUB_ACTIONS = 'false'
+    $rejected = $false
+    try { & (Join-Path $PSScriptRoot 'match.ps1') @smokeParams -Cloud | Out-Null }
+    catch { if ($_.Exception.Message -notmatch 'GitHub Actions') { throw }; $rejected = $true }
+    if (-not $rejected) { throw 'Cloud bypass accepted outside Actions' }
+}
+finally { $env:GITHUB_ACTIONS = $oldActions }
 Write-Output 'Match runner: dry-run, paired-opening, idle guard, argument and artifact checks PASS. No games launched.'

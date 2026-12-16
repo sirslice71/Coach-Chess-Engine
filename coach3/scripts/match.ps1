@@ -11,11 +11,18 @@ param(
     [switch]$Run,
     [switch]$IdleConfirmed,
     [switch]$DebugProtocol,
-    [switch]$AllowIdentical
+    [switch]$AllowIdentical,
+    [ValidateSet('legacy','smoke16')][string]$OpeningPolicy = 'legacy',
+    [ValidateRange(0,1000)][int]$TimeMarginMs = 100,
+    [switch]$Cloud,
+    [switch]$QuietProtocol
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if ($Run -and -not $IdleConfirmed) { throw 'Timed matches require -Run -IdleConfirmed. Keep dry-run mode while other matches are running.' }
+if ($Cloud -and $env:GITHUB_ACTIONS -cne 'true') { throw 'Cloud matches require GitHub Actions.' }
+if ($Cloud -and $IdleConfirmed) { throw 'Cloud runs cannot assert IdleConfirmed.' }
+if ($Cloud -and ($OpeningPolicy -ne 'smoke16' -or -not $DebugProtocol -or $MaxMoves -le 0 -or $AllowIdentical)) { throw 'Cloud smoke requires distinct binaries, smoke16, DebugProtocol and a finite move cap.' }
+if ($Run -and -not ($IdleConfirmed -or $Cloud)) { throw 'Timed matches require -Run -IdleConfirmed. Keep dry-run mode while other matches are running.' }
 if ([double]::IsNaN($SecondsPerMove) -or [double]::IsInfinity($SecondsPerMove)) { throw 'SecondsPerMove must be finite.' }
 if (-not $Reference) { $Reference = Join-Path $root 'artifacts\binaries\coach-bootstrap.exe' }
 if (-not $Candidate) { $Candidate = Join-Path $root 'artifacts\binaries\coach-ordering-candidate.exe' }
@@ -40,7 +47,9 @@ $parent = Split-Path -Parent $OutputDirectory
 New-Item -ItemType Directory -Force -Path $parent | Out-Null
 New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
 $epd = Join-Path $OutputDirectory 'openings.epd'
-& $Lab openings --seed $Seed --pairs $Pairs | Set-Content -LiteralPath $epd -Encoding UTF8
+$openingArgs = @('openings','--seed',"$Seed",'--pairs',"$Pairs")
+if ($OpeningPolicy -eq 'smoke16') { $openingArgs += @('--policy','smoke16') }
+& $Lab @openingArgs | Set-Content -LiteralPath $epd -Encoding UTF8
 if ($LASTEXITCODE -ne 0) { throw 'Opening generation failed' }
 $lines = @(Get-Content -LiteralPath $epd)
 if ($lines.Count -ne $Pairs) { throw 'Opening plan length mismatch' }
@@ -49,7 +58,7 @@ $seconds = $SecondsPerMove.ToString('0.###',[Globalization.CultureInfo]::Invaria
 $arguments = @(
     '-engine','name=Reference Coach3',"cmd=$Reference",'proto=uci',
     '-engine','name=Candidate Coach3',"cmd=$Candidate",'proto=uci',
-    '-each',"st=$seconds",'timemargin=100','option.Hash=32','option.Threads=1',
+    '-each',"st=$seconds","timemargin=$TimeMarginMs",'option.Hash=32','option.Threads=1',
     '-games','2','-rounds',"$Pairs",'-repeat','2',
     '-concurrency','1','-srand',"$Seed",'-maxmoves',"$MaxMoves",
     '-openings',"file=$epd",'format=epd','order=sequential',
@@ -66,11 +75,12 @@ $metadata = [ordered]@{
     cuteChess = $CuteChess; cuteChessSha256 = (Get-FileHash -LiteralPath $CuteChess -Algorithm SHA256).Hash
     pairs = $Pairs; games = 2 * $Pairs; seed = $Seed
     fixedSecondsPerMove = $SecondsPerMove; maxMovesAdjudication = $MaxMoves
-    hashMb = 32; threads = 1; concurrency = 1; ponder = $false; timeMarginMs = 100
-    pairedColors = $true; timingEligible = [bool]$IdleConfirmed
+    hashMb = 32; threads = 1; concurrency = 1; ponder = $false; timeMarginMs = $TimeMarginMs
+    pairedColors = $true; timingEligible = ([bool]$IdleConfirmed -and -not $Cloud)
+    cloud = [bool]$Cloud; openingPolicyId = $OpeningPolicy; quietProtocol = [bool]$QuietProtocol
     debugProtocol = [bool]$DebugProtocol
     timestampPolicy = 'When DebugProtocol is enabled, receipt timestamps wrap CuteChess debug output; not engine-side clock measurements.'
-    openingPolicy = 'Seeded shuffle of eight opening FENs; sequential pair plan; each played with colors swapped. EPD resets move counters/history.'
+    openingPolicy = $(if ($OpeningPolicy -eq 'smoke16') { 'Seeded shuffle of 16 distinct preregistered starts, no recycling; paired colors, EPD resets counters/history.' } else { 'Seeded shuffle of eight opening FENs; sequential pair plan; each played with colors swapped. EPD resets move counters/history.' })
     openingsSha256 = (Get-FileHash -LiteralPath $epd -Algorithm SHA256).Hash
     arguments = $arguments
 }
@@ -95,9 +105,11 @@ try {
             $transcript.Flush()
         }
         $line
-    } | Tee-Object -FilePath (Join-Path $OutputDirectory 'match.log')
+    } | Tee-Object -FilePath (Join-Path $OutputDirectory 'match.log') | Where-Object {
+        -not $QuietProtocol -or $_ -notmatch '^\d+\s+[<>]'
+    }
     $exitCode = $LASTEXITCODE
-    $completion = [ordered]@{ exitCode = $exitCode; finishedUtc = [DateTime]::UtcNow.ToString('o'); artifactValidation='pending' }
+    $completion = [ordered]@{ exitCode = $exitCode; finishedUtc = [DateTime]::UtcNow.ToString('o'); artifactValidation='pending'; independentValidation=$(if ($Cloud) { 'pending' } else { 'not-requested' }); artifactValidationScope='PGN headers/counts only' }
     $completion | ConvertTo-Json |
         Set-Content -LiteralPath (Join-Path $OutputDirectory 'completion.json') -Encoding UTF8
     if ($exitCode -ne 0) { throw "CuteChess failed ($exitCode); inspect match.log" }
