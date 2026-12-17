@@ -121,4 +121,4 @@ User-authorized operating rule (2026-12-16, Craig), part of this continuous goal
 
 ## Takeover State
 
-Claude takeover active since 2026-12-16 (Codex paused). Last verified source 54fd41c/run49935406218 (UCI front end and first comparison, 39W/6D/3L). No CI run pending. Next action: goal step 6 (profile and improve the Rust port); default promotion waits for the user. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.
+Claude takeover active since 2026-12-16 (Codex paused). Last verified source 54fd41c/run49935406218 (UCI front end and first comparison, 39W/6D/3L). Goal step 6 in progress: cycle 1 (incremental Zobrist in coach2_search Pos::make, exact parity on 147 jobs, about 7% faster locally) pushed for CI; see the ledger entry "Step 6 Cycle 1". Next hot spot: coach2_eval full::is_square_attacked (16.7%), same exact-parity gates. Default promotion waits for the user. Claude hands back to Codex under the "Claude Low-Usage Handoff Back To Codex" rule above.

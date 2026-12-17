@@ -345,20 +345,34 @@ impl Pos {
     }
 
     pub fn make(&mut self, mv: &JsMove) {
+        let z = &*ZOBRIST;
         let mut next = self.state().clone();
         let white = next.board.side_to_move() == Color::White;
+        // Incremental Zobrist update; equal to a full State::rehash (checked in
+        // debug builds and by the node-for-node parity gate).
+        let mut hash = next.hash ^ z.side ^ z.castling[castling_index(&next.board)];
+        if next.ep >= 0 {
+            hash ^= z.ep[(next.ep & 7) as usize];
+        }
         next.board.play_unchecked(mv.cozy);
         let from = mv.from as usize;
         let to = mv.to as usize;
+        hash ^= z.pieces[piece_index(mv.piece)][from];
         next.sq[from] = EMPTY;
         let placed = if mv.is_promotion() {
             mv.promoted
         } else {
             mv.piece
         };
+        let captured = next.sq[to];
+        if captured != EMPTY {
+            hash ^= z.pieces[piece_index(captured)][to];
+        }
+        hash ^= z.pieces[piece_index(placed)][to];
         next.sq[to] = placed;
         if mv.is_en_passant() {
             let victim = if white { to + 8 } else { to - 8 };
+            hash ^= z.pieces[piece_index(next.sq[victim])][victim];
             next.sq[victim] = EMPTY;
         }
         if mv.is_castle() {
@@ -368,6 +382,7 @@ impl Pos {
             } else {
                 (from - 4, from - 1)
             };
+            hash ^= z.pieces[piece_index(rook)][a] ^ z.pieces[piece_index(rook)][b];
             next.sq[a] = EMPTY;
             next.sq[b] = rook;
         }
@@ -383,7 +398,17 @@ impl Pos {
         if mv.piece == -PAWN && mv.to.wrapping_sub(mv.from) == 16 {
             next.ep = (mv.from + 8) as i8;
         }
-        next.rehash();
+        hash ^= z.castling[castling_index(&next.board)];
+        if next.ep >= 0 {
+            hash ^= z.ep[(next.ep & 7) as usize];
+        }
+        next.hash = hash;
+        #[cfg(debug_assertions)]
+        {
+            let incremental = next.hash;
+            next.rehash();
+            debug_assert_eq!(incremental, next.hash, "incremental Zobrist drift");
+        }
         self.rep.push(next.hash);
         self.stack.push(next);
         self.moves_made += 1;

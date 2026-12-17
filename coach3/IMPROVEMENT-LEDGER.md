@@ -811,3 +811,9 @@ Source ac6343bfe2aff0339be530fd9e6dbad233c66d72 verified: run49930805104/job1538
 
 ### UCI Front End Verified, First Coach2 Comparison
 Source 54fd41c verified: run49935406218/job153909479149 SUCCESS (327 UCI commands, 0 mismatches, all gates). The preregistered comparison ran once in job153926431998 (fired from the plan commit's own message, plan already committed): released Coach2 (Node, OpeningVariety off) versus coach2-uci, 24 held-out paired starts, 8+0.08, Hash 256. Independent validation PASS; Coach3 39W/6D/3L, score 0.875, no pair lost. Same algorithm, so the margin is implementation speed at one fast clock. Bounded smoke, not acceptance; no default change. See COACH2-COMPARISON-RESULT.md.
+
+### Step 6 Cycle 1: Incremental Zobrist In coach2_search Pos::make
+Profile (callgrind, 12 jobs, release with debug info): eval is_square_attacked 16.7%, full::evaluate 14.8%, State::rehash 8.1%, legal_moves 6.6%, SEE 5.2%, malloc/free ~8%.
+Patch: Pos::make now XORs the moving piece, capture, en passant victim, castling rook, side, castling-rights and ep-file keys instead of rehashing all 64 squares. Debug builds still rehash and assert equality after every move.
+Transparent evidence (local): debug coach2-search-lab on the 37 CI jobs with no drift assertion; release verify_coach2_search.py PASS against freshly exported frozen-JS references on the 37 CI jobs (2,070,429 nodes) and Muse's 110 lab jobs (2,554,033 nodes), exact depth/nodes/scores/bestmoves/PVs; release lab output on all 147 jobs byte-identical to the unpatched control. fmt, clippy -D warnings (four feature sets) and release tests (123 with coach2-search, 83 default) clean.
+Speed: 147-job lab, 5 interleaved runs each, control mean 13.63 s, patch mean 12.70 s (about 7% less wall time). Same-host, one machine; a measurement, not a strength claim. Default unchanged.
