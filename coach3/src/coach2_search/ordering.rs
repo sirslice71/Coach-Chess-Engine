@@ -197,25 +197,41 @@ impl StagedPicker {
                 3
             }
         };
+        // Classify each move once; a position has at most 218 legal moves.
+        let mut buckets = [0u8; 256];
         let mut counts = [0usize; 4];
-        for mv in &moves {
-            counts[bucket_of(mv)] += 1;
+        for (slot, mv) in buckets.iter_mut().zip(&moves) {
+            let b = bucket_of(mv);
+            *slot = b as u8;
+            counts[b] += 1;
         }
+        debug_assert!(moves.len() <= buckets.len());
         let mut next = [0, counts[0], counts[0] + counts[1], 0];
         next[3] = next[2] + counts[2];
         let ends = [next[1], next[2], next[3], moves.len()];
-        let mut placed = pooled_moves();
-        placed.extend_from_slice(&moves);
-        for mv in &moves {
-            let b = bucket_of(mv);
-            let mut mv = *mv;
-            if b == 0 {
-                mv.score = SCORE_TT;
+        let placed = if buckets[..moves.len()].windows(2).all(|w| w[0] <= w[1]) {
+            // Already grouped in bucket order (common when there are no
+            // captures, promotions or killers): keep the list as it is.
+            let mut moves = moves;
+            if counts[0] > 0 {
+                moves[0].score = SCORE_TT;
             }
-            placed[next[b]] = mv;
-            next[b] += 1;
-        }
-        recycle_moves(moves);
+            moves
+        } else {
+            let mut placed = pooled_moves();
+            placed.extend_from_slice(&moves);
+            for (&b, mv) in buckets.iter().zip(&moves) {
+                let b = usize::from(b);
+                let mut mv = *mv;
+                if b == 0 {
+                    mv.score = SCORE_TT;
+                }
+                placed[next[b]] = mv;
+                next[b] += 1;
+            }
+            recycle_moves(moves);
+            placed
+        };
         Self {
             moves: placed,
             ends,
