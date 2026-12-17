@@ -344,7 +344,7 @@ impl Search {
     }
 
     fn has_repetition_history(&self) -> bool {
-        self.pos.repetition_count() > 1
+        self.pos.repeats_at_least(2)
     }
 
     fn killers_at(&mut self, ply: i32) -> [i32; 2] {

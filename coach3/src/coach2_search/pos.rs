@@ -692,8 +692,38 @@ impl Pos {
         count
     }
 
+    /// `repetition_count() >= at_least`, stopping the walk back through the
+    /// history once that many matches are found.
+    pub fn repeats_at_least(&self, at_least: usize) -> bool {
+        let reached = 'walk: {
+            let Some(&current) = self.rep.last() else {
+                break 'walk at_least == 0;
+            };
+            let len = self.rep.len() as i64;
+            let stop = (len - 1 - i64::from(self.halfmove())).max(0);
+            let mut count = 0;
+            let mut i = len - 1;
+            while i >= stop {
+                if self.rep[i as usize] == current {
+                    count += 1;
+                    if count >= at_least {
+                        break 'walk true;
+                    }
+                }
+                i -= 2;
+            }
+            count >= at_least
+        };
+        debug_assert_eq!(
+            reached,
+            self.repetition_count() >= at_least,
+            "repetition drift"
+        );
+        reached
+    }
+
     pub fn is_rule_draw(&self) -> bool {
-        self.repetition_count() >= 3 || self.halfmove() >= 100
+        self.halfmove() >= 100 || self.repeats_at_least(3)
     }
 
     pub fn find_uci(&self, text: &str) -> Option<JsMove> {
