@@ -144,9 +144,30 @@ pub const ROOK_MOBILITY_WEIGHT: i32 = 4;
 pub const QUEEN_MOBILITY_WEIGHT: i32 = 4;
 
 fn enemy_pawn_attacks(board: &Board, enemy: Color) -> cozy_chess::BitBoard {
-    let pawns = board.colored_pieces(enemy, Piece::Pawn);
+    // Native squares (a1 = bit 0): White pawns attack up the board, Black
+    // pawns down, never wrapping across the a and h files.
+    const NOT_FILE_A: u64 = !0x0101_0101_0101_0101;
+    const NOT_FILE_H: u64 = !0x8080_8080_8080_8080;
+    let pawns = board.colored_pieces(enemy, Piece::Pawn).0;
+    let result = cozy_chess::BitBoard(if enemy == Color::White {
+        ((pawns & NOT_FILE_A) << 7) | ((pawns & NOT_FILE_H) << 9)
+    } else {
+        ((pawns & NOT_FILE_A) >> 9) | ((pawns & NOT_FILE_H) >> 7)
+    });
+    #[cfg(debug_assertions)]
+    assert_eq!(
+        result,
+        enemy_pawn_attacks_scan(board, enemy),
+        "pawn attack drift"
+    );
+    result
+}
+
+/// The square-by-square union that the shifts above replaced.
+#[cfg(debug_assertions)]
+fn enemy_pawn_attacks_scan(board: &Board, enemy: Color) -> cozy_chess::BitBoard {
     let mut result = cozy_chess::BitBoard::EMPTY;
-    for sq in pawns {
+    for sq in board.colored_pieces(enemy, Piece::Pawn) {
         result |= cozy_chess::get_pawn_attacks(sq, enemy);
     }
     result
