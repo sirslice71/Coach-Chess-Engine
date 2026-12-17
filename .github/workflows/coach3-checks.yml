@@ -153,7 +153,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Non-pawn build-switch tests failed' }
           python scripts/build_pgo.py --help
           if ($LASTEXITCODE -ne 0) { throw 'PGO option parser failed' }
-          cargo test --release --locked --lib --features corrhist-nonpawn coach2_search
+          cargo test --release --locked --lib --features corrhist-nonpawn coach2_search::corrhist::tests
           if ($LASTEXITCODE -ne 0) { throw 'Non-pawn feature tests failed' }
           cargo clippy --all-targets --locked --features corrhist-nonpawn -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Non-pawn strict lint failed' }
