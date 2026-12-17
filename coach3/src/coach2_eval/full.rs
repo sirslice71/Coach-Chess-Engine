@@ -16,7 +16,7 @@ use super::terms::{
     bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
 };
 use super::{foundation, taper_symmetric, Foundation};
-use cozy_chess::{Board, Color, Piece};
+use cozy_chess::{BitBoard, Board, Color, Piece};
 
 // Released evalconstants.js defaults.
 const DEVELOP_MINOR: i32 = 10;
@@ -109,9 +109,16 @@ fn js_round(x: f64) -> i32 {
 /// Released board view: index 0 = a8, 63 = h1, signed piece codes.
 struct Js {
     sq: [i8; 64],
-    /// lists[side][piece code - 1], side 0 = White, ascending a8-index order.
-    lists: [[Vec<i32>; 6]; 2],
+    /// Piece lists packed into one buffer (no heap allocation per evaluation):
+    /// list k = side * 6 + (piece code - 1), side 0 = White, holds
+    /// list_squares[list_start[k]..list_start[k + 1]] in ascending a8-index order.
+    list_squares: [i32; 64],
+    list_start: [u8; 13],
     king: [i32; 2],
+    /// Native cozy-chess bitboards of the same position, for attack lookups.
+    colors: [BitBoard; 2],
+    pieces: [BitBoard; 6],
+    occupied: BitBoard,
     white_king_side: bool,
     white_queen_side: bool,
     black_king_side: bool,
@@ -126,26 +133,43 @@ fn side(white: bool) -> usize {
 impl Js {
     fn new(board: &Board, phase: i32) -> Self {
         let mut sq = [0i8; 64];
-        let mut lists: [[Vec<i32>; 6]; 2] = Default::default();
         let mut king = [0i32; 2];
+        let mut counts = [0u8; 12];
         for (index, entry) in sq.iter_mut().enumerate() {
             let native = cozy_chess::Square::index(index ^ 56);
             if let (Some(color), Some(piece)) = (board.color_on(native), board.piece_on(native)) {
                 let code = piece as i8 + 1;
                 let white = color == Color::White;
                 *entry = if white { code } else { -code };
-                lists[side(white)][piece as usize].push(index as i32);
+                counts[side(white) * 6 + piece as usize] += 1;
                 if piece == Piece::King {
                     king[side(white)] = index as i32;
                 }
+            }
+        }
+        let mut list_start = [0u8; 13];
+        for k in 0..12 {
+            list_start[k + 1] = list_start[k] + counts[k];
+        }
+        let mut next = list_start;
+        let mut list_squares = [0i32; 64];
+        for (index, &code) in sq.iter().enumerate() {
+            if code != 0 {
+                let k = side(code > 0) * 6 + (code.unsigned_abs() - 1) as usize;
+                list_squares[next[k] as usize] = index as i32;
+                next[k] += 1;
             }
         }
         let white = board.castle_rights(Color::White);
         let black = board.castle_rights(Color::Black);
         Self {
             sq,
-            lists,
+            list_squares,
+            list_start,
             king,
+            colors: [board.colors(Color::White), board.colors(Color::Black)],
+            pieces: Piece::ALL.map(|piece| board.pieces(piece)),
+            occupied: board.occupied(),
             white_king_side: white.short.is_some(),
             white_queen_side: white.long.is_some(),
             black_king_side: black.short.is_some(),
@@ -163,7 +187,8 @@ impl Js {
         }
     }
     fn list(&self, white: bool, code: i8) -> &[i32] {
-        &self.lists[side(white)][(code.unsigned_abs() - 1) as usize]
+        let k = side(white) * 6 + (code.unsigned_abs() - 1) as usize;
+        &self.list_squares[self.list_start[k] as usize..self.list_start[k + 1] as usize]
     }
     fn count(&self, white: bool, code: i8) -> i32 {
         self.list(white, code).len() as i32
@@ -187,8 +212,36 @@ fn on_board(rank: i32, file: i32) -> bool {
     (0..8).contains(&rank) && (0..8).contains(&file)
 }
 
-/// Attack.isSquareAttacked for on-board squares (pawn, knight, sliders, king).
+/// Attack.isSquareAttacked for on-board squares (pawn, knight, sliders, king),
+/// answered with cozy-chess attack tables on the same position. The literal
+/// ray scan below is the reference; debug builds check every call against it.
 fn is_square_attacked(js: &Js, square: i32, by_white: bool) -> bool {
+    let target = cozy_chess::Square::index((square ^ 56) as usize);
+    let (color, other) = if by_white {
+        (Color::White, Color::Black)
+    } else {
+        (Color::Black, Color::White)
+    };
+    let own = js.colors[color as usize];
+    let piece = |p: Piece| js.pieces[p as usize] & own;
+    let queens = piece(Piece::Queen);
+    let attacked = !(cozy_chess::get_pawn_attacks(target, other) & piece(Piece::Pawn)).is_empty()
+        || !(cozy_chess::get_knight_moves(target) & piece(Piece::Knight)).is_empty()
+        || !(cozy_chess::get_king_moves(target) & piece(Piece::King)).is_empty()
+        || !(cozy_chess::get_bishop_moves(target, js.occupied) & (piece(Piece::Bishop) | queens))
+            .is_empty()
+        || !(cozy_chess::get_rook_moves(target, js.occupied) & (piece(Piece::Rook) | queens))
+            .is_empty();
+    debug_assert_eq!(
+        attacked,
+        is_square_attacked_scan(js, square, by_white),
+        "attack lookup drift"
+    );
+    attacked
+}
+
+/// Literal port of Attack.isSquareAttacked (reference for the lookup above).
+fn is_square_attacked_scan(js: &Js, square: i32, by_white: bool) -> bool {
     let (rank, file) = (square >> 3, square & 7);
     let sign: i8 = if by_white { 1 } else { -1 };
     // Attacking pawns stand one row below (White) or above (Black).
