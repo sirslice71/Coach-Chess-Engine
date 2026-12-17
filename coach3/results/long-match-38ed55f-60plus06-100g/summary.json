@@ -1,0 +1,343 @@
+{
+  "status": "PASS",
+  "coach3Source": "38ed55f51395ba6ae4ee97512aea7725664bf33f",
+  "coach2Source": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+  "timeControl": "60+0.6",
+  "hashMb": 256,
+  "concurrency": 1,
+  "execution": "Two sequential dedicated-runner batches of50,25 paired starts each",
+  "games": 100,
+  "coach3": {
+    "wins": 81,
+    "draws": 14,
+    "losses": 5
+  },
+  "summary": {
+    "coach3Score": 0.88,
+    "coach3PairScoreInterval95": [
+      0.8291,
+      0.9309
+    ],
+    "coach3EloEstimate": 346.1,
+    "coach3EloInterval95": [
+      274.3,
+      451.9
+    ],
+    "pairOutcomes": {
+      "0.0": 0,
+      "0.5": 0,
+      "1.0": 7,
+      "1.5": 10,
+      "2.0": 33
+    }
+  },
+  "failures": {
+    "timeLosses": 0,
+    "crashes": 0,
+    "illegalMoves": 0,
+    "rejectedCommands": 0
+  },
+  "validationCorrection": {
+    "originalRun": 49955976271,
+    "originalFailure": "New first-clock assertion incorrectly expected60000",
+    "correctedRule": "CuteChess1.5.1 initializes base+increment=60600;exact assertion,no tolerance change",
+    "upstream": "https://github.com/cutechess/cutechess/blob/v1.5.1/projects/lib/src/timecontrol.cpp",
+    "rerunGames": false
+  },
+  "configs": [
+    {
+      "sourceCommit": "0436ebdda4d591a08c1b4ad475ae830d28ec615c",
+      "coach3SourceCommit": "38ed55f51395ba6ae4ee97512aea7725664bf33f",
+      "openingOffset": 0,
+      "baseMs": 60000,
+      "incrementMs": 600,
+      "coach2Commit": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+      "coach2UciJsSha256": "63917D410A648AC9782795B6FC4F4C02FB9B30E698ECA243C3AD8BCB06FEB655",
+      "nodeVersion": "v24.23.0",
+      "coach3Sha256": "B5557094E1F872F717C4783AB1B4BAC4F89939ED4CA06073123D4B174FCC08BB",
+      "pairs": 25,
+      "games": 50,
+      "seed": 20261217,
+      "maxMovesAdjudication": 150,
+      "timeControl": "60+0.6",
+      "timeMarginMs": 0,
+      "hashMb": 256,
+      "concurrency": 1,
+      "ponder": false,
+      "openingVariety": false,
+      "openingsSha256": "F279DAFEB1D602FA1D7133F0189373C91106C37490E203A735A0EF9E2F3F3C35",
+      "managerVersion": "1.5.1",
+      "managerArchiveSha256": "048942ca3473db860cb914fe94108da37051f693f47e368688ec6ec450f924bc",
+      "managerExecutableSha256": "8889F9582DC688C567704CF083F6025BAF77F791CDE903698C70B3420CAF5D7E",
+      "rulesLibrary": "chess==1.11.2",
+      "toolLicensing": "External GPL test tool only; no implementation copied into the MIT engine and no tool binaries uploaded.",
+      "arguments": [
+        "-debug",
+        "all",
+        "-engine",
+        "name=Coach2",
+        "cmd=C:\\hostedtoolcache\\windows\\node\\24.23.0\\x64\\node.exe",
+        "arg=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\.coach2-reference\\uci.js",
+        "dir=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\.coach2-reference",
+        "proto=uci",
+        "option.OpeningVariety=false",
+        "-engine",
+        "name=Coach3",
+        "cmd=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\.candidate-source\\coach3\\target\\release\\coach2-uci.exe",
+        "proto=uci",
+        "-each",
+        "tc=60+0.6",
+        "timemargin=0",
+        "option.Hash=256",
+        "-games",
+        "2",
+        "-rounds",
+        "25",
+        "-repeat",
+        "2",
+        "-concurrency",
+        "1",
+        "-srand",
+        "20261217",
+        "-maxmoves",
+        "150",
+        "-openings",
+        "file=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\artifacts\\coach2-comparison\\openings.epd",
+        "format=epd",
+        "order=sequential",
+        "-pgnout",
+        "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\artifacts\\coach2-comparison\\match.pgn"
+      ]
+    },
+    {
+      "sourceCommit": "0436ebdda4d591a08c1b4ad475ae830d28ec615c",
+      "coach3SourceCommit": "38ed55f51395ba6ae4ee97512aea7725664bf33f",
+      "openingOffset": 25,
+      "baseMs": 60000,
+      "incrementMs": 600,
+      "coach2Commit": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+      "coach2UciJsSha256": "63917D410A648AC9782795B6FC4F4C02FB9B30E698ECA243C3AD8BCB06FEB655",
+      "nodeVersion": "v24.24.0",
+      "coach3Sha256": "FF2BC1A472F92D0310DF6CB24663F827551B324077BB9293ED744AD7F8E7C8F2",
+      "pairs": 25,
+      "games": 50,
+      "seed": 20261217,
+      "maxMovesAdjudication": 150,
+      "timeControl": "60+0.6",
+      "timeMarginMs": 0,
+      "hashMb": 256,
+      "concurrency": 1,
+      "ponder": false,
+      "openingVariety": false,
+      "openingsSha256": "170C87180786C0F3B211BC7627C0BA1CED47F40EED4081833C07B3CAB7AC0CA6",
+      "managerVersion": "1.5.1",
+      "managerArchiveSha256": "048942ca3473db860cb914fe94108da37051f693f47e368688ec6ec450f924bc",
+      "managerExecutableSha256": "8889F9582DC688C567704CF083F6025BAF77F791CDE903698C70B3420CAF5D7E",
+      "rulesLibrary": "chess==1.11.2",
+      "toolLicensing": "External GPL test tool only; no implementation copied into the MIT engine and no tool binaries uploaded.",
+      "arguments": [
+        "-debug",
+        "all",
+        "-engine",
+        "name=Coach2",
+        "cmd=C:\\hostedtoolcache\\windows\\node\\24.24.0\\x64\\node.exe",
+        "arg=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\.coach2-reference\\uci.js",
+        "dir=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\.coach2-reference",
+        "proto=uci",
+        "option.OpeningVariety=false",
+        "-engine",
+        "name=Coach3",
+        "cmd=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\.candidate-source\\coach3\\target\\release\\coach2-uci.exe",
+        "proto=uci",
+        "-each",
+        "tc=60+0.6",
+        "timemargin=0",
+        "option.Hash=256",
+        "-games",
+        "2",
+        "-rounds",
+        "25",
+        "-repeat",
+        "2",
+        "-concurrency",
+        "1",
+        "-srand",
+        "20261217",
+        "-maxmoves",
+        "150",
+        "-openings",
+        "file=D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\artifacts\\coach2-comparison\\openings.epd",
+        "format=epd",
+        "order=sequential",
+        "-pgnout",
+        "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\artifacts\\coach2-comparison\\match.pgn"
+      ]
+    }
+  ],
+  "batchValidations": [
+    {
+      "status": "PASS",
+      "engines": {
+        "Coach3": {
+          "searches": 3241,
+          "usedMs": 3706153,
+          "maxFractionOfClock": 0.0854,
+          "meanDepth": 10.829,
+          "meanUsedMs": 1143.521
+        },
+        "Coach2": {
+          "searches": 3221,
+          "usedMs": 3833753,
+          "maxFractionOfClock": 0.1023,
+          "meanDepth": 8.519,
+          "meanUsedMs": 1190.237
+        }
+      },
+      "games": 50,
+      "coach3": {
+        "wins": 42,
+        "draws": 7,
+        "losses": 1
+      },
+      "pairPoints": [
+        2.0,
+        2.0,
+        2.0,
+        1.5,
+        2.0,
+        2.0,
+        1.5,
+        2.0,
+        2.0,
+        1.5,
+        2.0,
+        2.0,
+        1.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.0,
+        1.5,
+        2.0,
+        2.0,
+        1.5,
+        2.0
+      ],
+      "summary": {
+        "coach3Score": 0.91,
+        "coach3PairScoreInterval95": [
+          0.8475,
+          0.9725
+        ],
+        "coach3EloEstimate": 401.9,
+        "coach3EloInterval95": [
+          298.0,
+          619.4
+        ],
+        "pairOutcomes": {
+          "0.0": 0,
+          "0.5": 0,
+          "1.0": 2,
+          "1.5": 5,
+          "2.0": 18
+        }
+      },
+      "hashes": {
+        "openings.epd": "F279DAFEB1D602FA1D7133F0189373C91106C37490E203A735A0EF9E2F3F3C35",
+        "protocol.jsonl": "86DC0F522604BD86F6DED6FEA13A0CF141FBC5C3941BC9C142D1034AC648E688",
+        "match.pgn": "58D99FB2ED9DBFAD292304BC6D51544A7E9ABF297E9990E652EC26B9CDC290CC"
+      },
+      "interpretation": "Bounded 50-game paired comparison under one fixed clock; not acceptance, promotion or a precise Elo. See COACH2-COMPARISON-PLAN.md."
+    },
+    {
+      "status": "PASS",
+      "engines": {
+        "Coach2": {
+          "searches": 3022,
+          "usedMs": 3766793,
+          "maxFractionOfClock": 0.0855,
+          "meanDepth": 8.457,
+          "meanUsedMs": 1246.457
+        },
+        "Coach3": {
+          "searches": 3039,
+          "usedMs": 3625946,
+          "maxFractionOfClock": 0.0918,
+          "meanDepth": 10.617,
+          "meanUsedMs": 1193.138
+        }
+      },
+      "games": 50,
+      "coach3": {
+        "wins": 39,
+        "draws": 7,
+        "losses": 4
+      },
+      "pairPoints": [
+        1.5,
+        1.0,
+        2.0,
+        1.0,
+        2.0,
+        2.0,
+        2.0,
+        1.5,
+        2.0,
+        1.5,
+        2.0,
+        1.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.5,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        1.0,
+        1.5,
+        1.0
+      ],
+      "summary": {
+        "coach3Score": 0.85,
+        "coach3PairScoreInterval95": [
+          0.77,
+          0.93
+        ],
+        "coach3EloEstimate": 301.3,
+        "coach3EloInterval95": [
+          209.9,
+          449.4
+        ],
+        "pairOutcomes": {
+          "0.0": 0,
+          "0.5": 0,
+          "1.0": 5,
+          "1.5": 5,
+          "2.0": 15
+        }
+      },
+      "hashes": {
+        "openings.epd": "170C87180786C0F3B211BC7627C0BA1CED47F40EED4081833C07B3CAB7AC0CA6",
+        "protocol.jsonl": "DE5FA58AF024B2269AE5D9978A7562EAB1F64A069678B18CB2142F2DE961FABE",
+        "match.pgn": "55C899D469F423AA24B7FE0C72B1A844E9F262F1E3A5A71240AEA52AC9B621D7"
+      },
+      "interpretation": "Bounded 50-game paired comparison under one fixed clock; not acceptance, promotion or a precise Elo. See COACH2-COMPARISON-PLAN.md."
+    }
+  ],
+  "prior": {
+    "source": "54fd41c",
+    "wins": 39,
+    "draws": 6,
+    "losses": 3,
+    "games": 48,
+    "timeControl": "8+0.08",
+    "score": 0.875
+  },
+  "limitations": "Descriptive paired-score normal95% interval, not precise Elo or default promotion. Different clock,26 additional starts and newer transparent-optimization source;not a clock-only causal experiment."
+}
