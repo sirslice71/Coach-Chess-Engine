@@ -66,7 +66,7 @@ searching. `scripts/coach2_clock_reference.mjs` drives the released UciSession
 on 1,206 commands plus the 815-row set. CI: run 49930805104, job
 153893527629, SUCCESS on ac6343b.
 
-## UCI Front End (submitted)
+## UCI Front End (verified)
 
 `src/coach2_search/uci.rs` and the opt-in binary `coach2-uci` (needs
 `--features coach2-search`; the default `coach3` binary is unchanged) port the
@@ -89,7 +89,9 @@ shortcuts, terminal positions, errors, option rejections). The 10 timed rows
 are checked for shape and a legal best move only, because wall-clock stops
 depend on machine speed. The `uci` answer must list every released option
 except the unported OpeningVariety, OpeningCaroD5, OpeningWeights and
-Telemetry. Local: PASS, 0 mismatches. Sentinels: `test_coach2_uci.py`.
+Telemetry. Local and CI (run 49935406218, job 153909479149): PASS, 0
+mismatches. Sentinels: `test_coach2_uci.py`. First comparison with released
+Coach2: [COACH2-COMPARISON-RESULT.md](COACH2-COMPARISON-RESULT.md).
 
 ## Limits
 
