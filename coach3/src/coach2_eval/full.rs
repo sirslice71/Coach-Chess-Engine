@@ -119,6 +119,8 @@ struct Js {
     colors: [BitBoard; 2],
     pieces: [BitBoard; 6],
     occupied: BitBoard,
+    /// Pawns of each side as bits in the released a8 numbering (bit i = square i).
+    pawn_bits: [u64; 2],
     white_king_side: bool,
     white_queen_side: bool,
     black_king_side: bool,
@@ -126,12 +128,132 @@ struct Js {
     phase: i32,
 }
 
+/// Bits (a8 numbering) of files `file - 1 ..= file + 1`.
+const fn adjacent_files_mask(file: i32) -> u64 {
+    let mut mask = 0u64;
+    let mut f = file - 1;
+    while f <= file + 1 {
+        if f >= 0 && f < 8 {
+            mask |= 0x0101_0101_0101_0101u64 << f;
+        }
+        f += 1;
+    }
+    mask
+}
+
+const fn build_adjacent_files() -> [u64; 8] {
+    let mut table = [0u64; 8];
+    let mut file = 0;
+    while file < 8 {
+        table[file as usize] = adjacent_files_mask(file);
+        file += 1;
+    }
+    table
+}
+
+const ADJACENT_FILES: [u64; 8] = build_adjacent_files();
+
+/// For each square, the squares one file to either side and at most one rank
+/// away: the released "connected pawn" neighbours.
+const fn build_connected_neighbours() -> [u64; 64] {
+    let mut table = [0u64; 64];
+    let mut square = 0;
+    while square < 64 {
+        let (rank, file) = (square / 8, square % 8);
+        let mut mask = 0u64;
+        let mut r = rank - 1;
+        while r <= rank + 1 {
+            if r >= 0 && r < 8 {
+                if file > 0 {
+                    mask |= 1u64 << (r * 8 + file - 1);
+                }
+                if file < 7 {
+                    mask |= 1u64 << (r * 8 + file + 1);
+                }
+            }
+            r += 1;
+        }
+        table[square as usize] = mask;
+        square += 1;
+    }
+    table
+}
+
+const CONNECTED_NEIGHBOURS: [u64; 64] = build_connected_neighbours();
+
 fn side(white: bool) -> usize {
     usize::from(!white)
 }
 
 impl Js {
     fn new(board: &Board, phase: i32) -> Self {
+        // Fill the mailbox and the piece lists from the bitboards. Flipping a
+        // native bitboard's bytes turns bit i into released a8 square i, so
+        // walking the set bits upward visits each list in ascending a8 order.
+        let mut sq = [0i8; 64];
+        let mut king = [0i32; 2];
+        let mut list_squares = [0i32; 64];
+        let mut list_start = [0u8; 13];
+        let mut filled = 0u8;
+        for color in [Color::White, Color::Black] {
+            let white = color == Color::White;
+            for piece in Piece::ALL {
+                let code = piece as i8 + 1;
+                let signed = if white { code } else { -code };
+                let mut bits = board.colored_pieces(color, piece).0.swap_bytes();
+                while bits != 0 {
+                    let index = bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    sq[index] = signed;
+                    list_squares[filled as usize] = index as i32;
+                    filled += 1;
+                    if piece == Piece::King {
+                        king[side(white)] = index as i32;
+                    }
+                }
+                list_start[side(white) * 6 + piece as usize + 1] = filled;
+            }
+        }
+        #[cfg(debug_assertions)]
+        {
+            let (scan_sq, scan_squares, scan_start, scan_king) = Self::lists_scan(board);
+            debug_assert_eq!(sq, scan_sq);
+            debug_assert_eq!(list_squares, scan_squares);
+            debug_assert_eq!(list_start, scan_start);
+            debug_assert_eq!(king, scan_king);
+        }
+        let white = board.castle_rights(Color::White);
+        let black = board.castle_rights(Color::Black);
+        Self {
+            sq,
+            list_squares,
+            list_start,
+            king,
+            colors: [board.colors(Color::White), board.colors(Color::Black)],
+            pieces: Piece::ALL.map(|piece| board.pieces(piece)),
+            occupied: board.occupied(),
+            pawn_bits: [
+                board
+                    .colored_pieces(Color::White, Piece::Pawn)
+                    .0
+                    .swap_bytes(),
+                board
+                    .colored_pieces(Color::Black, Piece::Pawn)
+                    .0
+                    .swap_bytes(),
+            ],
+            white_king_side: white.short.is_some(),
+            white_queen_side: white.long.is_some(),
+            black_king_side: black.short.is_some(),
+            black_queen_side: black.long.is_some(),
+            phase,
+        }
+    }
+    /// The literal square-by-square build that `new` replaced; debug builds
+    /// check the bitboard build against it.
+    #[cfg(debug_assertions)]
+    #[allow(clippy::type_complexity)]
+    fn lists_scan(board: &Board) -> ([i8; 64], [i32; 64], [u8; 13], [i32; 2]) {
         let mut sq = [0i8; 64];
         let mut king = [0i32; 2];
         let mut counts = [0u8; 12];
@@ -160,22 +282,7 @@ impl Js {
                 next[k] += 1;
             }
         }
-        let white = board.castle_rights(Color::White);
-        let black = board.castle_rights(Color::Black);
-        Self {
-            sq,
-            list_squares,
-            list_start,
-            king,
-            colors: [board.colors(Color::White), board.colors(Color::Black)],
-            pieces: Piece::ALL.map(|piece| board.pieces(piece)),
-            occupied: board.occupied(),
-            white_king_side: white.short.is_some(),
-            white_queen_side: white.long.is_some(),
-            black_king_side: black.short.is_some(),
-            black_queen_side: black.long.is_some(),
-            phase,
-        }
+        (sq, list_squares, list_start, king)
     }
     fn at(&self, square: i32) -> i8 {
         if (0..64).contains(&square) {
@@ -623,17 +730,39 @@ fn passed_squares(js: &Js, white: bool) -> Vec<i32> {
     // Released quirk: the "in front" test compares raw a8-indexed squares,
     // so an adjacent-file enemy pawn on the same rank but a lower index also
     // blocks. Reproduced exactly; Muse's passed_rank candidate is separate.
-    let enemy = js.list(!white, WP);
-    js.list(white, WP)
+    // Bit form of the scan below: enemy pawns on the same or an adjacent
+    // file with a lower (White) or higher (Black) raw square index.
+    let enemy_bits = js.pawn_bits[side(!white)];
+    let passed: Vec<i32> = js
+        .list(white, WP)
         .iter()
         .copied()
         .filter(|&square| {
-            let file = square & 7;
-            !enemy.iter().any(|&e| {
-                (e & 7).abs_diff(file) <= 1 && if white { e < square } else { e > square }
-            })
+            let index_side = if white {
+                (1u64 << square) - 1
+            } else {
+                (u64::MAX << square) << 1
+            };
+            enemy_bits & ADJACENT_FILES[(square & 7) as usize] & index_side == 0
         })
-        .collect()
+        .collect();
+    #[cfg(debug_assertions)]
+    {
+        let enemy = js.list(!white, WP);
+        let scan: Vec<i32> = js
+            .list(white, WP)
+            .iter()
+            .copied()
+            .filter(|&square| {
+                let file = square & 7;
+                !enemy.iter().any(|&e| {
+                    (e & 7).abs_diff(file) <= 1 && if white { e < square } else { e > square }
+                })
+            })
+            .collect();
+        debug_assert_eq!(passed, scan);
+    }
+    passed
 }
 
 fn rook_mobility_limited(js: &Js, square: i32, white: bool, limit: i32) -> i32 {
@@ -1286,10 +1415,14 @@ fn pawn_structure(js: &Js, white_passed: &[i32], black_passed: &[i32]) -> Pawns 
             {
                 p.isolated += sign * ISOLATED_PAWN;
             }
-            if pawns
-                .iter()
-                .any(|&o| ((o & 7) - file).abs() == 1 && ((o >> 3) - rank).abs() <= 1)
-            {
+            let connected = js.pawn_bits[side(white)] & CONNECTED_NEIGHBOURS[square as usize] != 0;
+            debug_assert_eq!(
+                connected,
+                pawns
+                    .iter()
+                    .any(|&o| ((o & 7) - file).abs() == 1 && ((o >> 3) - rank).abs() <= 1)
+            );
+            if connected {
                 p.connected += sign * CONNECTED_PAWN;
             }
         }
