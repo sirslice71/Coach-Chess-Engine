@@ -1,7 +1,9 @@
 //! Literal port of released Coach2 `see.js` and the move-ordering
 //! `givesCheck` geometry, on Coach2's a8 = 0 mailbox.
 use super::pos::{JsMove, Pos, BISHOP, EMPTY, KING, KNIGHT, PAWN, QUEEN, ROOK};
-use cozy_chess::{get_bishop_moves, get_rook_moves, BitBoard, Color, Piece, Square};
+use cozy_chess::{
+    get_between_rays, get_bishop_moves, get_rook_moves, BitBoard, Color, Piece, Square,
+};
 use std::sync::LazyLock;
 
 pub struct Tables {
@@ -520,6 +522,73 @@ fn step_is_valid(previous: i32, current: i32, direction: i32) -> bool {
 
 /// `MoveOrdering.givesCheck`, evaluated on the position before the move.
 pub fn gives_check(pos: &Pos, mv: &JsMove) -> bool {
+    let checks = gives_check_bits(pos, mv);
+    debug_assert_eq!(checks, gives_check_scan(pos, mv), "gives_check drift");
+    checks
+}
+
+/// `gives_check_scan` with magic lookups on the pre-move occupancy. The
+/// released walks test the squares strictly between two squares on the
+/// pre-move board (the moving piece still on `from`, en passant and castling
+/// rook moves ignored); a slider attack set from the king includes a square
+/// exactly when those squares are empty, so the answers are identical.
+fn gives_check_bits(pos: &Pos, mv: &JsMove) -> bool {
+    let white = mv.piece > 0;
+    let king = i32::from(pos.king_square(!white));
+    let kind = if mv.promoted != EMPTY {
+        mv.promoted.abs()
+    } else {
+        mv.piece.abs()
+    };
+    let to = i32::from(mv.to);
+    if kind == KNIGHT && is_knight_hop(to, king) {
+        return true;
+    }
+    if kind == PAWN && is_pawn_attack(to, king, white) {
+        return true;
+    }
+    let native = |square: i32| Square::index((square ^ 56) as usize);
+    let occupied = pos.board().occupied();
+    let (k, t, f) = (native(king), native(to), native(i32::from(mv.from)));
+    if (kind == ROOK || kind == QUEEN) && get_rook_moves(k, occupied).has(t) {
+        return true;
+    }
+    if (kind == BISHOP || kind == QUEEN) && get_bishop_moves(k, occupied).has(t) {
+        return true;
+    }
+    // Discovered check: `from` on a line from the king with nothing between,
+    // `to` not between them, and the first piece beyond `from` on that line
+    // (pre-move board) is the mover's slider of the matching kind.
+    let straight = k.rank() == f.rank() || k.file() == f.file();
+    let diagonal = !straight
+        && (k.rank() as i32 - f.rank() as i32).abs() == (k.file() as i32 - f.file() as i32).abs();
+    if !straight && !diagonal {
+        return false;
+    }
+    let between = get_between_rays(k, f);
+    if between.has(t) || !(between & occupied).is_empty() {
+        return false;
+    }
+    let attacks = |occ: BitBoard| {
+        if straight {
+            get_rook_moves(k, occ)
+        } else {
+            get_bishop_moves(k, occ)
+        }
+    };
+    let beyond = attacks(occupied ^ f.bitboard()) & !attacks(occupied);
+    let Some(square) = (beyond & occupied).next_square() else {
+        return false;
+    };
+    let piece = pos.at(((square as usize) ^ 56) as u8);
+    if (piece > 0) != white {
+        return false;
+    }
+    slider_attacks_along(piece, if straight { 1 } else { 9 })
+}
+
+/// Literal port of the released check test (reference for the lookup above).
+fn gives_check_scan(pos: &Pos, mv: &JsMove) -> bool {
     let white = mv.piece > 0;
     let king = i32::from(pos.king_square(!white));
     let kind = if mv.promoted != EMPTY {
