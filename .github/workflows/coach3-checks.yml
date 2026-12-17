@@ -58,6 +58,15 @@ jobs:
           python scripts/test_cloud_packed_analysis.py
           if ($LASTEXITCODE -ne 0) { throw 'Packed analysis tests failed' }
 
+      - name: Time manager parity-wrapper preflight
+        run: |
+          python scripts/verify_time_manager_uci.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 option contract failed' }
+          python scripts/verify_time_manager_uci.py --help
+          if ($LASTEXITCODE -ne 0) { throw 'UCI parity wrapper entry point failed' }
+          python scripts/verify_time_manager_uci.py --opening --help
+          if ($LASTEXITCODE -ne 0) { throw 'Opening parity wrapper entry point failed' }
+
       - name: Install pinned Rust
         run: >
           rustup toolchain install 1.100.1

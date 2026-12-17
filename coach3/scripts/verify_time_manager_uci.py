@@ -58,7 +58,8 @@ if __name__ == "__main__":
             return without_new_option(lines) if command == "uci" else lines
 
         frozen.Engine.ask = ask
-        sys.exit(opening.main())
+        import runpy
+        runpy.run_path(opening.__file__, run_name="__main__")
     else:
         frozen.compare = compare
         sys.exit(frozen.main())
