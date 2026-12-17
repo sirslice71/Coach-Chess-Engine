@@ -196,6 +196,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'UCI parity gate sentinels failed' }
           node scripts/coach2_uci_reference.mjs ../.coach2-reference reference-inputs/coach2-uci-script.tsv artifacts/coach2-search-cloud/uci-reference.jsonl
           if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 UCI export failed' }
+          node scripts/coach2_vclock_reference.mjs ../.coach2-reference reference-inputs/coach2-vclock-jobs.tsv artifacts/coach2-search-cloud/vclock-reference.jsonl
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 virtual-clock export failed' }
 
       - name: Recreate validated adversarial and rollback reference rows
         run: |
@@ -330,6 +332,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Rust clock policy parity failed' }
           python scripts/verify_coach2_uci.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/uci-parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Rust UCI front end parity failed' }
+          python scripts/verify_coach2_vclock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-vclock-jobs.tsv --reference artifacts/coach2-search-cloud/vclock-reference.jsonl --report artifacts/coach2-search-cloud/vclock-parity.json
+          if ($LASTEXITCODE -ne 0) { throw 'Rust virtual-clock Telemetry parity failed' }
 
       - name: Preserve diagnostic reports
         if: always()

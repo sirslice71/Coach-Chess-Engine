@@ -1,0 +1,280 @@
+start.c10.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	10000000	32
+start.c10.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0805	20000000	32
+start.c10.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.026833333333333334	30000000	32
+start.c10.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.00805	40000000	32
+start.c10.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.002683333333333333	50000000	32
+start.c121.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	60000000	32
+start.c121.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.9765	70000000	32
+start.c121.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.3255	80000000	32
+start.c121.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.09765	90000000	32
+start.c121.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03255	100000000	32
+start.c100.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 100000 btime 100000	1000	110000000	32
+start.c100.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 100000 btime 100000	0.4965	120000000	32
+start.c100.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 100000 btime 100000	0.1655	130000000	32
+start.c100.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 100000 btime 100000	0.04965	140000000	32
+start.c100.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 100000 btime 100000	0.01655	150000000	32
+start.c2.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	160000000	32
+start.c2.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.012	170000000	32
+start.c2.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004	180000000	32
+start.c2.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0012	190000000	32
+start.c2.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004	200000000	32
+ruylopez.c10.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 10100 btime 10100 winc 100 binc 100	1000	210000000	32
+ruylopez.c10.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 10100 btime 10100 winc 100 binc 100	0.0885	220000000	32
+ruylopez.c10.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 10100 btime 10100 winc 100 binc 100	0.0295	230000000	32
+ruylopez.c10.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 10100 btime 10100 winc 100 binc 100	0.00885	240000000	32
+ruylopez.c10.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 10100 btime 10100 winc 100 binc 100	0.00295	250000000	32
+ruylopez.c121.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 121000 btime 121000 winc 1000 binc 1000	1000	260000000	32
+ruylopez.c121.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 121000 btime 121000 winc 1000 binc 1000	1.0855	270000000	32
+ruylopez.c121.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 121000 btime 121000 winc 1000 binc 1000	0.36183333333333334	280000000	32
+ruylopez.c121.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 121000 btime 121000 winc 1000 binc 1000	0.10855	290000000	32
+ruylopez.c121.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 121000 btime 121000 winc 1000 binc 1000	0.03618333333333333	300000000	32
+ruylopez.c100.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 100000 btime 100000	1000	310000000	32
+ruylopez.c100.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 100000 btime 100000	0.5865	320000000	32
+ruylopez.c100.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 100000 btime 100000	0.1955	330000000	32
+ruylopez.c100.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 100000 btime 100000	0.05865	340000000	32
+ruylopez.c100.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 100000 btime 100000	0.01955	350000000	32
+ruylopez.c2.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 2000 btime 2000 winc 20 binc 20	1000	360000000	32
+ruylopez.c2.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 2000 btime 2000 winc 20 binc 20	0.0125	370000000	32
+ruylopez.c2.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 2000 btime 2000 winc 20 binc 20	0.004166666666666667	380000000	32
+ruylopez.c2.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 2000 btime 2000 winc 20 binc 20	0.00125	390000000	32
+ruylopez.c2.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	e2e4 e7e5 g1f3 b8c6 f1b5 a7a6	wtime 2000 btime 2000 winc 20 binc 20	0.0004166666666666667	400000000	32
+kiwipete.c10.probe	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	410000000	32
+kiwipete.c10.n2000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.2405	420000000	32
+kiwipete.c10.n6000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.08016666666666666	430000000	32
+kiwipete.c10.n20000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.02405	440000000	32
+kiwipete.c10.n60000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.008016666666666667	450000000	32
+kiwipete.c121.probe	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	460000000	32
+kiwipete.c121.n2000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	3.0915	470000000	32
+kiwipete.c121.n6000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1.0305	480000000	32
+kiwipete.c121.n20000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.30915	490000000	32
+kiwipete.c121.n60000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.10305	500000000	32
+kiwipete.c100.probe	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 100000 btime 100000	1000	510000000	32
+kiwipete.c100.n2000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 100000 btime 100000	2.244	520000000	32
+kiwipete.c100.n6000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 100000 btime 100000	0.748	530000000	32
+kiwipete.c100.n20000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 100000 btime 100000	0.2244	540000000	32
+kiwipete.c100.n60000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 100000 btime 100000	0.0748	550000000	32
+kiwipete.c2.probe	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	560000000	32
+kiwipete.c2.n2000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.03	570000000	32
+kiwipete.c2.n6000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.01	580000000	32
+kiwipete.c2.n20000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.003	590000000	32
+kiwipete.c2.n60000	r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.001	600000000	32
+lucas2.c10.probe	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	610000000	32
+lucas2.c10.n2000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0895	620000000	32
+lucas2.c10.n6000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.029833333333333333	630000000	32
+lucas2.c10.n20000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.00895	640000000	32
+lucas2.c10.n60000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0029833333333333335	650000000	32
+lucas2.c121.probe	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	660000000	32
+lucas2.c121.n2000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1.0975	670000000	32
+lucas2.c121.n6000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.36583333333333334	680000000	32
+lucas2.c121.n20000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.10975	690000000	32
+lucas2.c121.n60000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.036583333333333336	700000000	32
+lucas2.c100.probe	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 100000 btime 100000	1000	710000000	32
+lucas2.c100.n2000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 100000 btime 100000	0.5965	720000000	32
+lucas2.c100.n6000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 100000 btime 100000	0.19883333333333333	730000000	32
+lucas2.c100.n20000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 100000 btime 100000	0.05965	740000000	32
+lucas2.c100.n60000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 100000 btime 100000	0.019883333333333333	750000000	32
+lucas2.c2.probe	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	760000000	32
+lucas2.c2.n2000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0125	770000000	32
+lucas2.c2.n6000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004166666666666667	780000000	32
+lucas2.c2.n20000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.00125	790000000	32
+lucas2.c2.n60000	2rbr1k1/1p1nqp1p/4bn1P/pP2p1p1/N7/P1NRPP2/1Q2BBP1/1K5R w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004166666666666667	800000000	32
+lucas3.c10.probe	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	810000000	32
+lucas3.c10.n2000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.085	820000000	32
+lucas3.c10.n6000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.028333333333333332	830000000	32
+lucas3.c10.n20000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0085	840000000	32
+lucas3.c10.n60000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0028333333333333335	850000000	32
+lucas3.c121.probe	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	860000000	32
+lucas3.c121.n2000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1.037	870000000	32
+lucas3.c121.n6000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.3456666666666667	880000000	32
+lucas3.c121.n20000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.1037	890000000	32
+lucas3.c121.n60000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03456666666666667	900000000	32
+lucas3.c100.probe	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 100000 btime 100000	1000	910000000	32
+lucas3.c100.n2000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 100000 btime 100000	0.5465	920000000	32
+lucas3.c100.n6000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 100000 btime 100000	0.18216666666666667	930000000	32
+lucas3.c100.n20000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 100000 btime 100000	0.05465	940000000	32
+lucas3.c100.n60000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 100000 btime 100000	0.018216666666666666	950000000	32
+lucas3.c2.probe	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	960000000	32
+lucas3.c2.n2000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0125	970000000	32
+lucas3.c2.n6000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004166666666666667	980000000	32
+lucas3.c2.n20000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.00125	990000000	32
+lucas3.c2.n60000	3r1k2/5p2/1p2q1p1/p2p4/P7/1P1Q3P/4nPP1/B2R3K b - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004166666666666667	1000000000	32
+lucas4.c10.probe	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	1010000000	32
+lucas4.c10.n2000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.085	1020000000	32
+lucas4.c10.n6000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.028333333333333332	1030000000	32
+lucas4.c10.n20000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0085	1040000000	32
+lucas4.c10.n60000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0028333333333333335	1050000000	32
+lucas4.c121.probe	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	1060000000	32
+lucas4.c121.n2000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1.037	1070000000	32
+lucas4.c121.n6000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.3456666666666667	1080000000	32
+lucas4.c121.n20000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.1037	1090000000	32
+lucas4.c121.n60000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03456666666666667	1100000000	32
+lucas4.c100.probe	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 100000 btime 100000	1000	1110000000	32
+lucas4.c100.n2000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 100000 btime 100000	0.5465	1120000000	32
+lucas4.c100.n6000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 100000 btime 100000	0.18216666666666667	1130000000	32
+lucas4.c100.n20000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 100000 btime 100000	0.05465	1140000000	32
+lucas4.c100.n60000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 100000 btime 100000	0.018216666666666666	1150000000	32
+lucas4.c2.probe	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	1160000000	32
+lucas4.c2.n2000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0125	1170000000	32
+lucas4.c2.n6000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004166666666666667	1180000000	32
+lucas4.c2.n20000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.00125	1190000000	32
+lucas4.c2.n60000	5rk1/1r2bpp1/pp2qn1p/2p5/P7/2N1PPP1/1PQB2KP/2RR4 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004166666666666667	1200000000	32
+lucas1.c10.probe	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	1210000000	32
+lucas1.c10.n2000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.23	1220000000	32
+lucas1.c10.n6000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.07666666666666666	1230000000	32
+lucas1.c10.n20000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.023	1240000000	32
+lucas1.c10.n60000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.007666666666666666	1250000000	32
+lucas1.c121.probe	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	1260000000	32
+lucas1.c121.n2000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	2.9505	1270000000	32
+lucas1.c121.n6000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.9835	1280000000	32
+lucas1.c121.n20000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.29505	1290000000	32
+lucas1.c121.n60000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.09835	1300000000	32
+lucas1.c100.probe	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 100000 btime 100000	1000	1310000000	32
+lucas1.c100.n2000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 100000 btime 100000	2.1275	1320000000	32
+lucas1.c100.n6000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 100000 btime 100000	0.7091666666666666	1330000000	32
+lucas1.c100.n20000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 100000 btime 100000	0.21275	1340000000	32
+lucas1.c100.n60000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 100000 btime 100000	0.07091666666666667	1350000000	32
+lucas1.c2.probe	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	1360000000	32
+lucas1.c2.n2000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.03	1370000000	32
+lucas1.c2.n6000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.01	1380000000	32
+lucas1.c2.n20000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.003	1390000000	32
+lucas1.c2.n60000	2r1r1k1/5npp/3q4/1QpP1p2/1p6/4PP2/1B2R1PP/2R3K1 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.001	1400000000	32
+bb4.c10.probe	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	1410000000	32
+bb4.c10.n2000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0935	1420000000	32
+bb4.c10.n6000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.031166666666666665	1430000000	32
+bb4.c10.n20000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.00935	1440000000	32
+bb4.c10.n60000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0031166666666666665	1450000000	32
+bb4.c121.probe	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	1460000000	32
+bb4.c121.n2000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1.1455	1470000000	32
+bb4.c121.n6000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.38183333333333336	1480000000	32
+bb4.c121.n20000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.11455	1490000000	32
+bb4.c121.n60000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03818333333333333	1500000000	32
+bb4.c100.probe	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 100000 btime 100000	1000	1510000000	32
+bb4.c100.n2000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 100000 btime 100000	0.6365	1520000000	32
+bb4.c100.n6000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 100000 btime 100000	0.21216666666666667	1530000000	32
+bb4.c100.n20000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 100000 btime 100000	0.06365	1540000000	32
+bb4.c100.n60000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 100000 btime 100000	0.02121666666666667	1550000000	32
+bb4.c2.probe	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	1560000000	32
+bb4.c2.n2000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0125	1570000000	32
+bb4.c2.n6000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004166666666666667	1580000000	32
+bb4.c2.n20000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.00125	1590000000	32
+bb4.c2.n60000	2k2b1r/ppp2ppp/5n2/4Nb2/8/1PNrP3/PB1P1PPP/2R1K2R b K - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004166666666666667	1600000000	32
+kpk.c10.probe	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	1610000000	32
+kpk.c10.n2000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.187	1620000000	32
+kpk.c10.n6000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.06233333333333333	1630000000	32
+kpk.c10.n20000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0187	1640000000	32
+kpk.c10.n60000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.006233333333333333	1650000000	32
+kpk.c121.probe	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	1660000000	32
+kpk.c121.n2000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	2.3865	1670000000	32
+kpk.c121.n6000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.7955	1680000000	32
+kpk.c121.n20000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.23865	1690000000	32
+kpk.c121.n60000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.07955	1700000000	32
+kpk.c100.probe	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 100000 btime 100000	1000	1710000000	32
+kpk.c100.n2000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 100000 btime 100000	1.6615	1720000000	32
+kpk.c100.n6000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 100000 btime 100000	0.5538333333333333	1730000000	32
+kpk.c100.n20000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 100000 btime 100000	0.16615	1740000000	32
+kpk.c100.n60000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 100000 btime 100000	0.05538333333333333	1750000000	32
+kpk.c2.probe	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	1760000000	32
+kpk.c2.n2000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.029	1770000000	32
+kpk.c2.n6000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.009666666666666667	1780000000	32
+kpk.c2.n20000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0029	1790000000	32
+kpk.c2.n60000	8/8/8/4k3/8/8/4P3/4K3 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0009666666666666667	1800000000	32
+rook_eg.c10.probe	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	1810000000	32
+rook_eg.c10.n2000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0805	1820000000	32
+rook_eg.c10.n6000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.026833333333333334	1830000000	32
+rook_eg.c10.n20000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.00805	1840000000	32
+rook_eg.c10.n60000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.002683333333333333	1850000000	32
+rook_eg.c121.probe	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	1860000000	32
+rook_eg.c121.n2000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.9765	1870000000	32
+rook_eg.c121.n6000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.3255	1880000000	32
+rook_eg.c121.n20000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.09765	1890000000	32
+rook_eg.c121.n60000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03255	1900000000	32
+rook_eg.c100.probe	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 100000 btime 100000	1000	1910000000	32
+rook_eg.c100.n2000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 100000 btime 100000	0.4965	1920000000	32
+rook_eg.c100.n6000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 100000 btime 100000	0.1655	1930000000	32
+rook_eg.c100.n20000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 100000 btime 100000	0.04965	1940000000	32
+rook_eg.c100.n60000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 100000 btime 100000	0.01655	1950000000	32
+rook_eg.c2.probe	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	1960000000	32
+rook_eg.c2.n2000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.012	1970000000	32
+rook_eg.c2.n6000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004	1980000000	32
+rook_eg.c2.n20000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0012	1990000000	32
+rook_eg.c2.n60000	8/5pk1/6p1/8/2R5/6P1/r4PK1/8 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004	2000000000	32
+zugzwang.c10.probe	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	2010000000	32
+zugzwang.c10.n2000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0805	2020000000	32
+zugzwang.c10.n6000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.026833333333333334	2030000000	32
+zugzwang.c10.n20000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.00805	2040000000	32
+zugzwang.c10.n60000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.002683333333333333	2050000000	32
+zugzwang.c121.probe	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	2060000000	32
+zugzwang.c121.n2000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.9765	2070000000	32
+zugzwang.c121.n6000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.3255	2080000000	32
+zugzwang.c121.n20000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.09765	2090000000	32
+zugzwang.c121.n60000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03255	2100000000	32
+zugzwang.c100.probe	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 100000 btime 100000	1000	2110000000	32
+zugzwang.c100.n2000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 100000 btime 100000	0.4965	2120000000	32
+zugzwang.c100.n6000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 100000 btime 100000	0.1655	2130000000	32
+zugzwang.c100.n20000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 100000 btime 100000	0.04965	2140000000	32
+zugzwang.c100.n60000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 100000 btime 100000	0.01655	2150000000	32
+zugzwang.c2.probe	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	2160000000	32
+zugzwang.c2.n2000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.012	2170000000	32
+zugzwang.c2.n6000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004	2180000000	32
+zugzwang.c2.n20000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0012	2190000000	32
+zugzwang.c2.n60000	8/8/p1p5/1p5p/1P5p/8/PPP2K1p/4R1rk w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004	2200000000	32
+mate_kq.c10.probe	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	1000	2210000000	32
+mate_kq.c10.n2000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.0805	2220000000	32
+mate_kq.c10.n6000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.026833333333333334	2230000000	32
+mate_kq.c10.n20000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.00805	2240000000	32
+mate_kq.c10.n60000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 10100 btime 10100 winc 100 binc 100	0.002683333333333333	2250000000	32
+mate_kq.c121.probe	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	1000	2260000000	32
+mate_kq.c121.n2000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.9765	2270000000	32
+mate_kq.c121.n6000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.3255	2280000000	32
+mate_kq.c121.n20000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.09765	2290000000	32
+mate_kq.c121.n60000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 121000 btime 121000 winc 1000 binc 1000	0.03255	2300000000	32
+mate_kq.c100.probe	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 100000 btime 100000	1000	2310000000	32
+mate_kq.c100.n2000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 100000 btime 100000	0.4965	2320000000	32
+mate_kq.c100.n6000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 100000 btime 100000	0.1655	2330000000	32
+mate_kq.c100.n20000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 100000 btime 100000	0.04965	2340000000	32
+mate_kq.c100.n60000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 100000 btime 100000	0.01655	2350000000	32
+mate_kq.c2.probe	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	1000	2360000000	32
+mate_kq.c2.n2000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.012	2370000000	32
+mate_kq.c2.n6000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.004	2380000000	32
+mate_kq.c2.n20000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0012	2390000000	32
+mate_kq.c2.n60000	8/8/8/4k3/8/8/8/KQ6 w - - 0 1		wtime 2000 btime 2000 winc 20 binc 20	0.0004	2400000000	32
+rep_hist.c10.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 10100 btime 10100 winc 100 binc 100	1000	2410000000	32
+rep_hist.c10.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 10100 btime 10100 winc 100 binc 100	0.0805	2420000000	32
+rep_hist.c10.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 10100 btime 10100 winc 100 binc 100	0.026833333333333334	2430000000	32
+rep_hist.c10.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 10100 btime 10100 winc 100 binc 100	0.00805	2440000000	32
+rep_hist.c10.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 10100 btime 10100 winc 100 binc 100	0.002683333333333333	2450000000	32
+rep_hist.c121.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 121000 btime 121000 winc 1000 binc 1000	1000	2460000000	32
+rep_hist.c121.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 121000 btime 121000 winc 1000 binc 1000	0.9765	2470000000	32
+rep_hist.c121.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 121000 btime 121000 winc 1000 binc 1000	0.3255	2480000000	32
+rep_hist.c121.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 121000 btime 121000 winc 1000 binc 1000	0.09765	2490000000	32
+rep_hist.c121.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 121000 btime 121000 winc 1000 binc 1000	0.03255	2500000000	32
+rep_hist.c100.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 100000 btime 100000	1000	2510000000	32
+rep_hist.c100.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 100000 btime 100000	0.4965	2520000000	32
+rep_hist.c100.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 100000 btime 100000	0.1655	2530000000	32
+rep_hist.c100.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 100000 btime 100000	0.04965	2540000000	32
+rep_hist.c100.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 100000 btime 100000	0.01655	2550000000	32
+rep_hist.c2.probe	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 2000 btime 2000 winc 20 binc 20	1000	2560000000	32
+rep_hist.c2.n2000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 2000 btime 2000 winc 20 binc 20	0.012	2570000000	32
+rep_hist.c2.n6000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 2000 btime 2000 winc 20 binc 20	0.004	2580000000	32
+rep_hist.c2.n20000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 2000 btime 2000 winc 20 binc 20	0.0012	2590000000	32
+rep_hist.c2.n60000	rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1	g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8	wtime 2000 btime 2000 winc 20 binc 20	0.0004	2600000000	32
+c_boost.c10.probe	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 10100 btime 10100 winc 100 binc 100	1000	2610000000	32
+c_boost.c10.n2000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 10100 btime 10100 winc 100 binc 100	0.2555	2620000000	32
+c_boost.c10.n6000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 10100 btime 10100 winc 100 binc 100	0.08516666666666667	2630000000	32
+c_boost.c10.n20000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 10100 btime 10100 winc 100 binc 100	0.02555	2640000000	32
+c_boost.c10.n60000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 10100 btime 10100 winc 100 binc 100	0.008516666666666667	2650000000	32
+c_boost.c121.probe	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 121000 btime 121000 winc 1000 binc 1000	1000	2660000000	32
+c_boost.c121.n2000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 121000 btime 121000 winc 1000 binc 1000	3.293	2670000000	32
+c_boost.c121.n6000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 121000 btime 121000 winc 1000 binc 1000	1.0976666666666666	2680000000	32
+c_boost.c121.n20000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 121000 btime 121000 winc 1000 binc 1000	0.3293	2690000000	32
+c_boost.c121.n60000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 121000 btime 121000 winc 1000 binc 1000	0.10976666666666667	2700000000	32
+c_boost.c100.probe	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 100000 btime 100000	1000	2710000000	32
+c_boost.c100.n2000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 100000 btime 100000	2.4105	2720000000	32
+c_boost.c100.n6000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 100000 btime 100000	0.8035	2730000000	32
+c_boost.c100.n20000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 100000 btime 100000	0.24105	2740000000	32
+c_boost.c100.n60000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 100000 btime 100000	0.08035	2750000000	32
+c_boost.c2.probe	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 2000 btime 2000 winc 20 binc 20	1000	2760000000	32
+c_boost.c2.n2000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 2000 btime 2000 winc 20 binc 20	0.03	2770000000	32
+c_boost.c2.n6000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 2000 btime 2000 winc 20 binc 20	0.01	2780000000	32
+c_boost.c2.n20000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 2000 btime 2000 winc 20 binc 20	0.003	2790000000	32
+c_boost.c2.n60000	r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 12		wtime 2000 btime 2000 winc 20 binc 20	0.001	2800000000	32

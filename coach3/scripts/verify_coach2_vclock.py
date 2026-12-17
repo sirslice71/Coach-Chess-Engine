@@ -1,79 +1,96 @@
-"""Check coach2-search-lab --vclock against released virtual-clock fixture rows.
+"""Check coach2-search-lab --vclock against released Coach2 virtual-clock answers.
 
-The rows are JSON lines with id, fen, moves, go, msPerNode, hashMB and
-expect {lines, nodes, partialAdoptions, stabilityFactor}, recorded from the
-frozen Coach2 v2.0.0 UciSession with performance.now() replaced by
-goBase + nodes * msPerNode (Telemetry on, OpeningVariety off, a fresh
-session per row). The recording harness numbered its runs from 1 and set
-goBase = 1e7 * run, which is 1e7 * (row index + 1) in file order; the base
-enters the floating-point deadline arithmetic, so it is passed through.
-Every row must match exactly.
+Reference rows come from scripts/coach2_vclock_reference.mjs, which runs each
+job's `go` in a fresh frozen Coach2 v2.0.0 UciSession (OpeningVariety off,
+Telemetry on) with performance.now() replaced by base + nodes * msPerNode.
+The Rust lab runs the same jobs on the same virtual clock. Every row must
+match exactly: the info line, the Telemetry line, bestmove, the node count,
+partialAdoptions and stabilityFactor.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
+ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+FIELDS = ("lines", "nodes", "partialAdoptions", "stabilityFactor")
 TIMEOUT_S = 1800
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise ValueError(message)
+
+
+def parse_jobs(text: str) -> list[str]:
+    ids = []
+    for number, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip("\r")
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        require(len(parts) == 7, f"job line {number} needs 7 tab-separated fields")
+        require(bool(ID.match(parts[0])), f"bad id on job line {number}")
+        require(parts[0] not in ids, f"duplicate id {parts[0]}")
+        ids.append(parts[0])
+    require(bool(ids), "no vclock jobs")
+    return ids
+
+
+def read_records(text: str, ids: list[str], source: str) -> list[dict]:
+    records = [json.loads(line) for line in text.splitlines() if line.strip()]
+    require([r.get("id") for r in records] == ids, f"{source} ids do not match the jobs in order")
+    for record in records:
+        require(all(key in record for key in FIELDS), f"{source} row {record['id']} lacks a field")
+    return records
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--executable", required=True)
-    parser.add_argument("--rows", required=True)
+    parser.add_argument("--jobs", required=True)
+    parser.add_argument("--reference", required=True)
     parser.add_argument("--report", required=True)
     args = parser.parse_args()
-    row_bytes = Path(args.rows).read_bytes()
-    rows = [json.loads(line) for line in row_bytes.decode("utf-8").splitlines() if line.strip()]
-    jobs = []
-    for index, row in enumerate(rows):
-        fields = [
-            f"v{index:04d}",
-            row["fen"],
-            " ".join(row["moves"]),
-            row["go"],
-            repr(float(row["msPerNode"])),
-            repr(1e7 * (index + 1)),
-            str(int(row["hashMB"])),
-        ]
-        if any("\t" in f or "\n" in f for f in fields):
-            raise ValueError(f"row {index}: tab or newline in a field")
-        jobs.append("\t".join(fields))
+    job_bytes = Path(args.jobs).read_bytes()
+    ids = parse_jobs(job_bytes.decode("utf-8"))
+    refs = read_records(Path(args.reference).read_bytes().decode("utf-8"), ids, "reference")
     done = subprocess.run(
         [args.executable, "--vclock"],
-        input="\n".join(jobs) + "\n",
+        input=job_bytes,
         capture_output=True,
-        text=True,
         timeout=TIMEOUT_S,
         check=True,
     )
-    got = [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
-    if len(got) != len(rows):
-        raise ValueError(f"{len(got)} answers for {len(rows)} rows")
+    got = read_records(done.stdout.decode("utf-8"), ids, "lab output")
     mismatches = []
-    for index, (row, answer) in enumerate(zip(rows, got)):
-        want = row["expect"]
-        fields = [
-            key
-            for key in ("lines", "nodes", "partialAdoptions", "stabilityFactor")
-            if want.get(key) != answer.get(key)
-        ]
+    for ref, answer in zip(refs, got):
+        fields = [key for key in FIELDS if ref[key] != answer[key]]
         if fields:
-            mismatches.append({"row": index, "id": row["id"], "fields": fields, "want": want, "got": answer})
+            mismatches.append({"id": ref["id"], "fields": fields, "want": ref, "got": answer})
+    stops = {}
+    for ref in refs:
+        telemetry = next((l for l in ref["lines"] if l.startswith("info string time ")), "")
+        stop = telemetry.split(" stop ")[1].split()[0] if " stop " in telemetry else "-"
+        stops[stop] = stops.get(stop, 0) + 1
     result = {
         "status": "PASS" if not mismatches else "FAIL",
-        "rows": len(rows),
+        "rows": len(ids),
+        "referenceStops": dict(sorted(stops.items())),
         "mismatches": mismatches,
         "executableSha256": hashlib.sha256(Path(args.executable).read_bytes()).hexdigest(),
-        "rowsSha256": hashlib.sha256(row_bytes).hexdigest(),
+        "jobsSha256": hashlib.sha256(job_bytes).hexdigest(),
     }
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
     Path(args.report).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({"status": result["status"], "rows": len(rows), "mismatches": len(mismatches)}))
+    summary = {k: result[k] for k in ("status", "rows", "referenceStops")}
+    summary["mismatches"] = len(mismatches)
+    print(json.dumps(summary, indent=2))
     for item in mismatches[:5]:
         print(json.dumps(item), file=sys.stderr)
     return 0 if not mismatches else 1
