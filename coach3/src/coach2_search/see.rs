@@ -181,17 +181,10 @@ pub fn evaluate_move(pos: &Pos, mv: &JsMove) -> i32 {
     exchange(pos, mv)
 }
 
-thread_local! {
-    /// Reused gains buffer: exchange runs hundreds of thousands of times per
-    /// search, and a fresh Vec per call was a heap allocation each time.
-    static GAINS: std::cell::RefCell<Vec<i32>> = std::cell::RefCell::new(Vec::with_capacity(64));
-}
-
 fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
-    GAINS.with_borrow_mut(|gains| exchange_with(pos, mv, gains))
-}
-
-fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
+    // Gains on the stack: each capture in the sequence removes a piece from
+    // the board, so the sequence is never longer than the 64 squares.
+    let mut gains = [0i32; 64];
     let mut occ = pos.state().sq;
     // Occupancy bits kept in step with `occ`, so ray scans can jump straight
     // to the first piece. The board's bits flipped by rank are a8 numbering.
@@ -214,8 +207,7 @@ fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
     } else {
         0
     };
-    gains.clear();
-    gains.push(piece_value(captured) + promotion_gain);
+    gains[0] = piece_value(captured) + promotion_gain;
     let target = mv.to as usize;
     let mut on_square = if mv.is_promotion() {
         mv.promoted
@@ -264,7 +256,7 @@ fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
             break;
         };
         depth += 1;
-        gains.push(piece_value(on_square) - gains[depth - 1]);
+        gains[depth] = piece_value(on_square) - gains[depth - 1];
         occ[square] = EMPTY;
         bits &= !(1u64 << square);
         remove_slider(&mut sliders, square);
@@ -346,14 +338,22 @@ fn least_valuable_attacker(
             return Some((from, knight));
         }
     }
+    // The nearest piece on each ray from `square` is exactly what a magic
+    // attack set holds, so when no own bishop-or-queen (rook-or-queen) is
+    // in that set, every diagonal (straight) ray below would come up empty.
+    let at = Square::index(square ^ 56);
+    let native = BitBoard(bits.swap_bytes());
+    let own = &sliders[usize::from(side < 0)];
+    let diagonal = get_bishop_moves(at, native).0 & own[0] != 0;
+    let straight = get_rook_moves(at, native).0 & own[1] != 0;
     for pass in 0..3 {
         let piece = match pass {
             0 => BISHOP,
             1 => ROOK,
             _ => QUEEN,
         } * sign;
-        let d0 = if pass == 1 { 4 } else { 0 };
-        let d1 = if pass == 0 { 4 } else { 8 };
+        let d0 = if pass == 1 || !diagonal { 4 } else { 0 };
+        let d1 = if pass == 0 || !straight { 4 } else { 8 };
         for d in d0..d1 {
             if let Some(from) = nearest_on_ray(bits, square, d) {
                 if occ[from] == piece
