@@ -1,0 +1,70 @@
+{
+  "base": "6664bf1551107ccdd4ca2a1ad79038d34dfb6092",
+  "testedSource": "00935d657f3c12a5d5353898412ae541d9c41de0",
+  "branch": "codex/coach3-opening-variety",
+  "reference": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+  "run": 50005340913,
+  "job": 154141330646,
+  "artifact": 17095092394,
+  "status": "PASS",
+  "rustTestExecutions": 1252,
+  "opening": {
+    "cases": 149,
+    "samples": 5252,
+    "bookCases": 81,
+    "mismatches": 0,
+    "executableSha256": "5926db69f05aac08b31439f684905ae9ca10ab1147e3eef254b717067fa054a6"
+  },
+  "existing": {
+    "frozenExactSearchComparisons": 1072,
+    "uci": {
+      "commands": 327,
+      "exact": 316,
+      "shape": 10,
+      "options": 1,
+      "mismatches": 0
+    },
+    "virtualClock": {
+      "cases": 280,
+      "mismatches": 0
+    },
+    "fullEvaluation": {
+      "rows": 210,
+      "fields": 47
+    },
+    "strictFormatting": true,
+    "strictClippy": true,
+    "defaultGates": true
+  },
+  "scope": {
+    "runtimeFiles": [
+      "coach3/src/coach2_search/opening.rs",
+      "coach3/src/coach2_search/uci.rs",
+      "coach3/src/coach2_search/mod.rs"
+    ],
+    "searchEvaluationClockAlgorithmsChanged": false,
+    "cargoFeaturesVersionDependenciesChanged": false,
+    "environmentRollbacksAdded": false,
+    "labChange": "One explicit OpeningVariety=false setup command in existing --vclock test mode;matches frozen reference setup"
+  },
+  "differences": [
+    "Math.random has no stable cross-runtime seed/sequence contract. Native process-seeded RandomState yields uniform53bit draws;weighted selection semantics and allowed outcomes match. Environment rollback deliberately omitted as requested."
+  ],
+  "priorFailures": [
+    {
+      "source": "befb07e96cf3824679720ad5694a8d5053eba0be",
+      "run": 49996714948,
+      "reason": "strict formatting;hosted formatter applied"
+    },
+    {
+      "source": "8112eccb02d461344366f7716073ac0f82d3e5d3",
+      "run": 49997403457,
+      "reason": "Opening parity140cases/5054samples passed;20virtual-clock mismatches exposed missing explicit book-off setup in Rust lab;fixed harness setup without rebaselining outputs"
+    },
+    {
+      "source": "f9f3b426eed8b6763d90061bdb9c192eba65ae33",
+      "run": 50004782217,
+      "reason": "strict formatting of parser edge cases;hosted formatter applied"
+    }
+  ]
+}
