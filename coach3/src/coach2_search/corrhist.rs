@@ -50,14 +50,21 @@ fn pawn_index(board: &Board) -> usize {
     (mix(white ^ mix(black ^ 0x9e37_79b9_7f4a_7c15)) as usize) & (ENTRIES - 1)
 }
 
-
 #[cfg(feature = "corrhist-nonpawn")]
 fn nonpawn_index(board: &Board, color: Color) -> usize {
     // Piece-type salts distinguish equal occupancy with different pieces.
     // Kings count as non-pawns; neither colour's pawns enter this key.
     let mut hash = 0x6a09_e667_f3bc_c909_u64;
-    for (index, piece) in [Piece::Knight, Piece::Bishop, Piece::Rook, Piece::Queen, Piece::King]
-        .into_iter().enumerate() {
+    for (index, piece) in [
+        Piece::Knight,
+        Piece::Bishop,
+        Piece::Rook,
+        Piece::Queen,
+        Piece::King,
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let salt = 0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(index as u64 + 1);
         hash = mix(hash ^ mix(board.colored_pieces(color, piece).0 ^ salt));
     }
@@ -69,7 +76,8 @@ fn update_nonpawn_entry(entry: &mut i32, depth: i32, score: i32, raw_eval: i32) 
     let weight = (depth + 1).clamp(1, MAX_WEIGHT);
     let target = (score - raw_eval) * GRAIN;
     let blended = (i64::from(*entry) * i64::from(WEIGHT_SCALE - weight)
-        + i64::from(target) * i64::from(weight)) / i64::from(WEIGHT_SCALE);
+        + i64::from(target) * i64::from(weight))
+        / i64::from(WEIGHT_SCALE);
     *entry = (blended as i32).clamp(-LIMIT, LIMIT);
 }
 
@@ -92,7 +100,9 @@ impl CorrectionHistory {
         }
         #[cfg(feature = "corrhist-nonpawn")]
         for table in &mut self.nonpawn {
-            for row in table.iter_mut() { row.fill(0); }
+            for row in table.iter_mut() {
+                row.fill(0);
+            }
         }
     }
 
@@ -105,7 +115,9 @@ impl CorrectionHistory {
                 + self.nonpawn[1][side(board)][nonpawn_index(board, Color::Black)] / GRAIN
         }
         #[cfg(not(feature = "corrhist-nonpawn"))]
-        { pawn }
+        {
+            pawn
+        }
     }
 
     /// Fold `score - raw_eval` (side to move, centipawns) into the entry,
@@ -120,7 +132,12 @@ impl CorrectionHistory {
         *entry = (blended as i32).clamp(-LIMIT, LIMIT);
         #[cfg(feature = "corrhist-nonpawn")]
         for (index, color) in [Color::White, Color::Black].into_iter().enumerate() {
-            update_nonpawn_entry(&mut self.nonpawn[index][side(board)][nonpawn_index(board, color)], depth, score, raw_eval);
+            update_nonpawn_entry(
+                &mut self.nonpawn[index][side(board)][nonpawn_index(board, color)],
+                depth,
+                score,
+                raw_eval,
+            );
         }
     }
 }
@@ -138,8 +155,15 @@ mod tests {
             corr.update(&board, 10, 40, 0);
         }
         let learned = corr.correction(&board);
-        let components = if cfg!(feature = "corrhist-nonpawn") { 3 } else { 1 };
-        assert!((38 * components..=40 * components).contains(&learned), "learned {learned}");
+        let components = if cfg!(feature = "corrhist-nonpawn") {
+            3
+        } else {
+            1
+        };
+        assert!(
+            (38 * components..=40 * components).contains(&learned),
+            "learned {learned}"
+        );
         for _ in 0..400 {
             corr.update(&board, 15, 10_000, 0);
         }
@@ -186,7 +210,9 @@ mod nonpawn_tests {
 
     const START: &str = "4k3/8/8/8/8/8/8/1N2K3 w - - 0 1";
 
-    fn board(fen: &str) -> Board { fen.parse().expect("legal FEN") }
+    fn board(fen: &str) -> Board {
+        fen.parse().expect("legal FEN")
+    }
 
     #[test]
     fn key_separates_colours_types_king_squares_and_ignores_pawns() {
@@ -200,11 +226,23 @@ mod nonpawn_tests {
             assert_eq!(nonpawn_index(&start, color), nonpawn_index(&pawn, color));
         }
         for other in [&knight, &bishop, &white_king] {
-            assert_ne!(nonpawn_index(&start, Color::White), nonpawn_index(other, Color::White));
-            assert_eq!(nonpawn_index(&start, Color::Black), nonpawn_index(other, Color::Black));
+            assert_ne!(
+                nonpawn_index(&start, Color::White),
+                nonpawn_index(other, Color::White)
+            );
+            assert_eq!(
+                nonpawn_index(&start, Color::Black),
+                nonpawn_index(other, Color::Black)
+            );
         }
-        assert_eq!(nonpawn_index(&start, Color::White), nonpawn_index(&black_king, Color::White));
-        assert_ne!(nonpawn_index(&start, Color::Black), nonpawn_index(&black_king, Color::Black));
+        assert_eq!(
+            nonpawn_index(&start, Color::White),
+            nonpawn_index(&black_king, Color::White)
+        );
+        assert_ne!(
+            nonpawn_index(&start, Color::Black),
+            nonpawn_index(&black_king, Color::Black)
+        );
     }
 
     #[test]
@@ -235,6 +273,21 @@ mod nonpawn_tests {
         corr.clear();
         corr.update(&b, 15, -16, 0);
         assert_eq!(corr.correction(&b), -3);
+    }
+
+    #[test]
+    fn every_nonpawn_update_matches_the_unchanged_pawn_math() {
+        let b = board(START);
+        for depth in [-10, 0, 1, 7, 15, 64] {
+            let mut corr = CorrectionHistory::new();
+            for score in [-10_000, -100, -1, 0, 1, 16, 100, 10_000] {
+                corr.update(&b, depth, score, 0);
+                let expected = corr.table[side(&b)][pawn_index(&b)];
+                for (i, color) in [Color::White, Color::Black].into_iter().enumerate() {
+                    assert_eq!(corr.nonpawn[i][side(&b)][nonpawn_index(&b, color)], expected);
+                }
+            }
+        }
     }
 
     #[test]
