@@ -1,0 +1,1192 @@
+{
+  "schema": 1,
+  "base": "a1f24c6ce97280780d22adc04ad8176d0b95b349",
+  "testedCommit": "d93af9aeb231c9111467b017ae196e626f326689",
+  "releasedCoach2": "efc9907e55ab2f4550b71d1cc767c6eb3c0932dd",
+  "run": 50088432824,
+  "job": 154427789222,
+  "artifact": 17133019862,
+  "ciConclusion": "failure: unmodified strict Coach2 search/UCI/virtual-clock parity gates",
+  "rustTestExecutions": 1257,
+  "rustFailures": 0,
+  "strictParityNotWaived": true,
+  "search": {
+    "rows": 37,
+    "unchanged": 35,
+    "differences": [
+      {
+        "id": "end-e3",
+        "fields": [
+          "nodes",
+          "leafNodes",
+          "cutoffs"
+        ],
+        "released": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1900,
+          "depth": 8,
+          "nodes": 112654,
+          "leafNodes": 126142,
+          "cutoffs": 35231,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "root": [
+            [
+              "f1g2",
+              -1900,
+              "exact"
+            ],
+            [
+              "f1e2",
+              -1905,
+              "exact"
+            ],
+            [
+              "f1f2",
+              -1905,
+              "exact"
+            ],
+            [
+              "f1e1",
+              -1905,
+              "exact"
+            ],
+            [
+              "f1g1",
+              -1905,
+              "exact"
+            ]
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2882,
+            "see": 2468,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "candidate": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1900,
+          "depth": 8,
+          "nodes": 112586,
+          "leafNodes": 125153,
+          "cutoffs": 35197,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "root": [
+            [
+              "f1g2",
+              -1900,
+              "exact"
+            ],
+            [
+              "f1e2",
+              -1905,
+              "exact"
+            ],
+            [
+              "f1f2",
+              -1905,
+              "exact"
+            ],
+            [
+              "f1e1",
+              -1905,
+              "exact"
+            ],
+            [
+              "f1g1",
+              -1905,
+              "exact"
+            ]
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2882,
+            "see": 2468,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        }
+      },
+      {
+        "id": "end-e9",
+        "fields": [
+          "nodes",
+          "leafNodes",
+          "cutoffs"
+        ],
+        "released": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 42321,
+          "leafNodes": 44413,
+          "cutoffs": 8686,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "root": [
+            [
+              "d5c6",
+              -412,
+              "exact"
+            ],
+            [
+              "b2f6",
+              -412,
+              "upper"
+            ],
+            [
+              "g2h3",
+              -412,
+              "upper"
+            ],
+            [
+              "d5e6",
+              -412,
+              "upper"
+            ],
+            [
+              "d5c5",
+              -412,
+              "upper"
+            ],
+            [
+              "d5c4",
+              -412,
+              "upper"
+            ],
+            [
+              "b2h8",
+              -412,
+              "upper"
+            ],
+            [
+              "b2g7",
+              -412,
+              "upper"
+            ],
+            [
+              "b2e5",
+              -412,
+              "upper"
+            ],
+            [
+              "b2d4",
+              -412,
+              "upper"
+            ],
+            [
+              "b2a3",
+              -412,
+              "upper"
+            ],
+            [
+              "b2c3",
+              -412,
+              "upper"
+            ],
+            [
+              "b2a1",
+              -412,
+              "upper"
+            ],
+            [
+              "b2c1",
+              -412,
+              "upper"
+            ],
+            [
+              "g2e4",
+              -412,
+              "upper"
+            ],
+            [
+              "g2f3",
+              -412,
+              "upper"
+            ],
+            [
+              "g2f1",
+              -412,
+              "upper"
+            ],
+            [
+              "g2h1",
+              -412,
+              "upper"
+            ],
+            [
+              "d5d6",
+              -441,
+              "exact"
+            ]
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 781,
+            "lmr": 4677,
+            "see": 5377,
+            "lmp": 0,
+            "rfp": 2358,
+            "se": 52,
+            "qtt": 0,
+            "asp": 2
+          }
+        },
+        "candidate": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 42318,
+          "leafNodes": 44395,
+          "cutoffs": 8682,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "root": [
+            [
+              "d5c6",
+              -412,
+              "exact"
+            ],
+            [
+              "b2f6",
+              -412,
+              "upper"
+            ],
+            [
+              "g2h3",
+              -412,
+              "upper"
+            ],
+            [
+              "d5e6",
+              -412,
+              "upper"
+            ],
+            [
+              "d5c5",
+              -412,
+              "upper"
+            ],
+            [
+              "d5c4",
+              -412,
+              "upper"
+            ],
+            [
+              "b2h8",
+              -412,
+              "upper"
+            ],
+            [
+              "b2g7",
+              -412,
+              "upper"
+            ],
+            [
+              "b2e5",
+              -412,
+              "upper"
+            ],
+            [
+              "b2d4",
+              -412,
+              "upper"
+            ],
+            [
+              "b2a3",
+              -412,
+              "upper"
+            ],
+            [
+              "b2c3",
+              -412,
+              "upper"
+            ],
+            [
+              "b2a1",
+              -412,
+              "upper"
+            ],
+            [
+              "b2c1",
+              -412,
+              "upper"
+            ],
+            [
+              "g2e4",
+              -412,
+              "upper"
+            ],
+            [
+              "g2f3",
+              -412,
+              "upper"
+            ],
+            [
+              "g2f1",
+              -412,
+              "upper"
+            ],
+            [
+              "g2h1",
+              -412,
+              "upper"
+            ],
+            [
+              "d5d6",
+              -441,
+              "exact"
+            ]
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 781,
+            "lmr": 4677,
+            "see": 5377,
+            "lmp": 0,
+            "rfp": 2358,
+            "se": 52,
+            "qtt": 0,
+            "asp": 2
+          }
+        }
+      }
+    ]
+  },
+  "uci": {
+    "rows": 327,
+    "unchangedByExistingMode": 312,
+    "differences": [
+      {
+        "id": "u3",
+        "command": "go depth 2",
+        "problem": "expected ['info depth 2 score cp 0 nodes 5 pv h1g2 h8g7', 'bestmove h1g2'], got ['info depth 2 score cp 0 nodes 2 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u40",
+        "command": "go depth 5",
+        "problem": "expected ['info depth 5 score cp 2 nodes 161 pv h1g2 h8g7 g2f3 g7f6 f3e4', 'bestmove h1g2'], got ['info depth 5 score cp 0 nodes 5 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u58",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp -150 nodes 470 pv e6e5 e3d3 e5d5 e2e4 d5e5', 'bestmove e6e5'], got ['info depth 4 score cp -150 nodes 468 pv e6e5 e3d3 e5d5 e2e4 d5e5', 'bestmove e6e5']"
+      },
+      {
+        "id": "u79",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp 0 nodes 61 pv h1g2 h8g7 g2f3 g7f6', 'bestmove h1g2'], got ['info depth 4 score cp 0 nodes 4 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u120",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp 0 nodes 61 pv h1g2 h8g7 g2f3 g7f6', 'bestmove h1g2'], got ['info depth 4 score cp 0 nodes 4 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u140",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp 0 nodes 61 pv h1g2 h8g7 g2f3 g7f6', 'bestmove h1g2'], got ['info depth 4 score cp 0 nodes 4 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u179",
+        "command": "go depth 3",
+        "problem": "expected ['info depth 3 score cp 4 nodes 19 pv h1g2 h8g7 g2f3', 'bestmove h1g2'], got ['info depth 3 score cp 0 nodes 3 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u193",
+        "command": "go depth 5",
+        "problem": "expected ['info depth 5 score cp -150 nodes 880 pv e6e5 e3d3 e5d5 e2e4 d5e5 d3e3', 'bestmove e6e5'], got ['info depth 5 score cp -150 nodes 866 pv e6e5 e3d3 e5d5 e2e4 d5e5 d3e3', 'bestmove e6e5']"
+      },
+      {
+        "id": "u222",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp 0 nodes 61 pv h1g2 h8g7 g2f3 g7f6', 'bestmove h1g2'], got ['info depth 4 score cp 0 nodes 4 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "u232",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp -150 nodes 470 pv e6e5 e3d3 e5d5 e2e4 d5e5', 'bestmove e6e5'], got ['info depth 4 score cp -150 nodes 468 pv e6e5 e3d3 e5d5 e2e4 d5e5', 'bestmove e6e5']"
+      },
+      {
+        "id": "u271",
+        "command": "go depth 3",
+        "problem": "expected ['info depth 3 score cp 4 nodes 19 pv h1g2 h8g7 g2f3', 'bestmove h1g2'], got ['info depth 3 score cp 0 nodes 3 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "x23",
+        "command": "go depth 4",
+        "problem": "expected ['info depth 4 score cp 0 nodes 100 pv b1b8', 'bestmove b1b8'], got ['info depth 4 score mate 1 nodes 100 pv b1b8', 'bestmove b1b8']"
+      },
+      {
+        "id": "x32",
+        "command": "go wtime 5000 btime 5000 winc 100 binc 100",
+        "problem": "expected ['info depth 1 score cp 4 nodes 1 pv h1g2', 'bestmove h1g2'], got ['info depth 1 score cp 0 nodes 1 pv h1g2', 'bestmove h1g2']"
+      },
+      {
+        "id": "x34",
+        "command": "go depth 6",
+        "problem": "expected ['info depth 6 score mate -1 nodes 4097 pv a1a2 c1b2', 'bestmove a1a2'], got ['info depth 6 score mate -1 nodes 3762 pv a1a2 c1b2', 'bestmove a1a2']"
+      },
+      {
+        "id": "x38",
+        "command": "go depth 5",
+        "problem": "expected ['info depth 5 score cp -33 nodes 430 pv h7g6 a8c7 g6f5 a1b2 f5e5', 'bestmove h7g6'], got ['info depth 5 score cp 0 nodes 25 pv h7g8', 'bestmove h7g8']"
+      }
+    ],
+    "existingRefusedPositionPolicyRows": 2
+  },
+  "virtualClock": {
+    "rows": 280,
+    "unchanged": 256,
+    "differences": [
+      {
+        "id": "kpk.c10.n2000",
+        "fields": [
+          "lines",
+          "nodes",
+          "stabilityFactor"
+        ],
+        "released": {
+          "id": "kpk.c10.n2000",
+          "lines": [
+            "info depth 5 score cp 96 nodes 965 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4d5 e2d3 d5d6",
+            "info string time mode clock alloc 379 soft 206 elapsed 180 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 965,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "kpk.c10.n2000",
+          "lines": [
+            "info depth 6 score cp 97 nodes 1310 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6",
+            "info string time mode clock alloc 379 soft 206 elapsed 245 depth 6 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 1310,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c10.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "kpk.c10.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2628 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 379 soft 206 elapsed 164 depth 7 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 2628,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c10.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2142 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 379 soft 206 elapsed 134 depth 7 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 2142,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c10.n20000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c10.n20000",
+          "lines": [
+            "info depth 9 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5e5 e3e4 e5f4 d3d4 f4g4",
+            "info string time mode clock alloc 379 soft 206 elapsed 383 depth 9 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c10.n20000",
+          "lines": [
+            "info depth 10 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4 d6e5 d3e3 e5d6 e3d4 d6c6",
+            "info string time mode clock alloc 379 soft 206 elapsed 383 depth 10 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c10.n60000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c10.n60000",
+          "lines": [
+            "info depth 12 score cp 169 nodes 60416 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4e5 d2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3d4 d6c7 e4e5 c7b8",
+            "info string time mode clock alloc 379 soft 206 elapsed 377 depth 12 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c10.n60000",
+          "lines": [
+            "info depth 13 score cp 180 nodes 60416 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4e5 e2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3f4 d6c6 e4e5 c6c5 f4e4 c5b5 e4f4 b5c6 f4e4 c6c7 e4f4 c7d7 f4e4 d7c7",
+            "info string time mode clock alloc 379 soft 206 elapsed 377 depth 13 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c121.n2000",
+        "fields": [
+          "lines",
+          "nodes",
+          "stabilityFactor"
+        ],
+        "released": {
+          "id": "kpk.c121.n2000",
+          "lines": [
+            "info depth 5 score cp 96 nodes 965 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4d5 e2d3 d5d6",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 2303 depth 5 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 965,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "kpk.c121.n2000",
+          "lines": [
+            "info depth 6 score cp 97 nodes 1310 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 3126 depth 6 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 1310,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c121.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "kpk.c121.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2628 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 2091 depth 7 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 2628,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c121.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2142 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 1704 depth 7 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 2142,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c121.n20000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c121.n20000",
+          "lines": [
+            "info depth 9 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5e5 e3e4 e5f4 d3d4 f4g4",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 4888 depth 9 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c121.n20000",
+          "lines": [
+            "info depth 10 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4 d6e5 d3e3 e5d6 e3d4 d6c6",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 4888 depth 10 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c121.n60000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c121.n60000",
+          "lines": [
+            "info depth 12 score cp 169 nodes 60416 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4e5 d2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3d4 d6c7 e4e5 c7b8",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 4806 depth 12 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c121.n60000",
+          "lines": [
+            "info depth 13 score cp 180 nodes 60416 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4e5 e2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3f4 d6c6 e4e5 c6c5 f4e4 c5b5 e4f4 b5c6 f4e4 c6c7 e4f4 c7d7 f4e4 d7c7",
+            "info string time mode clock alloc 4778 soft 2625 elapsed 4806 depth 13 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c100.n2000",
+        "fields": [
+          "lines",
+          "nodes",
+          "stabilityFactor"
+        ],
+        "released": {
+          "id": "kpk.c100.n2000",
+          "lines": [
+            "info depth 5 score cp 96 nodes 965 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4d5 e2d3 d5d6",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 1603 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 965,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "kpk.c100.n2000",
+          "lines": [
+            "info depth 6 score cp 97 nodes 1310 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 2177 depth 6 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 1310,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c100.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "kpk.c100.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2628 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 1455 depth 7 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 2628,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c100.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2142 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 1186 depth 7 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 2142,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c100.n20000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c100.n20000",
+          "lines": [
+            "info depth 9 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5e5 e3e4 e5f4 d3d4 f4g4",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 3403 depth 9 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c100.n20000",
+          "lines": [
+            "info depth 10 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4 d6e5 d3e3 e5d6 e3d4 d6c6",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 3403 depth 10 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c100.n60000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c100.n60000",
+          "lines": [
+            "info depth 12 score cp 169 nodes 60416 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4e5 d2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3d4 d6c7 e4e5 c7b8",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 3346 depth 12 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c100.n60000",
+          "lines": [
+            "info depth 13 score cp 180 nodes 60416 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4e5 e2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3f4 d6c6 e4e5 c6c5 f4e4 c5b5 e4f4 b5c6 f4e4 c6c7 e4f4 c7d7 f4e4 d7c7",
+            "info string time mode clock alloc 3328 soft 1828 elapsed 3346 depth 13 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c2.n2000",
+        "fields": [
+          "lines",
+          "nodes",
+          "stabilityFactor"
+        ],
+        "released": {
+          "id": "kpk.c2.n2000",
+          "lines": [
+            "info depth 5 score cp 96 nodes 965 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4d5 e2d3 d5d6",
+            "info string time mode clock alloc 63 soft 32 elapsed 28 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 965,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "kpk.c2.n2000",
+          "lines": [
+            "info depth 6 score cp 97 nodes 1310 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6",
+            "info string time mode clock alloc 63 soft 32 elapsed 38 depth 6 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 1310,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c2.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "kpk.c2.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2628 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 63 soft 32 elapsed 25 depth 7 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 2628,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c2.n6000",
+          "lines": [
+            "info depth 7 score cp 122 nodes 2142 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4",
+            "info string time mode clock alloc 63 soft 32 elapsed 21 depth 7 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 2142,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c2.n20000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c2.n20000",
+          "lines": [
+            "info depth 9 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5e5 e3e4 e5f4 d3d4 f4g4",
+            "info string time mode clock alloc 63 soft 32 elapsed 59 depth 9 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c2.n20000",
+          "lines": [
+            "info depth 10 score cp 150 nodes 20480 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4d5 d2d3 d5d6 e3e4 d6e5 d3e3 e5d6 e3d4 d6c6",
+            "info string time mode clock alloc 63 soft 32 elapsed 59 depth 10 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 20480,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "kpk.c2.n60000",
+        "fields": [
+          "lines"
+        ],
+        "released": {
+          "id": "kpk.c2.n60000",
+          "lines": [
+            "info depth 12 score cp 169 nodes 60416 pv e2e3 e5d5 e1e2 d5e4 e2d2 e4e5 d2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3d4 d6c7 e4e5 c7b8",
+            "info string time mode clock alloc 63 soft 32 elapsed 58 depth 12 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        },
+        "candidate": {
+          "id": "kpk.c2.n60000",
+          "lines": [
+            "info depth 13 score cp 180 nodes 60416 pv e2e3 e5d5 e1f2 d5e4 f2e2 e4e5 e2d3 e5d5 e3e4 d5e5 d3e3 e5d6 e3f4 d6c6 e4e5 c6c5 f4e4 c5b5 e4f4 b5c6 f4e4 c6c7 e4f4 c7d7 f4e4 d7c7",
+            "info string time mode clock alloc 63 soft 32 elapsed 58 depth 13 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove e2e3"
+          ],
+          "nodes": 60416,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.6
+        }
+      },
+      {
+        "id": "mate_kq.c10.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c10.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2946 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 166 soft 89 elapsed 79 depth 4 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 2946,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c10.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2932 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 166 soft 89 elapsed 79 depth 4 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 2932,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c10.n20000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c10.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11632 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 166 soft 89 elapsed 94 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 11632,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c10.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11567 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 166 soft 89 elapsed 93 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 11567,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c121.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c121.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2946 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 1958 soft 1074 elapsed 959 depth 4 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove a1b2"
+          ],
+          "nodes": 2946,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c121.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2932 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 1958 soft 1074 elapsed 954 depth 4 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove a1b2"
+          ],
+          "nodes": 2932,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c121.n20000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c121.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11632 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 1958 soft 1074 elapsed 1136 depth 5 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove a1b2"
+          ],
+          "nodes": 11632,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c121.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11567 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 1958 soft 1074 elapsed 1130 depth 5 aborted none stop soft gate on deferred 0 fullmove 1 boost 0 gatemin 48400",
+            "bestmove a1b2"
+          ],
+          "nodes": 11567,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c100.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c100.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2946 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 998 soft 546 elapsed 488 depth 4 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove a1b2"
+          ],
+          "nodes": 2946,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c100.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2932 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 998 soft 546 elapsed 485 depth 4 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove a1b2"
+          ],
+          "nodes": 2932,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c100.n20000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c100.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11632 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 998 soft 546 elapsed 578 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove a1b2"
+          ],
+          "nodes": 11632,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c100.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11567 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 998 soft 546 elapsed 574 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 40000",
+            "bestmove a1b2"
+          ],
+          "nodes": 11567,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c2.n6000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c2.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2946 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 29 soft 13 elapsed 12 depth 4 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 2946,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c2.n6000",
+          "lines": [
+            "info depth 4 score cp 1065 nodes 2932 pv a1b2 e5d4 b1f5 d4e3",
+            "info string time mode clock alloc 29 soft 13 elapsed 12 depth 4 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 2932,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      },
+      {
+        "id": "mate_kq.c2.n20000",
+        "fields": [
+          "lines",
+          "nodes"
+        ],
+        "released": {
+          "id": "mate_kq.c2.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11632 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 29 soft 13 elapsed 14 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 11632,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        },
+        "candidate": {
+          "id": "mate_kq.c2.n20000",
+          "lines": [
+            "info depth 5 score cp 1073 nodes 11567 pv a1b2 e5f4 b2c3 f4e5 b1b5 e5e6",
+            "info string time mode clock alloc 29 soft 13 elapsed 14 depth 5 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+            "bestmove a1b2"
+          ],
+          "nodes": 11567,
+          "partialAdoptions": 0,
+          "stabilityFactor": 0.85
+        }
+      }
+    ]
+  },
+  "clockPlanning": {
+    "rows": 815,
+    "differences": 0
+  },
+  "scope": "Only draw recognition and mate precedence changed in engine code. Inventory is report-only; strict validators still fail on every difference."
+}
