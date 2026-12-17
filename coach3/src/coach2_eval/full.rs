@@ -347,6 +347,38 @@ fn is_square_attacked(js: &Js, square: i32, by_white: bool) -> bool {
     attacked
 }
 
+/// Every square `by_white` attacks, as a native bitboard: the union of the
+/// lookups `is_square_attacked` makes, taken once per piece instead of once
+/// per asked square. A square is in the map exactly when
+/// `is_square_attacked` says it is attacked.
+fn attack_map(js: &Js, by_white: bool) -> u64 {
+    const NOT_FILE_A: u64 = !0x0101_0101_0101_0101;
+    const NOT_FILE_H: u64 = !0x8080_8080_8080_8080;
+    let color = if by_white { Color::White } else { Color::Black };
+    let own = js.colors[color as usize];
+    let piece = |p: Piece| js.pieces[p as usize] & own;
+    let pawns = piece(Piece::Pawn).0;
+    let mut map = if by_white {
+        ((pawns & NOT_FILE_A) << 7) | ((pawns & NOT_FILE_H) << 9)
+    } else {
+        ((pawns & NOT_FILE_A) >> 9) | ((pawns & NOT_FILE_H) >> 7)
+    };
+    for sq in piece(Piece::Knight) {
+        map |= cozy_chess::get_knight_moves(sq).0;
+    }
+    let queens = piece(Piece::Queen);
+    for sq in piece(Piece::Bishop) | queens {
+        map |= cozy_chess::get_bishop_moves(sq, js.occupied).0;
+    }
+    for sq in piece(Piece::Rook) | queens {
+        map |= cozy_chess::get_rook_moves(sq, js.occupied).0;
+    }
+    for sq in piece(Piece::King) {
+        map |= cozy_chess::get_king_moves(sq).0;
+    }
+    map
+}
+
 /// Literal port of Attack.isSquareAttacked (reference for the lookup above).
 fn is_square_attacked_scan(js: &Js, square: i32, by_white: bool) -> bool {
     let (rank, file) = (square >> 3, square & 7);
@@ -1036,6 +1068,17 @@ fn outposts(js: &Js, maps: &PawnMaps) -> i32 {
 // ---------------------------------------------------------------- tactics
 
 fn hanging(js: &Js) -> i32 {
+    // Attack maps of both sides (index by `side`), built once per evaluation.
+    let attacks = [attack_map(js, true), attack_map(js, false)];
+    let attacked = |square: i32, by_white: bool| {
+        let hit = attacks[side(by_white)] & (1u64 << (square ^ 56)) != 0;
+        debug_assert_eq!(
+            hit,
+            is_square_attacked(js, square, by_white),
+            "attack map drift"
+        );
+        hit
+    };
     let mut score = 0;
     for white in [true, false] {
         for (code, penalty) in [
@@ -1045,10 +1088,10 @@ fn hanging(js: &Js) -> i32 {
             (WQ, HANGING_QUEEN),
         ] {
             for &square in js.list(white, code) {
-                if !is_square_attacked(js, square, !white) {
+                if !attacked(square, !white) {
                     continue;
                 }
-                if !is_square_attacked(js, square, white) {
+                if !attacked(square, white) {
                     score += if white { penalty } else { -penalty };
                 }
             }
