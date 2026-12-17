@@ -136,7 +136,7 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/search.rs','src/coach2_search/pos.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/tests.rs','src/coach2_search/search.rs','src/coach2_search/pos.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
@@ -338,20 +338,20 @@ jobs:
 
       - name: Compare isolated Rust foundation with all frozen reference values
         run: |
+          $failures=@()
           python scripts/verify_coach2_foundation.py --executable artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe --input artifacts/coach2-reference-cloud
-          if ($LASTEXITCODE -ne 0) { throw 'Rust foundation parity failed' }
+          if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_foundation.py' }
           python scripts/verify_coach2_components.py --executable artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe --reference artifacts/coach2-reference-cloud --reference artifacts/port-audit-cloud
-          if ($LASTEXITCODE -ne 0) { throw 'Rust full evaluation parity failed' }
+          if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_components.py' }
           python scripts/verify_coach2_search.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-search-jobs.tsv --reference artifacts/coach2-search-cloud/reference.jsonl --report artifacts/coach2-search-cloud/parity.json
-          if ($LASTEXITCODE -ne 0) { throw 'Rust search node-for-node parity failed' }
+          if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_search.py' }
           python scripts/verify_coach2_clock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-clock-jobs.tsv --reference artifacts/coach2-search-cloud/clock-reference.jsonl --report artifacts/coach2-search-cloud/clock-parity.json
-          if ($LASTEXITCODE -ne 0) { throw 'Rust clock policy parity failed' }
+          if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_clock.py' }
           python scripts/verify_coach2_uci.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/uci-parity.json
-          if ($LASTEXITCODE -ne 0) { throw 'Rust UCI front end parity failed' }
-
-
+          if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_uci.py' }
           python scripts/verify_coach2_vclock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-vclock-jobs.tsv --reference artifacts/coach2-search-cloud/vclock-reference.jsonl --report artifacts/coach2-search-cloud/vclock-parity.json
-          if ($LASTEXITCODE -ne 0) { throw 'Rust virtual-clock Telemetry parity failed' }
+          if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_vclock.py' }
+          if ($failures.Count -gt 0) { throw ('Strict parity failures: '+($failures -join ', ')) }
 
       - name: Preserve diagnostic reports
         if: always()
