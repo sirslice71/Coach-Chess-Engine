@@ -164,7 +164,10 @@ pub fn recycle_moves(mut moves: Vec<JsMove>) {
 /// `MoveOrdering.stagedPicker`: buckets are scored lazily when reached,
 /// with the killers and history current at that moment.
 pub struct StagedPicker {
-    buckets: [Vec<JsMove>; 4],
+    /// The four buckets (TT, forcing, priority, quiet) stored back to back,
+    /// each in generation order; bucket `b` ends at `ends[b]`.
+    moves: Vec<JsMove>,
+    ends: [usize; 4],
     scored: [bool; 4],
     bucket: usize,
     index: usize,
@@ -180,28 +183,42 @@ impl StagedPicker {
         use_history: bool,
         evasion: bool,
     ) -> Self {
-        let mut tt = pooled_moves();
-        let mut forcing = pooled_moves();
-        let mut priority = pooled_moves();
-        let mut quiet = pooled_moves();
-        for mut mv in moves.iter().copied() {
+        let bucket_of = |mv: &JsMove| {
             if tt_key == Some(mv.key()) {
-                mv.score = SCORE_TT;
-                tt.push(mv);
+                0
             } else if mv.is_capture() || mv.is_promotion() {
-                forcing.push(mv);
+                1
             } else if mv.key() == killers[0]
                 || mv.key() == killers[1]
                 || (evasion && mv.piece.abs() == KING)
             {
-                priority.push(mv);
+                2
             } else {
-                quiet.push(mv);
+                3
             }
+        };
+        let mut counts = [0usize; 4];
+        for mv in &moves {
+            counts[bucket_of(mv)] += 1;
+        }
+        let mut next = [0, counts[0], counts[0] + counts[1], 0];
+        next[3] = next[2] + counts[2];
+        let ends = [next[1], next[2], next[3], moves.len()];
+        let mut placed = pooled_moves();
+        placed.extend_from_slice(&moves);
+        for mv in &moves {
+            let b = bucket_of(mv);
+            let mut mv = *mv;
+            if b == 0 {
+                mv.score = SCORE_TT;
+            }
+            placed[next[b]] = mv;
+            next[b] += 1;
         }
         recycle_moves(moves);
         Self {
-            buckets: [tt, forcing, priority, quiet],
+            moves: placed,
+            ends,
             scored: [true, false, false, false],
             bucket: 0,
             index: 0,
@@ -213,18 +230,26 @@ impl StagedPicker {
     pub fn next(&mut self, pos: &Pos, killers: [i32; 2], history: &History) -> Option<JsMove> {
         while self.bucket < 4 {
             let b = self.bucket;
+            let end = self.ends[b];
             if !self.scored[b] {
+                let start = if b == 0 { 0 } else { self.ends[b - 1] };
                 let hist = self.use_history.then_some(history);
-                order(pos, &mut self.buckets[b], killers, None, hist, self.evasion);
+                order(
+                    pos,
+                    &mut self.moves[start..end],
+                    killers,
+                    None,
+                    hist,
+                    self.evasion,
+                );
                 self.scored[b] = true;
             }
-            if self.index < self.buckets[b].len() {
-                let mv = self.buckets[b][self.index];
+            if self.index < end {
+                let mv = self.moves[self.index];
                 self.index += 1;
                 return Some(mv);
             }
             self.bucket += 1;
-            self.index = 0;
         }
         None
     }
@@ -232,8 +257,6 @@ impl StagedPicker {
 
 impl Drop for StagedPicker {
     fn drop(&mut self) {
-        for bucket in &mut self.buckets {
-            recycle_moves(std::mem::take(bucket));
-        }
+        recycle_moves(std::mem::take(&mut self.moves));
     }
 }
