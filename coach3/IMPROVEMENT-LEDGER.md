@@ -824,4 +824,20 @@ Cycle 2: coach2_eval full::is_square_attacked answers with cozy-chess attack tab
 Cycle 3: the evaluation's twelve per-call piece-list Vecs are packed into one fixed 64-entry buffer with start offsets (same ascending a8-index order), so evaluation no longer allocates.
 Transparent evidence (local): debug lab on all 147 jobs capped at depth 5 with no attack drift assertion; release verify_coach2_search.py PASS on the 37 CI jobs and Muse's 110 lab jobs against frozen-JS references; release lab output byte-identical to the unpatched control. fmt, clippy -D warnings (four feature sets), release tests (123 with coach2-search) and debug coach2-eval tests (111) clean.
 Speed (147-job lab, interleaved runs): cycle 2 about 3% over cycle 1 (6 of 6 runs faster), cycle 3 about 3% over cycle 2. Callgrind on 12 jobs: is_square_attacked fell from 16.7% to 2.7% of instructions; heap allocation no longer in the top list. Rejected: a single-buffer StagedPicker gave no measurable gain and was not kept.
+CI: verified by run49951200215/job153963278808 SUCCESS (all gates).
 Next hot spots: full::evaluate body 24.8%, legal_moves 13%, SEE exchange 7.3%, foundation 4.1%.
+
+### Step 6 Cycle 4: Capture-Only Move Generation
+Quiescence beyond the quiet-forcing ply and the lazy capture stage in negamax now call Pos::legal_captures (cozy-chess generation masked to enemy pieces plus the en passant square, then the same is_capture filter, same order) instead of converting every legal move; the quiet-check reply count uses Pos::legal_move_count. Debug builds assert both equal the old legal_moves-based results.
+Transparent evidence (local): debug lab on 147 jobs capped at depth 5 with no drift assertion and output identical to before; release verify_coach2_search.py PASS on the 37 CI jobs and Muse's 110 lab jobs; release lab output byte-identical to control; fmt, clippy (four feature sets), tests clean.
+Speed: callgrind on 12 jobs 3.787e9 -> 3.511e9 instructions (7.3% fewer). Wall time on the 147-job lab was within noise on this host (11.30 s vs 11.28 s mean of 6). Kept as a deterministic instruction reduction, not claimed as a wall-time gain. Rejected: a fixed-size SEE gains buffer cut 1.6% of instructions but measured slower in wall time, so it was not kept.
+
+### Receipt: Muse Report 06 Conformance Pack Against coach2-uci
+Muse's report 06 pack (built from released 2.0.0, OpeningVariety off where it matters) was run locally against the current coach2-uci build (cycle 4 source, local checker run, not CI). Data only; nothing from the pack is committed.
+Clock plans: coach2-search-lab --clock on Muse's 1,308 independent go commands, plans_compare.py 1,308/1,308 exact (Muse had reported the same for ac6343b).
+UCI transcripts (check_uci.py, 136 transcripts): 7,377 fields pass. Every remaining difference is a known, documented gap, not a behaviour difference on released defaults:
+- The four unported options (OpeningVariety, OpeningCaroD5, OpeningWeights, Telemetry) are missing from the option list, and the id line names Coach3 on purpose.
+- COACH_* environment switches (search on/off flags, razor margins, env-changed option defaults) are not read; 36 switch transcripts and 1 handshake transcript use them. The 14 switch transcripts that run released default search (including explicit-defaults env) pass every deterministic field.
+- Without the Telemetry line, clock budgets are UNOBSERVABLE to the checker, and its mate-in-one and single-move bestmove fields project as missing; replaying those transcripts by hand gives the released moves (b1b8, h1g2), and the budgets are covered by the clock-plan check above.
+- OpeningVariety transcripts fail as expected (not ported).
+All go depth, position, hash and TT-persistence transcripts on default settings match released 2.0.0 exactly.

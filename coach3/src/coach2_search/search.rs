@@ -702,7 +702,7 @@ impl Search {
                 && !mv.is_capture()
                 && !mv.is_promotion();
             let reply_count = if quiet_check {
-                self.pos.legal_moves().len()
+                self.pos.legal_move_count()
             } else {
                 usize::MAX
             };
@@ -1234,12 +1234,7 @@ impl Search {
         let tt_key = tt_move.map(|m| m.key());
         let killers = self.killers_at(ply);
         let mut picker = if lazy {
-            let captures: Vec<JsMove> = self
-                .pos
-                .legal_moves()
-                .into_iter()
-                .filter(JsMove::is_capture)
-                .collect();
+            let captures = self.pos.legal_captures();
             Picker::Lazy {
                 captures: StagedPicker::new(captures, killers, tt_key, true, false),
                 quiets: None,
@@ -1646,11 +1641,11 @@ impl Search {
     }
 
     fn quiescence_moves(&mut self, q_ply: i32) -> Vec<JsMove> {
+        if q_ply >= MAX_Q_QUIET_FORCING_PLY {
+            return self.pos.legal_captures();
+        }
         let all = self.pos.legal_moves();
         let mut captures: Vec<JsMove> = all.iter().filter(|m| m.is_capture()).copied().collect();
-        if q_ply >= MAX_Q_QUIET_FORCING_PLY {
-            return captures;
-        }
         let white = self.pos.white_to_move();
         let enemy_king = i32::from(self.pos.king_square(!white));
         let (kf, kr) = (enemy_king & 7, enemy_king >> 3);

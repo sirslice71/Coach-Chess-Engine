@@ -340,6 +340,54 @@ impl Pos {
         moves
     }
 
+    /// `legal_moves()` filtered to captures (including en passant), in the
+    /// same order, without converting the non-capturing moves.
+    pub fn legal_captures(&self) -> Vec<JsMove> {
+        let state = self.state();
+        let board = &state.board;
+        let us = board.side_to_move();
+        let mut targets = board.colors(!us);
+        if let Some(file) = board.en_passant() {
+            let rank = if us == Color::White {
+                cozy_chess::Rank::Sixth
+            } else {
+                cozy_chess::Rank::Third
+            };
+            targets |= cozy_chess::Square::new(file, rank).bitboard();
+        }
+        let mut moves = Vec::with_capacity(16);
+        board.generate_moves(|mut piece_moves| {
+            piece_moves.to &= targets;
+            for mv in piece_moves {
+                let mv = convert(state, mv);
+                if mv.is_capture() {
+                    moves.push(mv);
+                }
+            }
+            false
+        });
+        debug_assert!(
+            moves.iter().map(JsMove::key).eq(self
+                .legal_moves()
+                .iter()
+                .filter(|m| m.is_capture())
+                .map(JsMove::key)),
+            "capture generation drift"
+        );
+        moves
+    }
+
+    /// `legal_moves().len()` without building the list.
+    pub fn legal_move_count(&self) -> usize {
+        let mut count = 0;
+        self.board().generate_moves(|piece_moves| {
+            count += piece_moves.len();
+            false
+        });
+        debug_assert_eq!(count, self.legal_moves().len(), "move count drift");
+        count
+    }
+
     pub fn has_legal_move(&self) -> bool {
         self.board().generate_moves(|_| true)
     }
