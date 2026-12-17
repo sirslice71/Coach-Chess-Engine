@@ -4,6 +4,22 @@ The first deliberate strength change after full parity. The user chose it on
 2026-12-17 (Muse's research item A1, pawn correction history first, one change
 per test).
 
+## How to run it
+
+1. Download the `coach3-pack-engines` zip from the CI run and unzip it into
+   its own folder.
+2. Double-click `RUN_CORRHIST_PACK.cmd`, or from PowerShell in that folder run
+   `powershell -NoProfile -ExecutionPolicy Bypass -File .\run_corrhist_pack.ps1`.
+3. The script looks for `fastchess.exe` and `8moves_v3.pgn` next to the folder
+   and in Desktop, Downloads and Documents, and asks for the path if it can't
+   find them (or pass `-FastChess <path> -Book <path>`).
+4. It plays 2 games first and prints the first `go` command, which should show
+   `wtime 10100`, then waits for Enter before the 1,500 games. Use
+   `-Concurrency N` to change the 18 games at once.
+5. Results go to `matches\corrhist_vs_baseline_10p01` (`games.pgn`,
+   `match.log`, `SUMMARY.txt` with the pass/retest/reject verdict). Running the
+   script again resumes a stopped match.
+
 ## The two engines
 
 Both are `coach2-uci` builds with profile-guided optimisation at x86-64-v3
