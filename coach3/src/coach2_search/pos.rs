@@ -725,7 +725,9 @@ impl Pos {
     /// Sound material-only dead positions; deliberately not a fortress solver.
     pub fn insufficient_material(&self) -> bool {
         let board = self.board();
-        if !(board.pieces(Piece::Pawn) | board.pieces(Piece::Rook) | board.pieces(Piece::Queen)).is_empty() {
+        if !(board.pieces(Piece::Pawn) | board.pieces(Piece::Rook) | board.pieces(Piece::Queen))
+            .is_empty()
+        {
             return false;
         }
         let knights = board.pieces(Piece::Knight);

@@ -1774,8 +1774,16 @@ mod draw_fix_tests {
         assert_eq!(s.pos.halfmove(), 100);
         assert!(s.pos.in_check());
         assert!(!s.pos.has_legal_move());
-        assert_eq!(s.negamax(2, -INFINITY, INFINITY, 1, false, 0, false).expect("search completes"), -MATE + 1);
-        assert_eq!(s.quiescence(-INFINITY, INFINITY, 1, 0).expect("search completes"), -MATE + 1);
+        assert_eq!(
+            s.negamax(2, -INFINITY, INFINITY, 1, false, 0, false)
+                .expect("search completes"),
+            -MATE + 1
+        );
+        assert_eq!(
+            s.quiescence(-INFINITY, INFINITY, 1, 0)
+                .expect("search completes"),
+            -MATE + 1
+        );
         assert_eq!(s.best_move(2, &Options::default()).score, MATE);
     }
 
@@ -1799,8 +1807,16 @@ mod draw_fix_tests {
             for side in ["w", "b"] {
                 let mut s = search(&format!("7k/8/8/8/8/8/{pieces}/K7 {side} - - 0 1"));
                 assert!(s.pos.insufficient_material(), "{pieces} {side}");
-                assert_eq!(s.negamax(2, -INFINITY, INFINITY, 0, false, 0, false).expect("search completes"), 0);
-                assert_eq!(s.quiescence(-INFINITY, INFINITY, 0, 0).expect("search completes"), 0);
+                assert_eq!(
+                    s.negamax(2, -INFINITY, INFINITY, 0, false, 0, false)
+                        .expect("search completes"),
+                    0
+                );
+                assert_eq!(
+                    s.quiescence(-INFINITY, INFINITY, 0, 0)
+                        .expect("search completes"),
+                    0
+                );
                 assert_eq!(s.best_move(2, &Options::default()).score, 0);
             }
         }
@@ -1821,7 +1837,15 @@ mod draw_fix_tests {
     fn nonmate_rule50_still_draws() {
         let mut s = search("7k/8/6K1/8/8/8/8/Q7 b - - 100 1");
         assert!(s.pos.has_legal_move());
-        assert_eq!(s.negamax(2, -INFINITY, INFINITY, 1, false, 0, false).expect("search completes"), 0);
-        assert_eq!(s.quiescence(-INFINITY, INFINITY, 1, 0).expect("search completes"), 0);
+        assert_eq!(
+            s.negamax(2, -INFINITY, INFINITY, 1, false, 0, false)
+                .expect("search completes"),
+            0
+        );
+        assert_eq!(
+            s.quiescence(-INFINITY, INFINITY, 1, 0)
+                .expect("search completes"),
+            0
+        );
     }
 }
