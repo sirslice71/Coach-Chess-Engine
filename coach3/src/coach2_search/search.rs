@@ -1958,7 +1958,7 @@ mod time_manager_v2_tests {
             ),
             (
                 "middle-60plus2",
-                "r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9",
+                "r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R b KQkq - 6 9",
                 9.0,
                 "go wtime 60000 btime 60000 winc 2000 binc 2000",
             ),
@@ -1983,14 +1983,14 @@ mod time_manager_v2_tests {
             else {
                 panic!("expected clock mode")
             };
-            let (_, options) = plan.search(0.0, &settings).unwrap();
+            let (depth, options) = plan.search(0.0, &settings).unwrap();
             assert!(options.time_manager_v2);
             let mut search = Search::new(pos, 1);
             search.virtual_clock = Some(VirtualClock {
                 base_ms: 0.0,
                 ms_per_node: 0.01,
             });
-            let result = search.best_move(10, &options);
+            let result = search.best_move(depth, &options);
             assert!(result.best.is_some());
             assert!(!search.time_v2_trace.is_empty());
             for (depth, [share, nodes, falling, soft, hard], visits) in &search.time_v2_trace {

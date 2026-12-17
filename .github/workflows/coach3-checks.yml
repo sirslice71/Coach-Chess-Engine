@@ -244,7 +244,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Opening-variety checker sentinels failed' }
           node scripts/opening_variety_reference.mjs ../.coach2-reference artifacts/coach2-search-cloud/opening-reference.json
           if ($LASTEXITCODE -ne 0) { throw 'Released opening reference failed' }
-          python scripts/verify_opening_variety.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --reference artifacts/coach2-search-cloud/opening-reference.json --report artifacts/coach2-search-cloud/opening-parity.json
+          python scripts/verify_time_manager_uci.py --opening --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --reference artifacts/coach2-search-cloud/opening-reference.json --report artifacts/coach2-search-cloud/opening-parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Opening-variety parity failed' }
 
       - name: Default-off option contract and bounded V2 clock samples
