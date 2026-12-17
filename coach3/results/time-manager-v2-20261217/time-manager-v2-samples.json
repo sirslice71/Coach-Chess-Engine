@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "branch": "codex/coach3-time-mgmt",
+  "base": "ac182039e4f7a2fd23cf1833cb71c819cbf98a4c",
+  "testedSource": "29d75b55d365ac16d0b28c000f32e8ccc597da35",
+  "ci": {
+    "run": 50142617595,
+    "job": 154618702513,
+    "conclusion": "success",
+    "artifact": 17160910801,
+    "rustTestExecutions": 1271,
+    "newRustTests": 7,
+    "optionContractTests": 2,
+    "offParity": {
+      "standard": {
+        "search": 37,
+        "clock": 815,
+        "uci": 327,
+        "vclock": 280
+      },
+      "pgo": {
+        "search": 37,
+        "clock": 815,
+        "uci": 327,
+        "vclock": 280
+      },
+      "newBehavioralMismatches": 0,
+      "handshake": "Exact existing options plus exactly one new default-false TimeManagerV2 declaration; original verifiers unchanged."
+    }
+  },
+  "constants": {
+    "minimumDepth": 3,
+    "dominantShare": 0.9,
+    "lowShare": 0.5,
+    "dominantFactor": 0.75,
+    "lowShareFactor": 1.15,
+    "dropCpDivisor": 200,
+    "maxFallingFactor": 1.5,
+    "hardFraction": 0.95
+  },
+  "model": {
+    "clock": "existing base + main-search nodes * 0.01 ms",
+    "hashMb": 1,
+    "rootEffort": "Main-search + quiescence visits for each root move, including aspiration and PVS retries in the current completed depth.",
+    "scope": "Deterministic correctness examples, not wall-clock performance or strength measurements."
+  },
+  "samples": [
+    {
+      "id": "start-10plus01",
+      "depth": 3,
+      "initialSoftMs": 88,
+      "hardMs": 160,
+      "share": 0.19954128440366972,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1,
+      "softMs": 131.56,
+      "rootVisits": 1308
+    },
+    {
+      "id": "start-10plus01",
+      "depth": 4,
+      "initialSoftMs": 88,
+      "hardMs": 160,
+      "share": 0.24851876234364714,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.315,
+      "softMs": 113.11629999999998,
+      "rootVisits": 3038
+    },
+    {
+      "id": "start-10plus01",
+      "depth": 5,
+      "initialSoftMs": 88,
+      "hardMs": 160,
+      "share": 0.8077582511787398,
+      "nodeFactor": 0.8422417488212601,
+      "fallingFactor": 1,
+      "softMs": 62.999682811830255,
+      "rootVisits": 4666
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 3,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.5771592304543594,
+      "nodeFactor": 1.0728407695456406,
+      "fallingFactor": 1,
+      "softMs": 3135.827742120344,
+      "rootVisits": 2443
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 4,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.2549097401309264,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.225,
+      "softMs": 2692.318475,
+      "rootVisits": 5041
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 5,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.8119188503803888,
+      "nodeFactor": 0.8380811496196112,
+      "fallingFactor": 1,
+      "softMs": 1601.6904082840238,
+      "rootVisits": 4732
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 6,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.4253427998482467,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.17,
+      "softMs": 1815.13332,
+      "rootVisits": 18451
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 7,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.5080557117808582,
+      "nodeFactor": 1.1419442882191417,
+      "fallingFactor": 1.005,
+      "softMs": 1548.2311651920465,
+      "rootVisits": 30227
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 8,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.5502342255494133,
+      "nodeFactor": 1.0997657744505867,
+      "fallingFactor": 1.04,
+      "softMs": 1542.9731411794123,
+      "rootVisits": 132778
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 9,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.42150118731059333,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1,
+      "softMs": 3361.3579999999997,
+      "rootVisits": 253093
+    },
+    {
+      "id": "middle-60plus2",
+      "depth": 10,
+      "initialSoftMs": 2248.4,
+      "hardMs": 4088,
+      "share": 0.29368802992286097,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.005,
+      "softMs": 3378.16479,
+      "rootVisits": 321627
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 3,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.4507042253521127,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1,
+      "softMs": 3084.89225,
+      "rootVisits": 710
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 4,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.3412343470483005,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.045,
+      "softMs": 4930.3836725,
+      "rootVisits": 2236
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 5,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.27821782178217824,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.12,
+      "softMs": 3455.0793200000003,
+      "rootVisits": 3030
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 6,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.3607515657620042,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1,
+      "softMs": 3084.89225,
+      "rootVisits": 4790
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 7,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.575848669257277,
+      "nodeFactor": 1.074151330742723,
+      "fallingFactor": 1,
+      "softMs": 2033.948510814576,
+      "rootVisits": 13639
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 8,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.2688858171531439,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.205,
+      "softMs": 5451.099999999999,
+      "rootVisits": 62216
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 9,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.559364786909697,
+      "nodeFactor": 1.090635213090303,
+      "fallingFactor": 1.055,
+      "softMs": 3086.5558111682953,
+      "rootVisits": 45591
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 10,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.2135198638831123,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1.085,
+      "softMs": 5119.1064925,
+      "rootVisits": 111081
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 11,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.5633019089344391,
+      "nodeFactor": 1.0866980910655608,
+      "fallingFactor": 1,
+      "softMs": 2915.0839297547327,
+      "rootVisits": 102256
+    },
+    {
+      "id": "ending-120plus1",
+      "depth": 12,
+      "initialSoftMs": 3155.9,
+      "hardMs": 5738,
+      "share": 0.37205733683796066,
+      "nodeFactor": 1.15,
+      "fallingFactor": 1,
+      "softMs": 4718.0705,
+      "rootVisits": 469855
+    }
+  ],
+  "stops": [
+    {
+      "id": "start-10plus01",
+      "hardMs": 160,
+      "elapsedMs": 160,
+      "depth": 5,
+      "stop": "hard"
+    },
+    {
+      "id": "middle-60plus2",
+      "hardMs": 4088,
+      "elapsedMs": 4088,
+      "depth": 10,
+      "stop": "hard"
+    },
+    {
+      "id": "ending-120plus1",
+      "hardMs": 5738,
+      "elapsedMs": 5738,
+      "depth": 12,
+      "stop": "hard"
+    }
+  ],
+  "hardLimit": {
+    "allocation": "Hard budget and Move Overhead unchanged. Enabled adaptive soft target never exceeds 95% of hard span.",
+    "samples": "All three searches stopped exactly at hard; unit assertion allows at most one 0.01-ms virtual tick plus floating-point tolerance.",
+    "realTime": "Cooperative per-entry polling is not an OS scheduling or non-preemptible-work guarantee."
+  },
+  "sprt": {
+    "clockSeconds": 10,
+    "incrementSeconds": 0.1,
+    "h0Elo": 0,
+    "h1Elo": 5,
+    "alpha": 0.05,
+    "beta": 0.05,
+    "confirmationClockSeconds": 120,
+    "confirmationIncrementSeconds": 1,
+    "confirmationGamesSuggested": 400,
+    "controls": "Same binary/build, Hash 256, one core; option false versus true; paired openings, colors swapped; opening variety/books disabled; independent confirmation openings."
+  }
+}
