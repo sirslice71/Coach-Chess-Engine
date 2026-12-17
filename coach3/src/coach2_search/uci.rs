@@ -4,9 +4,12 @@
 //!
 //! Synchronous like the released session: a search runs to its own
 //! deadlines and `stop` is a no-op. Scores are printed from the side to
-//! move, mates as `mate N`. Unreachable FENs that the board parser refuses
-//! answer `info string` plus `bestmove 0000`, as the released stdin loop
-//! does for any command that throws.
+//! move, mates as `mate N`. Other commands that throw answer `info string`
+//! plus `bestmove 0000`, as the released stdin loop does. A refused
+//! `position` command (bad FEN, illegal move, unsupported form) is the one
+//! deliberate exception (user decision, 2026-12-17): it prints nothing, and
+//! the next `go` answers `info string No valid position...` and
+//! `bestmove 0000`, so a GUI never sees a bestmove it did not ask for.
 
 use super::clock::{
     js_parse_int, soft_iteration_fraction, tracked_full_move_number, ClockSession, ClockSettings,
@@ -35,10 +38,11 @@ pub struct UciSession {
     opening: Opening,
     full_move_number: f64,
     clock: ClockSession,
-    /// False after a `position fen` that the board parser refused, until the
-    /// next accepted `position`. Released JS would have searched such a FEN;
-    /// here `go` answers `bestmove 0000` instead of searching the previous
-    /// position.
+    /// False after any refused `position` command (FEN the board parser
+    /// refuses, illegal move, unsupported form), until the next accepted
+    /// `position` or `ucinewgame`. Released JS would have searched the
+    /// previous or partly applied position; here `go` answers
+    /// `bestmove 0000` instead (user decision, 2026-12-17).
     position_valid: bool,
     pub quit_requested: bool,
     /// `setoption name Telemetry`: print released `formatTimingTelemetry`
@@ -219,7 +223,10 @@ impl UciSession {
             }
             "setoption" => self.set_option(&tokens[1..]),
             "position" => {
-                self.position(&tokens[1..])?;
+                // Silent on refusal; the next `go` reports it.
+                if self.position(&tokens[1..]).is_err() {
+                    self.position_valid = false;
+                }
                 Vec::new()
             }
             "go" => self.go(&tokens)?,
@@ -580,36 +587,33 @@ mod tests {
         assert_eq!(run(&mut s, "isready"), vec!["readyok"]);
         assert!(run(&mut s, "stop").is_empty());
         assert_eq!(run(&mut s, "go infinite")[1], "bestmove 0000");
-        assert_eq!(run(&mut s, "position foo")[1], "bestmove 0000");
-        assert_eq!(
-            run(&mut s, "position startpos moves e2e5")[1],
-            "bestmove 0000"
-        );
-        // An unreachable FEN that released JS accepts is refused here.
-        assert_eq!(
-            run(
-                &mut s,
-                "position fen 4B3/1P5P/8/PBQ5/K6P/P3k3/P2P1P2/8 b - - 0 1"
-            )[1],
-            "bestmove 0000"
-        );
-        // A refused FEN must not leave the previous position searchable.
-        assert_eq!(
-            run(&mut s, "go depth 1"),
-            vec![
-                "info string No valid position: the last position command was refused",
-                "bestmove 0000"
-            ]
-        );
+        // A refused position prints nothing (user decision, 2026-12-17), and
+        // the next `go` reports it instead of searching another position.
+        let no_position = vec![
+            "info string No valid position: the last position command was refused",
+            "bestmove 0000",
+        ];
+        for refused in [
+            "position foo",
+            "position startpos moves e2e5",
+            "position startpos moves e2e4 e7e5 e1e3",
+            // An unreachable FEN that released JS accepts is refused here.
+            "position fen 4B3/1P5P/8/PBQ5/K6P/P3k3/P2P1P2/8 b - - 0 1",
+        ] {
+            run(&mut s, "position startpos");
+            assert!(run(&mut s, refused).is_empty(), "{refused}");
+            assert_eq!(run(&mut s, "go depth 1"), no_position, "{refused}");
+            assert_eq!(run(&mut s, "go depth 1"), no_position, "{refused}");
+        }
         run(&mut s, "position startpos");
+        assert_ne!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
+        run(&mut s, "position foo");
+        run(&mut s, "ucinewgame");
         assert_ne!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
         // Kings on touching squares pass cozy-chess but would let the side to
         // move capture a king; refuse them instead of crashing in eval.
-        let refused = run(&mut s, "position fen 8/8/8/8/8/8/4k3/4K3 w - - 0 1");
-        assert!(refused[0].starts_with("info string invalid FEN"));
-        assert!(refused[0].contains("adjacent kings"));
-        assert_eq!(refused[1], "bestmove 0000");
-        assert_eq!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
+        assert!(run(&mut s, "position fen 8/8/8/8/8/8/4k3/4K3 w - - 0 1").is_empty());
+        assert_eq!(run(&mut s, "go depth 1"), no_position);
         assert_eq!(run(&mut s, "isready"), vec!["readyok"]);
         run(&mut s, "position fen 8/8/8/8/8/4k3/8/4K3 w - - 0 1");
         assert_ne!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");

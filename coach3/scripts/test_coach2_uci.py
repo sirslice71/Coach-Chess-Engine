@@ -1,6 +1,6 @@
 """Sentinels for the Coach2 UCI front-end parity gate."""
 import unittest
-from verify_coach2_uci import compare, coverage, parse_script, read_reference
+from verify_coach2_uci import NO_POSITION, RefusedPositionPolicy, compare, coverage, parse_script, read_reference
 
 
 def row(mode="exact", row_id="u1"):
@@ -79,6 +79,27 @@ class UciGateTests(unittest.TestCase):
                 coverage(refs + extras[:drop] + extras[drop + 1:])
         with self.assertRaises(ValueError):
             coverage(refs[2:] + extras)
+
+    def test_refused_position_policy_is_explicit_and_bounded(self):
+        policy = RefusedPositionPolicy()
+        refused = ["info string Unsupported position command: foo", "bestmove 0000"]
+        self.assertIsNone(policy.expect("go depth 2", SEARCHED))
+        self.assertEqual(policy.expect("position foo", refused), ([], "refused position is silent"))
+        self.assertEqual(policy.expect("go depth 2", SEARCHED)[0], NO_POSITION)
+        self.assertIsNone(policy.expect("setoption name Hash value 1", []))
+        self.assertEqual(policy.expect("go movetime 5", SEARCHED)[0], NO_POSITION)
+        self.assertIsNone(policy.expect("position startpos", []))
+        self.assertIsNone(policy.expect("go depth 2", SEARCHED))
+        policy.expect("position foo", refused)
+        self.assertIsNone(policy.expect("ucinewgame", []))
+        self.assertIsNone(policy.expect("go depth 2", SEARCHED))
+        # Only the released two-line refusal shape triggers the policy.
+        self.assertIsNone(policy.expect("position startpos", ["info string x"]))
+        self.assertIsNone(policy.expect("go depth 2", SEARCHED))
+        # The policy expectation is compared exactly: the released lines fail.
+        lines, _ = RefusedPositionPolicy().expect("position foo", refused)
+        self.assertIsNotNone(compare(row(), ref(lines), refused))
+        self.assertIsNone(compare(row(), ref(lines), []))
 
 
 if __name__ == "__main__":

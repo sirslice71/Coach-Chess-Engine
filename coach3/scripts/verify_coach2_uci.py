@@ -14,6 +14,13 @@ Modes:
   the reference also has no move.
 - options: all released option lines and their order must match exactly.
 Both sessions explicitly disable OpeningVariety for these search-only gates.
+
+One deliberate Coach3 policy difference (user decision, 2026-12-17) is
+applied to the reference, never waived: a refused `position` command, which
+released 2.0.0 answers with an info string and an unprompted `bestmove 0000`,
+prints nothing in Coach3; every `go` after it, until an accepted `position`
+or `ucinewgame`, answers NO_POSITION exactly. The report lists every row the
+policy touched under "policyRows".
 """
 from __future__ import annotations
 
@@ -33,6 +40,31 @@ MODES = ("exact", "shape", "options")
 NOT_PORTED = ()
 INFO = re.compile(r"^info depth \d+ score (cp|mate) -?\d+( lowerbound| upperbound)? nodes \d+( pv( [a-h][1-8][a-h][1-8][nbrq]?)+)?$")
 TIMEOUT_S = 120
+NO_POSITION = ["info string No valid position: the last position command was refused", "bestmove 0000"]
+
+
+class RefusedPositionPolicy:
+    """Coach3's expected answer where it deliberately differs from 2.0.0."""
+
+    def __init__(self) -> None:
+        self.refused = False
+
+    def expect(self, command: str, ref_lines: list[str]) -> tuple[list[str], str] | None:
+        """Return (expected lines, reason) for a policy row, else None."""
+        word = command.split()[0] if command.split() else ""
+        if word == "position":
+            if (len(ref_lines) == 2 and ref_lines[0].startswith("info string ")
+                    and ref_lines[1] == "bestmove 0000"):
+                self.refused = True
+                return [], "refused position is silent"
+            self.refused = False
+            return None
+        if word == "ucinewgame":
+            self.refused = False
+            return None
+        if word == "go" and self.refused:
+            return list(NO_POSITION), "go after a refused position"
+        return None
 
 
 def require(condition: bool, message: str) -> None:
@@ -143,6 +175,8 @@ def compare(row: dict, ref: dict, got: list[str]) -> str | None:
 
 def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
     mismatches = []
+    policy_rows = []
+    policy = RefusedPositionPolicy()
     counts = {mode: 0 for mode in MODES}
     nonempty = 0
     engine = None
@@ -155,16 +189,25 @@ def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
                 engine = Engine(executable)
                 require(engine.ask("setoption name OpeningVariety value false") == [], "Disable opening variety for deterministic search gate")
                 current = row["session"]
+                policy = RefusedPositionPolicy()
             got = engine.ask(row["command"])
             counts[row["mode"]] += 1
             nonempty += bool(ref["lines"])
-            problem = compare(row, ref, got)
+            expected = policy.expect(row["command"], ref["lines"])
+            if expected is None:
+                problem = compare(row, ref, got)
+            else:
+                lines, reason = expected
+                policy_rows.append({"id": row["id"], "command": row["command"], "reason": reason,
+                                    "released": ref["lines"], "coach3": lines})
+                problem = compare({**row, "mode": "exact"}, {**ref, "lines": lines}, got)
             if problem:
                 mismatches.append({"id": row["id"], "command": row["command"], "problem": problem})
     finally:
         if engine:
             engine.close()
-    return {"rows": len(rows), "modes": counts, "answeredCommands": nonempty, "mismatches": mismatches}
+    return {"rows": len(rows), "modes": counts, "answeredCommands": nonempty, "mismatches": mismatches,
+            "policyRows": policy_rows}
 
 
 def coverage(refs: list[dict]) -> None:
@@ -203,6 +246,7 @@ def main() -> int:
     Path(args.report).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     summary = {k: result[k] for k in ("status", "rows", "modes", "answeredCommands")}
     summary["mismatches"] = len(result["mismatches"])
+    summary["policyRows"] = len(result["policyRows"])
     print(json.dumps(summary, indent=2))
     for item in result["mismatches"][:10]:
         print(json.dumps(item), file=sys.stderr)

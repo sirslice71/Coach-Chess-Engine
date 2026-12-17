@@ -78,7 +78,12 @@ moves ...`, `go` and `quit`. `position` resets both tables to fresh, as the
 released fast-position mode does; Clear Hash keeps the table age. Output is
 the released single `info depth .. score cp|mate .. [bound] nodes .. pv ..`
 line with a side-to-move score, then `bestmove`; errors print `info string`
-and `bestmove 0000`, as uci.js does.
+and `bestmove 0000`, as uci.js does, except a refused `position` command,
+which by the user's 2026-12-17 decision prints nothing; every later `go`,
+until an accepted `position` or `ucinewgame`, answers `info string No valid
+position: the last position command was refused` and `bestmove 0000`. Both
+verifiers apply this as an explicit policy row (listed under `policyRows`),
+never as a waiver.
 
 `scripts/coach2_uci_reference.mjs` sends `reference-inputs/coach2-uci-script.tsv`
 (327 commands: 4 seeded game sessions sampled from the clock set plus an edge
@@ -88,8 +93,8 @@ requires every response line to be identical on 316 rows (go depth, depth-1
 shortcuts, terminal positions, errors, option rejections). The 10 timed rows
 are checked for shape and a legal best move only, because wall-clock stops
 depend on machine speed. The `uci` answer must list every released option
-except the unported OpeningVariety, OpeningCaroD5 and OpeningWeights
-(Telemetry is ported; see the ledger's Telemetry entry). Local and CI (run 49935406218, job 153909479149): PASS, 0
+in released order (OpeningVariety, OpeningCaroD5, OpeningWeights and
+Telemetry are ported; see OPENING-VARIETY-PORT.md and the ledger). Local and CI (run 49935406218, job 153909479149): PASS, 0
 mismatches. Sentinels: `test_coach2_uci.py`. First comparison with released
 Coach2: [COACH2-COMPARISON-RESULT.md](COACH2-COMPARISON-RESULT.md).
 
@@ -98,9 +103,12 @@ Coach2: [COACH2-COMPARISON-RESULT.md](COACH2-COMPARISON-RESULT.md).
 - Timed search is not compared end to end: plans match, but wall-clock stops
   depend on machine speed, so node-level parity is only checked at fixed depth.
 - The search lab uses 32 MB hash; `coach2-uci` uses the released 256 MB default.
-- Rust refuses unreachable FENs that the released JS accepts. `coach2-uci` answers them with `info string
-  invalid FEN ...` and `bestmove 0000` and keeps the previous position. Games
-  from legal openings cannot reach such positions.
+- Rust refuses unreachable FENs that the released JS accepts (and positions
+  with touching kings). Like any refused `position`, they print nothing and
+  leave no position to search, so `go` answers `bestmove 0000`. Games from
+  legal openings cannot reach such positions.
 - No lowerbound/upperbound UCI line occurred in the script, so the bound
   suffix is ported but not yet compared against the released output.
-- OpeningVariety is not ported. No strength claim and no default change.
+- OpeningVariety's random draw uses process-seeded `RandomState`, not
+  2.0.0's `Math.random` sequence (see OPENING-VARIETY-PORT.md). No strength
+  claim and no default change.
