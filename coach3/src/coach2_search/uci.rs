@@ -32,6 +32,11 @@ pub struct UciSession {
     search: Search,
     full_move_number: f64,
     clock: ClockSession,
+    /// False after a `position fen` that the board parser refused, until the
+    /// next accepted `position`. Released JS would have searched such a FEN;
+    /// here `go` answers `bestmove 0000` instead of searching the previous
+    /// position.
+    position_valid: bool,
     pub quit_requested: bool,
 }
 
@@ -62,6 +67,7 @@ impl UciSession {
             search: Search::new(pos, hash_mb),
             full_move_number: 1.0,
             clock: ClockSession::new(ClockSettings::default()),
+            position_valid: true,
             quit_requested: false,
         }
     }
@@ -149,7 +155,11 @@ impl UciSession {
     }
 
     fn reset(&mut self, fen: &str) -> Result<(), String> {
-        let pos = Pos::from_fen(fen).map_err(|e| format!("invalid FEN {fen}: {e:?}"))?;
+        let pos = Pos::from_fen(fen).map_err(|e| {
+            self.position_valid = false;
+            format!("invalid FEN {fen}: {e:?}")
+        })?;
+        self.position_valid = true;
         self.full_move_number = fen
             .split_whitespace()
             .nth(5)
@@ -258,6 +268,9 @@ impl UciSession {
     }
 
     fn go(&mut self, tokens: &[&str]) -> Result<Vec<String>, String> {
+        if !self.position_valid {
+            return Err("No valid position: the last position command was refused".to_string());
+        }
         let plan = self
             .clock
             .plan(&self.search.pos, self.full_move_number, tokens);
@@ -360,6 +373,16 @@ mod tests {
             )[1],
             "bestmove 0000"
         );
+        // A refused FEN must not leave the previous position searchable.
+        assert_eq!(
+            run(&mut s, "go depth 1"),
+            vec![
+                "info string No valid position: the last position command was refused",
+                "bestmove 0000"
+            ]
+        );
+        run(&mut s, "position startpos");
+        assert_ne!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
         assert_eq!(
             run(&mut s, "setoption name SoftIterationPct value x"),
             vec!["info string SoftIterationPct rejected: x"]

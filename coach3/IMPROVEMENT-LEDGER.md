@@ -830,7 +830,7 @@ Next hot spots: full::evaluate body 24.8%, legal_moves 13%, SEE exchange 7.3%, f
 ### Step 6 Cycle 4: Capture-Only Move Generation
 Quiescence beyond the quiet-forcing ply and the lazy capture stage in negamax now call Pos::legal_captures (cozy-chess generation masked to enemy pieces plus the en passant square, then the same is_capture filter, same order) instead of converting every legal move; the quiet-check reply count uses Pos::legal_move_count. Debug builds assert both equal the old legal_moves-based results.
 Transparent evidence (local): debug lab on 147 jobs capped at depth 5 with no drift assertion and output identical to before; release verify_coach2_search.py PASS on the 37 CI jobs and Muse's 110 lab jobs; release lab output byte-identical to control; fmt, clippy (four feature sets), tests clean.
-Speed: callgrind on 12 jobs 3.787e9 -> 3.511e9 instructions (7.3% fewer). Wall time on the 147-job lab was within noise on this host (11.30 s vs 11.28 s mean of 6). Kept as a deterministic instruction reduction, not claimed as a wall-time gain. Rejected: a fixed-size SEE gains buffer cut 1.6% of instructions but measured slower in wall time, so it was not kept.
+Speed: callgrind on 12 jobs 3.787e9 -> 3.511e9 instructions (7.3% fewer). Wall time on the 147-job lab was within noise on this host (11.30 s vs 11.28 s mean of 6). Kept as a deterministic instruction reduction, not claimed as a wall-time gain. CI: verified by run49956586032/job153981176772 SUCCESS. Rejected: a fixed-size SEE gains buffer cut 1.6% of instructions but measured slower in wall time, so it was not kept.
 
 ### Receipt: Muse Report 06 Conformance Pack Against coach2-uci
 Muse's report 06 pack (built from released 2.0.0, OpeningVariety off where it matters) was run locally against the current coach2-uci build (cycle 4 source, local checker run, not CI). Data only; nothing from the pack is committed.
@@ -841,3 +841,12 @@ UCI transcripts (check_uci.py, 136 transcripts): 7,377 fields pass. Every remain
 - Without the Telemetry line, clock budgets are UNOBSERVABLE to the checker, and its mate-in-one and single-move bestmove fields project as missing; replaying those transcripts by hand gives the released moves (b1b8, h1g2), and the budgets are covered by the clock-plan check above.
 - OpeningVariety transcripts fail as expected (not ported).
 All go depth, position, hash and TT-persistence transcripts on default settings match released 2.0.0 exactly.
+
+### Step 6 Cycle 5: Shared Pawn Maps And Presized Move Buckets
+evaluate now builds the pawn attack maps once and passes them to outposts and threats (each rebuilt them before). StagedPicker sizes its forcing and quiet buckets before filling them, which removes the Vec regrowth that callgrind showed at 2.5% of instructions.
+Transparent evidence (local): release verify_coach2_search.py PASS on the 37 CI jobs and Muse's 110 lab jobs; release lab output byte-identical to control; fmt, clippy (four feature sets), release tests (123) and debug coach2-eval tests (111) clean.
+Speed: callgrind on 12 jobs 3.511e9 -> 3.429e9 instructions (2.4% fewer); 147-job lab mean 10.90 s -> 10.56 s over 6 interleaved runs (about 3%).
+
+### UCI Fix: A Refused FEN No Longer Leaves The Previous Position Searchable
+Reported by Muse (report 08 section 5) and reproduced here: after `position fen` with an impossible board (side not to move in check), coach2-uci printed the refusal and `bestmove 0000` but kept the previous position, so the next `go` searched and played a move for the old position. Now a refused FEN marks the session as having no valid position and the next `go` answers `info string No valid position: the last position command was refused` and `bestmove 0000` until a position is accepted. Only FENs that released JS would accept but Rust refuses are affected (an existing documented divergence); unsupported position commands and illegal moves keep released behaviour. The `bestmove 0000` printed after any failing command is kept, because the released stdin loop does the same and the parity gate and Muse's transcripts check it.
+Evidence (local): unit test in uci.rs; verify_coach2_uci.py 327 commands, 0 mismatches against a fresh frozen-JS export; test_coach2_uci.py OK; release tests 123 pass.
