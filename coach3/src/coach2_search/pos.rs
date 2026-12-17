@@ -5,6 +5,7 @@
 //! black negative. Legal moves come from cozy-chess; everything Coach2's
 //! search observes (hash, en-passant square, repetition stack, mailbox)
 //! follows the released JavaScript board.
+use crate::coach2_eval;
 use cozy_chess::{Board, Color, Move, Piece, Square};
 use std::sync::LazyLock;
 
@@ -183,6 +184,9 @@ pub struct State {
     pub ep: i8,
     pub hash: u64,
     pub halfmove: u32,
+    /// Released `[midgame, endgame]` piece-square sums, White-relative, kept
+    /// up to date by `make` alongside the Zobrist key.
+    pub piece_squares: (i32, i32),
 }
 
 impl State {
@@ -202,7 +206,15 @@ impl State {
             hash ^= z.ep[(self.ep & 7) as usize];
         }
         self.hash = hash;
+        self.piece_squares = coach2_eval::piece_square_sums(&self.board);
     }
+}
+
+/// Adds (or, with `sign` = -1, removes) one piece's piece-square terms.
+fn shift_piece_squares(sums: &mut (i32, i32), piece: i8, square: usize, sign: i32) {
+    let [midgame, endgame] = coach2_eval::PIECE_SQUARE_A8[piece_index(piece)][square];
+    sums.0 += sign * midgame;
+    sums.1 += sign * endgame;
 }
 
 /// Coach2 board: copy-make state stack plus the released repetition stack.
@@ -258,6 +270,7 @@ impl Pos {
             ep,
             hash: 0,
             halfmove,
+            piece_squares: (0, 0),
         };
         state.rehash();
         let rep = vec![state.hash];
@@ -416,7 +429,9 @@ impl Pos {
         next.board.play_unchecked(mv.cozy);
         let from = mv.from as usize;
         let to = mv.to as usize;
+        let mut sums = next.piece_squares;
         hash ^= z.pieces[piece_index(mv.piece)][from];
+        shift_piece_squares(&mut sums, mv.piece, from, -1);
         next.sq[from] = EMPTY;
         let placed = if mv.is_promotion() {
             mv.promoted
@@ -426,12 +441,15 @@ impl Pos {
         let captured = next.sq[to];
         if captured != EMPTY {
             hash ^= z.pieces[piece_index(captured)][to];
+            shift_piece_squares(&mut sums, captured, to, -1);
         }
         hash ^= z.pieces[piece_index(placed)][to];
+        shift_piece_squares(&mut sums, placed, to, 1);
         next.sq[to] = placed;
         if mv.is_en_passant() {
             let victim = if white { to + 8 } else { to - 8 };
             hash ^= z.pieces[piece_index(next.sq[victim])][victim];
+            shift_piece_squares(&mut sums, next.sq[victim], victim, -1);
             next.sq[victim] = EMPTY;
         }
         if mv.is_castle() {
@@ -442,6 +460,8 @@ impl Pos {
                 (from - 4, from - 1)
             };
             hash ^= z.pieces[piece_index(rook)][a] ^ z.pieces[piece_index(rook)][b];
+            shift_piece_squares(&mut sums, rook, a, -1);
+            shift_piece_squares(&mut sums, rook, b, 1);
             next.sq[a] = EMPTY;
             next.sq[b] = rook;
         }
@@ -462,11 +482,16 @@ impl Pos {
             hash ^= z.ep[(next.ep & 7) as usize];
         }
         next.hash = hash;
+        next.piece_squares = sums;
         #[cfg(debug_assertions)]
         {
-            let incremental = next.hash;
+            let incremental = (next.hash, next.piece_squares);
             next.rehash();
-            debug_assert_eq!(incremental, next.hash, "incremental Zobrist drift");
+            debug_assert_eq!(
+                incremental,
+                (next.hash, next.piece_squares),
+                "incremental Zobrist or piece-square drift"
+            );
         }
         self.rep.push(next.hash);
         self.moves_made += 1;

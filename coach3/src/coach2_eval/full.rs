@@ -15,7 +15,7 @@
 use super::terms::{
     bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
 };
-use super::{foundation, taper_symmetric, Foundation};
+use super::{foundation_with_piece_squares, piece_square_sums, taper_symmetric, Foundation};
 use cozy_chess::{BitBoard, Board, Color, Piece};
 
 // Released evalconstants.js defaults.
@@ -1528,7 +1528,13 @@ pub struct FullEvaluation {
 
 /// Released Evaluation.evaluate() with every default category, White-relative.
 pub fn evaluate(board: &Board) -> FullEvaluation {
-    let f = foundation(board);
+    evaluate_with_piece_squares(board, piece_square_sums(board))
+}
+
+/// `evaluate` given the board's midgame and endgame piece-square sums, for a
+/// caller that keeps them up to date move by move.
+pub fn evaluate_with_piece_squares(board: &Board, sums: (i32, i32)) -> FullEvaluation {
+    let f = foundation_with_piece_squares(board, sums);
     let js = Js::new(board, f.phase);
     let castling = castling_urgency(&js);
     let mut opening = Opening {

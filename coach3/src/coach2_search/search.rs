@@ -327,7 +327,9 @@ impl Search {
                 return score;
             }
         }
-        let score = coach2_eval::evaluate(self.pos.board()).total;
+        let state = self.pos.state();
+        let score =
+            coach2_eval::evaluate_with_piece_squares(&state.board, state.piece_squares).total;
         self.eval_cache[index] = Some((hash, score));
         score
     }

@@ -3,8 +3,8 @@ mod full;
 mod tables;
 mod terms;
 pub use full::{
-    evaluate, passed_pawn_squares, CastlingUrgency, FullEvaluation, Opening, Pawns, Position,
-    Tactics,
+    evaluate, evaluate_with_piece_squares, passed_pawn_squares, CastlingUrgency, FullEvaluation,
+    Opening, Pawns, Position, Tactics,
 };
 pub use terms::{
     bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
@@ -43,7 +43,70 @@ pub fn taper_symmetric(midgame: i32, endgame: i32, phase: i32) -> i32 {
 }
 
 /// Static material/phase/PST only. The full Coach2 evaluation is not ported yet.
+const fn build_piece_square_a8() -> [[[i32; 2]; 64]; 12] {
+    let mut table = [[[0i32; 2]; 64]; 12];
+    let mut code = 0;
+    while code < 12 {
+        let p = code % 6;
+        let white = code < 6;
+        let sign = if white { 1 } else { -1 };
+        let mut square = 0;
+        while square < 64 {
+            // The same table index the full sum below picks for this piece on
+            // released (a8 = 0) square `square`.
+            let index = if white == (p != 0) {
+                square ^ 56
+            } else {
+                square
+            };
+            table[code][square] = [
+                sign * MIDGAME[p][index] as i32,
+                sign * ENDGAME[p][index] as i32,
+            ];
+            square += 1;
+        }
+        code += 1;
+    }
+    table
+}
+
+/// Signed `[midgame, endgame]` piece-square contribution of one piece on a
+/// released a8-numbered square; `code` is 0..=5 for White pawn..king and
+/// 6..=11 for Black. Summing it over every piece gives `piece_square_sums`,
+/// which lets a board keep the sums up to date move by move.
+pub static PIECE_SQUARE_A8: [[[i32; 2]; 64]; 12] = build_piece_square_a8();
+
+/// The released midgame and endgame piece-square sums, White-relative.
+pub fn piece_square_sums(board: &Board) -> (i32, i32) {
+    let (mut midgame, mut endgame) = (0, 0);
+    for color in [Color::White, Color::Black] {
+        let white = color == Color::White;
+        let sign = if white { 1 } else { -1 };
+        for piece in Piece::ALL {
+            let p = piece as usize;
+            for square in board.colored_pieces(color, piece) {
+                let source_square = square as usize ^ 56;
+                let index = if white == (piece != Piece::Pawn) {
+                    source_square ^ 56
+                } else {
+                    source_square
+                };
+                midgame += sign * i32::from(MIDGAME[p][index]);
+                endgame += sign * i32::from(ENDGAME[p][index]);
+            }
+        }
+    }
+    (midgame, endgame)
+}
+
 pub fn foundation(board: &Board) -> Foundation {
+    foundation_with_piece_squares(board, piece_square_sums(board))
+}
+
+/// `foundation` given the board's midgame and endgame piece-square sums
+/// (equal to `piece_square_sums(board)`; debug builds check it).
+pub fn foundation_with_piece_squares(board: &Board, sums: (i32, i32)) -> Foundation {
+    debug_assert_eq!(sums, piece_square_sums(board), "piece-square sum drift");
     let mut result = Foundation {
         white_material: 0,
         black_material: 0,
@@ -72,18 +135,9 @@ pub fn foundation(board: &Board) -> Foundation {
                 result.black_material += MATERIAL[p] * count;
             }
             result.phase_units += PHASE_WEIGHT[p] * count;
-            for square in pieces {
-                let source_square = square as usize ^ 56;
-                let index = if white == (piece != Piece::Pawn) {
-                    source_square ^ 56
-                } else {
-                    source_square
-                };
-                result.midgame += sign * i32::from(MIDGAME[p][index]);
-                result.endgame += sign * i32::from(ENDGAME[p][index]);
-            }
         }
     }
+    (result.midgame, result.endgame) = sums;
     result.phase = result.phase_units.clamp(0, 24);
     result.piece_squares = taper_symmetric(result.midgame, result.endgame, result.phase);
     let w = counts[Color::White as usize];
