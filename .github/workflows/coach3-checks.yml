@@ -371,7 +371,7 @@ jobs:
         run: |
           rustup component add llvm-tools-preview --toolchain 1.100.1
           if ($LASTEXITCODE -ne 0) { throw 'llvm-tools-preview install failed' }
-          python scripts/build_pgo.py --cpu x86-64-v2
+          python scripts/build_pgo.py --cpu x86-64-v2 --parity
           if ($LASTEXITCODE -ne 0) { throw 'PGO build failed' }
           $pgo="$env:CARGO_TARGET_DIR/pgo-use/release"
           $failures=@()
@@ -386,37 +386,38 @@ jobs:
           Copy-Item "$env:CARGO_TARGET_DIR/pgo-build.json" artifacts/coach2-search-cloud/pgo-build.json
           if ($failures.Count -gt 0) { throw ('PGO parity failures: '+($failures -join ', ')) }
 
-      - name: Build the x86-64-v3 pack engines, baseline and correction history
+      - name: Build the x86-64-v3 match engine and the time-management pack
         run: |
-          python scripts/build_pgo.py --cpu x86-64-v3
-          if ($LASTEXITCODE -ne 0) { throw 'PGO v3 baseline build failed' }
+          python scripts/build_pgo.py --cpu x86-64-v3 --parity
+          if ($LASTEXITCODE -ne 0) { throw 'PGO v3 parity build failed' }
           $base="$env:CARGO_TARGET_DIR/pgo-use/release"
           $failures=@()
           python scripts/verify_coach2_search.py --executable "$base/coach2-search-lab.exe" --jobs reference-inputs/coach2-search-jobs.tsv --reference artifacts/coach2-search-cloud/reference.jsonl --report artifacts/coach2-search-cloud/pgo-v3-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'v3 search' }
-          python scripts/verify_coach2_uci.py --executable "$base/coach2-uci.exe" --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/pgo-v3-uci-parity.json
+          python scripts/verify_time_manager_uci.py --executable "$base/coach2-uci.exe" --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/pgo-v3-uci-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'v3 uci' }
-          if ($failures.Count -gt 0) { throw ('PGO v3 baseline parity failures: '+($failures -join ', ')) }
-          python scripts/build_pgo.py --cpu x86-64-v3 --corrhist
-          if ($LASTEXITCODE -ne 0) { throw 'PGO v3 correction history build failed' }
+          if ($failures.Count -gt 0) { throw ('PGO v3 parity failures: '+($failures -join ', ')) }
+          python scripts/build_pgo.py --cpu x86-64-v3
+          if ($LASTEXITCODE -ne 0) { throw 'PGO v3 match engine build failed' }
           $pack='artifacts/pack-engines'
           New-Item -ItemType Directory -Force -Path $pack | Out-Null
-          Copy-Item "$base/coach2-uci.exe" "$pack/coach3-baseline-v3.exe"
-          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-use/release/coach2-uci.exe" "$pack/coach3-corrhist-v3.exe"
-          Copy-Item "$env:CARGO_TARGET_DIR/pgo-build.json" "$pack/baseline-build.json"
-          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-build.json" "$pack/corrhist-build.json"
-          Copy-Item CORRHIST-PACK.md "$pack/README.md"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-use/release/coach2-uci.exe" "$pack/coach3-v3.exe"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-build.json" "$pack/build.json"
+          Copy-Item TIME-MANAGER-PACK.md "$pack/README.md"
           $tokens=$null; $parseErrors=$null
-          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/run_corrhist_pack.ps1).Path, [ref]$tokens, [ref]$parseErrors) | Out-Null
-          if ($parseErrors.Count -gt 0) { throw ('run_corrhist_pack.ps1 does not parse: '+($parseErrors -join '; ')) }
-          Copy-Item scripts/run_corrhist_pack.ps1 "$pack/run_corrhist_pack.ps1"
-          Copy-Item scripts/RUN_CORRHIST_PACK.cmd "$pack/RUN_CORRHIST_PACK.cmd"
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path scripts/run_pack.ps1).Path, [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -gt 0) { throw ('run_pack.ps1 does not parse: '+($parseErrors -join '; ')) }
+          Copy-Item scripts/run_pack.ps1 "$pack/run_pack.ps1"
+          Copy-Item scripts/RUN_TM2_PACK_10s.cmd "$pack/RUN_TM2_PACK_10s.cmd"
+          Copy-Item scripts/RUN_TM2_PACK_60s.cmd "$pack/RUN_TM2_PACK_60s.cmd"
           git rev-parse HEAD | Set-Content "$pack/SOURCE-COMMIT.txt"
+          $smoke = "uci`nsetoption name OpeningVariety value false`nsetoption name TimeManagerV2 value true`nucinewgame`nposition startpos`ngo wtime 10100 btime 10100 winc 100 binc 100`nisready`nquit`n" | & "$pack/coach3-v3.exe"
+          if (-not ($smoke -match '^bestmove [a-h][1-8]')) { throw 'Match engine smoke with TimeManagerV2 failed' }
 
       - name: Keep the pack engines
         uses: actions/upload-artifact@v4
         with:
-          name: coach3-pack-engines
+          name: coach3-tm2-pack
           path: coach3/artifacts/pack-engines/*
           retention-days: 30
           if-no-files-found: error

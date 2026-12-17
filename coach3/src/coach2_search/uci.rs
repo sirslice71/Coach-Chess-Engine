@@ -866,3 +866,39 @@ mod time_manager_v2_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod printed_line_tests {
+    use super::*;
+
+    /// Lichess pack game 524: the line read back from the table used to run
+    /// one move past a threefold repetition with the game's earlier moves.
+    const GAME_524: &str = "c2c4 e7e5 b1c3 d7d6 g1f3 f7f5 d2d4 e5e4 c1g5 g8f6 f3d2 f8e7 e2e3 e8g8 f1e2 c7c6 e1g1 c6c5 d4c5 d6c5 d2b3 b7b6 g5f4 b8c6 c3d5 c8b7 d5e7 c6e7 d1d6 d8d6 f4d6 f8e8 a2a4 a7a5 d6c7 f6d7 f1d1 b7c6 g2g4 h7h6 h2h3 a8a7 c7d6 f5g4 h3g4 d7f6 d6f4 a7d7 g4g5 d7d1 e2d1 h6g5 f4c7 e7c8 d1e2 e8e7 c7g3 e7d7 g3e5 c8d6 a1a3 g8f7 a3a1 d7d8 e5g3 f7e6 g1g2 e6d7 g3e5 d7c8 g2h2 d6f5 e5c3 g5g4 c3e5 d8e8 e5f4 e8h8 h2g1 f5h4 f4d6 h4f3 g1g2 f6d7 d6f4 d7e5 f4e5 f3e5 g2g3 h8f8 a1d1 c8b7 d1a1 b7c7 b3d2 e5f3 d2b1 f8d8 g3g4 f3g1 b1c3 g1e2 c3e2 d8d2 e2f4 d2f2 g4f5 f2b2 a1g1 c6a4 g1g7 c7d6 g7g6 d6d7 g6g7 d7e8 f5e4 b2b4 f4d5 b4c4 e4e5 b6b5 d5c7 e8d8 e5d6 d8c8 c7a6 c4c2 a6c5 c2d2 d6c6 c8d8 c6b6 d2e2 e3e4 a4c2 b6a5 c2e4 a5b5 e2g2 g7a7 e4f5 a7f7 f5g6 f7d7 d8c8 d7a7 c8b8 a7e7 g2b2 b5c4 b8c8 c4d4 b2d2 d4c4 c8d8 e7g7 g6f5 c4c3 d2d5 c3c4 d5d2 c4c3 d2c2 c3d4 d8e8 c5e4 f5e4 d4e4 c2e2 e4d5 e8f8 g7b7 f8e8 b7c7 e2d2 d5e6 e8d8 c7g7 d2e2 e6d6 e2d2 d6e6 d2e2 e6d6 e2d2 d6c6 d8e8 g7b7 e8d8 b7g7 d2c2 c6d5 c2d2 d5e5 d2d7 g7g4 d8c7 g4g2 d7d1 e5e6 d1a1 g2c2 c7d8 c2b2 d8c7 b2c2 c7b6 e6d5 a1d1 d5e5 b6b5 e5e6 b5b4 e6e5 d1d7 e5e4 b4b3 c2c8 d7e7 e4d4 e7d7 d4e3 d7e7 e3d4 e7d7";
+
+    #[test]
+    fn printed_line_stops_where_the_game_would_end() {
+        let mut session = UciSession::new(1);
+        session.handle_line("setoption name OpeningVariety value false");
+        session.handle_line("setoption name Hash value 16");
+        session.handle_line("ucinewgame");
+        session.handle_line(&format!("position startpos moves {GAME_524}"));
+        let lines = session.handle_line("go depth 12");
+        let mut checked = 0;
+        for line in lines.iter().filter(|l| l.starts_with("info depth")) {
+            let Some((_, pv)) = line.split_once(" pv ") else {
+                continue;
+            };
+            let mut pos = Pos::startpos();
+            for mv in GAME_524.split_whitespace() {
+                pos.apply_uci(mv).expect("game move");
+            }
+            let moves: Vec<&str> = pv.split_whitespace().collect();
+            for (i, mv) in moves.iter().enumerate() {
+                assert!(!pos.is_rule_draw(), "{line}: move {i} after the game ended");
+                pos.apply_uci(mv).expect("legal pv move");
+            }
+            checked += 1;
+        }
+        assert!(checked > 0);
+    }
+}

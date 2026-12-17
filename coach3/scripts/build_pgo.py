@@ -18,15 +18,18 @@ CPU level (-C target-cpu):
 --pext adds cozy-chess's PEXT sliding attacks; fast on Intel Haswell or later
 and AMD Zen 3 or later, slow on AMD Zen 1 and Zen 2. It needs x86-64-v3 or native.
 
---corrhist builds the experimental pawn correction history (feature
-coach3-corrhist), a deliberate change from released 2.0.0 for match testing
-only. Its stages use target/pgo-corrhist-* so both builds can sit side by side;
-its outputs are not expected to match the parity references.
+By default this builds the match engine, which includes pawn correction
+history (feature coach3-corrhist; made standard for matches by the user on
+2026-12-17 after it passed the 1,500-game pack). Its stages use
+target/pgo-corrhist-*, and its outputs are not expected to match the parity
+references. --parity builds the plain Coach 2 port instead (target/pgo-*),
+which CI checks against every strict parity gate. --corrhist is still accepted
+and means the default.
 
 Needs the llvm-profdata that matches rustc: `rustup component add llvm-tools-preview`
 (or set LLVM_PROFDATA).
 
-Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--corrhist] [--depth N]
+Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--parity] [--depth N]
 """
 from __future__ import annotations
 
@@ -103,16 +106,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cpu", choices=LEVELS, default="x86-64-v2")
     parser.add_argument("--pext", action="store_true")
+    parser.add_argument("--parity", action="store_true",
+                        help="build the plain Coach 2 port for the parity gates (no correction history)")
     parser.add_argument("--corrhist", action="store_true",
-                        help="build the experimental correction history (match testing only)")
+                        help="the match engine with correction history (the default)")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
         parser.error("--pext needs --cpu x86-64-v3 or native")
     if platform.machine().lower() not in ("x86_64", "amd64"):
         parser.error("these CPU levels are for x86-64 machines")
-    features = ("coach3-corrhist" if args.corrhist else "coach2-search") + (",pext" if args.pext else "")
-    stem = "pgo-corrhist" if args.corrhist else "pgo"
+    corrhist = not args.parity
+    if args.parity and args.corrhist:
+        parser.error("--parity and --corrhist cannot be combined")
+    features = ("coach3-corrhist" if corrhist else "coach2-search") + (",pext" if args.pext else "")
+    stem = "pgo-corrhist" if corrhist else "pgo"
     tool = profdata_tool()
     base = target_root()
     raw_dir = base / f"{stem}-profiles"

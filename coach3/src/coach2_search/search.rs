@@ -1223,7 +1223,9 @@ impl Search {
             };
             pv.push(mv);
             self.pos.make(&legal);
-            if !visited.insert(self.pos.hash()) {
+            // The game ends here (threefold with the game history, fifty
+            // moves or dead material), so the line must not go on.
+            if self.pos.is_rule_draw() || !visited.insert(self.pos.hash()) {
                 break;
             }
         }
