@@ -55,38 +55,69 @@ fn resolve(pos: &Pos, token: &str) -> Option<String> {
 
 /// ECMAScript whitespace (not Rust's larger Unicode White_Space set).
 pub fn is_space(c: char) -> bool {
-    c.is_ascii_whitespace() || c == '\u{b}'
-        || matches!(c, '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}'
-            | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
+    c.is_ascii_whitespace()
+        || c == '\u{b}'
+        || matches!(
+            c,
+            '\u{a0}' | '\u{1680}' | '\u{2000}'
+                ..='\u{200a}'
+                    | '\u{2028}'
+                    | '\u{2029}'
+                    | '\u{202f}'
+                    | '\u{205f}'
+                    | '\u{3000}'
+                    | '\u{feff}'
+        )
 }
 
 /// Convert an arbitrarily long radix integer with one ties-to-even rounding,
 /// rather than rounding after each digit (which can lose a later carry).
 fn radix_number(digits: &str, radix: u32) -> f64 {
-    if digits.is_empty() { return f64::NAN; }
+    if digits.is_empty() {
+        return f64::NAN;
+    }
     let width = radix.trailing_zeros();
     let (mut top, mut bits, mut guard, mut sticky) = (0_u64, 0_usize, false, false);
     for c in digits.chars() {
-        let Some(digit) = c.to_digit(radix) else { return f64::NAN; };
+        let Some(digit) = c.to_digit(radix) else {
+            return f64::NAN;
+        };
         for shift in (0..width).rev() {
             let bit = (digit >> shift) & 1;
-            if bits == 0 && bit == 0 { continue; }
-            if bits < 53 { top = (top << 1) | u64::from(bit); }
-            else if bits == 53 { guard = bit != 0; }
-            else { sticky |= bit != 0; }
+            if bits == 0 && bit == 0 {
+                continue;
+            }
+            if bits < 53 {
+                top = (top << 1) | u64::from(bit);
+            } else if bits == 53 {
+                guard = bit != 0;
+            } else {
+                sticky |= bit != 0;
+            }
             bits += 1;
         }
     }
-    if bits <= 53 { return top as f64; }
-    if guard && (sticky || top & 1 != 0) { top += 1; }
+    if bits <= 53 {
+        return top as f64;
+    }
+    if guard && (sticky || top & 1 != 0) {
+        top += 1;
+    }
     top as f64 * 2.0_f64.powi(i32::try_from(bits - 53).unwrap_or(i32::MAX))
 }
 
 /// Number(token),not parseInt: decimal/exponent and unsigned radix prefixes.
 fn number(token: &str) -> f64 {
-    for (prefix, radix) in [("0x",16),("0X",16),("0b",2),("0B",2),("0o",8),("0O",8)] {
+    for (prefix, radix) in [
+        ("0x", 16),
+        ("0X", 16),
+        ("0b", 2),
+        ("0B", 2),
+        ("0o", 8),
+        ("0O", 8),
+    ] {
         if let Some(digits) = token.strip_prefix(prefix) {
-            return radix_number(digits,radix);
+            return radix_number(digits, radix);
         }
     }
     token.parse().unwrap_or(f64::NAN)
@@ -95,7 +126,7 @@ fn number(token: &str) -> f64 {
 fn parse(text: &str) -> Result<Table, String> {
     let rows: Vec<_> = text
         .split(';')
-        .map(|r|r.trim_matches(is_space))
+        .map(|r| r.trim_matches(is_space))
         .filter(|r| !r.is_empty())
         .collect();
     if rows.is_empty() {
@@ -120,7 +151,7 @@ fn parse(text: &str) -> Result<Table, String> {
         let mut entries = Vec::new();
         for part in values.split(',') {
             let part = part.trim_matches(is_space);
-            let bits: Vec<_> = part.split(is_space).filter(|s|!s.is_empty()).collect();
+            let bits: Vec<_> = part.split(is_space).filter(|s| !s.is_empty()).collect();
             if bits.len() != 2 {
                 return Err(format!("entry \"{part}\" must be \"<move> <weight>\""));
             }
@@ -303,9 +334,9 @@ mod tests {
     }
     #[test]
     fn javascript_radix_rounding_and_whitespace() {
-        assert_eq!(number("0x200000000000011"),144115188075855904.0);
-        assert_eq!(number("0x200000000000001"),144115188075855872.0);
-        assert_eq!(number("0x0000"),0.0);
+        assert_eq!(number("0x200000000000011"), 144115188075855904.0);
+        assert_eq!(number("0x200000000000001"), 144115188075855872.0);
+        assert_eq!(number("0x0000"), 0.0);
         assert!(is_space('\u{feff}'));
         assert!(!is_space('\u{85}'));
         assert!(parse("start:\u{a0}e4\u{a0}1").is_ok());
