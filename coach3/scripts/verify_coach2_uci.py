@@ -21,6 +21,10 @@ released 2.0.0 answers with an info string and an unprompted `bestmove 0000`,
 prints nothing in Coach3; every `go` after it, until an accepted `position`
 or `ucinewgame`, answers NO_POSITION exactly. The report lists every row the
 policy touched under "policyRows".
+
+The draw-policy rows pinned in reference-inputs/coach2-draw-policy-changes.jsonl
+(user decision, 2026-12-17; see coach2_policy_changes.py) must match their
+pinned Coach3 lines exactly; the report lists them under "drawPolicyRows".
 """
 from __future__ import annotations
 
@@ -32,6 +36,8 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
+
+from coach2_policy_changes import DEFAULT_PATH as DEFAULT_POLICY_PATH, PolicyChanges
 
 ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 COMMAND = re.compile(r"^[A-Za-z0-9 /+.-]{1,4000}$")
@@ -173,9 +179,11 @@ def compare(row: dict, ref: dict, got: list[str]) -> str | None:
     return None
 
 
-def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
+def verify(executable: str, rows: list[dict], refs: list[dict],
+           policy_path: str | Path | None = DEFAULT_POLICY_PATH) -> dict:
     mismatches = []
     policy_rows = []
+    draw = PolicyChanges("uci", policy_path)
     policy = RefusedPositionPolicy()
     counts = {mode: 0 for mode in MODES}
     nonempty = 0
@@ -194,7 +202,10 @@ def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
             counts[row["mode"]] += 1
             nonempty += bool(ref["lines"])
             expected = policy.expect(row["command"], ref["lines"])
-            if expected is None:
+            pinned = None if expected is not None else draw.expected(row["id"], ref["lines"])
+            if pinned is not None:
+                problem = compare({**row, "mode": "exact"}, {**ref, "lines": pinned}, got)
+            elif expected is None:
                 problem = compare(row, ref, got)
             else:
                 lines, reason = expected
@@ -206,8 +217,10 @@ def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
     finally:
         if engine:
             engine.close()
+    for problem in draw.finish():
+        mismatches.append({"id": "-", "command": "-", "problem": problem})
     return {"rows": len(rows), "modes": counts, "answeredCommands": nonempty, "mismatches": mismatches,
-            "policyRows": policy_rows}
+            "policyRows": policy_rows, "drawPolicyRows": [item["id"] for item in draw.rows]}
 
 
 def coverage(refs: list[dict]) -> None:
@@ -233,12 +246,14 @@ def main() -> int:
     parser.add_argument("--script", required=True)
     parser.add_argument("--reference", required=True)
     parser.add_argument("--report", required=True)
+    parser.add_argument("--policy-changes", default=str(DEFAULT_POLICY_PATH),
+                        help="pinned Coach3 policy rows (JSONL), or 'none' for released-only parity")
     args = parser.parse_args()
     script_bytes = Path(args.script).read_bytes()
     rows = parse_script(script_bytes.decode("utf-8"))
     refs = read_reference(Path(args.reference).read_bytes().decode("utf-8"), rows)
     coverage(refs)
-    result = verify(args.executable, rows, refs)
+    result = verify(args.executable, rows, refs, args.policy_changes)
     result["status"] = "PASS" if not result["mismatches"] else "FAIL"
     result["executableSha256"] = hashlib.sha256(Path(args.executable).read_bytes()).hexdigest()
     result["scriptSha256"] = hashlib.sha256(script_bytes).hexdigest()
@@ -247,6 +262,7 @@ def main() -> int:
     summary = {k: result[k] for k in ("status", "rows", "modes", "answeredCommands")}
     summary["mismatches"] = len(result["mismatches"])
     summary["policyRows"] = len(result["policyRows"])
+    summary["drawPolicyRows"] = len(result["drawPolicyRows"])
     print(json.dumps(summary, indent=2))
     for item in result["mismatches"][:10]:
         print(json.dumps(item), file=sys.stderr)

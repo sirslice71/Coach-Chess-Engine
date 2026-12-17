@@ -3,7 +3,9 @@
 The reference rows come from scripts/coach2_search_reference.mjs run against the
 frozen Coach2 v2.0.0 checkout. Every observed field must match exactly: best
 move, score, completed depth, node, leaf and cutoff counts, PV, every root move
-score and bound, stop reason and the pruning counters.
+score and bound, stop reason and the pruning counters. Rows pinned in
+reference-inputs/coach2-draw-policy-changes.jsonl (see coach2_policy_changes.py)
+must match their pinned Coach3 answer exactly instead.
 """
 from __future__ import annotations
 import argparse
@@ -13,6 +15,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from coach2_policy_changes import DEFAULT_PATH as DEFAULT_POLICY_PATH, PolicyChanges
 
 FIELDS = ("id", "best", "score", "depth", "nodes", "leafNodes", "cutoffs", "pv", "root", "stop", "stats")
 STATS = ("nullCutoffs", "lmr", "see", "lmp", "rfp", "se", "qtt", "asp")
@@ -90,7 +94,8 @@ def parse_rows(text: str) -> list[dict]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
-def validate(executable: Path, jobs_path: Path, reference_path: Path) -> dict:
+def validate(executable: Path, jobs_path: Path, reference_path: Path,
+             policy_path: Path | str | None = DEFAULT_POLICY_PATH) -> dict:
     jobs_text = jobs_path.read_text(encoding="utf-8")
     jobs = parse_jobs(jobs_text)
     reference = parse_rows(reference_path.read_text(encoding="utf-8"))
@@ -105,10 +110,15 @@ def validate(executable: Path, jobs_path: Path, reference_path: Path) -> dict:
     require(hashlib.sha256(executable.read_bytes()).hexdigest() == before, "executable changed during the run")
     rust = parse_rows(result.stdout.decode("utf-8"))
     require(len(rust) == len(jobs), "Rust row count differs from the job count")
+    policy = PolicyChanges("search", policy_path)
     for row, job, want in zip(rust, jobs, reference):
         check_row(row, job)
-        compare(row, want)
+        pinned = policy.expected(want["id"], {key: want[key] for key in FIELDS})
+        compare(row, want if pinned is None else pinned)
+    problems = policy.finish()
+    require(not problems, "; ".join(problems))
     return {"status": "PASS", "rows": len(jobs), "nodes": sum(r["nodes"] for r in reference),
+            "drawPolicyRows": [item["id"] for item in policy.rows],
             "stats": totals, "executableSha256": before,
             "jobsSha256": hashlib.sha256(jobs_text.encode("utf-8")).hexdigest()}
 
@@ -119,9 +129,11 @@ def main() -> int:
     parser.add_argument("--jobs", type=Path, required=True)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--policy-changes", default=str(DEFAULT_POLICY_PATH),
+                        help="pinned Coach3 policy rows (JSONL), or 'none' for released-only parity")
     args = parser.parse_args()
     try:
-        report = validate(args.executable, args.jobs, args.reference)
+        report = validate(args.executable, args.jobs, args.reference, args.policy_changes)
     except ValueError as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1

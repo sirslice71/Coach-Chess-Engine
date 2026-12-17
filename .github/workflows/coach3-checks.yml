@@ -186,6 +186,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Expanded independent reference validation failed' }
           python scripts/test_coach2_search.py
           if ($LASTEXITCODE -ne 0) { throw 'Search parity gate sentinels failed' }
+          python scripts/test_coach2_policy_changes.py
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned policy row sentinels failed' }
           node scripts/coach2_search_reference.mjs ../.coach2-reference reference-inputs/coach2-search-jobs.tsv artifacts/coach2-search-cloud/reference.jsonl
           if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 search export failed' }
           python scripts/test_coach2_clock.py
@@ -211,16 +213,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Audit compatibility observations failed' }
           python scripts/validate_port_audit.py verify --approved artifacts/port-audit-input/approved.json --output artifacts/port-audit-cloud
           if ($LASTEXITCODE -ne 0) { throw 'Independent audit reconstruction failed' }
-
-      - name: Inventory all draw-policy parity differences without waivers
-        run: |
-          cargo build --release --locked --features coach2-search --bin coach2-search-lab --bin coach2-uci
-          if ($LASTEXITCODE -ne 0) { throw 'Draw inventory build failed' }
-          New-Item -ItemType Directory -Force -Path artifacts/coach2-port-cloud/binaries | Out-Null
-          Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-search-lab.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe
-          Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-uci.exe
-          python scripts/inventory_draw_differences.py
-          if ($LASTEXITCODE -ne 0) { throw 'Draw inventory failed' }
 
       - name: Isolated Coach2 foundation release tests lint and prepared probe
         run: |

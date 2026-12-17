@@ -5,7 +5,9 @@ job's `go` in a fresh frozen Coach2 v2.0.0 UciSession (OpeningVariety off,
 Telemetry on) with performance.now() replaced by base + nodes * msPerNode.
 The Rust lab runs the same jobs on the same virtual clock. Every row must
 match exactly: the info line, the Telemetry line, bestmove, the node count,
-partialAdoptions and stabilityFactor.
+partialAdoptions and stabilityFactor. Rows pinned in
+reference-inputs/coach2-draw-policy-changes.jsonl (see coach2_policy_changes.py)
+must match their pinned Coach3 answer exactly instead.
 """
 from __future__ import annotations
 
@@ -16,6 +18,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from coach2_policy_changes import DEFAULT_PATH as DEFAULT_POLICY_PATH, PolicyChanges
 
 ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 FIELDS = ("lines", "nodes", "partialAdoptions", "stabilityFactor")
@@ -56,7 +60,10 @@ def main() -> int:
     parser.add_argument("--jobs", required=True)
     parser.add_argument("--reference", required=True)
     parser.add_argument("--report", required=True)
+    parser.add_argument("--policy-changes", default=str(DEFAULT_POLICY_PATH),
+                        help="pinned Coach3 policy rows (JSONL), or 'none' for released-only parity")
     args = parser.parse_args()
+    policy = PolicyChanges("vclock", args.policy_changes)
     job_bytes = Path(args.jobs).read_bytes()
     ids = parse_jobs(job_bytes.decode("utf-8"))
     refs = read_records(Path(args.reference).read_bytes().decode("utf-8"), ids, "reference")
@@ -70,9 +77,13 @@ def main() -> int:
     got = read_records(done.stdout.decode("utf-8"), ids, "lab output")
     mismatches = []
     for ref, answer in zip(refs, got):
-        fields = [key for key in FIELDS if ref[key] != answer[key]]
+        pinned = policy.expected(ref["id"], {key: ref[key] for key in FIELDS})
+        want = ref if pinned is None else {"id": ref["id"], **pinned}
+        fields = [key for key in FIELDS if want[key] != answer[key]]
         if fields:
-            mismatches.append({"id": ref["id"], "fields": fields, "want": ref, "got": answer})
+            mismatches.append({"id": ref["id"], "fields": fields, "want": want, "got": answer})
+    for problem in policy.finish():
+        mismatches.append({"id": "-", "fields": [], "problem": problem})
     stops = {}
     for ref in refs:
         telemetry = next((l for l in ref["lines"] if l.startswith("info string time ")), "")
@@ -83,6 +94,7 @@ def main() -> int:
         "rows": len(ids),
         "referenceStops": dict(sorted(stops.items())),
         "mismatches": mismatches,
+        "drawPolicyRows": [item["id"] for item in policy.rows],
         "executableSha256": hashlib.sha256(Path(args.executable).read_bytes()).hexdigest(),
         "jobsSha256": hashlib.sha256(job_bytes).hexdigest(),
     }
@@ -90,6 +102,7 @@ def main() -> int:
     Path(args.report).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     summary = {k: result[k] for k in ("status", "rows", "referenceStops")}
     summary["mismatches"] = len(mismatches)
+    summary["drawPolicyRows"] = len(policy.rows)
     print(json.dumps(summary, indent=2))
     for item in mismatches[:5]:
         print(json.dumps(item), file=sys.stderr)
