@@ -394,7 +394,11 @@ impl Pos {
 
     pub fn make(&mut self, mv: &JsMove) {
         let z = &*ZOBRIST;
-        let mut next = self.state().clone();
+        // Clone the current state straight into the stack's next slot and
+        // update it there, rather than building it aside and moving it in.
+        let top = self.stack.len() - 1;
+        self.stack.extend_from_within(top..);
+        let next = self.stack.last_mut().expect("state");
         let white = next.board.side_to_move() == Color::White;
         // Incremental Zobrist update; equal to a full State::rehash (checked in
         // debug builds and by the node-for-node parity gate).
@@ -458,7 +462,6 @@ impl Pos {
             debug_assert_eq!(incremental, next.hash, "incremental Zobrist drift");
         }
         self.rep.push(next.hash);
-        self.stack.push(next);
         self.moves_made += 1;
     }
 

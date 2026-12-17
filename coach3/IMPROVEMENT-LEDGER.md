@@ -861,3 +861,8 @@ SEE's exchange keeps an a8-numbered occupancy bitboard in step with its mailbox 
 Rejected again in this cycle: a fixed 65-entry gains array in place of the gains Vec cut a further 2.1% of instructions but measured slower in wall time (10.09 s against 9.94 s, 6 interleaved runs), matching the earlier fixed-buffer result.
 Transparent evidence (local): release verify_coach2_search.py PASS on the 37 CI jobs and Muse's 110 lab jobs; release lab output byte-identical to control on 147 jobs; debug depth-5 drift run on 147 jobs clean and identical; UCI gate 171 answered commands, 0 mismatches; fmt, clippy (four feature sets) and release tests (123) clean.
 Speed: callgrind on 12 jobs 2.874e9 -> 2.743e9 instructions (4.6% fewer); 147-job lab mean 10.42 s -> 9.94 s over 6 interleaved runs (about 5%). CI: pending.
+
+### Step 6 Cycle 8: Clone The Position State In Place
+Pos::make cloned the current state into a local, updated it, then moved it onto the state stack: two copies of the board per move. It now clones the top state directly into the stack's next slot (`extend_from_within`) and updates it there, one copy per move. Nothing else changes; the debug Zobrist rehash check still runs on the new top state.
+Transparent evidence (local): release verify_coach2_search.py PASS on the 37 CI jobs and Muse's 110 lab jobs; release lab output byte-identical to control on 147 jobs; debug depth-5 drift run clean and identical; UCI gate 171 answered commands, 0 mismatches; fmt, clippy (four feature sets) and release tests (123) clean.
+Speed: callgrind on 12 jobs 2.743e9 -> 2.703e9 instructions (1.5% fewer); 147-job lab mean 9.74 s -> 9.61 s over 6 interleaved runs (about 1.3%). CI: pending.
