@@ -4,7 +4,7 @@
 //! generation, quiescence TT, late-move pruning, singular extensions
 //! (mode 1), SEE pruning, stability time, static-eval cache, razoring
 //! (400 + 300 * depth), PV legality guard and mate-aware root ties.
-use super::ordering::{order, resort, History, StagedPicker};
+use super::ordering::{order, pooled_moves, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
 use super::see::{evaluate_capture, evaluate_move, gives_check};
 use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
@@ -400,12 +400,8 @@ impl Search {
                     return Some(mv);
                 }
                 if quiets.is_none() {
-                    let list: Vec<JsMove> = self
-                        .pos
-                        .legal_moves()
-                        .into_iter()
-                        .filter(|m| !m.is_capture())
-                        .collect();
+                    let mut list = self.pos.legal_moves();
+                    list.retain(|m| !m.is_capture());
                     *quiets = Some(StagedPicker::new(list, killers, None, true, false));
                 }
                 quiets
@@ -1680,12 +1676,13 @@ impl Search {
             return self.pos.legal_captures();
         }
         let all = self.pos.legal_moves();
-        let mut captures: Vec<JsMove> = all.iter().filter(|m| m.is_capture()).copied().collect();
+        let mut captures = pooled_moves();
+        captures.extend(all.iter().filter(|m| m.is_capture()).copied());
         let white = self.pos.white_to_move();
         let enemy_king = i32::from(self.pos.king_square(!white));
         let (kf, kr) = (enemy_king & 7, enemy_king >> 3);
         let piece_count = self.pos.piece_count();
-        let mut forcing = Vec::new();
+        let mut forcing = pooled_moves();
         for mv in all.iter().filter(|m| !m.is_capture()) {
             let promotion = mv.is_promotion();
             let mut candidate = promotion || mv.is_castle();
@@ -1726,7 +1723,9 @@ impl Search {
                 forcing.push(*mv);
             }
         }
-        captures.extend(forcing);
+        captures.extend_from_slice(&forcing);
+        recycle_moves(forcing);
+        recycle_moves(all);
         captures
     }
 }

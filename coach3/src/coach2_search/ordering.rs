@@ -1,6 +1,7 @@
 //! Literal port of released Coach2 `moveordering.js`.
 use super::pos::{JsMove, Pos, KING, PAWN};
 use super::see::{evaluate_capture, gives_check};
+use std::cell::RefCell;
 use std::cmp::Ordering;
 
 pub type History = [[i32; 64]; 64];
@@ -131,6 +132,35 @@ pub fn resort(moves: &mut [JsMove]) {
     moves.sort_by(by_score);
 }
 
+thread_local! {
+    /// Move lists returned by finished pickers and move generators, so
+    /// each node reuses an earlier allocation instead of asking malloc.
+    static MOVE_POOL: RefCell<Vec<Vec<JsMove>>> = const { RefCell::new(Vec::new()) };
+}
+
+const MOVE_POOL_LIMIT: usize = 256;
+const MOVE_LIST_CAPACITY: usize = 64;
+
+/// An empty move list, reusing a pooled allocation when there is one.
+pub fn pooled_moves() -> Vec<JsMove> {
+    MOVE_POOL
+        .with_borrow_mut(Vec::pop)
+        .unwrap_or_else(|| Vec::with_capacity(MOVE_LIST_CAPACITY))
+}
+
+/// Hand a move list's allocation back for [`pooled_moves`].
+pub fn recycle_moves(mut moves: Vec<JsMove>) {
+    if moves.capacity() == 0 {
+        return;
+    }
+    moves.clear();
+    MOVE_POOL.with_borrow_mut(|pool| {
+        if pool.len() < MOVE_POOL_LIMIT {
+            pool.push(moves);
+        }
+    });
+}
+
 /// `MoveOrdering.stagedPicker`: buckets are scored lazily when reached,
 /// with the killers and history current at that moment.
 pub struct StagedPicker {
@@ -150,16 +180,11 @@ impl StagedPicker {
         use_history: bool,
         evasion: bool,
     ) -> Self {
-        // Size each bucket up front so pushes never reallocate.
-        let forcing_count = moves
-            .iter()
-            .filter(|m| m.is_capture() || m.is_promotion())
-            .count();
-        let mut tt = Vec::new();
-        let mut forcing = Vec::with_capacity(forcing_count);
-        let mut priority = Vec::new();
-        let mut quiet = Vec::with_capacity(moves.len() - forcing_count);
-        for mut mv in moves {
+        let mut tt = pooled_moves();
+        let mut forcing = pooled_moves();
+        let mut priority = pooled_moves();
+        let mut quiet = pooled_moves();
+        for mut mv in moves.iter().copied() {
             if tt_key == Some(mv.key()) {
                 mv.score = SCORE_TT;
                 tt.push(mv);
@@ -174,6 +199,7 @@ impl StagedPicker {
                 quiet.push(mv);
             }
         }
+        recycle_moves(moves);
         Self {
             buckets: [tt, forcing, priority, quiet],
             scored: [true, false, false, false],
@@ -201,5 +227,13 @@ impl StagedPicker {
             self.index = 0;
         }
         None
+    }
+}
+
+impl Drop for StagedPicker {
+    fn drop(&mut self) {
+        for bucket in &mut self.buckets {
+            recycle_moves(std::mem::take(bucket));
+        }
     }
 }

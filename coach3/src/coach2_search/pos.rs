@@ -330,7 +330,7 @@ impl Pos {
 
     pub fn legal_moves(&self) -> Vec<JsMove> {
         let state = self.state();
-        let mut moves = Vec::with_capacity(48);
+        let mut moves = super::ordering::pooled_moves();
         state.board.generate_moves(|piece_moves| {
             for mv in piece_moves {
                 moves.push(convert(state, mv));
@@ -355,7 +355,7 @@ impl Pos {
             };
             targets |= cozy_chess::Square::new(file, rank).bitboard();
         }
-        let mut moves = Vec::with_capacity(16);
+        let mut moves = super::ordering::pooled_moves();
         board.generate_moves(|mut piece_moves| {
             piece_moves.to &= targets;
             for mv in piece_moves {
