@@ -3,3 +3,5 @@
 /.tooling/
 *.pdb
 
+__pycache__/
+*.pyc
