@@ -284,7 +284,10 @@ mod nonpawn_tests {
                 corr.update(&b, depth, score, 0);
                 let expected = corr.table[side(&b)][pawn_index(&b)];
                 for (i, color) in [Color::White, Color::Black].into_iter().enumerate() {
-                    assert_eq!(corr.nonpawn[i][side(&b)][nonpawn_index(&b, color)], expected);
+                    assert_eq!(
+                        corr.nonpawn[i][side(&b)][nonpawn_index(&b, color)],
+                        expected
+                    );
                 }
             }
         }
