@@ -2,7 +2,7 @@ name: Coach 3 Correctness
 
 on:
   push:
-    branches: [codex/coach-3.0, codex/coach3-opening-variety, codex/coach3-draw-fixes]
+    branches: [codex/coach-3.0, codex/coach3-opening-variety, codex/coach3-draw-fixes, codex/coach3-corrhist-nonpawn]
     paths:
       - coach3/**
       - .github/workflows/coach3-checks.yml
@@ -146,6 +146,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Locked board/evaluation score range proof failed' }
           cargo test --release --locked --lib --features profile,pvs,quiet-history,q-source-mask,packed-ordering,tt-compact tt_compact_tests -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'TT compact representation proof failed' }
+
+      - name: Non-pawn correction feature tests and build-switch preflight
+        run: |
+          python scripts/test_nonpawn_build.py
+          if ($LASTEXITCODE -ne 0) { throw 'Non-pawn build-switch tests failed' }
+          python scripts/build_pgo.py --help
+          if ($LASTEXITCODE -ne 0) { throw 'PGO option parser failed' }
+          cargo test --release --locked --lib --features corrhist-nonpawn coach2_search
+          if ($LASTEXITCODE -ne 0) { throw 'Non-pawn feature tests failed' }
+          cargo clippy --all-targets --locked --features corrhist-nonpawn -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Non-pawn strict lint failed' }
 
       - name: Smoke role isolation preflight
         run: .\scripts\test-smoke-features.ps1
@@ -385,6 +396,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $pack | Out-Null
           Copy-Item "$base/coach2-uci.exe" "$pack/coach3-baseline-v3.exe"
           Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-use/release/coach2-uci.exe" "$pack/coach3-corrhist-v3.exe"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-use/release/coach2-search-lab.exe" "$pack/coach3-corrhist-search-lab-v3.exe"
           Copy-Item "$env:CARGO_TARGET_DIR/pgo-build.json" "$pack/baseline-build.json"
           Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-build.json" "$pack/corrhist-build.json"
           Copy-Item CORRHIST-PACK.md "$pack/README.md"
@@ -425,6 +437,84 @@ jobs:
             !coach3/artifacts/king-ordering-cloud/build-source/**
           retention-days: 7
           if-no-files-found: ignore
+
+
+  nonpawn-diagnostic:
+    if: github.ref == 'refs/heads/codex/coach3-corrhist-nonpawn'
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/coach3/target/nonpawn-ci
+      RUSTFLAGS: ""
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: a8e16d72ffd8b10d40270cbf922f989484aa385e
+          path: .coach3-nonpawn-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install independent rules and pinned Rust
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Independent rules install failed' }
+          rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Rust install failed' }
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach3-pack-engines
+          path: coach3/artifacts/nonpawn-input
+      - name: Require matching source and build unmodified pawn control plus isolated variants
+        run: |
+          $head=(git rev-parse HEAD).Trim()
+          if ((Get-Content artifacts/nonpawn-input/SOURCE-COMMIT.txt -Raw).Trim() -ne $head) { throw 'Wrong pawn pack source' }
+          cargo build --release --locked --manifest-path ../.coach3-nonpawn-base/coach3/Cargo.toml --features coach3-corrhist --bin coach2-search-lab --target-dir "$env:CARGO_TARGET_DIR/base"
+          if ($LASTEXITCODE -ne 0) { throw 'Unmodified pawn build failed' }
+          cargo build --release --locked --features coach3-corrhist --bin coach2-search-lab --target-dir "$env:CARGO_TARGET_DIR/off"
+          if ($LASTEXITCODE -ne 0) { throw 'Disabled non-pawn build failed' }
+          cargo build --release --locked --features corrhist-nonpawn --bin coach2-search-lab --target-dir "$env:CARGO_TARGET_DIR/on"
+          if ($LASTEXITCODE -ne 0) { throw 'Enabled non-pawn build failed' }
+          python scripts/build_pgo.py --cpu x86-64-v3 --corrhist-nonpawn
+          if ($LASTEXITCODE -ne 0) { throw 'Non-pawn PGO v3 build failed' }
+      - name: Exact disabled parity and independent legal 37-position effect report
+        run: |
+          python scripts/compare_nonpawn.py --base "$env:CARGO_TARGET_DIR/base/release/coach2-search-lab.exe" --off "$env:CARGO_TARGET_DIR/off/release/coach2-search-lab.exe" --on "$env:CARGO_TARGET_DIR/on/release/coach2-search-lab.exe" --pgo-off artifacts/nonpawn-input/coach3-corrhist-search-lab-v3.exe --pgo-on "$env:CARGO_TARGET_DIR/pgo-corrhist-nonpawn-use/release/coach2-search-lab.exe" --output artifacts/nonpawn-diagnostic
+          if ($LASTEXITCODE -ne 0) { throw 'Non-pawn diagnostic failed' }
+          $pack='artifacts/nonpawn-pack'
+          New-Item -ItemType Directory -Force -Path $pack | Out-Null
+          Copy-Item artifacts/nonpawn-input/coach3-corrhist-v3.exe "$pack/coach3-pawn-only-v3.exe"
+          Copy-Item artifacts/nonpawn-input/corrhist-build.json "$pack/pawn-only-build.json"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-nonpawn-use/release/coach2-uci.exe" "$pack/coach3-pawn-nonpawn-v3.exe"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-nonpawn-build.json" "$pack/pawn-nonpawn-build.json"
+          Copy-Item NONPAWN-PACK.md "$pack/README.md"
+          git rev-parse HEAD | Set-Content "$pack/SOURCE-COMMIT.txt"
+      - name: Preserve non-pawn evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach3-nonpawn-diagnostic
+          path: coach3/artifacts/nonpawn-diagnostic/*
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Keep the pawn-only versus non-pawn engines
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach3-nonpawn-pack-engines
+          path: coach3/artifacts/nonpawn-pack/*
+          retention-days: 30
+          if-no-files-found: error
 
 
   coach2-compare:

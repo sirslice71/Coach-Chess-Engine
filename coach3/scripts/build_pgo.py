@@ -18,6 +18,9 @@ CPU level (-C target-cpu):
 --pext adds cozy-chess's PEXT sliding attacks; fast on Intel Haswell or later
 and AMD Zen 3 or later, slow on AMD Zen 1 and Zen 2. It needs x86-64-v3 or native.
 
+--corrhist-nonpawn adds per-colour non-pawn correction to pawn correction, using
+feature corrhist-nonpawn and separate target/pgo-corrhist-nonpawn-* directories.
+
 --corrhist builds the experimental pawn correction history (feature
 coach3-corrhist), a deliberate change from released 2.0.0 for match testing
 only. Its stages use target/pgo-corrhist-* so both builds can sit side by side;
@@ -26,7 +29,7 @@ its outputs are not expected to match the parity references.
 Needs the llvm-profdata that matches rustc: `rustup component add llvm-tools-preview`
 (or set LLVM_PROFDATA).
 
-Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--corrhist] [--depth N]
+Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--corrhist] [--corrhist-nonpawn] [--depth N]
 """
 from __future__ import annotations
 
@@ -99,20 +102,31 @@ def train(bins: dict[str, Path], depth: int) -> None:
         sys.exit(f"training run answered {answers} of 24 searches")
 
 
+def build_configuration(corrhist: bool, nonpawn: bool, pext: bool) -> tuple[str, str]:
+    if nonpawn:
+        feature, stem = "corrhist-nonpawn", "pgo-corrhist-nonpawn"
+    elif corrhist:
+        feature, stem = "coach3-corrhist", "pgo-corrhist"
+    else:
+        feature, stem = "coach2-search", "pgo"
+    return feature + (",pext" if pext else ""), stem
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cpu", choices=LEVELS, default="x86-64-v2")
     parser.add_argument("--pext", action="store_true")
     parser.add_argument("--corrhist", action="store_true",
                         help="build the experimental correction history (match testing only)")
+    parser.add_argument("--corrhist-nonpawn", action="store_true",
+                        help="add non-pawn correction to pawn correction (implies pawn feature)")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
         parser.error("--pext needs --cpu x86-64-v3 or native")
     if platform.machine().lower() not in ("x86_64", "amd64"):
         parser.error("these CPU levels are for x86-64 machines")
-    features = ("coach3-corrhist" if args.corrhist else "coach2-search") + (",pext" if args.pext else "")
-    stem = "pgo-corrhist" if args.corrhist else "pgo"
+    features, stem = build_configuration(args.corrhist, args.corrhist_nonpawn, args.pext)
     tool = profdata_tool()
     base = target_root()
     raw_dir = base / f"{stem}-profiles"

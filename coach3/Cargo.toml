@@ -41,6 +41,8 @@ coach2-search = ["coach2-eval"]
 # Pawn-structure correction history: a deliberate change from released 2.0.0,
 # off by default and never in the parity binaries.
 coach3-corrhist = ["coach2-search"]
+# Independent opt-in layer; includes the existing pawn corrector.
+corrhist-nonpawn = ["coach3-corrhist"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []
