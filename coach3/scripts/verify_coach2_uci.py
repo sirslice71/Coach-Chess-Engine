@@ -12,9 +12,8 @@ Modes:
 - shape: timed searches. Both sides answer one info line and one bestmove;
   the Rust move must be a reference root legal move, and "0000" only where
   the reference also has no move.
-- options: the Rust "uci" answer must end with uciok and contain every
-  released option line except the ones for features not ported
-  (OpeningVariety, OpeningCaroD5, OpeningWeights).
+- options: all released option lines and their order must match exactly.
+Both sessions explicitly disable OpeningVariety for these search-only gates.
 """
 from __future__ import annotations
 
@@ -31,7 +30,7 @@ ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 COMMAND = re.compile(r"^[A-Za-z0-9 /+.-]{1,4000}$")
 MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][nbrq]?$")
 MODES = ("exact", "shape", "options")
-NOT_PORTED = ("OpeningVariety", "OpeningCaroD5", "OpeningWeights")
+NOT_PORTED = ()
 INFO = re.compile(r"^info depth \d+ score (cp|mate) -?\d+( lowerbound| upperbound)? nodes \d+( pv( [a-h][1-8][a-h][1-8][nbrq]?)+)?$")
 TIMEOUT_S = 120
 
@@ -128,9 +127,9 @@ def compare(row: dict, ref: dict, got: list[str]) -> str | None:
     if row["mode"] == "options":
         if not got or got[-1] != "uciok":
             return "uci answer must end with uciok"
-        missing = [line for line in want if line.startswith("option name ")
-                   and not any(f"option name {name} " in line for name in NOT_PORTED) and line not in got]
-        return f"missing option lines {missing!r}" if missing else None
+        expected_options = [line for line in want if line.startswith("option name ")]
+        actual_options = [line for line in got if line.startswith("option name ")]
+        return None if actual_options == expected_options else f"option order/value mismatch: {actual_options!r} versus {expected_options!r}"
     if len(got) != 2 or not INFO.match(got[0]) or not got[1].startswith("bestmove "):
         return f"bad timed answer {got!r}"
     require(len(want) == 2 and want[1].startswith("bestmove "), f"{row['id']}: bad reference timed answer")
@@ -154,6 +153,7 @@ def verify(executable: str, rows: list[dict], refs: list[dict]) -> dict:
                 if engine:
                     engine.close()
                 engine = Engine(executable)
+                require(engine.ask("setoption name OpeningVariety value false") == [], "Disable opening variety for deterministic search gate")
                 current = row["session"]
             got = engine.ask(row["command"])
             counts[row["mode"]] += 1
