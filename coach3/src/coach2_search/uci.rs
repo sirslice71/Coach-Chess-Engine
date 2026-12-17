@@ -541,6 +541,16 @@ mod tests {
         );
         run(&mut s, "position startpos");
         assert_ne!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
+        // Kings on touching squares pass cozy-chess but would let the side to
+        // move capture a king; refuse them instead of crashing in eval.
+        let refused = run(&mut s, "position fen 8/8/8/8/8/8/4k3/4K3 w - - 0 1");
+        assert!(refused[0].starts_with("info string invalid FEN"));
+        assert!(refused[0].contains("adjacent kings"));
+        assert_eq!(refused[1], "bestmove 0000");
+        assert_eq!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
+        assert_eq!(run(&mut s, "isready"), vec!["readyok"]);
+        run(&mut s, "position fen 8/8/8/8/8/4k3/8/4K3 w - - 0 1");
+        assert_ne!(run(&mut s, "go depth 1").last().unwrap(), "bestmove 0000");
         assert_eq!(
             run(&mut s, "setoption name SoftIterationPct value x"),
             vec!["info string SoftIterationPct rejected: x"]

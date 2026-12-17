@@ -219,6 +219,13 @@ pub struct PosError(pub String);
 impl Pos {
     pub fn from_fen(fen: &str) -> Result<Self, PosError> {
         let board = Board::from_fen(fen, false).map_err(|e| PosError(format!("{e:?}")))?;
+        // cozy-chess accepts kings on touching squares (only the side to move's
+        // check is tested), but the side to move could then capture the other
+        // king and eval would have no king to find. Refuse it like the other
+        // impossible boards.
+        if cozy_chess::get_king_moves(board.king(Color::White)).has(board.king(Color::Black)) {
+            return Err(PosError("adjacent kings".into()));
+        }
         let fields: Vec<&str> = fen.split_whitespace().collect();
         let ep = match fields.get(3) {
             Some(&"-") | None => -1,
