@@ -12,8 +12,8 @@ use super::clock::{
     js_parse_int, soft_iteration_fraction, tracked_full_move_number, ClockSession, ClockSettings,
     GoPlan, PlateauGateMode, MOVE_OVERHEAD_DEFAULT_MS, MOVE_OVERHEAD_MAX_MS, MOVE_OVERHEAD_MIN_MS,
 };
+use super::opening::{is_standard_start, Opening, DEFAULT_WEIGHTS};
 use super::pos::Pos;
-use super::opening::{Opening, DEFAULT_WEIGHTS, is_standard_start};
 use super::search::{Bound, Search, SearchResult, VirtualClock};
 use super::tt::{MATE, MATE_THRESHOLD};
 
@@ -251,14 +251,14 @@ impl UciSession {
         match tokens.first() {
             Some(&"startpos") => {
                 self.reset(START_FEN)?;
-                self.opening.line = Some(moves.iter().map(|m|m.to_string()).collect());
-            },
+                self.opening.line = Some(moves.iter().map(|m| m.to_string()).collect());
+            }
             Some(&"fen") => {
                 let end = moves_index.unwrap_or(tokens.len());
                 let fen = tokens[1..end].join(" ");
                 self.reset(&fen)?;
                 if is_standard_start(&fen) {
-                    self.opening.line = Some(moves.iter().map(|m|m.to_string()).collect());
+                    self.opening.line = Some(moves.iter().map(|m| m.to_string()).collect());
                 }
             }
             _ => {
@@ -294,21 +294,24 @@ impl UciSession {
         let s = &mut self.clock.settings;
         let rejected = |name: &str| vec![format!("info string {name} rejected: {value}")];
         match name.as_str() {
-            "OpeningVariety" | "OpeningCaroD5" => {
-                match value.to_lowercase().as_str() {
-                    "true" | "false" => {
-                        let enabled = value.to_lowercase()=="true";
-                        if name=="OpeningVariety" { self.opening.enabled=enabled; }
-                        else { self.opening.caro_d5=enabled; }
-                    },
-                    _ => {},
+            "OpeningVariety" | "OpeningCaroD5" => match value.to_lowercase().as_str() {
+                "true" | "false" => {
+                    let enabled = value.to_lowercase() == "true";
+                    if name == "OpeningVariety" {
+                        self.opening.enabled = enabled;
+                    } else {
+                        self.opening.caro_d5 = enabled;
+                    }
                 }
+                _ => {}
             },
             "OpeningWeights" => {
                 if let Err(error) = self.opening.set_weights(&value) {
-                    return vec![format!("info string OpeningWeights rejected ({error}); keeping previous table")];
+                    return vec![format!(
+                        "info string OpeningWeights rejected ({error}); keeping previous table"
+                    )];
                 }
-            },
+            }
             "Hash" => {
                 let mb = js_parse_int(&value).map_or(HASH_DEFAULT_MB, |v| {
                     v.clamp(HASH_MIN_MB as f64, HASH_MAX_MB as f64) as usize
@@ -371,14 +374,21 @@ impl UciSession {
             return Err("No valid position: the last position command was refused".to_string());
         }
 
-        let has_value = |name: &str| tokens.iter().position(|&t|t==name).is_some_and(|i|i+1<tokens.len());
+        let has_value = |name: &str| {
+            tokens
+                .iter()
+                .position(|&t| t == name)
+                .is_some_and(|i| i + 1 < tokens.len())
+        };
         let recognized = has_value("movetime") || (has_value("wtime") && has_value("btime"));
-        let unsupported = ["infinite","nodes","mate","searchmoves","ponder"].iter().any(|t|tokens.contains(t));
+        let unsupported = ["infinite", "nodes", "mate", "searchmoves", "ponder"]
+            .iter()
+            .any(|t| tokens.contains(t));
         if recognized && !has_value("depth") && !unsupported {
             if let Some(mv) = self.opening.choose(&self.search.pos)? {
-                let best=mv.uci();
-                self.search.last_search_score=0;
-                let mut lines=vec![
+                let best = mv.uci();
+                self.search.last_search_score = 0;
+                let mut lines = vec![
                     "info string OpeningVariety move (no search)".to_string(),
                     format!("info depth 1 score cp 0 nodes 1 pv {best}"),
                 ];
@@ -641,41 +651,51 @@ mod tests {
         );
     }
 
-
     #[test]
     fn opening_book_reports_without_search_or_position_mutation() {
-        let mut s=UciSession::new(1);
-        run(&mut s,"setoption name OpeningWeights value start: d4 1; d4: Nf6 1");
-        run(&mut s,"position startpos");
-        run(&mut s,"setoption name Telemetry value true");
-        let hash=s.pos().hash();
+        let mut s = UciSession::new(1);
+        run(
+            &mut s,
+            "setoption name OpeningWeights value start: d4 1; d4: Nf6 1",
+        );
+        run(&mut s, "position startpos");
+        run(&mut s, "setoption name Telemetry value true");
+        let hash = s.pos().hash();
         assert_eq!(run(&mut s,"go movetime 100"),vec![
             "info string OpeningVariety move (no search)",
             "info depth 1 score cp 0 nodes 1 pv d2d4",
             "info string time mode depth alloc - soft - elapsed - depth 1 aborted none stop depth gate off deferred 0 fullmove - boost 0",
             "bestmove d2d4",
         ]);
-        assert_eq!(s.pos().hash(),hash);
-        assert_eq!(s.search.stats.nodes,0);
-        run(&mut s,"position startpos moves d2d4");
-        assert_eq!(run(&mut s,"go wtime abc btime 100").last().unwrap(),"bestmove g8f6");
-        run(&mut s,"ucinewgame");
+        assert_eq!(s.pos().hash(), hash);
+        assert_eq!(s.search.stats.nodes, 0);
+        run(&mut s, "position startpos moves d2d4");
+        assert_eq!(
+            run(&mut s, "go wtime abc btime 100").last().unwrap(),
+            "bestmove g8f6"
+        );
+        run(&mut s, "ucinewgame");
         assert!(s.opening.line.is_none());
         assert!(s.opening.enabled);
     }
     #[test]
     fn opening_depth_search_remains_identical_to_off() {
-        let mut on=UciSession::new(1);
-        let mut off=UciSession::new(1);
-        run(&mut off,"setoption name OpeningVariety value false");
-        for position in ["position startpos","position startpos moves e2e4","position startpos moves e2e4 c7c6 d2d4"] {
-            run(&mut on,position);run(&mut off,position);
-            assert_eq!(run(&mut on,"go depth 2"),run(&mut off,"go depth 2"));
+        let mut on = UciSession::new(1);
+        let mut off = UciSession::new(1);
+        run(&mut off, "setoption name OpeningVariety value false");
+        for position in [
+            "position startpos",
+            "position startpos moves e2e4",
+            "position startpos moves e2e4 c7c6 d2d4",
+        ] {
+            run(&mut on, position);
+            run(&mut off, position);
+            assert_eq!(run(&mut on, "go depth 2"), run(&mut off, "go depth 2"));
         }
-        run(&mut on,"setoption name OpeningVariety value maybe");
+        run(&mut on, "setoption name OpeningVariety value maybe");
         assert!(on.opening.enabled);
-        run(&mut on,"setoption name OpeningCaroD5 value FALSE");
-        run(&mut on,"setoption name OpeningCaroD5 value 1");
+        run(&mut on, "setoption name OpeningCaroD5 value FALSE");
+        run(&mut on, "setoption name OpeningCaroD5 value 1");
         assert!(!on.opening.caro_d5);
     }
 
