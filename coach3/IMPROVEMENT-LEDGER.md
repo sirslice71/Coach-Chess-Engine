@@ -1017,4 +1017,4 @@ Same behaviour: every PGO build (v2, v3, native with PEXT) gave byte-identical o
 Speed on one 4-core Intel Xeon 2.3 GHz (AVX2, BMI2), same output in every run:
 - UCI, 24 openings plus the 12 profile positions at `go depth 11`, median of 4: base 40.12 s (630,069 nps); PGO v2 36.77 s (687,617 nps, 1.091x); PGO v3 36.08 s (700,628 nps, 1.112x); PGO native+PEXT 34.98 s (722,610 nps, 1.147x). The openings are also in the training set.
 - Lab bench, 147 jobs, median of 5 interleaved: base 6.54 s; plain v3 6.41 s (1.022x); PGO v2 6.40 s (1.023x); PGO v3 6.17 s (1.060x); PGO native+PEXT 6.20 s (1.055x).
-Not a strength claim; a faster binary only searches deeper in the same time. CI: pending.
+Not a strength claim; a faster binary only searches deeper in the same time. CI: verified at ac18203 by run50108583200/job154499128438 (normal parity gates and the PGO v2 parity gates both pass).
