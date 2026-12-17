@@ -153,34 +153,6 @@ const fn build_adjacent_files() -> [u64; 8] {
 
 const ADJACENT_FILES: [u64; 8] = build_adjacent_files();
 
-/// For each square, the squares one file to either side and at most one rank
-/// away: the released "connected pawn" neighbours.
-const fn build_connected_neighbours() -> [u64; 64] {
-    let mut table = [0u64; 64];
-    let mut square = 0;
-    while square < 64 {
-        let (rank, file) = (square / 8, square % 8);
-        let mut mask = 0u64;
-        let mut r = rank - 1;
-        while r <= rank + 1 {
-            if r >= 0 && r < 8 {
-                if file > 0 {
-                    mask |= 1u64 << (r * 8 + file - 1);
-                }
-                if file < 7 {
-                    mask |= 1u64 << (r * 8 + file + 1);
-                }
-            }
-            r += 1;
-        }
-        table[square as usize] = mask;
-        square += 1;
-    }
-    table
-}
-
-const CONNECTED_NEIGHBOURS: [u64; 64] = build_connected_neighbours();
-
 fn side(white: bool) -> usize {
     usize::from(!white)
 }
@@ -1487,37 +1459,82 @@ pub struct Pawns {
     pub total: i32,
 }
 
+/// Doubled, isolated and connected pawn counts of one side, from its pawn
+/// bits (a8 numbering). Every pawn of a kind adds the same amount in the
+/// released per-pawn loop, so its total is that amount times the count.
+fn pawn_shape_counts(pawns: u64) -> (i32, i32, i32) {
+    const NOT_FILE_A: u64 = !0x0101_0101_0101_0101;
+    const NOT_FILE_H: u64 = !0x8080_8080_8080_8080;
+    // Squares below (lower index) and above some pawn on the same file.
+    let mut below = pawns >> 8;
+    below |= below >> 8;
+    below |= below >> 16;
+    below |= below >> 32;
+    let mut above = pawns << 8;
+    above |= above << 8;
+    above |= above << 16;
+    above |= above << 32;
+    let doubled = (pawns & (below | above)).count_ones() as i32;
+    // Files holding a pawn, one bit per file.
+    let mut folded = pawns;
+    folded |= folded >> 32;
+    folded |= folded >> 16;
+    folded |= folded >> 8;
+    let files = folded & 0xFF;
+    let lonely_files = files & !((files << 1) | (files >> 1)) & 0xFF;
+    let isolated = (pawns & (lonely_files * 0x0101_0101_0101_0101)).count_ones() as i32;
+    // A pawn is connected when a pawn stands on a neighbouring file at most
+    // one rank away: beside it, or beside the squares above or below it.
+    let beside = ((pawns & NOT_FILE_A) >> 1) | ((pawns & NOT_FILE_H) << 1);
+    let near = beside | (beside << 8) | (beside >> 8);
+    let connected = (pawns & near).count_ones() as i32;
+    (doubled, isolated, connected)
+}
+
+/// The released per-pawn loop (reference for the masks above).
+#[cfg(debug_assertions)]
+fn pawn_shape_counts_scan(pawns: &[i32]) -> (i32, i32, i32) {
+    let mut files = [0; 8];
+    for &s in pawns {
+        files[(s & 7) as usize] += 1;
+    }
+    let (mut doubled, mut isolated, mut connected) = (0, 0, 0);
+    for &square in pawns {
+        let file = square & 7;
+        let rank = square >> 3;
+        if files[file as usize] > 1 {
+            doubled += 1;
+        }
+        if (file == 0 || files[(file - 1) as usize] == 0)
+            && (file == 7 || files[(file + 1) as usize] == 0)
+        {
+            isolated += 1;
+        }
+        if pawns
+            .iter()
+            .any(|&o| ((o & 7) - file).abs() == 1 && ((o >> 3) - rank).abs() <= 1)
+        {
+            connected += 1;
+        }
+    }
+    (doubled, isolated, connected)
+}
+
 fn pawn_structure(js: &Js, white_passed: &[i32], black_passed: &[i32]) -> Pawns {
     let mut p = Pawns::default();
     for white in [true, false] {
         let sign = if white { 1 } else { -1 };
-        let pawns = js.list(white, WP);
-        let mut files = [0; 8];
-        for &s in pawns {
-            files[(s & 7) as usize] += 1;
-        }
-        for &square in pawns {
-            let file = square & 7;
-            let rank = square >> 3;
-            if files[file as usize] > 1 {
-                p.doubled += sign * DOUBLED_PAWN;
-            }
-            if (file == 0 || files[(file - 1) as usize] == 0)
-                && (file == 7 || files[(file + 1) as usize] == 0)
-            {
-                p.isolated += sign * ISOLATED_PAWN;
-            }
-            let connected = js.pawn_bits[side(white)] & CONNECTED_NEIGHBOURS[square as usize] != 0;
-            debug_assert_eq!(
-                connected,
-                pawns
-                    .iter()
-                    .any(|&o| ((o & 7) - file).abs() == 1 && ((o >> 3) - rank).abs() <= 1)
-            );
-            if connected {
-                p.connected += sign * CONNECTED_PAWN;
-            }
-        }
+        let counts = pawn_shape_counts(js.pawn_bits[side(white)]);
+        #[cfg(debug_assertions)]
+        debug_assert_eq!(
+            counts,
+            pawn_shape_counts_scan(js.list(white, WP)),
+            "pawn shape drift"
+        );
+        let (doubled, isolated, connected) = counts;
+        p.doubled += sign * DOUBLED_PAWN * doubled;
+        p.isolated += sign * ISOLATED_PAWN * isolated;
+        p.connected += sign * CONNECTED_PAWN * connected;
     }
     for &square in js.list(true, WP) {
         if white_passed.contains(&square) {
