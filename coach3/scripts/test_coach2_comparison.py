@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from prepare_coach2_comparison import parse_openings, smoke_keys
-from validate_coach2_comparison import games, protocol, summarize
+from validate_coach2_comparison import games, protocol, summarize, clock_ms
 
 ROOT = Path(__file__).resolve().parent.parent
 START = "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2"
@@ -107,6 +107,46 @@ class GameTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             games(pgn(), [EPD], 0)
 
+
+
+class LongMatchTests(unittest.TestCase):
+    def test_extended_starts_keep_original_prefix_and_never_reuse_a_pair(self):
+        smoke = smoke_keys((ROOT / "src" / "fixtures.rs").read_text(encoding="utf-8"))
+        original = (ROOT / "reference-inputs" / "coach2-comparison-openings.tsv").read_text()
+        extra = (ROOT / "reference-inputs" / "coach2-long-match-additional.tsv").read_text()
+        combined = original.rstrip("\n") + "\n" + extra
+        default = parse_openings(original, smoke)
+        all_rows = parse_openings(combined, smoke, 50)
+        self.assertEqual(all_rows[:24], default)
+        first = parse_openings(combined, smoke, 25, 0)
+        second = parse_openings(combined, smoke, 25, 25)
+        self.assertEqual(first + second, all_rows)
+        self.assertEqual(len({r["epd"] for r in all_rows}), 50)
+        for count, offset in [(51, 0), (25, 26), (0, 0), (1, -1)]:
+            with self.assertRaises(ValueError):
+                parse_openings(combined, smoke, count, offset)
+
+    def test_chosen_increment_and_initial_clock_are_required(self):
+        lines = [line.replace("8000", "60000").replace("winc 80 binc 80", "winc 600 binc 600")
+                 for line in transcript()]
+        self.assertEqual(protocol(lines, 600, 60000)["Coach3"]["searches"], 1)
+        for increment, initial in [(80, 60000), (600, 8000)]:
+            with self.assertRaises(ValueError):
+                protocol(lines, increment, initial)
+        with self.assertRaises(ValueError):
+            protocol(transcript(), 600, 60000)
+
+    def test_clock_precision_and_defaults(self):
+        self.assertEqual(clock_ms("8", True), 8000)
+        self.assertEqual(clock_ms("0.08"), 80)
+        self.assertEqual(clock_ms("60", True), 60000)
+        self.assertEqual(clock_ms("0.6"), 600)
+        self.assertEqual(clock_ms("0"), 0)
+        for text in ["-1", "0.0001", "NaN", "Infinity"]:
+            with self.assertRaises(ValueError):
+                clock_ms(text)
+        with self.assertRaises(ValueError):
+            clock_ms("0", True)
 
 if __name__ == "__main__":
     unittest.main()

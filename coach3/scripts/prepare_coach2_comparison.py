@@ -46,7 +46,8 @@ def smoke_keys(fixtures_source: str) -> set[str]:
     return {key(play(line)) for line in lines}
 
 
-def parse_openings(text: str, smoke: set[str]) -> list[dict]:
+def parse_openings(text: str, smoke: set[str], pairs: int = PAIRS, offset: int = 0) -> list[dict]:
+    require(pairs > 0 and offset >= 0, "Invalid pair count or offset")
     rows, ids, positions = [], set(), set()
     for number, raw in enumerate(text.split("\n"), 1):
         line = raw.rstrip("\r")
@@ -65,8 +66,8 @@ def parse_openings(text: str, smoke: set[str]) -> list[dict]:
         ids.add(opening_id)
         positions.add(position)
         rows.append({"id": opening_id, "moves": moves, "epd": position})
-    require(len(rows) == PAIRS, f"Expected {PAIRS} openings, found {len(rows)}")
-    return rows
+    require(len(rows) >= offset + pairs, f"Need {offset + pairs} openings, found {len(rows)}")
+    return rows[offset:offset + pairs]
 
 
 def main() -> None:
@@ -74,9 +75,15 @@ def main() -> None:
     parser.add_argument("--openings", required=True)
     parser.add_argument("--fixtures", required=True)
     parser.add_argument("--epd", required=True)
+    parser.add_argument("--pairs", type=int, default=PAIRS)
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--additional-openings")
     args = parser.parse_args()
     smoke = smoke_keys(Path(args.fixtures).read_text(encoding="utf-8"))
-    rows = parse_openings(Path(args.openings).read_text(encoding="utf-8"), smoke)
+    text = Path(args.openings).read_text(encoding="utf-8")
+    if args.offset + args.pairs > PAIRS and args.additional_openings:
+        text = text.rstrip("\n") + "\n" + Path(args.additional_openings).read_text(encoding="utf-8")
+    rows = parse_openings(text, smoke, args.pairs, args.offset)
     out = Path(args.epd)
     require(not out.exists(), "Refusing to overwrite an opening file")
     out.write_text("".join(f"{row['epd']} id \"{row['id']}\";\n" for row in rows), encoding="ascii", newline="\n")

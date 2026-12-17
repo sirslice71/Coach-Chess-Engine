@@ -1,0 +1,165 @@
+name: Coach3 Long Match
+on:
+  push:
+    branches: [codex/coach3-long-match]
+permissions:
+  contents: read
+concurrency:
+  group: coach3-long-match
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Guard unchanged engine sources
+        run: |
+          git diff --exit-code 38ed55f51395ba6ae4ee97512aea7725664bf33f -- coach3/src coach3/tests coach3/Cargo.toml coach3/Cargo.lock js uci.js
+          if ($LASTEXITCODE -ne 0) { throw 'Engine files changed;stop' }
+      - name: Test defaults paired starts and clocks
+        working-directory: coach3
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules library installation failed' }
+          python scripts/test_coach2_comparison.py
+          if ($LASTEXITCODE -ne 0) { throw 'Harness sentinels failed' }
+          $tokens=$null; $errors=$null
+          $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $pwd 'scripts/run-coach2-comparison.ps1'),[ref]$tokens,[ref]$errors)
+          if ($errors.Count) { throw 'PowerShell parse failure' }
+          $defaults=@{}
+          foreach ($p in $ast.ParamBlock.Parameters) { $defaults[$p.Name.VariablePath.UserPath]=$p.DefaultValue.Extent.Text }
+          if ($defaults.BaseSeconds -cne '8' -or $defaults.IncrementSeconds -cne '0.08' -or $defaults.Games -cne '48' -or $defaults.OpeningOffset -cne '0') { throw 'Legacy defaults changed' }
+          python -m py_compile scripts/aggregate_coach3_long_match.py
+          if ($LASTEXITCODE -ne 0) { throw 'Aggregator syntax failure' }
+  match:
+    needs: preflight
+    if: contains(github.event.head_commit.message, '[run-long-match]')
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        offset: [0, 25]
+    runs-on: windows-latest
+    timeout-minutes: 300
+    env:
+      CARGO_BUILD_JOBS: "1"
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTFLAGS: ""
+      PYTHONDONTWRITEBYTECODE: "1"
+      COACH3_SOURCE_COMMIT: 38ed55f51395ba6ae4ee97512aea7725664bf33f
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - name: Preserve source bytes
+        working-directory: ${{ github.workspace }}
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Isolated frozen Coach3 build checkout
+        uses: actions/checkout@v6
+        with:
+          ref: 38ed55f51395ba6ae4ee97512aea7725664bf33f
+          path: .candidate-source
+          persist-credentials: false
+      - name: Isolated released Coach2 opponent checkout
+        uses: actions/checkout@v6
+        with:
+          ref: efc9907e55ab2f4550b71d1cc767c6eb3c0932dd
+          path: .coach2-reference
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          architecture: x64
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Install tools and test harness
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules dependency failed' }
+          python scripts/test_coach2_comparison.py
+          if ($LASTEXITCODE -ne 0) { throw 'Harness tests failed' }
+          rustup toolchain install 1.100.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed' }
+      - name: Build frozen source and gate played binary
+        run: |
+          git -C ../.candidate-source diff --exit-code HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate source dirty' }
+          if ((git -C ../.candidate-source rev-parse HEAD).Trim() -cne $env:COACH3_SOURCE_COMMIT) { throw 'Wrong candidate source' }
+          cargo build --release --locked --manifest-path ../.candidate-source/coach3/Cargo.toml --bin coach2-uci --features coach2-search
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate build failed' }
+          New-Item -ItemType Directory -Force artifacts/coach2-compare-gate | Out-Null
+          node scripts/coach2_uci_reference.mjs ../.coach2-reference reference-inputs/coach2-uci-script.tsv artifacts/coach2-compare-gate/uci-reference.jsonl
+          if ($LASTEXITCODE -ne 0) { throw 'Released UCI export failed' }
+          python scripts/verify_coach2_uci.py --executable ../.candidate-source/coach3/target/release/coach2-uci.exe --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-compare-gate/uci-reference.jsonl --report artifacts/coach2-compare-gate/uci-parity.json
+          if ($LASTEXITCODE -ne 0) { throw 'UCI gate failed;no games allowed' }
+      - name: Play serial paired long-clock batch
+        run: |
+          ./scripts/run-coach2-comparison.ps1 -Coach3 ../.candidate-source/coach3/target/release/coach2-uci.exe -Coach2Root ../.coach2-reference -BaseSeconds 60 -IncrementSeconds 0.6 -Games 50 -OpeningOffset ${{ matrix.offset }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach3-long-shard-${{ matrix.offset }}
+          path: coach3/artifacts/coach2-comparison/*
+          if-no-files-found: ignore
+          retention-days: 7
+  report:
+    needs: match
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coach3-long-shard-*
+          path: coach3/artifacts/long-match-input
+      - name: Revalidate and aggregate
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules dependency failed' }
+          python scripts/aggregate_coach3_long_match.py artifacts/long-match-input results/long-match-38ed55f-60plus06-100g
+          if ($LASTEXITCODE -ne 0) { throw 'Aggregate validation failed' }
+      - name: Push only results to match branch
+        run: |
+          $head=(git ls-remote origin refs/heads/codex/coach3-long-match).Split()[0]
+          if ($head -cne $env:GITHUB_SHA) { throw 'Branch advanced;reports remain artifacts' }
+          git config user.name 'Coach Match Reporter'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- results/long-match-38ed55f-60plus06-100g
+          git commit -m 'Record validated100-game Coach3 vs Coach2 60+0.6 result [skip ci]'
+          if ($LASTEXITCODE -ne 0) { throw 'Result commit failed' }
+          git push origin HEAD:refs/heads/codex/coach3-long-match
+          if ($LASTEXITCODE -ne 0) { throw 'Result push failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach3-long-match-result
+          path: coach3/results/long-match-38ed55f-60plus06-100g/*
+          if-no-files-found: ignore
+          retention-days: 7

@@ -13,6 +13,7 @@ import io
 import json
 import math
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import chess
@@ -33,6 +34,12 @@ BAD = re.compile(
     re.IGNORECASE,
 )
 RESULTS = {"1-0", "0-1", "1/2-1/2"}
+
+
+def clock_ms(text: str, positive: bool = False) -> int:
+    value = Decimal(text) * 1000
+    require(value.is_finite() and value >= (1 if positive else 0) and value == value.to_integral_value(), "Invalid clock milliseconds")
+    return int(value)
 
 
 def require(condition: bool, message: str) -> None:
@@ -70,21 +77,22 @@ def position_command(command: str) -> chess.Board:
     return board
 
 
-def go_clock(tokens: list[str]) -> dict:
+def go_clock(tokens: list[str], increment_ms: int = INCREMENT_MS) -> dict:
     require(len(tokens) == 9, f"Unexpected go command {' '.join(tokens)}")
     values = dict(zip(tokens[1::2], tokens[2::2]))
     require(set(values) == {"wtime", "btime", "winc", "binc"}, f"Unexpected go fields {' '.join(tokens)}")
     clock = {name: int(value) for name, value in values.items()}
-    require(clock["winc"] == INCREMENT_MS and clock["binc"] == INCREMENT_MS, "Unexpected increment")
+    require(clock["winc"] == increment_ms and clock["binc"] == increment_ms, "Unexpected increment")
     require(0 < clock["wtime"] and 0 < clock["btime"], "Non-positive clock sent")
     return clock
 
 
-def protocol(lines: list[str]) -> dict:
+def protocol(lines: list[str], increment_ms: int = INCREMENT_MS, initial_ms: int | None = None) -> dict:
     """Replay the manager's debug transcript; return per-engine search statistics."""
     pending, boards, options = {}, {}, {}
     stats = {name: {"searches": 0, "usedMs": 0, "maxFractionOfClock": 0.0, "depths": []} for name in PLAYERS}
     last_tick = -1
+    first_search = set()
     for number, line in enumerate(lines, 1):
         require(not BAD.search(line), f"Manager or engine failure at line {number}: {line}")
         match = WIRE.fullmatch(line)
@@ -107,6 +115,7 @@ def protocol(lines: list[str]) -> dict:
             elif tokens[0] == "ucinewgame":
                 require(engine_id not in pending, "New game while a search is pending")
                 boards.pop(engine_id, None)
+                first_search.add(engine_id)
             elif tokens[0] == "position":
                 require(engine_id not in pending, "Position changed while a search is pending")
                 boards[engine_id] = position_command(command)
@@ -117,9 +126,12 @@ def protocol(lines: list[str]) -> dict:
                     require(seen.get("OpeningVariety") == "false", "Coach2 searched with OpeningVariety on")
                 else:
                     require("OpeningVariety" not in seen, "Coach3 was sent a Coach2-only option")
-                clock = go_clock(tokens)
+                clock = go_clock(tokens, increment_ms)
                 board = boards[engine_id]
                 own = clock["wtime"] if board.turn == chess.WHITE else clock["btime"]
+                if initial_ms is not None and engine_id in first_search:
+                    require(own == initial_ms, "Wrong initial clock")
+                first_search.discard(engine_id)
                 pending[engine_id] = {"board": board.copy(), "start": tick, "own": own, "depth": None}
         else:
             if tokens[0] == "info" and engine_id in pending and tokens[1:2] != ["string"]:
@@ -231,15 +243,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("directory")
     parser.add_argument("--max-moves", type=int, default=150)
+    parser.add_argument("--base-seconds", default="8")
+    parser.add_argument("--increment-seconds", default="0.08")
+    parser.add_argument("--games", type=int, default=48)
     args = parser.parse_args()
+    base_ms = clock_ms(args.base_seconds, positive=True)
+    increment_ms = clock_ms(args.increment_seconds)
+    require(args.games >= 2 and args.games % 2 == 0, "Games must be positive pairs")
     directory = Path(args.directory)
     starts = read_epd((directory / "openings.epd").read_text(encoding="ascii"))
     lines = [json.loads(row)["line"] for row in (directory / "protocol.jsonl").read_text(encoding="utf-8-sig").splitlines() if row.strip()]
-    report = {"status": "PASS", "engines": protocol(lines)}
+    require(len(starts) * 2 == args.games, "Wrong requested game count")
+    config = json.loads((directory / "config.json").read_text(encoding="utf-8-sig"))
+    parts = config["timeControl"].split("+")
+    require(len(parts) == 2 and clock_ms(parts[0], positive=True) == base_ms and clock_ms(parts[1]) == increment_ms, "Config clock mismatch")
+    require(config["games"] == args.games and config["pairs"] * 2 == args.games and config["hashMb"] == 256 and config["timeMarginMs"] == 0 and config["concurrency"] == 1, "Config settings mismatch")
+    report = {"status": "PASS", "engines": protocol(lines, increment_ms, base_ms)}
     report.update(games((directory / "match.pgn").read_text(encoding="utf-8-sig"), starts, args.max_moves))
     report["summary"] = summarize(report)
     report["hashes"] = {name: digest(directory / name) for name in ("openings.epd", "protocol.jsonl", "match.pgn")}
-    report["interpretation"] = ("Bounded 48-game smoke under one fixed clock; not acceptance, promotion or a "
+    report["interpretation"] = (f"Bounded {args.games}-game paired comparison under one fixed clock; not acceptance, promotion or a "
                                 "precise Elo. See COACH2-COMPARISON-PLAN.md.")
     (directory / "validation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: report[k] for k in ("status", "games", "coach3", "summary")}, indent=2))
