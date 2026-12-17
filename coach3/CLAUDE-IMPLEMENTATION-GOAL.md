@@ -32,6 +32,7 @@ These are the user's own calls; follow them until the user changes them.
 3. Draw bugs: keep both released 2.0.0 draw behaviours (mate on the 100th half-move scored as a draw; no insufficient-material rule in search) until the port fully matches 2.0.0. Then fix both together as one measured change, with its own oracle tests and Muse fixture update.
 4. Matches: no new matches until full parity. Then run the prepared 1,500-game all3 PC pack (colour-symmetric eval against 2.0.0). Codex's long match at 60+0.6 (100 games on 38ed55f: 81W/14D/5L, validation PASS) is the last match before parity.
 5. Muse checks only the heads Claude names as milestones, not every push.
+6. Versioning (user, later on 2026-12-17): NNUE is Coach 4.0. Coach 3.0 is the hand-written engine (the 2.0.0 port plus measured gains: correction history, and TimeManagerV2 only if its pack passes), finished, then tagged and frozen as a release. Coach 4.0 is NNUE on its own branch started from 3.0 and tested against it. Ask the user for the exact tag name and contents before creating any 3.0 tag or release. Plan: [NNUE-ROADMAP.md](NNUE-ROADMAP.md).
 
 ## Takeover Prompt
 

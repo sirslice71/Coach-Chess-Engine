@@ -12,6 +12,10 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 4. Resolve any pending/failing gates honestly before progressing. Do not refresh snapshots, relax thresholds, waive failures or silently promote defaults.
 5. Continue the next evidence-backed port task; record actual source SHA, run/job/artifact IDs, results, limitations and next action here and in the ledger.
 
+## Version Plan (user decision 2026-12-17)
+
+Coach 3.0 = the hand-written engine, finished after the time-management pack, then tagged and frozen (tag name and contents need the user's go-ahead first). Coach 4.0 = NNUE on its own branch from 3.0, tested against 3.0. See [NNUE-ROADMAP.md](NNUE-ROADMAP.md).
+
 ## Current Verified Checkpoint
 
 Last fully verified source:54fd41c (opt-in coach2-uci front end plus the preregistered comparison harness; parent 46e3d01 adds the UCI front end).
