@@ -24,6 +24,15 @@ Collaboration: coach3/COLLABORATION-BRIEFS.md. Muse: frozen Coach2 semantics/ref
 
 The original goal's warning against promising visibility into credits remains appropriate across tools/agents. This Codex app now exposes a read-only get_usage_limits tool; use it when available for current account usage, not goal token accounting. Claude must check its own available tooling and must not assume access to Codex account limits. No account usage details, tokens or secrets belong in public source control.
 
+## User Decisions 2026-12-17 (answers to Muse's report 10 questions)
+
+These are the user's own calls; follow them until the user changes them.
+1. Refused positions: drop the unprompted `bestmove 0000` printed on a refused `position` command. Stay silent until the next `go`, which answers `info string No valid position...` and `bestmove 0000`. Low priority. This is an intentional Coach3 policy change, not 2.0.0 parity; record the UCI fixture difference explicitly.
+2. Unported 2.0.0 features: port `OpeningVariety` (with its released Caro-D5 and weights options) to the opt-in UCI front end with exact parity. Drop the environment rollback switches on purpose (COACH_TELEMETRY and the other env overrides); document them as deliberately not ported. Owner (user, 2026-12-17): Codex builds this port on branch codex/coach3-opening-variety (from 6664bf1); Claude leaves OpeningVariety alone and merges that branch once it is done and checked.
+3. Draw bugs: keep both released 2.0.0 draw behaviours (mate on the 100th half-move scored as a draw; no insufficient-material rule in search) until the port fully matches 2.0.0. Then fix both together as one measured change, with its own oracle tests and Muse fixture update.
+4. Matches: no new matches until full parity. Then run the prepared 1,500-game all3 PC pack (colour-symmetric eval against 2.0.0). Codex's long match at 60+0.6 (100 games on 38ed55f: 81W/14D/5L, validation PASS) is the last match before parity.
+5. Muse checks only the heads Claude names as milestones, not every push.
+
 ## Takeover Prompt
 
 Work on sirslice71/Coach-Chess-Engine, branch codex/coach-3.0. I authorize you to take over Coach3 implementation from Codex; do not run concurrent writers. Read coach3/HANDOFF.md, coach3/CLAUDE-IMPLEMENTATION-GOAL.md, coach3/CONTINUOUS-GOAL.md, coach3/COACH2-SUCCESSOR-BASELINE.md and the latest coach3/IMPROVEMENT-LEDGER.md. Verify the current remote head and the pending workflow before making changes. Continue the full parity-first Rust successor goal with its gates and boundaries; checkpoints are not completion. Keep the handoff current and do not ask me for routine next-step approval.
