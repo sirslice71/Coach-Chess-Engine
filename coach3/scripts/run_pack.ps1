@@ -8,7 +8,8 @@ fastchess, 750 opening pairs (1,500 games, each opening with both colours),
 Keep this script in the folder with the engine.
 
 Run: double-click RUN_TM2_PACK_10s.cmd (10+0.1) or RUN_TM2_PACK_60s.cmd
-(60+0.6), or from PowerShell
+(60+0.6), or the king-safety launchers RUN_KS_PACK_10s.cmd and
+RUN_KS_PACK_60s.cmd, or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_pack.ps1 -TC 10+0.1
 Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path>  -SkipCheck
 
@@ -166,8 +167,9 @@ if ($resume) {
         if ($go) {
             Write-Host ("First go command: " + $go.Line.Trim())
             Write-Host "OpeningVariety=false was sent $ov times (expect 4: 2 per game)."
-            $tm = @(Select-String -Path $logFile -Pattern "TimeManagerV2 value").Count
-            if ($tm) { Write-Host "TimeManagerV2 was set $tm times (expect 4)." }
+            $optName = ($CandidateOption -split "[=;]")[0]
+            $tm = @(Select-String -Path $logFile -SimpleMatch -Pattern "$optName value").Count
+            if ($tm) { Write-Host "$optName was set $tm times (expect 4)." }
             if ($go.Line -match "wtime $firstWtime\b") {
                 Write-Host "wtime $($firstWtime): the clock is right." -ForegroundColor Green
             } else {

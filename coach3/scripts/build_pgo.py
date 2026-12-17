@@ -20,7 +20,9 @@ and AMD Zen 3 or later, slow on AMD Zen 1 and Zen 2. It needs x86-64-v3 or nativ
 
 By default this builds the match engine, which includes pawn correction
 history (feature coach3-corrhist; made standard for matches by the user on
-2026-12-17 after it passed the 1,500-game pack). Its stages use
+2026-12-17 after it passed the 1,500-game pack) and the king-danger term
+(feature coach3-king-safety, off unless `setoption name KingSafety value
+true`; the training run plays every other opening with it on). Its stages use
 target/pgo-corrhist-*, and its outputs are not expected to match the parity
 references. --parity builds the plain Coach 2 port instead (target/pgo-*),
 which CI checks against every strict parity gate. --corrhist is still accepted
@@ -82,21 +84,22 @@ def build(target_dir: Path, rustflags: str, features: str) -> dict[str, Path]:
     return {name: target_dir / "release" / (name + EXE) for name in BINS}
 
 
-def uci_training(depth: int) -> bytes:
+def uci_training(depth: int, king_safety: bool = False) -> bytes:
     lines = ["uci", "setoption name OpeningVariety value false", "isready"]
-    for raw in (ROOT / "reference-inputs/coach2-comparison-openings.tsv").read_text(encoding="utf-8").splitlines():
-        if not raw.strip():
-            continue
+    rows = [raw for raw in (ROOT / "reference-inputs/coach2-comparison-openings.tsv").read_text(encoding="utf-8").splitlines() if raw.strip()]
+    for index, raw in enumerate(rows):
         moves = raw.split("\t")[1].strip()
+        if king_safety:
+            lines.append(f"setoption name KingSafety value {'true' if index % 2 else 'false'}")
         lines += ["ucinewgame", f"position startpos moves {moves}", f"go depth {depth}", "isready"]
     lines.append("quit")
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-def train(bins: dict[str, Path], depth: int) -> None:
+def train(bins: dict[str, Path], depth: int, king_safety: bool = False) -> None:
     jobs = (ROOT / "reference-inputs/coach2-search-jobs.tsv").read_bytes()
     run([str(bins["coach2-search-lab"])], input=jobs, capture_output=True, timeout=3600)
-    done = run([str(bins["coach2-uci"])], input=uci_training(depth), capture_output=True, timeout=3600)
+    done = run([str(bins["coach2-uci"])], input=uci_training(depth, king_safety), capture_output=True, timeout=3600)
     answers = sum(line.startswith(b"bestmove ") for line in done.stdout.splitlines())
     if answers != 24:
         sys.exit(f"training run answered {answers} of 24 searches")
@@ -119,7 +122,7 @@ def main() -> int:
     corrhist = not args.parity
     if args.parity and args.corrhist:
         parser.error("--parity and --corrhist cannot be combined")
-    features = ("coach3-corrhist" if corrhist else "coach2-search") + (",pext" if args.pext else "")
+    features = ("coach3-corrhist,coach3-king-safety" if corrhist else "coach2-search") + (",pext" if args.pext else "")
     stem = "pgo-corrhist" if corrhist else "pgo"
     tool = profdata_tool()
     base = target_root()
@@ -128,7 +131,7 @@ def main() -> int:
     raw_dir.mkdir(parents=True)
     cpu = f"-C target-cpu={args.cpu}"
     instrumented = build(base / f"{stem}-generate", f"-C profile-generate={raw_dir} {cpu}", features)
-    train(instrumented, args.depth)
+    train(instrumented, args.depth, king_safety=corrhist)
     raw = sorted(raw_dir.glob("*.profraw"))
     if not raw:
         sys.exit("training wrote no profiles")
