@@ -444,6 +444,109 @@ impl Pos {
         moves
     }
 
+    /// The legal captures (en passant included) and the quiet moves that
+    /// quiescence considers as forcing candidates, each list in
+    /// `legal_moves()` order, converting only those moves. A quiet move is
+    /// a candidate when it promotes or castles, when its piece starts on a
+    /// line through the enemy king (same file, rank or diagonal), or when
+    /// its piece would attack that king from the destination by its own
+    /// pattern (a pawn's diagonal step, a knight hop, a bishop diagonal,
+    /// a rook line, or either for a queen; never for a king). Those are the
+    /// released square tests, read from empty-board lookups.
+    pub fn captures_and_quiet_candidates(&self) -> (Vec<JsMove>, Vec<JsMove>) {
+        let state = self.state();
+        let board = &state.board;
+        let us = board.side_to_move();
+        let own = board.colors(us);
+        let enemy = board.colors(!us);
+        let king = board.king(!us);
+        let rook_rays = cozy_chess::get_rook_moves(king, cozy_chess::BitBoard::EMPTY);
+        let bishop_rays = cozy_chess::get_bishop_moves(king, cozy_chess::BitBoard::EMPTY);
+        let mut captures = super::ordering::pooled_moves();
+        let mut quiets = super::ordering::pooled_moves();
+        board.generate_moves(|piece_moves| {
+            let from = piece_moves.from;
+            let quiet_targets = if (rook_rays | bishop_rays).has(from) {
+                cozy_chess::BitBoard::FULL
+            } else {
+                match piece_moves.piece {
+                    Piece::Pawn => cozy_chess::get_pawn_attacks(king, !us),
+                    Piece::Knight => cozy_chess::get_knight_moves(king),
+                    Piece::Bishop => bishop_rays,
+                    Piece::Rook => rook_rays,
+                    Piece::Queen => rook_rays | bishop_rays,
+                    Piece::King => own,
+                }
+            };
+            let pawn = piece_moves.piece == Piece::Pawn;
+            for mv in piece_moves {
+                let capture = enemy.has(mv.to) || (pawn && mv.from.file() != mv.to.file());
+                if capture {
+                    captures.push(convert(state, mv));
+                } else if mv.promotion.is_some() || quiet_targets.has(mv.to) {
+                    quiets.push(convert(state, mv));
+                }
+            }
+            false
+        });
+        #[cfg(debug_assertions)]
+        {
+            let (scan_captures, scan_quiets) = self.captures_and_quiet_candidates_scan();
+            debug_assert!(
+                captures
+                    .iter()
+                    .map(JsMove::key)
+                    .eq(scan_captures.iter().map(JsMove::key)),
+                "capture split drift"
+            );
+            debug_assert!(
+                quiets
+                    .iter()
+                    .map(JsMove::key)
+                    .eq(scan_quiets.iter().map(JsMove::key)),
+                "quiet candidate drift"
+            );
+        }
+        (captures, quiets)
+    }
+
+    /// The released square-by-square candidate test over `legal_moves()`
+    /// (reference for `captures_and_quiet_candidates`).
+    #[cfg(debug_assertions)]
+    fn captures_and_quiet_candidates_scan(&self) -> (Vec<JsMove>, Vec<JsMove>) {
+        let all = self.legal_moves();
+        let captures: Vec<JsMove> = all.iter().filter(|m| m.is_capture()).copied().collect();
+        let white = self.white_to_move();
+        let enemy_king = i32::from(self.king_square(!white));
+        let (kf, kr) = (enemy_king & 7, enemy_king >> 3);
+        let mut quiets = Vec::new();
+        for mv in all.iter().filter(|m| !m.is_capture()) {
+            let mut candidate = mv.is_promotion() || mv.is_castle();
+            if !candidate {
+                let (from, to) = (i32::from(mv.from), i32::from(mv.to));
+                let (fdf, fdr) = (((from & 7) - kf).abs(), ((from >> 3) - kr).abs());
+                if fdf == 0 || fdr == 0 || fdf == fdr {
+                    candidate = true;
+                } else {
+                    let (tf, tr) = (to & 7, to >> 3);
+                    let (df, dr) = ((tf - kf).abs(), (tr - kr).abs());
+                    candidate = match mv.piece.abs() {
+                        2 => (df == 1 && dr == 2) || (df == 2 && dr == 1),
+                        1 => df == 1 && if white { kr == tr - 1 } else { kr == tr + 1 },
+                        3 => df == dr,
+                        4 => df == 0 || dr == 0,
+                        5 => df == 0 || dr == 0 || df == dr,
+                        _ => false,
+                    };
+                }
+            }
+            if candidate {
+                quiets.push(*mv);
+            }
+        }
+        (captures, quiets)
+    }
+
     /// `legal_moves().len()` without building the list.
     pub fn legal_move_count(&self) -> usize {
         let mut count = 0;

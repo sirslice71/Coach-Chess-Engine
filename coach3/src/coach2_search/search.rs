@@ -4,7 +4,7 @@
 //! generation, quiescence TT, late-move pruning, singular extensions
 //! (mode 1), SEE pruning, stability time, static-eval cache, razoring
 //! (400 + 300 * depth), PV legality guard and mate-aware root ties.
-use super::ordering::{order, pooled_moves, recycle_moves, resort, History, StagedPicker};
+use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
 use super::see::{evaluate_capture, evaluate_move, gives_check};
 use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
@@ -1677,40 +1677,12 @@ impl Search {
         if q_ply >= MAX_Q_QUIET_FORCING_PLY {
             return self.pos.legal_captures();
         }
-        let all = self.pos.legal_moves();
-        let mut captures = pooled_moves();
-        captures.extend(all.iter().filter(|m| m.is_capture()).copied());
-        let white = self.pos.white_to_move();
-        let enemy_king = i32::from(self.pos.king_square(!white));
-        let (kf, kr) = (enemy_king & 7, enemy_king >> 3);
+        let (mut captures, candidates) = self.pos.captures_and_quiet_candidates();
         let piece_count = self.pos.piece_count();
-        let mut forcing = pooled_moves();
-        for mv in all.iter().filter(|m| !m.is_capture()) {
-            let promotion = mv.is_promotion();
-            let mut candidate = promotion || mv.is_castle();
-            if !candidate {
-                let (from, to) = (i32::from(mv.from), i32::from(mv.to));
-                let (fdf, fdr) = (((from & 7) - kf).abs(), ((from >> 3) - kr).abs());
-                if fdf == 0 || fdr == 0 || fdf == fdr {
-                    candidate = true;
-                } else {
-                    let (tf, tr) = (to & 7, to >> 3);
-                    let (df, dr) = ((tf - kf).abs(), (tr - kr).abs());
-                    candidate = match mv.piece.abs() {
-                        2 => (df == 1 && dr == 2) || (df == 2 && dr == 1),
-                        1 => df == 1 && if white { kr == tr - 1 } else { kr == tr + 1 },
-                        3 => df == dr,
-                        4 => df == 0 || dr == 0,
-                        5 => df == 0 || dr == 0 || df == dr,
-                        _ => false,
-                    };
-                }
-            }
-            if !candidate {
-                continue;
-            }
-            if promotion {
-                forcing.push(*mv);
+        // The forcing quiet moves follow every capture, in generation order.
+        for mv in &candidates {
+            if mv.is_promotion() {
+                captures.push(*mv);
                 continue;
             }
             let gives_check = self.pos.quiet_move_gives_check(mv);
@@ -1720,12 +1692,10 @@ impl Search {
                         ..=QSEARCH_QUIET_QUEEN_MAX_NON_KING_PIECES)
                         .contains(&piece_count))
             {
-                forcing.push(*mv);
+                captures.push(*mv);
             }
         }
-        captures.extend_from_slice(&forcing);
-        recycle_moves(forcing);
-        recycle_moves(all);
+        recycle_moves(candidates);
         captures
     }
 }
