@@ -1,5 +1,6 @@
 //! Opt-in UCI front end for the ported Coach2 search (released
-//! js/uci/uciengine.js `UciSession` at efc9907, minus OpeningVariety).
+//! js/uci/uciengine.js `UciSession` at efc9907, minus OpeningVariety and
+//! the `COACH_TELEMETRY` environment switch).
 //!
 //! Synchronous like the released session: a search runs to its own
 //! deadlines and `stop` is a no-op. Scores are printed from the side to
@@ -8,11 +9,11 @@
 //! does for any command that throws.
 
 use super::clock::{
-    js_parse_int, tracked_full_move_number, ClockSession, ClockSettings, GoPlan, PlateauGateMode,
-    MOVE_OVERHEAD_DEFAULT_MS, MOVE_OVERHEAD_MAX_MS, MOVE_OVERHEAD_MIN_MS,
+    js_parse_int, soft_iteration_fraction, tracked_full_move_number, ClockSession, ClockSettings,
+    GoPlan, PlateauGateMode, MOVE_OVERHEAD_DEFAULT_MS, MOVE_OVERHEAD_MAX_MS, MOVE_OVERHEAD_MIN_MS,
 };
 use super::pos::Pos;
-use super::search::{now_ms, Bound, Search, SearchResult};
+use super::search::{Bound, Search, SearchResult, VirtualClock};
 use super::tt::{MATE, MATE_THRESHOLD};
 
 pub const START_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -38,6 +39,66 @@ pub struct UciSession {
     /// position.
     position_valid: bool,
     pub quit_requested: bool,
+    /// `setoption name Telemetry`: print released `formatTimingTelemetry`
+    /// between the info line and `bestmove`.
+    telemetry: bool,
+    /// Test-only clock for every `go` (see [`VirtualClock`]); `None` in play.
+    pub virtual_clock: Option<VirtualClock>,
+}
+
+/// Released `this.lastTiming` for the last `go`.
+#[derive(Clone, Copy, Debug)]
+struct Timing {
+    mode: &'static str,
+    alloc: Option<f64>,
+    soft: Option<f64>,
+    start: f64,
+    stop: Option<&'static str>,
+    gate: bool,
+    gate_min: Option<f64>,
+    fullmove: Option<f64>,
+    boost: f64,
+}
+
+/// JavaScript `Math.round`: the nearest integer, halves toward +infinity.
+fn js_round(value: f64) -> f64 {
+    let floor = value.floor();
+    if value - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    }
+}
+
+/// Telemetry `ms()`: a rounded integer, or `-` for a missing value.
+fn telemetry_ms(value: Option<f64>) -> String {
+    match value {
+        Some(v) if v.is_finite() => format!("{}", js_round(v) as i64),
+        _ => "-".to_string(),
+    }
+}
+
+/// `Math.round(Number(value.toFixed(2)))` for a finite value.
+fn js_round_fixed2(value: f64) -> f64 {
+    if value.is_nan() || value < 0.0 {
+        return js_round(value);
+    }
+    // The exact decimal expansion of a double ends well inside 1100 digits.
+    let text = format!("{value:.1100}");
+    let (int_part, frac) = text.split_once('.').expect("fixed point");
+    let digit = |i: usize| f64::from(frac.as_bytes()[i] - b'0');
+    let whole: f64 = int_part.parse().expect("integer part");
+    // toFixed(2) picks the nearer hundredth, the larger one on a tie.
+    let mut hundredths = digit(0) * 10.0 + digit(1);
+    if digit(2) >= 5.0 {
+        hundredths += 1.0;
+    }
+    whole + if hundredths >= 50.0 { 1.0 } else { 0.0 }
+}
+
+/// A JavaScript number's string form, for the integral values printed here.
+fn js_number(value: f64) -> String {
+    format!("{value}")
 }
 
 impl Default for UciSession {
@@ -69,7 +130,13 @@ impl UciSession {
             clock: ClockSession::new(ClockSettings::default()),
             position_valid: true,
             quit_requested: false,
+            telemetry: false,
+            virtual_clock: None,
         }
+    }
+
+    pub fn search(&self) -> &Search {
+        &self.search
     }
 
     pub fn settings(&self) -> &ClockSettings {
@@ -110,6 +177,7 @@ impl UciSession {
                         "option name Move Overhead type spin default {MOVE_OVERHEAD_DEFAULT_MS} min {MOVE_OVERHEAD_MIN_MS} max {MOVE_OVERHEAD_MAX_MS}"
                     ),
                     "option name Clear Hash type button".to_string(),
+                    "option name Telemetry type check default false".to_string(),
                     format!(
                         "option name MiddlegameBoost type spin default {} min {MIDDLEGAME_BOOST_MIN_PCT} max {MIDDLEGAME_BOOST_MAX_PCT}",
                         s.middlegame_boost_pct
@@ -262,6 +330,7 @@ impl UciSession {
                 }
             }
             "Clear Hash" => self.search.clear_hash(),
+            "Telemetry" => self.telemetry = value.to_lowercase() == "true",
             _ => {}
         }
         Vec::new()
@@ -274,8 +343,58 @@ impl UciSession {
         let plan = self
             .clock
             .plan(&self.search.pos, self.full_move_number, tokens);
-        let start = now_ms();
+        self.search.virtual_clock = self.virtual_clock;
+        let start = self.search.clock_ms();
         let settings = self.clock.settings;
+        let timing = match plan {
+            GoPlan::DepthOne { mate_in_one } => Some(Timing {
+                mode: "clock",
+                alloc: None,
+                soft: None,
+                start,
+                stop: Some(if mate_in_one {
+                    "mate-in-1"
+                } else {
+                    "single-move"
+                }),
+                gate: false,
+                gate_min: None,
+                fullmove: None,
+                boost: 0.0,
+            }),
+            GoPlan::Clock {
+                alloc,
+                gate_min_clock_ms,
+                gate_min_stop_ms,
+                boost_pct,
+                ..
+            } => Some(Timing {
+                mode: "clock",
+                alloc: Some(alloc),
+                soft: Some(
+                    0.0_f64.max(alloc - 5.0) * soft_iteration_fraction(settings.soft_iteration_pct),
+                ),
+                start,
+                stop: None,
+                gate: gate_min_stop_ms.is_some(),
+                gate_min: (settings.plateau_gate_mode == PlateauGateMode::Scaled)
+                    .then_some(gate_min_clock_ms),
+                fullmove: Some(self.full_move_number),
+                boost: boost_pct,
+            }),
+            GoPlan::Movetime { alloc, .. } => Some(Timing {
+                mode: "movetime",
+                alloc: Some(alloc),
+                soft: None,
+                start,
+                stop: None,
+                gate: false,
+                gate_min: None,
+                fullmove: None,
+                boost: 0.0,
+            }),
+            _ => None,
+        };
         let result = match plan {
             GoPlan::Unsupported => {
                 let message = if tokens.contains(&"infinite") {
@@ -299,10 +418,44 @@ impl UciSession {
                 Some(self.search.best_move(depth, &options))
             }
         };
-        Ok(self.report(result.as_ref()))
+        Ok(self.report(result.as_ref(), timing.as_ref()))
     }
 
-    fn report(&self, result: Option<&SearchResult>) -> Vec<String> {
+    /// Released `formatTimingTelemetry`.
+    fn telemetry_line(&self, result: Option<&SearchResult>, timing: Option<&Timing>) -> String {
+        let mode = timing.map_or("depth", |t| t.mode);
+        let elapsed = match (timing, result) {
+            (Some(t), _) => Some(self.search.clock_ms() - t.start),
+            (None, Some(r)) => Some(js_round_fixed2(r.elapsed_ms)),
+            (None, None) => None,
+        };
+        let stop = timing
+            .and_then(|t| t.stop)
+            .or(result.map(|r| r.stop_reason))
+            .unwrap_or(if mode == "depth" { "depth" } else { "-" });
+        let mut line = format!(
+            "info string time mode {mode} alloc {} soft {} elapsed {} depth {} aborted {} stop {stop} gate {} deferred {} fullmove {} boost {}",
+            telemetry_ms(timing.and_then(|t| t.alloc)),
+            telemetry_ms(timing.and_then(|t| t.soft)),
+            telemetry_ms(elapsed),
+            result.map_or(0, |r| r.completed_depth),
+            result
+                .and_then(|r| r.interrupted_depth)
+                .map_or("none".to_string(), |d| d.to_string()),
+            if timing.is_some_and(|t| t.gate) { "on" } else { "off" },
+            result.map_or(0, |r| r.plateau_deferred),
+            timing
+                .and_then(|t| t.fullmove)
+                .map_or("-".to_string(), js_number),
+            js_number(timing.map_or(0.0, |t| t.boost)),
+        );
+        if let Some(gate_min) = timing.and_then(|t| t.gate_min).filter(|v| v.is_finite()) {
+            line.push_str(&format!(" gatemin {}", js_round(gate_min) as i64));
+        }
+        line
+    }
+
+    fn report(&self, result: Option<&SearchResult>, timing: Option<&Timing>) -> Vec<String> {
         let white = self.search.pos.white_to_move();
         let (score, depth, nodes, bound, pv, best) = match result {
             Some(r) => (
@@ -328,7 +481,12 @@ impl UciSession {
         if !pv.is_empty() {
             info.push_str(&format!(" pv {pv}"));
         }
-        vec![info, format!("bestmove {best}")]
+        let mut lines = vec![info];
+        if self.telemetry {
+            lines.push(self.telemetry_line(result, timing));
+        }
+        lines.push(format!("bestmove {best}"));
+        lines
     }
 }
 
@@ -420,6 +578,108 @@ mod tests {
         assert!(
             out[1].starts_with("bestmove ") && out[1] != "bestmove 0000",
             "{out:?}"
+        );
+    }
+
+    #[test]
+    fn js_rounding_helpers() {
+        assert_eq!(js_round(2.5), 3.0);
+        assert_eq!(js_round(-2.5), -2.0);
+        assert_eq!(js_round(0.499_999_999_999_999_94), 0.0);
+        assert_eq!(telemetry_ms(Some(-0.4)), "0");
+        assert_eq!(telemetry_ms(None), "-");
+        // toFixed(2) first: 2.495 is stored just above 2.495, so "2.50"
+        // and then 3, where a plain round gives 2; 1.005 is stored below.
+        assert_eq!(js_round_fixed2(2.495), 3.0);
+        assert_eq!(js_round_fixed2(1.005), 1.0);
+        assert_eq!(js_round_fixed2(2.4951), 3.0);
+        assert_eq!(js_round_fixed2(0.125), 0.0);
+        assert_eq!(js_round_fixed2(99.995), 100.0);
+    }
+
+    /// Released `formatTimingTelemetry` lines, on the virtual clock the
+    /// released fallback fixtures used (rows 1 and 2 of that pack).
+    #[test]
+    fn telemetry_matches_released_virtual_clock_rows() {
+        for (k, base, info, time, best) in [
+            (
+                1000.0,
+                1e7,
+                "info depth 1 score cp 62 nodes 20 pv e2e4",
+                "info string time mode clock alloc 166 soft 89 elapsed 20000 depth 1 aborted none stop soft gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+                "bestmove e2e4",
+            ),
+            (
+                0.0805,
+                2e7,
+                "info depth 3 score cp 63 nodes 2048 pv d2d4 d7d5 g1f3 g8f6",
+                "info string time mode clock alloc 166 soft 89 elapsed 165 depth 3 aborted 4 stop hard gate off deferred 0 fullmove 1 boost 0 gatemin 30000",
+                "bestmove d2d4",
+            ),
+        ] {
+            let mut s = UciSession::new(32);
+            for line in ["uci", "setoption name Telemetry value TRUE", "ucinewgame", "position startpos"] {
+                run(&mut s, line);
+            }
+            s.virtual_clock = Some(VirtualClock {
+                base_ms: base,
+                ms_per_node: k,
+            });
+            assert_eq!(
+                run(&mut s, "go wtime 10100 btime 10100 winc 100 binc 100"),
+                vec![info, time, best]
+            );
+        }
+    }
+
+    #[test]
+    fn telemetry_modes_without_a_budget() {
+        let mut s = UciSession::new(1);
+        let uci = run(&mut s, "uci");
+        let at = |name: &str| {
+            uci.iter()
+                .position(|l| l.starts_with(&format!("option name {name} ")))
+        };
+        assert!(at("Clear Hash") < at("Telemetry") && at("Telemetry") < at("MiddlegameBoost"));
+        run(&mut s, "position startpos");
+        assert_eq!(run(&mut s, "go depth 1").len(), 2);
+        run(&mut s, "setoption name Telemetry value true");
+        s.virtual_clock = Some(VirtualClock {
+            base_ms: 0.0,
+            ms_per_node: 0.125,
+        });
+        // Depth mode: no timing record, elapsed from the search's own clock.
+        let out = run(&mut s, "go depth 1");
+        assert_eq!(
+            out[1],
+            "info string time mode depth alloc - soft - elapsed 3 depth 1 aborted none stop depth gate off deferred 0 fullmove - boost 0"
+        );
+        // Movetime: alloc is the movetime; the search runs to its deadline.
+        let out = run(&mut s, "go movetime 500");
+        assert!(
+            out[1].starts_with("info string time mode movetime alloc 500 soft - elapsed ")
+                && out[1].contains(" stop hard gate off deferred 0 fullmove - boost 0"),
+            "{out:?}"
+        );
+        // One legal move: a depth-1 clock search with a fixed stop label.
+        run(&mut s, "position fen 7k/8/8/8/8/8/6q1/K7 w - - 0 1");
+        let out = run(&mut s, "go wtime 5000 btime 5000");
+        assert!(
+            out[1].starts_with("info string time mode clock alloc - soft - elapsed ")
+                && out[1].ends_with(
+                    " depth 1 aborted none stop single-move gate off deferred 0 fullmove - boost 0"
+                ),
+            "{out:?}"
+        );
+        // No legal moves: nothing was timed and nothing searched.
+        run(&mut s, "position fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+        assert_eq!(
+            run(&mut s, "go wtime 5000 btime 5000"),
+            vec![
+                "info depth 0 score cp 0 nodes 0",
+                "info string time mode depth alloc - soft - elapsed - depth 0 aborted none stop depth gate off deferred 0 fullmove - boost 0",
+                "bestmove 0000"
+            ]
         );
     }
 }

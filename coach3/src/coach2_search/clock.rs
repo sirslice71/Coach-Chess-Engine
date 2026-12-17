@@ -402,6 +402,9 @@ pub enum GoPlan {
         soft_ms: f64,
         gate_min_clock_ms: f64,
         gate_min_stop_ms: Option<f64>,
+        /// Telemetry `boost`: the MiddlegameBoost percentage when it applies
+        /// to this move, else 0.
+        boost_pct: f64,
     },
     /// `go movetime X`.
     Movetime { alloc: f64, hard_ms: f64 },
@@ -563,12 +566,20 @@ impl ClockSession {
                 self.settings.plateau_gate_no_increment,
                 gate_min_clock_ms,
             );
+            let boost_pct = if self.settings.middlegame_boost_pct != 0.0
+                && middlegame_boost_applies(full_move_number, facts.total_material, own)
+            {
+                self.settings.middlegame_boost_pct
+            } else {
+                0.0
+            };
             return GoPlan::Clock {
                 alloc,
                 hard_ms: budget,
                 soft_ms: soft,
                 gate_min_clock_ms,
                 gate_min_stop_ms,
+                boost_pct,
             };
         }
         let movetime = or_zero(value_after("movetime").and_then(js_parse_int));
@@ -736,6 +747,7 @@ mod tests {
                 soft_ms: 2471.15,
                 gate_min_clock_ms: 90000.0,
                 gate_min_stop_ms: Some(2000.0),
+                boost_pct: 0.0,
             }
         );
         assert_eq!(session.game_start_clock_ms, 300027.0);

@@ -14,7 +14,7 @@ Modes:
   the reference also has no move.
 - options: the Rust "uci" answer must end with uciok and contain every
   released option line except the ones for features not ported
-  (OpeningVariety, OpeningCaroD5, OpeningWeights, Telemetry).
+  (OpeningVariety, OpeningCaroD5, OpeningWeights).
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ ID = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 COMMAND = re.compile(r"^[A-Za-z0-9 /+.-]{1,4000}$")
 MOVE = re.compile(r"^[a-h][1-8][a-h][1-8][nbrq]?$")
 MODES = ("exact", "shape", "options")
-NOT_PORTED = ("OpeningVariety", "OpeningCaroD5", "OpeningWeights", "Telemetry")
+NOT_PORTED = ("OpeningVariety", "OpeningCaroD5", "OpeningWeights")
 INFO = re.compile(r"^info depth \d+ score (cp|mate) -?\d+( lowerbound| upperbound)? nodes \d+( pv( [a-h][1-8][a-h][1-8][nbrq]?)+)?$")
 TIMEOUT_S = 120
 

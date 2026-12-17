@@ -105,6 +105,15 @@ pub fn now_ms() -> f64 {
     CLOCK_ORIGIN.elapsed().as_secs_f64() * 1000.0
 }
 
+/// Test-only clock: `base + nodes * ms_per_node` in place of
+/// [`now_ms`], the way the released fallback fixtures replaced
+/// `performance.now()`. Every read stays where the wall clock is read.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VirtualClock {
+    pub base_ms: f64,
+    pub ms_per_node: f64,
+}
+
 #[derive(Debug)]
 pub struct Timeout;
 
@@ -213,6 +222,9 @@ pub struct SearchResult {
     pub root_moves: Vec<RootMove>,
     pub pv: Vec<JsMove>,
     pub stats: Stats,
+    /// `elapsedMs` of released `bestMove`: clock time from the statistics
+    /// reset to the end of the search.
+    pub elapsed_ms: f64,
 }
 
 enum Picker {
@@ -237,6 +249,10 @@ pub struct Search {
     partial: Option<Partial>,
     pub stats: Stats,
     pub last_search_score: i32,
+    /// Released `this.stabilityFactor`: the last soft-deadline rescale
+    /// factor, kept across searches on the same engine.
+    pub stability_factor: Option<f64>,
+    pub virtual_clock: Option<VirtualClock>,
 }
 
 impl Search {
@@ -290,6 +306,16 @@ impl Search {
             partial: None,
             stats: Stats::default(),
             last_search_score: 0,
+            stability_factor: None,
+            virtual_clock: None,
+        }
+    }
+
+    /// The search's clock: [`now_ms`], or the virtual clock when one is set.
+    pub fn clock_ms(&self) -> f64 {
+        match self.virtual_clock {
+            None => now_ms(),
+            Some(clock) => clock.base_ms + self.stats.nodes as f64 * clock.ms_per_node,
         }
     }
 
@@ -329,7 +355,9 @@ impl Search {
 
     fn check_deadline(&self) -> Result<(), Timeout> {
         match self.deadline {
-            Some(deadline) if self.stats.nodes & 1023 == 0 && now_ms() >= deadline => Err(Timeout),
+            Some(deadline) if self.stats.nodes & 1023 == 0 && self.clock_ms() >= deadline => {
+                Err(Timeout)
+            }
             _ => Ok(()),
         }
     }
@@ -406,6 +434,7 @@ impl Search {
                 root_moves: Vec::new(),
                 pv: Vec::new(),
                 stats: Stats::default(),
+                elapsed_ms: 0.0,
             };
         }
         self.search_root(depth, options)
@@ -415,7 +444,7 @@ impl Search {
         let root_sign = self.pos.side_sign();
         self.deadline = options.deadline_ms;
         self.soft_deadline = options.soft_deadline_ms;
-        let stability_start = now_ms();
+        let stability_start = self.clock_ms();
         let stability_base_span = self
             .soft_deadline
             .map_or(0.0, |soft| (soft - stability_start).max(0.0));
@@ -426,6 +455,7 @@ impl Search {
         self.killers.clear();
         *self.history = [[0; 64]; 64];
         self.stats = Stats::default();
+        let start_time = self.clock_ms();
         let mut result: Option<Iteration> = None;
         let mut completed_depth = 0;
         let mut interrupted_depth = None;
@@ -440,7 +470,9 @@ impl Search {
             self.partial = None;
             if depth > 1
                 && result.is_some()
-                && self.soft_deadline.is_some_and(|soft| now_ms() >= soft)
+                && self
+                    .soft_deadline
+                    .is_some_and(|soft| self.clock_ms() >= soft)
             {
                 stop_reason = "soft";
                 break;
@@ -529,6 +561,7 @@ impl Search {
                     soft = soft.min(deadline);
                 }
                 self.soft_deadline = Some(soft);
+                self.stability_factor = Some(factor);
             }
             previous_score = best_score;
             completed_depth = depth;
@@ -597,6 +630,7 @@ impl Search {
         self.last_search_score = result.score * root_sign;
         self.deadline = None;
         self.soft_deadline = None;
+        let elapsed_ms = self.clock_ms() - start_time;
         SearchResult {
             best: result.best,
             score: self.last_search_score,
@@ -609,6 +643,7 @@ impl Search {
             root_moves: result.root_moves,
             pv,
             stats: self.stats,
+            elapsed_ms,
         }
     }
 
@@ -628,7 +663,7 @@ impl Search {
         }
         if let Some(min_stop) = gate.min_stop_ms {
             let cap = self.soft_deadline.unwrap_or(f64::INFINITY);
-            if now_ms() < min_stop.min(cap) {
+            if self.clock_ms() < min_stop.min(cap) {
                 return false;
             }
         }

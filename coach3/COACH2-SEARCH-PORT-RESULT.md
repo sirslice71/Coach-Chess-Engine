@@ -88,8 +88,8 @@ requires every response line to be identical on 316 rows (go depth, depth-1
 shortcuts, terminal positions, errors, option rejections). The 10 timed rows
 are checked for shape and a legal best move only, because wall-clock stops
 depend on machine speed. The `uci` answer must list every released option
-except the unported OpeningVariety, OpeningCaroD5, OpeningWeights and
-Telemetry. Local and CI (run 49935406218, job 153909479149): PASS, 0
+except the unported OpeningVariety, OpeningCaroD5 and OpeningWeights
+(Telemetry is ported; see the ledger's Telemetry entry). Local and CI (run 49935406218, job 153909479149): PASS, 0
 mismatches. Sentinels: `test_coach2_uci.py`. First comparison with released
 Coach2: [COACH2-COMPARISON-RESULT.md](COACH2-COMPARISON-RESULT.md).
 
