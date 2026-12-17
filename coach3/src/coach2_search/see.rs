@@ -93,6 +93,66 @@ pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
     }
 });
 
+/// Coach2 ray directions, in the same order as `Tables::ray`.
+const RAY_DIRECTIONS: [(i32, i32); 8] = [
+    (-1, -1),
+    (-1, 1),
+    (1, -1),
+    (1, 1),
+    (-1, 0),
+    (0, -1),
+    (0, 1),
+    (1, 0),
+];
+
+const fn build_ray_masks() -> [[u64; 8]; 64] {
+    let mut table = [[0u64; 8]; 64];
+    let mut sq = 0;
+    while sq < 64 {
+        let (r, f) = (sq / 8, sq % 8);
+        let mut d = 0;
+        while d < 8 {
+            let (dr, df) = RAY_DIRECTIONS[d];
+            let (mut rr, mut ff) = (r + dr, f + df);
+            let mut mask = 0u64;
+            while rr >= 0 && rr < 8 && ff >= 0 && ff < 8 {
+                mask |= 1u64 << (rr * 8 + ff);
+                rr += dr;
+                ff += df;
+            }
+            table[sq as usize][d] = mask;
+            d += 1;
+        }
+        sq += 1;
+    }
+    table
+}
+
+/// `Tables::ray` as bit sets in the a8 numbering (bit i = square i).
+static RAY_MASKS: [[u64; 8]; 64] = build_ray_masks();
+
+/// The first occupied square walking ray `d` out from `square`, the square
+/// the released scan stops on. Rays 2, 3, 6 and 7 run toward higher indices.
+fn nearest_on_ray(occupied: u64, square: usize, d: usize) -> Option<usize> {
+    let hit = RAY_MASKS[square][d] & occupied;
+    if hit == 0 {
+        None
+    } else if matches!(d, 2 | 3 | 6 | 7) {
+        Some(hit.trailing_zeros() as usize)
+    } else {
+        Some(63 - hit.leading_zeros() as usize)
+    }
+}
+
+/// Mailbox occupancy as a8-numbered bits.
+#[cfg(debug_assertions)]
+fn occupancy_bits(occ: &[i8; 64]) -> u64 {
+    occ.iter()
+        .enumerate()
+        .filter(|(_, &p)| p != EMPTY)
+        .fold(0u64, |bits, (i, _)| bits | (1u64 << i))
+}
+
 pub fn piece_value(piece: i8) -> i32 {
     match piece.abs() {
         PAWN => 100,
@@ -120,6 +180,11 @@ pub fn evaluate_move(pos: &Pos, mv: &JsMove) -> i32 {
 
 fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
     let mut occ = pos.state().sq;
+    // Occupancy bits kept in step with `occ`, so ray scans can jump straight
+    // to the first piece. The board's bits flipped by rank are a8 numbering.
+    let mut bits = pos.board().occupied().0.swap_bytes();
+    #[cfg(debug_assertions)]
+    debug_assert_eq!(bits, occupancy_bits(&occ));
     let captured = if mv.is_en_passant() {
         if mv.piece > 0 {
             -PAWN
@@ -144,19 +209,35 @@ fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
         mv.piece
     };
     occ[mv.from as usize] = EMPTY;
+    bits &= !(1u64 << mv.from);
     if mv.is_en_passant() {
         let pawn_square = if mv.piece > 0 { target + 8 } else { target - 8 };
         occ[pawn_square] = EMPTY;
+        bits &= !(1u64 << pawn_square);
     }
     occ[target] = on_square;
+    bits |= 1u64 << target;
     let mut wk = i32::from(pos.king_square(true));
     let mut bk = i32::from(pos.king_square(false));
     let mut side: i32 = if mv.piece > 0 { -1 } else { 1 };
     let mut depth = 0usize;
-    while let Some((square, piece)) = least_valuable_attacker(&mut occ, target, side, wk, bk) {
+    loop {
+        let attacker = least_valuable_attacker(&mut occ, bits, target, side, wk, bk);
+        #[cfg(debug_assertions)]
+        {
+            debug_assert_eq!(bits, occupancy_bits(&occ));
+            debug_assert_eq!(
+                attacker,
+                least_valuable_attacker_scan(&mut occ, target, side, wk, bk)
+            );
+        }
+        let Some((square, piece)) = attacker else {
+            break;
+        };
         depth += 1;
         gains.push(piece_value(on_square) - gains[depth - 1]);
         occ[square] = EMPTY;
+        bits &= !(1u64 << square);
         on_square = piece;
         if piece == KING {
             wk = target as i32;
@@ -173,7 +254,104 @@ fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
     gains[0]
 }
 
+#[allow(clippy::too_many_arguments)]
 fn least_valuable_attacker(
+    occ: &mut [i8; 64],
+    bits: u64,
+    square: usize,
+    side: i32,
+    wk: i32,
+    bk: i32,
+) -> Option<(usize, i8)> {
+    let t = &*TABLES;
+    let sign: i8 = if side > 0 { 1 } else { -1 };
+    let pawn = PAWN * sign;
+    let pawns = if side > 0 {
+        &t.pawn_from_white[square]
+    } else {
+        &t.pawn_from_black[square]
+    };
+    for &from in pawns {
+        let from = from as usize;
+        if occ[from] == pawn && !exposes_own_king(occ, bits, from, square, pawn, side, wk, bk) {
+            return Some((from, pawn));
+        }
+    }
+    let knight = KNIGHT * sign;
+    for &from in &t.knight_from[square] {
+        let from = from as usize;
+        if occ[from] == knight && !exposes_own_king(occ, bits, from, square, knight, side, wk, bk) {
+            return Some((from, knight));
+        }
+    }
+    for pass in 0..3 {
+        let piece = match pass {
+            0 => BISHOP,
+            1 => ROOK,
+            _ => QUEEN,
+        } * sign;
+        let d0 = if pass == 1 { 4 } else { 0 };
+        let d1 = if pass == 0 { 4 } else { 8 };
+        for d in d0..d1 {
+            if let Some(from) = nearest_on_ray(bits, square, d) {
+                if occ[from] == piece
+                    && !exposes_own_king(occ, bits, from, square, piece, side, wk, bk)
+                {
+                    return Some((from, piece));
+                }
+            }
+        }
+    }
+    let king = KING * sign;
+    for &from in &t.king_from[square] {
+        if occ[from as usize] == king {
+            return Some((from as usize, king));
+        }
+    }
+    None
+}
+
+#[allow(clippy::too_many_arguments)]
+fn exposes_own_king(
+    occ: &mut [i8; 64],
+    bits: u64,
+    from: usize,
+    target: usize,
+    piece: i8,
+    side: i32,
+    wk: i32,
+    bk: i32,
+) -> bool {
+    let king = if side > 0 { wk } else { bk };
+    if king < 0 {
+        return false;
+    }
+    let captured = occ[target];
+    occ[from] = EMPTY;
+    occ[target] = piece;
+    let moved_bits = (bits & !(1u64 << from)) | (1u64 << target);
+    let exposed = king_exposed_to_slider(occ, moved_bits, king as usize, side);
+    occ[from] = piece;
+    occ[target] = captured;
+    exposed
+}
+
+fn king_exposed_to_slider(occ: &[i8; 64], bits: u64, king: usize, side: i32) -> bool {
+    let enemy: i8 = if side > 0 { -1 } else { 1 };
+    for d in 0..8 {
+        let slider = if d < 4 { BISHOP * enemy } else { ROOK * enemy };
+        if let Some(sq) = nearest_on_ray(bits, king, d) {
+            let p = occ[sq];
+            if p == slider || p == QUEEN * enemy {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[cfg(debug_assertions)]
+fn least_valuable_attacker_scan(
     occ: &mut [i8; 64],
     square: usize,
     side: i32,
@@ -190,14 +368,14 @@ fn least_valuable_attacker(
     };
     for &from in pawns {
         let from = from as usize;
-        if occ[from] == pawn && !exposes_own_king(occ, from, square, pawn, side, wk, bk) {
+        if occ[from] == pawn && !exposes_own_king_scan(occ, from, square, pawn, side, wk, bk) {
             return Some((from, pawn));
         }
     }
     let knight = KNIGHT * sign;
     for &from in &t.knight_from[square] {
         let from = from as usize;
-        if occ[from] == knight && !exposes_own_king(occ, from, square, knight, side, wk, bk) {
+        if occ[from] == knight && !exposes_own_king_scan(occ, from, square, knight, side, wk, bk) {
             return Some((from, knight));
         }
     }
@@ -216,7 +394,7 @@ fn least_valuable_attacker(
                 if p == EMPTY {
                     continue;
                 }
-                if p == piece && !exposes_own_king(occ, from, square, piece, side, wk, bk) {
+                if p == piece && !exposes_own_king_scan(occ, from, square, piece, side, wk, bk) {
                     return Some((from, piece));
                 }
                 break;
@@ -232,7 +410,8 @@ fn least_valuable_attacker(
     None
 }
 
-fn exposes_own_king(
+#[cfg(debug_assertions)]
+fn exposes_own_king_scan(
     occ: &mut [i8; 64],
     from: usize,
     target: usize,
@@ -248,13 +427,14 @@ fn exposes_own_king(
     let captured = occ[target];
     occ[from] = EMPTY;
     occ[target] = piece;
-    let exposed = king_exposed_to_slider(occ, king as usize, side);
+    let exposed = king_exposed_to_slider_scan(occ, king as usize, side);
     occ[from] = piece;
     occ[target] = captured;
     exposed
 }
 
-fn king_exposed_to_slider(occ: &[i8; 64], king: usize, side: i32) -> bool {
+#[cfg(debug_assertions)]
+fn king_exposed_to_slider_scan(occ: &[i8; 64], king: usize, side: i32) -> bool {
     let t = &*TABLES;
     let enemy: i8 = if side > 0 { -1 } else { 1 };
     for d in 0..8 {
