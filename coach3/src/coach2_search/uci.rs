@@ -824,12 +824,19 @@ mod time_manager_v2_tests {
     fn option_is_default_off_validated_and_persistent() {
         let mut session = UciSession::new(1);
         let options = session.handle_line("uci");
-        assert_eq!(options[options.len() - 2], "option name TimeManagerV2 type check default false");
+        assert_eq!(
+            options[options.len() - 2],
+            "option name TimeManagerV2 type check default false"
+        );
         assert!(!session.settings().time_manager_v2);
-        assert!(session.handle_line("setoption name TimeManagerV2 value TRUE").is_empty());
+        assert!(session
+            .handle_line("setoption name TimeManagerV2 value TRUE")
+            .is_empty());
         assert!(session.settings().time_manager_v2);
-        assert_eq!(session.handle_line("setoption name TimeManagerV2 value yes"),
-            vec!["info string TimeManagerV2 rejected: yes"]);
+        assert_eq!(
+            session.handle_line("setoption name TimeManagerV2 value yes"),
+            vec!["info string TimeManagerV2 rejected: yes"]
+        );
         assert!(session.settings().time_manager_v2);
         session.handle_line("ucinewgame");
         session.handle_line("position startpos");
@@ -844,7 +851,10 @@ mod time_manager_v2_tests {
             let mut answers = Vec::new();
             for enabled in ["false", "true"] {
                 let mut session = UciSession::new(1);
-                session.virtual_clock = Some(VirtualClock { base_ms: 1_000_000.0, ms_per_node: 0.125 });
+                session.virtual_clock = Some(VirtualClock {
+                    base_ms: 1_000_000.0,
+                    ms_per_node: 0.125,
+                });
                 session.handle_line("setoption name OpeningVariety value false");
                 session.handle_line(&format!("setoption name TimeManagerV2 value {enabled}"));
                 session.handle_line("position startpos");

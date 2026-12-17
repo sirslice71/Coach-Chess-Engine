@@ -367,7 +367,10 @@ impl Search {
 
     fn check_deadline(&self) -> Result<(), Timeout> {
         match self.deadline {
-            Some(deadline) if (self.time_manager_v2 || self.stats.nodes & 1023 == 0) && self.clock_ms() >= deadline => {
+            Some(deadline)
+                if (self.time_manager_v2 || self.stats.nodes & 1023 == 0)
+                    && self.clock_ms() >= deadline =>
+            {
                 Err(Timeout)
             }
             _ => Ok(()),
@@ -481,7 +484,9 @@ impl Search {
         let checkpoint = self.pos.clone();
 
         for depth in 1..=max_depth {
-            if self.time_manager_v2 { self.root_nodes.clear(); }
+            if self.time_manager_v2 {
+                self.root_nodes.clear();
+            }
             #[cfg(test)]
             let depth_visits_before = self.stats.nodes + self.stats.leaf_nodes;
             self.partial = None;
@@ -568,23 +573,48 @@ impl Search {
                     1.3
                 };
                 if let Some(prev) = stability_prev_score {
-                    if !self.time_manager_v2 && best_score.abs() < MATE_THRESHOLD && prev - best_score >= 30 {
+                    if !self.time_manager_v2
+                        && best_score.abs() < MATE_THRESHOLD
+                        && prev - best_score >= 30
+                    {
                         factor *= 1.25;
                     }
                 }
                 if self.time_manager_v2 && depth >= TIME_V2_MIN_DEPTH {
                     let total: u64 = self.root_nodes.iter().map(|(_, n)| *n).sum();
-                    let share = (total > 0).then(|| self.root_nodes.iter()
-                        .find(|(key, _)| Some(*key) == best_key).map_or(0, |(_, n)| *n) as f64 / total as f64);
+                    let share = (total > 0).then(|| {
+                        self.root_nodes
+                            .iter()
+                            .find(|(key, _)| Some(*key) == best_key)
+                            .map_or(0, |(_, n)| *n) as f64
+                            / total as f64
+                    });
                     let (nodes, falling) = time_v2_factors(share, stability_prev_score, best_score);
                     factor *= nodes * falling;
                     let hard = self.deadline.expect("V2 clock deadline");
-                    self.soft_deadline = Some(time_v2_soft_deadline(stability_start, stability_base_span, factor, hard));
+                    self.soft_deadline = Some(time_v2_soft_deadline(
+                        stability_start,
+                        stability_base_span,
+                        factor,
+                        hard,
+                    ));
                     #[cfg(test)]
                     {
-                        assert_eq!(total, self.stats.nodes + self.stats.leaf_nodes - depth_visits_before);
-                        self.time_v2_trace.push((depth, [share.unwrap_or(0.0), nodes, falling,
-                            self.soft_deadline.unwrap(), hard], total));
+                        assert_eq!(
+                            total,
+                            self.stats.nodes + self.stats.leaf_nodes - depth_visits_before
+                        );
+                        self.time_v2_trace.push((
+                            depth,
+                            [
+                                share.unwrap_or(0.0),
+                                nodes,
+                                falling,
+                                self.soft_deadline.unwrap(),
+                                hard,
+                            ],
+                            total,
+                        ));
                     }
                 }
                 stability_prev_score = Some(best_score);
@@ -594,8 +624,15 @@ impl Search {
                 }
                 if !self.time_manager_v2 || depth < TIME_V2_MIN_DEPTH {
                     self.soft_deadline = Some(if self.time_manager_v2 {
-                        time_v2_soft_deadline(stability_start, stability_base_span, factor, self.deadline.unwrap())
-                    } else { soft });
+                        time_v2_soft_deadline(
+                            stability_start,
+                            stability_base_span,
+                            factor,
+                            self.deadline.unwrap(),
+                        )
+                    } else {
+                        soft
+                    });
                 }
                 self.stability_factor = Some(factor);
             }
@@ -766,7 +803,9 @@ impl Search {
         }
         for (index, mv) in moves.iter().enumerate() {
             self.check_deadline()?;
-            let visits_before = self.time_manager_v2.then(|| self.stats.nodes + self.stats.leaf_nodes);
+            let visits_before = self
+                .time_manager_v2
+                .then(|| self.stats.nodes + self.stats.leaf_nodes);
             self.pos.make(mv);
             let window_alpha = alpha;
             let gives = self.pos.in_check();
@@ -827,7 +866,9 @@ impl Search {
             self.pos.undo();
             if let Some(before) = visits_before {
                 let visits = self.stats.nodes + self.stats.leaf_nodes - before;
-                if let Some((_, count)) = self.root_nodes.iter_mut().find(|(key, _)| *key == mv.key()) {
+                if let Some((_, count)) =
+                    self.root_nodes.iter_mut().find(|(key, _)| *key == mv.key())
+                {
                     *count += visits;
                 } else {
                     self.root_nodes.push((mv.key(), visits));
@@ -1030,7 +1071,9 @@ impl Search {
         // a new table holds, instead of allocating and filling it again.
         let mut spare: Option<(Table, Table)> = None;
         for row in &tied {
-            if self.time_manager_v2 && self.check_deadline().is_err() { return result; }
+            if self.time_manager_v2 && self.check_deadline().is_err() {
+                return result;
+            }
             let saved = if isolated {
                 let (mut tt, mut qtt) = match spare.take() {
                     Some((mut tt, mut qtt)) => {
@@ -1907,23 +1950,46 @@ mod time_manager_v2_tests {
     #[test]
     fn root_effort_and_clock_samples_are_bounded() {
         for (id, fen, fullmove, clock) in [
-            ("start-10plus01", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 1.0,
-             "go wtime 10000 btime 10000 winc 100 binc 100"),
-            ("middle-60plus2", "r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9", 9.0,
-             "go wtime 60000 btime 60000 winc 2000 binc 2000"),
-            ("ending-120plus1", "r2k4/7b/2n5/3K4/1p6/8/1B4B1/8 w - - 2 34", 34.0,
-             "go wtime 120000 btime 120000 winc 1000 binc 1000"),
+            (
+                "start-10plus01",
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                1.0,
+                "go wtime 10000 btime 10000 winc 100 binc 100",
+            ),
+            (
+                "middle-60plus2",
+                "r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R w KQkq - 6 9",
+                9.0,
+                "go wtime 60000 btime 60000 winc 2000 binc 2000",
+            ),
+            (
+                "ending-120plus1",
+                "r2k4/7b/2n5/3K4/1p6/8/1B4B1/8 w - - 2 34",
+                34.0,
+                "go wtime 120000 btime 120000 winc 1000 binc 1000",
+            ),
         ] {
             let pos = Pos::from_fen(fen).unwrap();
-            let settings = ClockSettings { time_manager_v2: true, ..ClockSettings::default() };
+            let settings = ClockSettings {
+                time_manager_v2: true,
+                ..ClockSettings::default()
+            };
             let mut clock_session = ClockSession::new(settings);
             let tokens: Vec<&str> = clock.split_whitespace().collect();
             let plan = clock_session.plan(&pos, fullmove, &tokens);
-            let GoPlan::Clock { hard_ms, soft_ms, .. } = plan else { panic!("expected clock mode") };
+            let GoPlan::Clock {
+                hard_ms, soft_ms, ..
+            } = plan
+            else {
+                panic!("expected clock mode")
+            };
             let (_, options) = plan.search(0.0, &settings).unwrap();
             assert!(options.time_manager_v2);
             let mut search = Search::new(pos, 1);
-            search.virtual_clock = Some(VirtualClock { base_ms: 0.0, ms_per_node: 0.01 });
+            search.virtual_clock = Some(VirtualClock {
+                base_ms: 0.0,
+                ms_per_node: 0.01,
+            });
             let result = search.best_move(10, &options);
             assert!(result.best.is_some());
             assert!(!search.time_v2_trace.is_empty());
@@ -1935,7 +2001,11 @@ mod time_manager_v2_tests {
                 assert!(*soft >= 0.0 && *soft <= *hard * 0.95);
                 println!("TIME_MANAGER_V2_SAMPLE {{\"id\":\"{id}\",\"depth\":{depth},\"initialSoftMs\":{soft_ms},\"hardMs\":{hard},\"share\":{share},\"nodeFactor\":{nodes},\"fallingFactor\":{falling},\"softMs\":{soft},\"rootVisits\":{visits}}}");
             }
-            assert!(result.elapsed_ms <= hard_ms + 0.01 + 1e-9, "{id}: {} > {hard_ms}", result.elapsed_ms);
+            assert!(
+                result.elapsed_ms <= hard_ms + 0.01 + 1e-9,
+                "{id}: {} > {hard_ms}",
+                result.elapsed_ms
+            );
             println!("TIME_MANAGER_V2_STOP {{\"id\":\"{id}\",\"hardMs\":{hard_ms},\"elapsedMs\":{},\"depth\":{},\"stop\":\"{}\"}}",
                 result.elapsed_ms, result.completed_depth, result.stop_reason);
         }
@@ -1944,7 +2014,10 @@ mod time_manager_v2_tests {
     #[test]
     fn v2_timeout_is_not_deferred_to_the_next_1024_node_boundary() {
         let mut search = Search::new(Pos::startpos(), 1);
-        search.virtual_clock = Some(VirtualClock { base_ms: 0.0, ms_per_node: 1.0 });
+        search.virtual_clock = Some(VirtualClock {
+            base_ms: 0.0,
+            ms_per_node: 1.0,
+        });
         search.deadline = Some(5.0);
         search.stats.nodes = 5;
         assert!(search.check_deadline().is_ok());
