@@ -587,6 +587,82 @@ fn gives_check_bits(pos: &Pos, mv: &JsMove) -> bool {
     slider_attacks_along(piece, if straight { 1 } else { 9 })
 }
 
+/// What `gives_check` reads from a position, gathered once for every move of
+/// the side to move: the enemy king's attack sets on the pre-move board and
+/// the pieces whose move uncovers a slider of the mover on that king.
+pub struct CheckContext {
+    white: bool,
+    king: Square,
+    knight: BitBoard,
+    pawn: BitBoard,
+    bishop: BitBoard,
+    rook: BitBoard,
+    /// Squares on a line from the king with nothing between, whose next
+    /// piece beyond (pre-move board) is the mover's slider of that line.
+    discoverers: BitBoard,
+}
+
+impl CheckContext {
+    pub fn new(pos: &Pos) -> Self {
+        let board = pos.board();
+        let mover = board.side_to_move();
+        let king = board.king(!mover);
+        let occupied = board.occupied();
+        let own = board.colors(mover);
+        let queens = board.pieces(Piece::Queen);
+        let straight_sliders = own & (board.pieces(Piece::Rook) | queens);
+        let diagonal_sliders = own & (board.pieces(Piece::Bishop) | queens);
+        let rook = get_rook_moves(king, occupied);
+        let bishop = get_bishop_moves(king, occupied);
+        let mut discoverers = BitBoard::EMPTY;
+        for from in rook & occupied {
+            let beyond = get_rook_moves(king, occupied ^ from.bitboard()) & !rook;
+            if !(beyond & occupied & straight_sliders).is_empty() {
+                discoverers |= from.bitboard();
+            }
+        }
+        for from in bishop & occupied {
+            let beyond = get_bishop_moves(king, occupied ^ from.bitboard()) & !bishop;
+            if !(beyond & occupied & diagonal_sliders).is_empty() {
+                discoverers |= from.bitboard();
+            }
+        }
+        Self {
+            white: mover == Color::White,
+            king,
+            knight: cozy_chess::get_knight_moves(king),
+            pawn: cozy_chess::get_pawn_attacks(king, !mover),
+            bishop,
+            rook,
+            discoverers,
+        }
+    }
+}
+
+/// `gives_check` for a move of the side to move, read from `ctx` (built on
+/// the same position); debug builds check it against the released walk.
+pub fn gives_check_in(ctx: &CheckContext, pos: &Pos, mv: &JsMove) -> bool {
+    debug_assert_eq!(mv.piece > 0, ctx.white, "check context side drift");
+    let kind = if mv.promoted != EMPTY {
+        mv.promoted.abs()
+    } else {
+        mv.piece.abs()
+    };
+    let native = |square: u8| Square::index(usize::from(square ^ 56));
+    let (to, from) = (native(mv.to), native(mv.from));
+    let direct = match kind {
+        KNIGHT => ctx.knight.has(to),
+        PAWN => ctx.pawn.has(to),
+        BISHOP => ctx.bishop.has(to),
+        ROOK => ctx.rook.has(to),
+        QUEEN => ctx.bishop.has(to) || ctx.rook.has(to),
+        _ => false,
+    };
+    let checks = direct || (ctx.discoverers.has(from) && !get_between_rays(ctx.king, from).has(to));
+    debug_assert_eq!(checks, gives_check_scan(pos, mv), "gives_check_in drift");
+    checks
+}
+
 /// Literal port of the released check test (reference for the lookup above).
 fn gives_check_scan(pos: &Pos, mv: &JsMove) -> bool {
     let white = mv.piece > 0;

@@ -1,6 +1,6 @@
 //! Literal port of released Coach2 `moveordering.js`.
 use super::pos::{JsMove, Pos, KING, PAWN};
-use super::see::{evaluate_capture, gives_check};
+use super::see::{evaluate_capture, gives_check, gives_check_in, CheckContext};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 
@@ -63,6 +63,7 @@ fn quiet_pawn_center_bonus(to: u8) -> i32 {
 
 pub fn score_move(
     pos: &Pos,
+    checks: Option<&CheckContext>,
     mv: &mut JsMove,
     killers: [i32; 2],
     tt_key: Option<i32>,
@@ -106,12 +107,20 @@ pub fn score_move(
             score += quiet_pawn_center_bonus(mv.to);
         }
     }
-    if gives_check(pos, mv) {
+    let check = match checks {
+        Some(ctx) => gives_check_in(ctx, pos, mv),
+        None => gives_check(pos, mv),
+    };
+    if check {
         score += SCORE_CHECK;
     }
     mv.score = score;
     score
 }
+
+/// Lists at least this long share one `CheckContext`; shorter ones test
+/// each move on its own (same answers either way).
+const CHECK_CONTEXT_MIN_MOVES: usize = 4;
 
 /// `MoveOrdering.order` (full sort; also `scoreAndSort`).
 pub fn order(
@@ -122,8 +131,10 @@ pub fn order(
     history: Option<&History>,
     evasion: bool,
 ) {
+    // Gathering the check geometry pays off only over several moves.
+    let context = (moves.len() >= CHECK_CONTEXT_MIN_MOVES).then(|| CheckContext::new(pos));
     for mv in moves.iter_mut() {
-        score_move(pos, mv, killers, tt_key, history, evasion);
+        score_move(pos, context.as_ref(), mv, killers, tt_key, history, evasion);
     }
     moves.sort_by(by_score);
 }
