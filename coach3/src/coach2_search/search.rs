@@ -977,11 +977,21 @@ impl Search {
         let mut verified: Vec<(i32, i32)> = Vec::new();
         let isolated = non_pawn <= 1;
         let checkpoint = self.pos.clone();
+        // Isolated rows search on fresh tables. The first row allocates them;
+        // later rows reset the same pair (every slot unused), which is what
+        // a new table holds, instead of allocating and filling it again.
+        let mut spare: Option<(Table, Table)> = None;
         for row in &tied {
             let saved = if isolated {
-                let mut tt = Table::new(self.tt.size_mb);
+                let (mut tt, mut qtt) = match spare.take() {
+                    Some((mut tt, mut qtt)) => {
+                        tt.reset(true);
+                        qtt.reset(true);
+                        (tt, qtt)
+                    }
+                    None => (Table::new(self.tt.size_mb), Table::new(self.qtt.size_mb)),
+                };
                 tt.age = self.tt.age;
-                let mut qtt = Table::new(self.qtt.size_mb);
                 qtt.age = self.qtt.age;
                 Some((
                     std::mem::replace(&mut self.tt, tt),
@@ -1001,8 +1011,10 @@ impl Search {
                 true,
             );
             if let Some((tt, qtt)) = saved {
-                self.tt = tt;
-                self.qtt = qtt;
+                spare = Some((
+                    std::mem::replace(&mut self.tt, tt),
+                    std::mem::replace(&mut self.qtt, qtt),
+                ));
             }
             let score = match outcome {
                 Ok(s) => {
