@@ -726,26 +726,43 @@ fn castling_urgency(js: &Js) -> CastlingUrgency {
 
 // ---------------------------------------------------------------- position
 
-fn passed_squares(js: &Js, white: bool) -> Vec<i32> {
+/// A side's passed pawns in ascending a8 order, held inline (a side has at
+/// most eight pawns), so an evaluation allocates nothing for them.
+struct Passed {
+    squares: [i32; 8],
+    len: usize,
+}
+
+impl std::ops::Deref for Passed {
+    type Target = [i32];
+
+    fn deref(&self) -> &[i32] {
+        &self.squares[..self.len]
+    }
+}
+
+fn passed_squares(js: &Js, white: bool) -> Passed {
     // Released quirk: the "in front" test compares raw a8-indexed squares,
     // so an adjacent-file enemy pawn on the same rank but a lower index also
     // blocks. Reproduced exactly; Muse's passed_rank candidate is separate.
     // Bit form of the scan below: enemy pawns on the same or an adjacent
     // file with a lower (White) or higher (Black) raw square index.
     let enemy_bits = js.pawn_bits[side(!white)];
-    let passed: Vec<i32> = js
-        .list(white, WP)
-        .iter()
-        .copied()
-        .filter(|&square| {
-            let index_side = if white {
-                (1u64 << square) - 1
-            } else {
-                (u64::MAX << square) << 1
-            };
-            enemy_bits & ADJACENT_FILES[(square & 7) as usize] & index_side == 0
-        })
-        .collect();
+    let mut passed = Passed {
+        squares: [0; 8],
+        len: 0,
+    };
+    for &square in js.list(white, WP) {
+        let index_side = if white {
+            (1u64 << square) - 1
+        } else {
+            (u64::MAX << square) << 1
+        };
+        if enemy_bits & ADJACENT_FILES[(square & 7) as usize] & index_side == 0 {
+            passed.squares[passed.len] = square;
+            passed.len += 1;
+        }
+    }
     #[cfg(debug_assertions)]
     {
         let enemy = js.list(!white, WP);
@@ -760,7 +777,7 @@ fn passed_squares(js: &Js, white: bool) -> Vec<i32> {
                 })
             })
             .collect();
-        debug_assert_eq!(passed, scan);
+        debug_assert_eq!(&*passed, scan.as_slice());
     }
     passed
 }
@@ -1611,7 +1628,7 @@ pub fn evaluate_with_piece_squares(board: &Board, sums: (i32, i32)) -> FullEvalu
 /// Released passer sets in a8-indexed squares, for probe/diagnostic output.
 pub fn passed_pawn_squares(board: &Board) -> (Vec<usize>, Vec<usize>) {
     let js = Js::new(board, 0);
-    let convert = |v: Vec<i32>| v.into_iter().map(|s| (s as usize) ^ 56).collect();
+    let convert = |v: Passed| v.iter().map(|&s| (s as usize) ^ 56).collect();
     (
         convert(passed_squares(&js, true)),
         convert(passed_squares(&js, false)),
