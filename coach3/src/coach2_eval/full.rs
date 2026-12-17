@@ -1005,7 +1005,34 @@ fn king_rook_coordination(js: &Js) -> i32 {
     taper_js(diff, 0, js.phase)
 }
 
-fn pawn_attack_maps(js: &Js) -> ([bool; 64], [bool; 64]) {
+/// Squares each side's pawns attack, as bits in the released a8 numbering
+/// (bit i = square i). White pawns attack `sq - 9` and `sq - 7`, Black pawns
+/// `sq + 7` and `sq + 9`, never across the a or h file and never off the
+/// board, exactly as the released per-pawn loop below marks them.
+fn pawn_attack_maps(js: &Js) -> PawnMaps {
+    const NOT_FILE_A: u64 = !0x0101_0101_0101_0101;
+    const NOT_FILE_H: u64 = !0x8080_8080_8080_8080;
+    let (white, black) = (js.pawn_bits[0], js.pawn_bits[1]);
+    let maps = (
+        ((white & NOT_FILE_A) >> 9) | ((white & NOT_FILE_H) >> 7),
+        ((black & NOT_FILE_A) << 7) | ((black & NOT_FILE_H) << 9),
+    );
+    #[cfg(debug_assertions)]
+    {
+        let (w, b) = pawn_attack_maps_scan(js);
+        let bits = |m: [bool; 64]| {
+            m.iter()
+                .enumerate()
+                .fold(0u64, |acc, (i, &on)| acc | (u64::from(on) << i))
+        };
+        debug_assert_eq!(maps, (bits(w), bits(b)), "pawn map drift");
+    }
+    maps
+}
+
+/// The released per-pawn loop (reference for the shifts above).
+#[cfg(debug_assertions)]
+fn pawn_attack_maps_scan(js: &Js) -> ([bool; 64], [bool; 64]) {
     let mut w = [false; 64];
     let mut b = [false; 64];
     for &sq in js.list(true, WP) {
@@ -1029,7 +1056,12 @@ fn pawn_attack_maps(js: &Js) -> ([bool; 64], [bool; 64]) {
     (w, b)
 }
 
-type PawnMaps = ([bool; 64], [bool; 64]);
+/// White and Black pawn attack bits (a8 numbering).
+type PawnMaps = (u64, u64);
+
+fn on_map(map: u64, sq: i32) -> bool {
+    map & (1u64 << sq) != 0
+}
 
 fn outposts(js: &Js, maps: &PawnMaps) -> i32 {
     let (w, b) = maps;
@@ -1049,7 +1081,7 @@ fn outposts(js: &Js, maps: &PawnMaps) -> i32 {
     for (code, value) in [(WN, KNIGHT_OUTPOST), (WB, BISHOP_OUTPOST)] {
         for &sq in js.list(true, code) {
             let row = sq >> 3;
-            if (2..=4).contains(&row) && w[sq as usize] && safe_from(sq, false) {
+            if (2..=4).contains(&row) && on_map(*w, sq) && safe_from(sq, false) {
                 score += value;
             }
         }
@@ -1057,7 +1089,7 @@ fn outposts(js: &Js, maps: &PawnMaps) -> i32 {
     for (code, value) in [(BN, KNIGHT_OUTPOST), (BB, BISHOP_OUTPOST)] {
         for &sq in js.list(false, code) {
             let row = sq >> 3;
-            if (3..=5).contains(&row) && b[sq as usize] && safe_from(sq, true) {
+            if (3..=5).contains(&row) && on_map(*b, sq) && safe_from(sq, true) {
                 score -= value;
             }
         }
@@ -1112,12 +1144,12 @@ fn threats(js: &Js, maps: &PawnMaps) -> i32 {
         score += value
             * js.list(false, code)
                 .iter()
-                .filter(|&&s| w[s as usize])
+                .filter(|&&s| on_map(*w, s))
                 .count() as i32;
         score -= value
             * js.list(true, code)
                 .iter()
-                .filter(|&&s| b[s as usize])
+                .filter(|&&s| on_map(*b, s))
                 .count() as i32;
     }
     score
