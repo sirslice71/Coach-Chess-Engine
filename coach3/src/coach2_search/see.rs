@@ -1,6 +1,7 @@
 //! Literal port of released Coach2 `see.js` and the move-ordering
 //! `givesCheck` geometry, on Coach2's a8 = 0 mailbox.
 use super::pos::{JsMove, Pos, BISHOP, EMPTY, KING, KNIGHT, PAWN, QUEEN, ROOK};
+use cozy_chess::{get_bishop_moves, get_rook_moves, BitBoard, Color, Piece, Square};
 use std::sync::LazyLock;
 
 pub struct Tables {
@@ -226,6 +227,21 @@ fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
         occ[pawn_square] = EMPTY;
         bits &= !(1u64 << pawn_square);
     }
+    // Bishops-or-queens and rooks-or-queens of each side (index 0 = White)
+    // as native bitboards, kept in step with `occ`, so the king exposure
+    // test is two magic lookups instead of eight ray walks.
+    let board = pos.board();
+    let slider_sets = |color: Color| {
+        let own = board.colors(color);
+        let queens = board.pieces(Piece::Queen);
+        [
+            ((board.pieces(Piece::Bishop) | queens) & own).0,
+            ((board.pieces(Piece::Rook) | queens) & own).0,
+        ]
+    };
+    let mut sliders = [slider_sets(Color::White), slider_sets(Color::Black)];
+    remove_slider(&mut sliders, mv.from as usize);
+    place_slider(&mut sliders, target, on_square);
     occ[target] = on_square;
     bits |= 1u64 << target;
     let mut wk = i32::from(pos.king_square(true));
@@ -233,7 +249,7 @@ fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
     let mut side: i32 = if mv.piece > 0 { -1 } else { 1 };
     let mut depth = 0usize;
     loop {
-        let attacker = least_valuable_attacker(&mut occ, bits, target, side, wk, bk);
+        let attacker = least_valuable_attacker(&occ, bits, &sliders, target, side, wk, bk);
         #[cfg(debug_assertions)]
         {
             debug_assert_eq!(bits, occupancy_bits(&occ));
@@ -249,12 +265,14 @@ fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
         gains.push(piece_value(on_square) - gains[depth - 1]);
         occ[square] = EMPTY;
         bits &= !(1u64 << square);
+        remove_slider(&mut sliders, square);
         on_square = piece;
         if piece == KING {
             wk = target as i32;
         } else if piece == -KING {
             bk = target as i32;
         }
+        place_slider(&mut sliders, target, on_square);
         occ[target] = on_square;
         side = -side;
     }
@@ -265,10 +283,41 @@ fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
     gains[0]
 }
 
+/// Native bit of the a8-numbered square `square`.
+fn native_bit(square: usize) -> u64 {
+    1u64 << (square ^ 56)
+}
+
+/// Clears `square` from every slider set (the square is emptied or retaken).
+fn remove_slider(sliders: &mut [[u64; 2]; 2], square: usize) {
+    let keep = !native_bit(square);
+    for side in sliders.iter_mut() {
+        side[0] &= keep;
+        side[1] &= keep;
+    }
+}
+
+/// Puts `piece` on `square` in the slider sets, replacing whatever was there.
+fn place_slider(sliders: &mut [[u64; 2]; 2], square: usize, piece: i8) {
+    remove_slider(sliders, square);
+    let bit = native_bit(square);
+    let side = &mut sliders[usize::from(piece < 0)];
+    match piece.abs() {
+        BISHOP => side[0] |= bit,
+        ROOK => side[1] |= bit,
+        QUEEN => {
+            side[0] |= bit;
+            side[1] |= bit;
+        }
+        _ => {}
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn least_valuable_attacker(
-    occ: &mut [i8; 64],
+    occ: &[i8; 64],
     bits: u64,
+    sliders: &[[u64; 2]; 2],
     square: usize,
     side: i32,
     wk: i32,
@@ -284,14 +333,14 @@ fn least_valuable_attacker(
     };
     for &from in pawns {
         let from = from as usize;
-        if occ[from] == pawn && !exposes_own_king(occ, bits, from, square, pawn, side, wk, bk) {
+        if occ[from] == pawn && !exposes_own_king(bits, sliders, from, square, side, wk, bk) {
             return Some((from, pawn));
         }
     }
     let knight = KNIGHT * sign;
     for &from in &t.knight_from[square] {
         let from = from as usize;
-        if occ[from] == knight && !exposes_own_king(occ, bits, from, square, knight, side, wk, bk) {
+        if occ[from] == knight && !exposes_own_king(bits, sliders, from, square, side, wk, bk) {
             return Some((from, knight));
         }
     }
@@ -306,7 +355,7 @@ fn least_valuable_attacker(
         for d in d0..d1 {
             if let Some(from) = nearest_on_ray(bits, square, d) {
                 if occ[from] == piece
-                    && !exposes_own_king(occ, bits, from, square, piece, side, wk, bk)
+                    && !exposes_own_king(bits, sliders, from, square, side, wk, bk)
                 {
                     return Some((from, piece));
                 }
@@ -322,13 +371,15 @@ fn least_valuable_attacker(
     None
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Whether moving `side`'s piece from `from` onto the occupied `target` leaves
+/// `side`'s king seen by an enemy slider: the released ray walk from the king
+/// stops on the first piece of each ray, which is exactly what a magic
+/// attack set includes. The enemy piece on `target`, if any, is captured.
 fn exposes_own_king(
-    occ: &mut [i8; 64],
     bits: u64,
+    sliders: &[[u64; 2]; 2],
     from: usize,
     target: usize,
-    piece: i8,
     side: i32,
     wk: i32,
     bk: i32,
@@ -337,28 +388,13 @@ fn exposes_own_king(
     if king < 0 {
         return false;
     }
-    let captured = occ[target];
-    occ[from] = EMPTY;
-    occ[target] = piece;
-    let moved_bits = (bits & !(1u64 << from)) | (1u64 << target);
-    let exposed = king_exposed_to_slider(occ, moved_bits, king as usize, side);
-    occ[from] = piece;
-    occ[target] = captured;
-    exposed
-}
-
-fn king_exposed_to_slider(occ: &[i8; 64], bits: u64, king: usize, side: i32) -> bool {
-    let enemy: i8 = if side > 0 { -1 } else { 1 };
-    for d in 0..8 {
-        let slider = if d < 4 { BISHOP * enemy } else { ROOK * enemy };
-        if let Some(sq) = nearest_on_ray(bits, king, d) {
-            let p = occ[sq];
-            if p == slider || p == QUEEN * enemy {
-                return true;
-            }
-        }
-    }
-    false
+    let moved = (bits & !(1u64 << from)) | (1u64 << target);
+    let occupied = BitBoard(moved.swap_bytes());
+    let at = Square::index(king as usize ^ 56);
+    let enemy = &sliders[usize::from(side > 0)];
+    let alive = !native_bit(target);
+    (get_bishop_moves(at, occupied).0 & enemy[0] & alive) != 0
+        || (get_rook_moves(at, occupied).0 & enemy[1] & alive) != 0
 }
 
 #[cfg(debug_assertions)]
