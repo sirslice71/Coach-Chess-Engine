@@ -163,7 +163,7 @@ impl UciSession {
     }
 
     fn handle_command(&mut self, line: &str) -> Result<Vec<String>, String> {
-        let tokens: Vec<&str> = line.split_whitespace().collect();
+        let tokens: Vec<&str> = line.split(super::opening::is_space).filter(|t|!t.is_empty()).collect();
         let Some(&command) = tokens.first() else {
             return Ok(Vec::new());
         };

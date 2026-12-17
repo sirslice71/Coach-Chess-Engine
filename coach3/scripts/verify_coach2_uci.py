@@ -84,7 +84,7 @@ class Engine:
 
     def ask(self, command: str) -> list[str]:
         assert self.proc.stdin and self.proc.stdout
-        self.proc.stdin.write((command + "\nisready\n").encode("ascii"))
+        self.proc.stdin.write((command + "\nisready\n").encode("utf-8"))
         self.proc.stdin.flush()
         lines: list[str] = []
         box: dict = {}

@@ -60,7 +60,7 @@ if __name__=="__main__":
     p.add_argument("--reference",required=True)
     p.add_argument("--report",required=True)
     args=p.parse_args()
-    result=verify(args.executable,json.loads(Path(args.reference).read_text()))
+    result=verify(args.executable,json.loads(Path(args.reference).read_text(encoding="utf-8")))
     Path(args.report).write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result,indent=2))
     raise SystemExit(0 if result["status"]=="PASS" else 1)

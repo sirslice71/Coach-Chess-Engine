@@ -136,7 +136,7 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
@@ -238,6 +238,12 @@ jobs:
           cargo build --release --locked --bin coach2-uci --features coach2-search
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 UCI front end build failed' }
           Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-uci.exe
+          python scripts/test_opening_variety.py
+          if ($LASTEXITCODE -ne 0) { throw 'Opening-variety checker sentinels failed' }
+          node scripts/opening_variety_reference.mjs ../.coach2-reference artifacts/coach2-search-cloud/opening-reference.json
+          if ($LASTEXITCODE -ne 0) { throw 'Released opening reference failed' }
+          python scripts/verify_opening_variety.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --reference artifacts/coach2-search-cloud/opening-reference.json --report artifacts/coach2-search-cloud/opening-parity.json
+          if ($LASTEXITCODE -ne 0) { throw 'Opening-variety parity failed' }
 
       - name: Default verification
         run: .\scripts\verify.ps1
@@ -333,12 +339,7 @@ jobs:
           python scripts/verify_coach2_uci.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/uci-parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Rust UCI front end parity failed' }
 
-          python scripts/test_opening_variety.py
-          if ($LASTEXITCODE -ne 0) { throw 'Opening-variety checker sentinels failed' }
-          node scripts/opening_variety_reference.mjs ../.coach2-reference artifacts/coach2-search-cloud/opening-reference.json
-          if ($LASTEXITCODE -ne 0) { throw 'Released opening reference failed' }
-          python scripts/verify_opening_variety.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --reference artifacts/coach2-search-cloud/opening-reference.json --report artifacts/coach2-search-cloud/opening-parity.json
-          if ($LASTEXITCODE -ne 0) { throw 'Opening-variety parity failed' }
+
           python scripts/verify_coach2_vclock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-vclock-jobs.tsv --reference artifacts/coach2-search-cloud/vclock-reference.jsonl --report artifacts/coach2-search-cloud/vclock-parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Rust virtual-clock Telemetry parity failed' }
 

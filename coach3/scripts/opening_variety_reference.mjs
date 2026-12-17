@@ -68,12 +68,17 @@ for(const table of [
  "e4: c6 1",
  "start: e4 1e308, d4 1e308",
  "start: e4 5e-324, d4 5e-324",
+ "start: e4 0x200000000000011, d4 0x200000000000001",
+ "start:\u00a0e4\u00a01",
  "e4: c6 1; e2e4: e5 1",
 ]){
  for(const pos of ["position startpos","position startpos moves e2e4","position startpos moves g1f3"]){
   add("custom-"+scenarios.length,["setoption name OpeningWeights value "+table,pos]);
  }
 }
+add("vertical-tab-boolean",["setoption name OpeningVariety\u000bvalue FALSE","uci","position startpos"]);
+add("unicode-boolean",["setoption name OpeningVariety\ufeffvalue FALSE","uci","position startpos"]);
+add("unicode-bad-number",["setoption name OpeningWeights value start: e4 1\u0085","position startpos"]);
 const records=[];
 for(const scenario of scenarios){
  // Reset settings explicitly;ucinewgame alone must preserve table/toggles.

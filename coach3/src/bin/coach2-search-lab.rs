@@ -190,6 +190,7 @@ fn vclock_main() {
         let mut setup = Vec::new();
         for command in [
             "uci",
+            "setoption name OpeningVariety value false",
             "setoption name Telemetry value true",
             "isready",
             "ucinewgame",
