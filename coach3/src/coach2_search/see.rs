@@ -178,7 +178,17 @@ pub fn evaluate_move(pos: &Pos, mv: &JsMove) -> i32 {
     exchange(pos, mv)
 }
 
+thread_local! {
+    /// Reused gains buffer: exchange runs hundreds of thousands of times per
+    /// search, and a fresh Vec per call was a heap allocation each time.
+    static GAINS: std::cell::RefCell<Vec<i32>> = std::cell::RefCell::new(Vec::with_capacity(64));
+}
+
 fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
+    GAINS.with_borrow_mut(|gains| exchange_with(pos, mv, gains))
+}
+
+fn exchange_with(pos: &Pos, mv: &JsMove, gains: &mut Vec<i32>) -> i32 {
     let mut occ = pos.state().sq;
     // Occupancy bits kept in step with `occ`, so ray scans can jump straight
     // to the first piece. The board's bits flipped by rank are a8 numbering.
@@ -201,7 +211,8 @@ fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
     } else {
         0
     };
-    let mut gains: Vec<i32> = vec![piece_value(captured) + promotion_gain];
+    gains.clear();
+    gains.push(piece_value(captured) + promotion_gain);
     let target = mv.to as usize;
     let mut on_square = if mv.is_promotion() {
         mv.promoted
