@@ -722,8 +722,30 @@ impl Pos {
         reached
     }
 
+    /// Sound material-only dead positions; deliberately not a fortress solver.
+    pub fn insufficient_material(&self) -> bool {
+        let board = self.board();
+        if !(board.pieces(Piece::Pawn) | board.pieces(Piece::Rook) | board.pieces(Piece::Queen)).is_empty() {
+            return false;
+        }
+        let knights = board.pieces(Piece::Knight);
+        let bishops = board.pieces(Piece::Bishop);
+        if knights.len() + bishops.len() <= 1 {
+            return true;
+        }
+        if !knights.is_empty() {
+            return false;
+        }
+        let mut colors = 0_u8;
+        for square in bishops {
+            let index = square as usize;
+            colors |= 1 << ((index / 8 + index % 8) & 1);
+        }
+        colors != 3
+    }
+
     pub fn is_rule_draw(&self) -> bool {
-        self.halfmove() >= 100 || self.repeats_at_least(3)
+        self.insufficient_material() || self.halfmove() >= 100 || self.repeats_at_least(3)
     }
 
     pub fn find_uci(&self, text: &str) -> Option<JsMove> {

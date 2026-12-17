@@ -1171,7 +1171,12 @@ impl Search {
         self.check_deadline()?;
         self.stats.nodes += 1;
         if self.pos.is_rule_draw() {
-            return Ok(DRAW);
+            // A mating move ends the game before a draw can be claimed.
+            return Ok(if self.pos.in_check() && !self.pos.has_legal_move() {
+                -MATE + ply
+            } else {
+                DRAW
+            });
         }
         let alpha_original = alpha;
         let repetition_history = self.has_repetition_history();
@@ -1574,7 +1579,12 @@ impl Search {
         self.check_deadline()?;
         self.stats.leaf_nodes += 1;
         if self.pos.is_rule_draw() {
-            return Ok(DRAW);
+            // A mating move ends the game before a draw can be claimed.
+            return Ok(if self.pos.in_check() && !self.pos.has_legal_move() {
+                -MATE + ply
+            } else {
+                DRAW
+            });
         }
         let alpha_original = alpha;
         let eligible = !self.has_repetition_history()
@@ -1747,4 +1757,71 @@ fn is_non_mate_root_plateau(rows: &[RootMove]) -> bool {
     band <= ROOT_PLATEAU_EARLY_STOP_MAX_BAND_CP
         && rows.iter().filter(|r| r.score == top_score).count()
             >= ROOT_PLATEAU_EARLY_STOP_MIN_TIED_ROWS
+}
+
+#[cfg(test)]
+mod draw_fix_tests {
+    use super::*;
+
+    fn search(fen: &str) -> Search {
+        Search::new(Pos::from_fen(fen).expect("legal FEN"), 1)
+    }
+
+    #[test]
+    fn mate_on_halfmove_100_beats_draw_in_main_and_quiescence() {
+        let mut s = search("7k/5Q2/6K1/8/8/8/8/8 w - - 99 1");
+        s.pos.apply_uci("f7g7").expect("mating move");
+        assert_eq!(s.pos.halfmove(), 100);
+        assert!(s.pos.in_check());
+        assert!(!s.pos.has_legal_move());
+        assert_eq!(s.negamax(2, -INFINITY, INFINITY, 1, false, 0, false).expect("search completes"), -MATE + 1);
+        assert_eq!(s.quiescence(-INFINITY, INFINITY, 1, 0).expect("search completes"), -MATE + 1);
+        assert_eq!(s.best_move(2, &Options::default()).score, MATE);
+    }
+
+    #[test]
+    fn root_search_finds_mate_at_fifty_move_boundary() {
+        for halfmove in [98, 99] {
+            for depth in [1, 3] {
+                let mut s = search(&format!("7k/5Q2/6K1/8/8/8/8/8 w - - {halfmove} 1"));
+                let result = s.best_move(depth, &Options::default());
+                assert_eq!(result.score, MATE - 1);
+                s.pos.make(&result.best.expect("mate move"));
+                assert!(s.pos.in_check() && !s.pos.has_legal_move());
+                assert_eq!(s.pos.halfmove(), halfmove + 1);
+            }
+        }
+    }
+
+    #[test]
+    fn material_draws_are_zero_in_root_main_and_quiescence() {
+        for pieces in ["8", "B7", "N7", "b7", "n7", "B1B5"] {
+            for side in ["w", "b"] {
+                let mut s = search(&format!("7k/8/8/8/8/8/{pieces}/K7 {side} - - 0 1"));
+                assert!(s.pos.insufficient_material(), "{pieces} {side}");
+                assert_eq!(s.negamax(2, -INFINITY, INFINITY, 0, false, 0, false).expect("search completes"), 0);
+                assert_eq!(s.quiescence(-INFINITY, INFINITY, 0, 0).expect("search completes"), 0);
+                assert_eq!(s.best_move(2, &Options::default()).score, 0);
+            }
+        }
+        let mut same_color = search("7k/8/8/8/8/2b5/8/K3B3 w - - 0 1");
+        assert!(same_color.pos.insufficient_material());
+        assert_eq!(same_color.best_move(2, &Options::default()).score, 0);
+    }
+
+    #[test]
+    fn mating_material_is_not_declared_dead() {
+        for pieces in ["NN6", "BN6", "BB6", "P7", "R7", "Q7", "Nn6", "Bb6"] {
+            let s = search(&format!("7k/8/8/8/8/8/{pieces}/K7 w - - 0 1"));
+            assert!(!s.pos.insufficient_material(), "{pieces}");
+        }
+    }
+
+    #[test]
+    fn nonmate_rule50_still_draws() {
+        let mut s = search("7k/8/6K1/8/8/8/8/Q7 b - - 100 1");
+        assert!(s.pos.has_legal_move());
+        assert_eq!(s.negamax(2, -INFINITY, INFINITY, 1, false, 0, false).expect("search completes"), 0);
+        assert_eq!(s.quiescence(-INFINITY, INFINITY, 1, 0).expect("search completes"), 0);
+    }
 }
