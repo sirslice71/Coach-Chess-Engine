@@ -2,7 +2,7 @@ name: Coach 3 Correctness
 
 on:
   push:
-    branches: [codex/coach-3.0, codex/coach3-opening-variety, codex/coach3-draw-fixes]
+    branches: [codex/coach-3.0, codex/coach3-opening-variety, codex/coach3-draw-fixes, codex/coach3-time-mgmt]
     paths:
       - coach3/**
       - .github/workflows/coach3-checks.yml
@@ -57,6 +57,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Artifact-mining tests failed' }
           python scripts/test_cloud_packed_analysis.py
           if ($LASTEXITCODE -ne 0) { throw 'Packed analysis tests failed' }
+
+      - name: Time manager parity-wrapper preflight
+        run: |
+          python scripts/verify_time_manager_uci.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 option contract failed' }
+          python scripts/verify_time_manager_uci.py --help
+          if ($LASTEXITCODE -ne 0) { throw 'UCI parity wrapper entry point failed' }
+          python scripts/verify_time_manager_uci.py --opening --help
+          if ($LASTEXITCODE -ne 0) { throw 'Opening parity wrapper entry point failed' }
 
       - name: Install pinned Rust
         run: >
@@ -136,7 +145,7 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/tests.rs','src/coach2_search/search.rs','src/coach2_search/pos.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/coach2_search/corrhist.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/tests.rs','src/coach2_search/clock.rs','src/coach2_search/search.rs','src/coach2_search/pos.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/coach2_search/corrhist.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
@@ -248,8 +257,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Opening-variety checker sentinels failed' }
           node scripts/opening_variety_reference.mjs ../.coach2-reference artifacts/coach2-search-cloud/opening-reference.json
           if ($LASTEXITCODE -ne 0) { throw 'Released opening reference failed' }
-          python scripts/verify_opening_variety.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --reference artifacts/coach2-search-cloud/opening-reference.json --report artifacts/coach2-search-cloud/opening-parity.json
+          python scripts/verify_time_manager_uci.py --opening --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --reference artifacts/coach2-search-cloud/opening-reference.json --report artifacts/coach2-search-cloud/opening-parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Opening-variety parity failed' }
+
+      - name: Default-off option contract and bounded V2 clock samples
+        run: |
+          python scripts/verify_time_manager_uci.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 option contract failed' }
+          cargo test --release --locked --lib --features coach2-search time_manager_v2 -- --nocapture | Tee-Object artifacts/coach2-search-cloud/time-manager-v2-samples.txt
+          if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 clock samples failed' }
+          cargo test --release --locked --lib --features coach2-search time_v2 -- --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 policy bounds failed' }
 
       - name: Default verification
         run: .\scripts\verify.ps1
@@ -343,7 +361,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_search.py' }
           python scripts/verify_coach2_clock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-clock-jobs.tsv --reference artifacts/coach2-search-cloud/clock-reference.jsonl --report artifacts/coach2-search-cloud/clock-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_clock.py' }
-          python scripts/verify_coach2_uci.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/uci-parity.json
+          python scripts/verify_time_manager_uci.py --executable artifacts/coach2-port-cloud/binaries/coach2-uci.exe --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/uci-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_uci.py' }
           python scripts/verify_coach2_vclock.py --executable artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe --jobs reference-inputs/coach2-vclock-jobs.tsv --reference artifacts/coach2-search-cloud/vclock-reference.jsonl --report artifacts/coach2-search-cloud/vclock-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_vclock.py' }
@@ -361,7 +379,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failures += 'pgo search' }
           python scripts/verify_coach2_clock.py --executable "$pgo/coach2-search-lab.exe" --jobs reference-inputs/coach2-clock-jobs.tsv --reference artifacts/coach2-search-cloud/clock-reference.jsonl --report artifacts/coach2-search-cloud/pgo-clock-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'pgo clock' }
-          python scripts/verify_coach2_uci.py --executable "$pgo/coach2-uci.exe" --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/pgo-uci-parity.json
+          python scripts/verify_time_manager_uci.py --executable "$pgo/coach2-uci.exe" --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/pgo-uci-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'pgo uci' }
           python scripts/verify_coach2_vclock.py --executable "$pgo/coach2-search-lab.exe" --jobs reference-inputs/coach2-vclock-jobs.tsv --reference artifacts/coach2-search-cloud/vclock-reference.jsonl --report artifacts/coach2-search-cloud/pgo-vclock-parity.json
           if ($LASTEXITCODE -ne 0) { $failures += 'pgo vclock' }
@@ -413,6 +431,7 @@ jobs:
             coach3/artifacts/coach2-reference-cloud/*.jsonl
             coach3/artifacts/coach2-search-cloud/*.json
             coach3/artifacts/coach2-search-cloud/*.jsonl
+            coach3/artifacts/coach2-search-cloud/time-manager-v2-samples.txt
             coach3/artifacts/port-audit-cloud/*.json
             coach3/artifacts/port-audit-cloud/*.jsonl
             coach3/artifacts/port-audit-input/*.json
@@ -493,7 +512,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path artifacts/coach2-compare-gate | Out-Null
           node scripts/coach2_uci_reference.mjs ../.coach2-reference reference-inputs/coach2-uci-script.tsv artifacts/coach2-compare-gate/uci-reference.jsonl
           if ($LASTEXITCODE -ne 0) { throw 'Frozen Coach2 UCI export failed' }
-          python scripts/verify_coach2_uci.py --executable (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-compare-gate/uci-reference.jsonl --report artifacts/coach2-compare-gate/uci-parity.json
+          python scripts/verify_time_manager_uci.py --executable (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-compare-gate/uci-reference.jsonl --report artifacts/coach2-compare-gate/uci-parity.json
           if ($LASTEXITCODE -ne 0) { throw 'Candidate UCI parity failed; no games allowed' }
 
       - name: Preregistered paired Coach2 versus Coach3 comparison

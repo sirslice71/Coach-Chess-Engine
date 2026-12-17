@@ -368,6 +368,7 @@ pub struct ClockSettings {
     pub plateau_gate_scale_pct: f64,
     pub plateau_gate_floor_sec: f64,
     pub mate_stop: bool,
+    pub time_manager_v2: bool,
 }
 
 impl Default for ClockSettings {
@@ -382,6 +383,7 @@ impl Default for ClockSettings {
             plateau_gate_scale_pct: PLATEAU_GATE_SCALE_PCT_DEFAULT,
             plateau_gate_floor_sec: PLATEAU_GATE_FLOOR_SEC_DEFAULT,
             mate_stop: true,
+            time_manager_v2: false,
         }
     }
 }
@@ -431,6 +433,7 @@ impl GoPlan {
                     deadline_ms: Some(start_ms + hard_ms),
                     soft_deadline_ms: Some(start_ms + soft_ms),
                     mate_stop: settings.mate_stop,
+                    time_manager_v2: settings.time_manager_v2,
                     root_plateau_early_stop: true,
                     plateau_gate: gate_min_stop_ms.map(|offset| PlateauGate {
                         score_band_cp: Some(PLATEAU_GATE_SCORE_BAND_CP),
@@ -795,5 +798,101 @@ mod tests {
                 hard_ms: 0.0
             }
         );
+    }
+}
+
+// Original, bounded experimental policy; not an implementation copied from another engine.
+pub(crate) const TIME_V2_MIN_DEPTH: i32 = 3;
+pub(crate) const TIME_V2_DOMINANT_SHARE: f64 = 0.90;
+pub(crate) const TIME_V2_LOW_SHARE: f64 = 0.50;
+pub(crate) const TIME_V2_EARLY_FACTOR: f64 = 0.75;
+pub(crate) const TIME_V2_EXTRA_FACTOR: f64 = 1.15;
+pub(crate) const TIME_V2_DROP_CP: f64 = 200.0;
+pub(crate) const TIME_V2_MAX_FALLING_FACTOR: f64 = 1.50;
+pub(crate) const TIME_V2_HARD_FRACTION: f64 = 0.95;
+
+/// Applied to the original soft span, not compounded on the previous deadline.
+pub(crate) fn time_v2_factors(share: Option<f64>, previous: Option<i32>, score: i32) -> (f64, f64) {
+    let node_factor = share.map_or(1.0, |share| {
+        let x = ((share - TIME_V2_LOW_SHARE) / (TIME_V2_DOMINANT_SHARE - TIME_V2_LOW_SHARE))
+            .clamp(0.0, 1.0);
+        TIME_V2_EXTRA_FACTOR + x * (TIME_V2_EARLY_FACTOR - TIME_V2_EXTRA_FACTOR)
+    });
+    let falling_factor = previous
+        .filter(|p| p.abs() < super::tt::MATE_THRESHOLD && score.abs() < super::tt::MATE_THRESHOLD)
+        .map_or(1.0, |p| {
+            (1.0 + f64::from(p.saturating_sub(score).max(0)) / TIME_V2_DROP_CP)
+                .min(TIME_V2_MAX_FALLING_FACTOR)
+        });
+    (node_factor, falling_factor)
+}
+
+pub(crate) fn time_v2_soft_deadline(start: f64, span: f64, factor: f64, hard: f64) -> f64 {
+    (start + span.max(0.0) * factor).min(start + (hard - start).max(0.0) * TIME_V2_HARD_FRACTION)
+}
+
+#[cfg(test)]
+mod time_v2_tests {
+    use super::*;
+
+    #[test]
+    fn shares_and_falling_eval_scale_without_compounding() {
+        let (high, steady) = time_v2_factors(Some(0.90), Some(0), 0);
+        let (low, falling) = time_v2_factors(Some(0.20), Some(0), -50);
+        assert!((high - 0.75).abs() < 1e-12);
+        assert_eq!(steady, 1.0);
+        assert!((low - 1.15).abs() < 1e-12);
+        assert_eq!(falling, 1.25);
+        assert_eq!(time_v2_factors(None, Some(0), -400).1, 1.5);
+        assert_eq!(time_v2_factors(None, Some(0), 50).1, 1.0);
+        assert_eq!(time_v2_factors(None, None, -50).1, 1.0);
+        assert_eq!(time_v2_factors(None, Some(90_000), 0).1, 1.0);
+        assert_eq!(time_v2_factors(None, Some(0), -90_000).1, 1.0);
+        assert_eq!(time_v2_soft_deadline(100.0, 550.0, high, 1100.0), 512.5);
+        assert_eq!(
+            time_v2_soft_deadline(100.0, 550.0, 1.3 * low * 1.5, 1100.0),
+            1050.0
+        );
+    }
+
+    #[test]
+    fn soft_deadlines_stay_inside_hard_budget() {
+        for hard_span in [0.0, 1.0, 10.0, 100.0, 1000.0, 120_000.0] {
+            for share in 0..=100 {
+                for drop in [0, 1, 29, 30, 50, 100, 400] {
+                    let (nodes, falling) =
+                        time_v2_factors(Some(f64::from(share) / 100.0), Some(0), -drop);
+                    let soft = time_v2_soft_deadline(
+                        77.0,
+                        hard_span * 0.55,
+                        1.3 * nodes * falling,
+                        77.0 + hard_span,
+                    );
+                    assert!(soft >= 77.0 && soft <= 77.0 + hard_span * 0.95);
+                    if hard_span > 0.0 {
+                        assert!(soft < 77.0 + hard_span);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn only_clock_plans_enable_v2() {
+        let settings = ClockSettings {
+            time_manager_v2: true,
+            ..ClockSettings::default()
+        };
+        assert!(!ClockSettings::default().time_manager_v2);
+        for plan in [
+            GoPlan::Depth(5),
+            GoPlan::DepthOne { mate_in_one: false },
+            GoPlan::Movetime {
+                alloc: 100.0,
+                hard_ms: 45.0,
+            },
+        ] {
+            assert!(!plan.search(0.0, &settings).unwrap().1.time_manager_v2);
+        }
     }
 }

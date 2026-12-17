@@ -4,6 +4,7 @@
 //! generation, quiescence TT, late-move pruning, singular extensions
 //! (mode 1), SEE pruning, stability time, static-eval cache, razoring
 //! (400 + 300 * depth), PV legality guard and mate-aware root ties.
+use super::clock::{time_v2_factors, time_v2_soft_deadline, TIME_V2_MIN_DEPTH};
 use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
 use super::see::{evaluate_capture, evaluate_move, gives_check, piece_value};
@@ -178,6 +179,7 @@ pub struct PlateauGate {
 pub struct Options {
     pub deadline_ms: Option<f64>,
     pub soft_deadline_ms: Option<f64>,
+    pub time_manager_v2: bool,
     pub mate_stop: bool,
     pub root_plateau_early_stop: bool,
     pub plateau_gate: Option<PlateauGate>,
@@ -246,6 +248,10 @@ pub struct Search {
     eval_cache: Vec<Option<(u64, i32)>>,
     deadline: Option<f64>,
     soft_deadline: Option<f64>,
+    time_manager_v2: bool,
+    root_nodes: Vec<(i32, u64)>,
+    #[cfg(test)]
+    time_v2_trace: Vec<(i32, [f64; 5], u64)>,
     partial: Option<Partial>,
     pub stats: Stats,
     pub last_search_score: i32,
@@ -319,6 +325,10 @@ impl Search {
             eval_cache: vec![None; STATIC_EVAL_CACHE_ENTRIES],
             deadline: None,
             soft_deadline: None,
+            time_manager_v2: false,
+            root_nodes: Vec::new(),
+            #[cfg(test)]
+            time_v2_trace: Vec::new(),
             partial: None,
             stats: Stats::default(),
             last_search_score: 0,
@@ -390,7 +400,10 @@ impl Search {
 
     fn check_deadline(&self) -> Result<(), Timeout> {
         match self.deadline {
-            Some(deadline) if self.stats.nodes & 1023 == 0 && self.clock_ms() >= deadline => {
+            Some(deadline)
+                if (self.time_manager_v2 || self.stats.nodes & 1023 == 0)
+                    && self.clock_ms() >= deadline =>
+            {
                 Err(Timeout)
             }
             _ => Ok(()),
@@ -475,6 +488,12 @@ impl Search {
         let root_sign = self.pos.side_sign();
         self.deadline = options.deadline_ms;
         self.soft_deadline = options.soft_deadline_ms;
+        self.time_manager_v2 = options.time_manager_v2
+            && options.deadline_ms.is_some_and(f64::is_finite)
+            && options.soft_deadline_ms.is_some_and(f64::is_finite);
+        self.root_nodes.clear();
+        #[cfg(test)]
+        self.time_v2_trace.clear();
         let stability_start = self.clock_ms();
         let stability_base_span = self
             .soft_deadline
@@ -498,6 +517,11 @@ impl Search {
         let checkpoint = self.pos.clone();
 
         for depth in 1..=max_depth {
+            if self.time_manager_v2 {
+                self.root_nodes.clear();
+            }
+            #[cfg(test)]
+            let depth_visits_before = self.stats.nodes + self.stats.leaf_nodes;
             self.partial = None;
             if depth > 1
                 && result.is_some()
@@ -582,8 +606,48 @@ impl Search {
                     1.3
                 };
                 if let Some(prev) = stability_prev_score {
-                    if best_score.abs() < MATE_THRESHOLD && prev - best_score >= 30 {
+                    if !self.time_manager_v2
+                        && best_score.abs() < MATE_THRESHOLD
+                        && prev - best_score >= 30
+                    {
                         factor *= 1.25;
+                    }
+                }
+                if self.time_manager_v2 && depth >= TIME_V2_MIN_DEPTH {
+                    let total: u64 = self.root_nodes.iter().map(|(_, n)| *n).sum();
+                    let share = (total > 0).then(|| {
+                        self.root_nodes
+                            .iter()
+                            .find(|(key, _)| Some(*key) == best_key)
+                            .map_or(0, |(_, n)| *n) as f64
+                            / total as f64
+                    });
+                    let (nodes, falling) = time_v2_factors(share, stability_prev_score, best_score);
+                    factor *= nodes * falling;
+                    let hard = self.deadline.expect("V2 clock deadline");
+                    self.soft_deadline = Some(time_v2_soft_deadline(
+                        stability_start,
+                        stability_base_span,
+                        factor,
+                        hard,
+                    ));
+                    #[cfg(test)]
+                    {
+                        assert_eq!(
+                            total,
+                            self.stats.nodes + self.stats.leaf_nodes - depth_visits_before
+                        );
+                        self.time_v2_trace.push((
+                            depth,
+                            [
+                                share.unwrap_or(0.0),
+                                nodes,
+                                falling,
+                                self.soft_deadline.unwrap(),
+                                hard,
+                            ],
+                            total,
+                        ));
                     }
                 }
                 stability_prev_score = Some(best_score);
@@ -591,7 +655,18 @@ impl Search {
                 if let Some(deadline) = self.deadline {
                     soft = soft.min(deadline);
                 }
-                self.soft_deadline = Some(soft);
+                if !self.time_manager_v2 || depth < TIME_V2_MIN_DEPTH {
+                    self.soft_deadline = Some(if self.time_manager_v2 {
+                        time_v2_soft_deadline(
+                            stability_start,
+                            stability_base_span,
+                            factor,
+                            self.deadline.unwrap(),
+                        )
+                    } else {
+                        soft
+                    });
+                }
                 self.stability_factor = Some(factor);
             }
             previous_score = best_score;
@@ -661,6 +736,7 @@ impl Search {
         self.last_search_score = result.score * root_sign;
         self.deadline = None;
         self.soft_deadline = None;
+        self.time_manager_v2 = false;
         let elapsed_ms = self.clock_ms() - start_time;
         SearchResult {
             best: result.best,
@@ -760,6 +836,9 @@ impl Search {
         }
         for (index, mv) in moves.iter().enumerate() {
             self.check_deadline()?;
+            let visits_before = self
+                .time_manager_v2
+                .then(|| self.stats.nodes + self.stats.leaf_nodes);
             self.pos.make(mv);
             let window_alpha = alpha;
             let gives = self.pos.in_check();
@@ -818,6 +897,16 @@ impl Search {
                 )?
             };
             self.pos.undo();
+            if let Some(before) = visits_before {
+                let visits = self.stats.nodes + self.stats.leaf_nodes - before;
+                if let Some((_, count)) =
+                    self.root_nodes.iter_mut().find(|(key, _)| *key == mv.key())
+                {
+                    *count += visits;
+                } else {
+                    self.root_nodes.push((mv.key(), visits));
+                }
+            }
             let row = RootMove {
                 mv: *mv,
                 score,
@@ -1015,6 +1104,9 @@ impl Search {
         // a new table holds, instead of allocating and filling it again.
         let mut spare: Option<(Table, Table)> = None;
         for row in &tied {
+            if self.time_manager_v2 && self.check_deadline().is_err() {
+                return result;
+            }
             let saved = if isolated {
                 let (mut tt, mut qtt) = match spare.take() {
                     Some((mut tt, mut qtt)) => {
@@ -1900,5 +1992,89 @@ mod draw_fix_tests {
                 .expect("search completes"),
             0
         );
+    }
+}
+
+#[cfg(test)]
+mod time_manager_v2_tests {
+    use super::*;
+    use crate::coach2_search::clock::{ClockSession, ClockSettings, GoPlan};
+
+    #[test]
+    fn root_effort_and_clock_samples_are_bounded() {
+        for (id, fen, fullmove, clock) in [
+            (
+                "start-10plus01",
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                1.0,
+                "go wtime 10000 btime 10000 winc 100 binc 100",
+            ),
+            (
+                "middle-60plus2",
+                "r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPPQ1PPP/R3K2R b KQkq - 6 9",
+                9.0,
+                "go wtime 60000 btime 60000 winc 2000 binc 2000",
+            ),
+            (
+                "ending-120plus1",
+                "r2k4/7b/2n5/3K4/1p6/8/1B4B1/8 w - - 2 34",
+                34.0,
+                "go wtime 120000 btime 120000 winc 1000 binc 1000",
+            ),
+        ] {
+            let pos = Pos::from_fen(fen).unwrap();
+            let settings = ClockSettings {
+                time_manager_v2: true,
+                ..ClockSettings::default()
+            };
+            let mut clock_session = ClockSession::new(settings);
+            let tokens: Vec<&str> = clock.split_whitespace().collect();
+            let plan = clock_session.plan(&pos, fullmove, &tokens);
+            let GoPlan::Clock {
+                hard_ms, soft_ms, ..
+            } = plan
+            else {
+                panic!("expected clock mode")
+            };
+            let (depth, options) = plan.search(0.0, &settings).unwrap();
+            assert!(options.time_manager_v2);
+            let mut search = Search::new(pos, 1);
+            search.virtual_clock = Some(VirtualClock {
+                base_ms: 0.0,
+                ms_per_node: 0.01,
+            });
+            let result = search.best_move(depth, &options);
+            assert!(result.best.is_some());
+            assert!(!search.time_v2_trace.is_empty());
+            for (depth, [share, nodes, falling, soft, hard], visits) in &search.time_v2_trace {
+                assert!(*depth >= 3 && *visits > 0);
+                assert!((0.0..=1.0).contains(share));
+                assert!((0.75 - 1e-12..=1.15 + 1e-12).contains(nodes));
+                assert!((1.0..=1.5).contains(falling));
+                assert!(*soft >= 0.0 && *soft <= *hard * 0.95);
+                println!("TIME_MANAGER_V2_SAMPLE {{\"id\":\"{id}\",\"depth\":{depth},\"initialSoftMs\":{soft_ms},\"hardMs\":{hard},\"share\":{share},\"nodeFactor\":{nodes},\"fallingFactor\":{falling},\"softMs\":{soft},\"rootVisits\":{visits}}}");
+            }
+            assert!(
+                result.elapsed_ms <= hard_ms + 0.01 + 1e-9,
+                "{id}: {} > {hard_ms}",
+                result.elapsed_ms
+            );
+            println!("TIME_MANAGER_V2_STOP {{\"id\":\"{id}\",\"hardMs\":{hard_ms},\"elapsedMs\":{},\"depth\":{},\"stop\":\"{}\"}}",
+                result.elapsed_ms, result.completed_depth, result.stop_reason);
+        }
+    }
+
+    #[test]
+    fn v2_timeout_is_not_deferred_to_the_next_1024_node_boundary() {
+        let mut search = Search::new(Pos::startpos(), 1);
+        search.virtual_clock = Some(VirtualClock {
+            base_ms: 0.0,
+            ms_per_node: 1.0,
+        });
+        search.deadline = Some(5.0);
+        search.stats.nodes = 5;
+        assert!(search.check_deadline().is_ok());
+        search.time_manager_v2 = true;
+        assert!(search.check_deadline().is_err());
     }
 }
