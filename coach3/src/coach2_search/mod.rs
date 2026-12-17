@@ -4,6 +4,7 @@
 //! search on top of the ported Coach2 evaluation so its behaviour can be
 //! checked against the frozen JavaScript reference.
 pub mod clock;
+mod opening;
 pub mod ordering;
 pub mod pos;
 pub mod search;

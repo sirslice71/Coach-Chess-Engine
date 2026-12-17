@@ -55,13 +55,15 @@ class UciGateTests(unittest.TestCase):
         self.assertIsNone(compare(row("shape"), none, ["info depth 0 score mate 0 nodes 0", "bestmove 0000"]))
         self.assertIsNotNone(compare(row("shape"), none, ["info depth 1 score cp 0 nodes 1 pv e2e4", "bestmove e2e4"]))
 
-    def test_options_ignore_only_unported_features(self):
+    def test_options_require_every_line_in_order(self):
         lines = ["id name Coach 2.0.0", "option name Hash type spin default 256 min 1 max 512",
                  "option name OpeningVariety type check default true", "uciok"]
-        good = ["id name Coach3", "option name Hash type spin default 256 min 1 max 512", "uciok"]
+        good = ["id name Coach3", "option name Hash type spin default 256 min 1 max 512",
+                "option name OpeningVariety type check default true", "uciok"]
         self.assertIsNone(compare(row("options"), ref(lines, "options"), good))
         self.assertIsNotNone(compare(row("options"), ref(lines, "options"), good[:1] + good[2:]))
         self.assertIsNotNone(compare(row("options"), ref(lines, "options"), good[:2]))
+        self.assertIsNotNone(compare(row("options"), ref(lines, "options"), [good[0],good[2],good[1],good[3]]))
         changed = ["option name Hash type spin default 32 min 1 max 512", "uciok"]
         self.assertIsNotNone(compare(row("options"), ref(lines, "options"), changed))
 
