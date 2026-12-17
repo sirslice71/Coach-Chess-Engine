@@ -127,7 +127,7 @@ class LongMatchTests(unittest.TestCase):
                 parse_openings(combined, smoke, count, offset)
 
     def test_chosen_increment_and_initial_clock_are_required(self):
-        lines = [line.replace("8000", "60000").replace("winc 80 binc 80", "winc 600 binc 600")
+        lines = [line.replace("8000", "60600").replace("winc 80 binc 80", "winc 600 binc 600")
                  for line in transcript()]
         self.assertEqual(protocol(lines, 600, 60000)["Coach3"]["searches"], 1)
         for increment, initial in [(80, 60000), (600, 8000)]:
@@ -135,6 +135,17 @@ class LongMatchTests(unittest.TestCase):
                 protocol(lines, increment, initial)
         with self.assertRaises(ValueError):
             protocol(transcript(), 600, 60000)
+
+
+    def test_cutechess_initial_increment_is_exact_not_a_tolerance(self):
+        # Pinned upstream TimeControl::initialize semantics;not a widened clock margin.
+        default_lines = [line.replace("8000", "8080") for line in transcript()]
+        self.assertEqual(protocol(default_lines, 80, 8000)["Coach2"]["searches"], 1)
+        with self.assertRaises(ValueError):
+            protocol(transcript(), 80, 8000)
+        zero = [line.replace("8000", "60000").replace("winc 80 binc 80", "winc 0 binc 0")
+                for line in transcript()]
+        self.assertEqual(protocol(zero, 0, 60000)["Coach3"]["searches"], 1)
 
     def test_clock_precision_and_defaults(self):
         self.assertEqual(clock_ms("8", True), 8000)

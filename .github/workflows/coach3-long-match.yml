@@ -163,3 +163,55 @@ jobs:
           path: coach3/results/long-match-38ed55f-60plus06-100g/*
           if-no-files-found: ignore
           retention-days: 7
+
+  recover:
+    needs: preflight
+    if: contains(github.event.head_commit.message, '[validate-saved-match]')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: coach3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coach3-long-shard-*
+          path: coach3/artifacts/long-match-input
+          run-id: "49955976271"
+          github-token: ${{ github.token }}
+      - name: Revalidate saved games only and inspect actual first clocks
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules dependency failed' }
+          python scripts/test_coach2_comparison.py
+          if ($LASTEXITCODE -ne 0) { throw 'Validator sentinels failed' }
+          python scripts/aggregate_coach3_long_match.py artifacts/long-match-input results/long-match-38ed55f-60plus06-100g
+          if ($LASTEXITCODE -ne 0) { throw 'Saved transcript validation failed;do not report a pass' }
+      - name: Push only result files to match branch
+        run: |
+          $head=(git ls-remote origin refs/heads/codex/coach3-long-match).Split()[0]
+          if ($head -cne $env:GITHUB_SHA) { throw 'Branch advanced;reports remain artifacts' }
+          git config user.name 'Coach Match Reporter'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- results/long-match-38ed55f-60plus06-100g
+          git commit -m 'Record saved100-game match with source-correct clock validation [skip ci]'
+          if ($LASTEXITCODE -ne 0) { throw 'Result commit failed' }
+          git push origin HEAD:refs/heads/codex/coach3-long-match
+          if ($LASTEXITCODE -ne 0) { throw 'Result push failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach3-long-match-revalidated
+          path: coach3/results/long-match-38ed55f-60plus06-100g/*
+          if-no-files-found: ignore
+          retention-days: 7

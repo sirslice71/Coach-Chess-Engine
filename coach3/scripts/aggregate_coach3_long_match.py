@@ -39,6 +39,7 @@ def main():
                   execution="Two sequential dedicated-runner batches of50,25 paired starts each",
                   games=result["games"], coach3=result["coach3"], summary=summarize(result),
                   failures=dict(timeLosses=0, crashes=0, illegalMoves=0, rejectedCommands=0),
+                  validationCorrection=dict(originalRun=49955976271, originalFailure="New first-clock assertion incorrectly expected60000", correctedRule="CuteChess1.5.1 initializes base+increment=60600;exact assertion,no tolerance change", upstream="https://github.com/cutechess/cutechess/blob/v1.5.1/projects/lib/src/timecontrol.cpp", rerunGames=False),
                   configs=configs, batchValidations=validations,
                   prior=dict(source="54fd41c", wins=39, draws=6, losses=3, games=48,
                              timeControl="8+0.08", score=0.875),
@@ -63,7 +64,7 @@ def main():
 - Validation:PASS,all100PGN games replayed;every protocol position,PV,bestmove,
   pairedstart,color,increment,initialclock,Hash and engine-setting check passed.
 
-## Comparison And Limits
+## Validation Correction\n\nOriginal match job postchecks failed because the new validator expected\n60000ms at the first move. CuteChess1.5.1 initializes Fischer clocks with\nbase plus one increment:60600ms. Saved transcripts were revalidated with\nthat exact upstream rule;no clock tolerance was widened and no games replayed.\n\n## Comparison And Limits
 
 Earlier8+0.08 result:39W/6D/3L,87.5%,48games at54fd41c.
 This run reuses those24 starts and adds26,once per color.

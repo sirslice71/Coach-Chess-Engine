@@ -130,7 +130,8 @@ def protocol(lines: list[str], increment_ms: int = INCREMENT_MS, initial_ms: int
                 board = boards[engine_id]
                 own = clock["wtime"] if board.turn == chess.WHITE else clock["btime"]
                 if initial_ms is not None and engine_id in first_search:
-                    require(own == initial_ms, "Wrong initial clock")
+                    # CuteChess1.5.1 initializes a Fischer clock with base plus one increment.
+                    require(own == initial_ms + increment_ms, "Wrong initial clock")
                 first_search.discard(engine_id)
                 pending[engine_id] = {"board": board.copy(), "start": tick, "own": own, "depth": None}
         else:
