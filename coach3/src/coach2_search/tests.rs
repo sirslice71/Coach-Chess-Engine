@@ -144,7 +144,7 @@ fn startpos_depth_five_matches_released_search() {
 }
 
 #[test]
-fn singular_endgame_matches_released_search() {
+fn singular_endgame_preserves_released_score_with_dead_material_cutoffs() {
     let mut search = Search::new(
         pos("r2k4/7b/2n5/3K4/1p6/8/1B4B1/8 w - - 2 34", ""),
         DEFAULT_HASH_MB,
@@ -153,7 +153,8 @@ fn singular_endgame_matches_released_search() {
     let s = r.stats;
     assert_eq!(r.best.map(|m| m.uci()).as_deref(), Some("d5c6"));
     assert_eq!((r.score, r.completed_depth), (-412, 8));
-    assert_eq!((s.nodes, s.leaf_nodes, s.cutoffs), (42321, 44413, 8686));
+    // Dead-material leaves stop before evaluation: released counts were 42321/44413/8686.
+    assert_eq!((s.nodes, s.leaf_nodes, s.cutoffs), (42318, 44395, 8682));
     assert_eq!(
         uci(&r.pv),
         ["d5c6", "a8a2", "b2f6", "d8e8", "c6c5", "a2g2", "c5b4", "e8f7", "f6e5"]

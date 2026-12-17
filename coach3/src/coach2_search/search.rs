@@ -1827,7 +1827,7 @@ mod draw_fix_tests {
 
     #[test]
     fn mating_material_is_not_declared_dead() {
-        for pieces in ["NN6", "BN6", "BB6", "P7", "R7", "Q7", "Nn6", "Bb6"] {
+        for pieces in ["NN6", "BN6", "B2B4", "P7", "R7", "Q7", "Nn6", "Bb6"] {
             let s = search(&format!("7k/8/8/8/8/8/{pieces}/K7 w - - 0 1"));
             assert!(!s.pos.insufficient_material(), "{pieces}");
         }

@@ -27,6 +27,7 @@ def inventory(name, jobs, reference, flag=()):
             differences.append({"id": old["id"], "fields": fields, "released": old, "candidate": new})
     (OUT / (name + "-draw-differences.json")).write_text(
         json.dumps({"rows": len(refs), "differences": differences}, indent=2) + "\n")
+    print(json.dumps({"details": differences}), flush=True)
     print(json.dumps({"suite": name, "rows": len(refs),
                       "differences": [{"id": d["id"], "fields": d["fields"]} for d in differences]}), flush=True)
 
