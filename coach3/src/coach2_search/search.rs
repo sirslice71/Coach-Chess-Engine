@@ -1713,9 +1713,7 @@ impl Search {
                 forcing.push(*mv);
                 continue;
             }
-            self.pos.make(mv);
-            let gives_check = self.pos.in_check();
-            self.pos.undo();
+            let gives_check = self.pos.quiet_move_gives_check(mv);
             if gives_check
                 && !(mv.piece.abs() == QUEEN
                     && (QSEARCH_QUIET_QUEEN_MIN_NON_KING_PIECES

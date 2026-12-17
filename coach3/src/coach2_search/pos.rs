@@ -331,6 +331,53 @@ impl Pos {
         !self.board().checkers().is_empty()
     }
 
+    /// Whether the legal move `mv`, which captures and promotes nothing,
+    /// leaves the side to move next in check: what `make`, `in_check` and
+    /// `undo` report, without building and dropping a state. Only the moved
+    /// piece changes square, so the test is the enemy king's attack lookups
+    /// on the board after the move. Castling, where a rook moves too, plays
+    /// the move on a copy of the board instead.
+    pub fn quiet_move_gives_check(&self, mv: &JsMove) -> bool {
+        debug_assert!(!mv.is_capture() && !mv.is_promotion());
+        let board = self.board();
+        let checks = if mv.is_castle() {
+            Self::played_gives_check(board, mv)
+        } else {
+            let us = board.side_to_move();
+            let king = board.king(!us);
+            let (from, to) = (mv.cozy.from, mv.cozy.to);
+            let shift = from.bitboard() | to.bitboard();
+            let occupied = board.occupied() ^ shift;
+            let ours = |piece: Piece| {
+                let bits = board.colored_pieces(us, piece);
+                if bits.has(from) {
+                    bits ^ shift
+                } else {
+                    bits
+                }
+            };
+            let queens = ours(Piece::Queen);
+            !(cozy_chess::get_pawn_attacks(king, !us) & ours(Piece::Pawn)).is_empty()
+                || !(cozy_chess::get_knight_moves(king) & ours(Piece::Knight)).is_empty()
+                || !(cozy_chess::get_bishop_moves(king, occupied) & (ours(Piece::Bishop) | queens))
+                    .is_empty()
+                || !(cozy_chess::get_rook_moves(king, occupied) & (ours(Piece::Rook) | queens))
+                    .is_empty()
+        };
+        debug_assert_eq!(
+            checks,
+            Self::played_gives_check(board, mv),
+            "quiet check test drift"
+        );
+        checks
+    }
+
+    fn played_gives_check(board: &Board, mv: &JsMove) -> bool {
+        let mut after = board.clone();
+        after.play_unchecked(mv.cozy);
+        !after.checkers().is_empty()
+    }
+
     /// Coach2 `pieceCount()`: every non-king piece of both colours.
     pub fn piece_count(&self) -> usize {
         self.board().occupied().len() as usize - 2
