@@ -66,7 +66,18 @@ The normal build is portable x86-64. Optional local CPU-optimized builds:
 Native binaries are specific to the build machine; do not distribute them as
 generic builds. PEXT requires BMI2, independently of AVX2/AVX-512. The normal
 build does not require AVX-512. These options are not claims of measured gains.
-Build scripts restore the caller's compiler flags. Rebuild the normal version
+For the Coach2-port UCI engine, a profile-guided (PGO) release build gives the
+same moves and is about 9 to 15 percent faster (see the ledger entry "PGO
+Release Build"). It needs `rustup component add llvm-tools-preview`:
+
+```powershell
+python scripts/build_pgo.py                    # x86-64-v2, any x86-64 CPU from about 2009
+python scripts/build_pgo.py --cpu x86-64-v3    # AVX2 CPUs (Intel 2013+, AMD Zen)
+python scripts/build_pgo.py --cpu native --pext  # this machine only; PEXT for Intel Haswell+ or AMD Zen 3+
+```
+
+The binaries land in `target\pgo-use\release` (`coach2-uci.exe`,
+`coach2-search-lab.exe`). Build scripts restore the caller's compiler flags. Rebuild the normal version
 after an experiment if that is the binary you intend to use.
 
 ## Run

@@ -345,6 +345,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failures += 'scripts/verify_coach2_vclock.py' }
           if ($failures.Count -gt 0) { throw ('Strict parity failures: '+($failures -join ', ')) }
 
+      - name: Build the PGO x86-64-v2 release and require identical parity output
+        run: |
+          rustup component add llvm-tools-preview --toolchain 1.100.1
+          if ($LASTEXITCODE -ne 0) { throw 'llvm-tools-preview install failed' }
+          python scripts/build_pgo.py --cpu x86-64-v2
+          if ($LASTEXITCODE -ne 0) { throw 'PGO build failed' }
+          $pgo="$env:CARGO_TARGET_DIR/pgo-use/release"
+          $failures=@()
+          python scripts/verify_coach2_search.py --executable "$pgo/coach2-search-lab.exe" --jobs reference-inputs/coach2-search-jobs.tsv --reference artifacts/coach2-search-cloud/reference.jsonl --report artifacts/coach2-search-cloud/pgo-parity.json
+          if ($LASTEXITCODE -ne 0) { $failures += 'pgo search' }
+          python scripts/verify_coach2_clock.py --executable "$pgo/coach2-search-lab.exe" --jobs reference-inputs/coach2-clock-jobs.tsv --reference artifacts/coach2-search-cloud/clock-reference.jsonl --report artifacts/coach2-search-cloud/pgo-clock-parity.json
+          if ($LASTEXITCODE -ne 0) { $failures += 'pgo clock' }
+          python scripts/verify_coach2_uci.py --executable "$pgo/coach2-uci.exe" --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/pgo-uci-parity.json
+          if ($LASTEXITCODE -ne 0) { $failures += 'pgo uci' }
+          python scripts/verify_coach2_vclock.py --executable "$pgo/coach2-search-lab.exe" --jobs reference-inputs/coach2-vclock-jobs.tsv --reference artifacts/coach2-search-cloud/vclock-reference.jsonl --report artifacts/coach2-search-cloud/pgo-vclock-parity.json
+          if ($LASTEXITCODE -ne 0) { $failures += 'pgo vclock' }
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-build.json" artifacts/coach2-search-cloud/pgo-build.json
+          if ($failures.Count -gt 0) { throw ('PGO parity failures: '+($failures -join ', ')) }
+
       - name: Preserve diagnostic reports
         if: always()
         uses: actions/upload-artifact@v4
