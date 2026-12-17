@@ -13,6 +13,12 @@ pub struct Tables {
     pub king_from: Vec<Vec<u8>>,
     pub pawn_from_white: Vec<Vec<u8>>,
     pub pawn_from_black: Vec<Vec<u8>>,
+    /// The same attacker lists as a8-numbered bit sets, so the exchange can
+    /// skip a list whose squares hold none of the wanted pieces.
+    pub knight_mask: Vec<u64>,
+    pub king_mask: Vec<u64>,
+    pub pawn_mask_white: Vec<u64>,
+    pub pawn_mask_black: Vec<u64>,
 }
 
 pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
@@ -87,8 +93,22 @@ pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
         pawn_from_white.push(w);
         pawn_from_black.push(b);
     }
+    let masks = |lists: &Vec<Vec<u8>>| -> Vec<u64> {
+        lists
+            .iter()
+            .map(|list| list.iter().fold(0u64, |m, &q| m | (1u64 << q)))
+            .collect()
+    };
+    let knight_mask = masks(&knight_from);
+    let king_mask = masks(&king_from);
+    let pawn_mask_white = masks(&pawn_from_white);
+    let pawn_mask_black = masks(&pawn_from_black);
     Tables {
         ray,
+        knight_mask,
+        king_mask,
+        pawn_mask_white,
+        pawn_mask_black,
         knight_from,
         king_from,
         pawn_from_white,
@@ -234,6 +254,18 @@ fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
         ]
     };
     let mut sliders = [slider_sets(Color::White), slider_sets(Color::Black)];
+    // Each side's pawns and knights before the exchange, a8 numbered. Only
+    // the target square is ever refilled, and it is in none of its own
+    // attacker lists, so these sets masked by `bits` hold exactly the
+    // pawns and knights still standing on any list square.
+    let leapers = |color: Color| {
+        let own = board.colors(color);
+        [
+            (board.pieces(Piece::Pawn) & own).0.swap_bytes(),
+            (board.pieces(Piece::Knight) & own).0.swap_bytes(),
+        ]
+    };
+    let leapers = [leapers(Color::White), leapers(Color::Black)];
     remove_slider(&mut sliders, mv.from as usize);
     place_slider(&mut sliders, target, on_square);
     occ[target] = on_square;
@@ -243,7 +275,8 @@ fn exchange(pos: &Pos, mv: &JsMove) -> i32 {
     let mut side: i32 = if mv.piece > 0 { -1 } else { 1 };
     let mut depth = 0usize;
     loop {
-        let attacker = least_valuable_attacker(&occ, bits, &sliders, target, side, wk, bk);
+        let attacker =
+            least_valuable_attacker(&occ, bits, &sliders, &leapers, target, side, wk, bk);
         #[cfg(debug_assertions)]
         {
             debug_assert_eq!(bits, occupancy_bits(&occ));
@@ -312,6 +345,7 @@ fn least_valuable_attacker(
     occ: &[i8; 64],
     bits: u64,
     sliders: &[[u64; 2]; 2],
+    leapers: &[[u64; 2]; 2],
     square: usize,
     side: i32,
     wk: i32,
@@ -319,23 +353,28 @@ fn least_valuable_attacker(
 ) -> Option<(usize, i8)> {
     let t = &*TABLES;
     let sign: i8 = if side > 0 { 1 } else { -1 };
+    let own_leapers = &leapers[usize::from(side < 0)];
     let pawn = PAWN * sign;
-    let pawns = if side > 0 {
-        &t.pawn_from_white[square]
+    let (pawns, pawn_mask) = if side > 0 {
+        (&t.pawn_from_white[square], t.pawn_mask_white[square])
     } else {
-        &t.pawn_from_black[square]
+        (&t.pawn_from_black[square], t.pawn_mask_black[square])
     };
-    for &from in pawns {
-        let from = from as usize;
-        if occ[from] == pawn && !exposes_own_king(bits, sliders, from, square, side, wk, bk) {
-            return Some((from, pawn));
+    if own_leapers[0] & bits & pawn_mask != 0 {
+        for &from in pawns {
+            let from = from as usize;
+            if occ[from] == pawn && !exposes_own_king(bits, sliders, from, square, side, wk, bk) {
+                return Some((from, pawn));
+            }
         }
     }
     let knight = KNIGHT * sign;
-    for &from in &t.knight_from[square] {
-        let from = from as usize;
-        if occ[from] == knight && !exposes_own_king(bits, sliders, from, square, side, wk, bk) {
-            return Some((from, knight));
+    if own_leapers[1] & bits & t.knight_mask[square] != 0 {
+        for &from in &t.knight_from[square] {
+            let from = from as usize;
+            if occ[from] == knight && !exposes_own_king(bits, sliders, from, square, side, wk, bk) {
+                return Some((from, knight));
+            }
         }
     }
     // The nearest piece on each ray from `square` is exactly what a magic
@@ -364,11 +403,14 @@ fn least_valuable_attacker(
             }
         }
     }
+    // Only `side`'s own king can stand on a list square holding its king.
     let king = KING * sign;
-    for &from in &t.king_from[square] {
-        if occ[from as usize] == king {
-            return Some((from as usize, king));
-        }
+    let own_king = if side > 0 { wk } else { bk };
+    if own_king >= 0
+        && t.king_mask[square] & (1u64 << own_king) != 0
+        && occ[own_king as usize] == king
+    {
+        return Some((own_king as usize, king));
     }
     None
 }
