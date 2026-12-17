@@ -150,10 +150,15 @@ impl StagedPicker {
         use_history: bool,
         evasion: bool,
     ) -> Self {
+        // Size each bucket up front so pushes never reallocate.
+        let forcing_count = moves
+            .iter()
+            .filter(|m| m.is_capture() || m.is_promotion())
+            .count();
         let mut tt = Vec::new();
-        let mut forcing = Vec::new();
+        let mut forcing = Vec::with_capacity(forcing_count);
         let mut priority = Vec::new();
-        let mut quiet = Vec::new();
+        let mut quiet = Vec::with_capacity(moves.len() - forcing_count);
         for mut mv in moves {
             if tt_key == Some(mv.key()) {
                 mv.score = SCORE_TT;

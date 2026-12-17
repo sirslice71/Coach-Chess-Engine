@@ -851,8 +851,10 @@ fn pawn_attack_maps(js: &Js) -> ([bool; 64], [bool; 64]) {
     (w, b)
 }
 
-fn outposts(js: &Js) -> i32 {
-    let (w, b) = pawn_attack_maps(js);
+type PawnMaps = ([bool; 64], [bool; 64]);
+
+fn outposts(js: &Js, maps: &PawnMaps) -> i32 {
+    let (w, b) = maps;
     let safe_from = |sq: i32, enemy_white: bool| {
         let (f, row) = (sq & 7, sq >> 3);
         !js.list(enemy_white, WP).iter().any(|&p| {
@@ -909,8 +911,8 @@ fn hanging(js: &Js) -> i32 {
     score
 }
 
-fn threats(js: &Js) -> i32 {
-    let (w, b) = pawn_attack_maps(js);
+fn threats(js: &Js, maps: &PawnMaps) -> i32 {
+    let (w, b) = maps;
     let mut score = 0;
     for (code, value) in [
         (WN, THREAT_PAWN_ON_MINOR),
@@ -1413,13 +1415,15 @@ pub fn evaluate(board: &Board) -> FullEvaluation {
         + opening.coordination;
     let white_passed = passed_squares(&js, true);
     let black_passed = passed_squares(&js, false);
+    // Both outposts and threats read the same pawn attack maps; build once.
+    let pawn_maps = pawn_attack_maps(&js);
     let mut position = Position {
         piece_squares: f.piece_squares,
         activity: rook_activity(&js, &white_passed, &black_passed),
         open_files: rook_file_activity(&js),
         bishop_pair: bishop_pair(board, f.phase),
         rook_connection: king_rook_coordination(&js),
-        outposts: outposts(&js),
+        outposts: outposts(&js, &pawn_maps),
         total: 0,
     };
     position.total = position.piece_squares
@@ -1433,7 +1437,7 @@ pub fn evaluate(board: &Board) -> FullEvaluation {
     let mobility = mobility(board);
     let mut tactics = Tactics {
         hanging: hanging(&js),
-        threats: threats(&js),
+        threats: threats(&js, &pawn_maps),
         total: 0,
     };
     tactics.total = tactics.hanging + tactics.threats;
