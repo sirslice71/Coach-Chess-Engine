@@ -1041,3 +1041,9 @@ The user said yes (2026-12-17) to making correction history standard and to the 
 - Codex's codex/coach3-time-mgmt (a296ff7, base ac18203) is merged: TimeManagerV2, default false, plus `scripts/verify_time_manager_uci.py`, which runs the frozen UCI and opening verifiers with only the new option line set aside. With the option off every gate is unchanged.
 - `build_pv` stops the printed line once the game would end there (threefold with the game history, fifty moves, dead material). Same 2.0.0 behaviour otherwise; bestmoves, scores and nodes unchanged; no parity row changes locally. New test `printed_line_stops_where_the_game_would_end` (game 524 from the pack) fails without the fix.
 - Next pack: coach3-v3 with TimeManagerV2 on vs off, both with correction history, at 10+0.1 then 60+0.6. CI: verified at a4b97b6 by run50166464897/job154702874574 SUCCESS (default, PGO v2 `--parity` and v3 parity gates, TimeManagerV2 contract and samples, match-engine smoke test); pack artifact coach3-tm2-pack (17173235189). Waiting for the user's pack result.
+
+## Time Manager V2 Pack Result At 10+0.1 (User's PC): Near Miss, Retest
+
+Run by the user on 2026-12-17 from coach3-tm2-pack (source a4b97b6): coach3-tm2 (TimeManagerV2=true) vs coach3 (false), both with correction history, fastchess 10+0.1, 8moves_v3, Hash 16, 1,500 games.
+- Wins 504, losses 519, draws 477: 742.5 points, 49.50%. Elo -3.47 +/- 12.84, nElo -4.76 +/- 17.58, LOS 29.78%, draw ratio 44.27%. Pentanomial [67, 146, 332, 145, 60].
+- Verdict rule: 48 to 50% is a near miss, retested once. The retest is the 60+0.6 launcher (RUN_TM2_PACK_60s.cmd), since time management matters most with more time per move. TimeManagerV2 stays off by default; 3.0 keeps it only if the retest passes.
