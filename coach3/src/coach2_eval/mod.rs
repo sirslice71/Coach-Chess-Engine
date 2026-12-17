@@ -7,8 +7,9 @@ pub use full::{
     Opening, Pawns, Position, Tactics,
 };
 pub use terms::{
-    bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
-    BISHOP_MOBILITY_WEIGHT, KNIGHT_MOBILITY_WEIGHT, QUEEN_MOBILITY_WEIGHT, ROOK_MOBILITY_WEIGHT,
+    bishop_pair, bishop_pair_counted, endgame_scale, endgame_scale_counted, king_terms, mobility,
+    taper_js, KingTerms, Mobility, PieceCounts, BISHOP_MOBILITY_WEIGHT, KNIGHT_MOBILITY_WEIGHT,
+    QUEEN_MOBILITY_WEIGHT, ROOK_MOBILITY_WEIGHT,
 };
 
 use cozy_chess::{Board, Color, Piece};
@@ -106,7 +107,18 @@ pub fn foundation(board: &Board) -> Foundation {
 /// `foundation` given the board's midgame and endgame piece-square sums
 /// (equal to `piece_square_sums(board)`; debug builds check it).
 pub fn foundation_with_piece_squares(board: &Board, sums: (i32, i32)) -> Foundation {
+    foundation_with_counts(board, sums, &PieceCounts::of(board))
+}
+
+/// `foundation_with_piece_squares` given the board's piece counts (equal to
+/// `PieceCounts::of(board)`; debug builds check it).
+pub fn foundation_with_counts(
+    board: &Board,
+    sums: (i32, i32),
+    counts_in: &PieceCounts,
+) -> Foundation {
     debug_assert_eq!(sums, piece_square_sums(board), "piece-square sum drift");
+    debug_assert_eq!(*counts_in, PieceCounts::of(board), "piece count drift");
     let mut result = Foundation {
         white_material: 0,
         black_material: 0,
@@ -125,8 +137,7 @@ pub fn foundation_with_piece_squares(board: &Board, sums: (i32, i32)) -> Foundat
         let sign = if white { 1 } else { -1 };
         for piece in Piece::ALL {
             let p = piece as usize;
-            let pieces = board.colored_pieces(color, piece);
-            let count = pieces.len() as i32;
+            let count = counts_in.get(color, piece);
             counts[color as usize][p] = count;
             result.raw_material += sign * MATERIAL[p] * count;
             if white {

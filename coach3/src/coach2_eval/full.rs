@@ -13,9 +13,10 @@
 //!
 //! Isolated behind the coach2-eval feature; not called by playing search.
 use super::terms::{
-    bishop_pair, endgame_scale, king_terms, mobility, taper_js, KingTerms, Mobility,
+    bishop_pair_counted, endgame_scale_counted, king_terms, mobility, taper_js, KingTerms,
+    Mobility, PieceCounts,
 };
-use super::{foundation_with_piece_squares, piece_square_sums, taper_symmetric, Foundation};
+use super::{foundation_with_counts, piece_square_sums, taper_symmetric, Foundation};
 use cozy_chess::{BitBoard, Board, Color, Piece};
 
 // Released evalconstants.js defaults.
@@ -268,6 +269,14 @@ impl Js {
     fn list(&self, white: bool, code: i8) -> &[i32] {
         let k = side(white) * 6 + (code.unsigned_abs() - 1) as usize;
         &self.list_squares[self.list_start[k] as usize..self.list_start[k + 1] as usize]
+    }
+    /// Piece counts by colour and piece, from the list bounds.
+    fn piece_counts(&self) -> PieceCounts {
+        let mut counts = [[0i32; 6]; 2];
+        for (k, pair) in self.list_start.windows(2).enumerate() {
+            counts[k / 6][k % 6] = i32::from(pair[1] - pair[0]);
+        }
+        PieceCounts(counts)
     }
     fn count(&self, white: bool, code: i8) -> i32 {
         self.list(white, code).len() as i32
@@ -1643,8 +1652,13 @@ pub fn evaluate(board: &Board) -> FullEvaluation {
 /// `evaluate` given the board's midgame and endgame piece-square sums, for a
 /// caller that keeps them up to date move by move.
 pub fn evaluate_with_piece_squares(board: &Board, sums: (i32, i32)) -> FullEvaluation {
-    let f = foundation_with_piece_squares(board, sums);
-    let js = Js::new(board, f.phase);
+    // The snapshot's piece lists give every piece count, so the foundation
+    // and the endgame scale skip counting bits. Its phase is set once the
+    // foundation has it.
+    let mut js = Js::new(board, 0);
+    let counts = js.piece_counts();
+    let f = foundation_with_counts(board, sums, &counts);
+    js.phase = f.phase;
     let castling = castling_urgency(&js);
     let mut opening = Opening {
         center_occupation: center_occupation(&js),
@@ -1669,7 +1683,7 @@ pub fn evaluate_with_piece_squares(board: &Board, sums: (i32, i32)) -> FullEvalu
         piece_squares: f.piece_squares,
         activity: rook_activity(&js, &white_passed, &black_passed),
         open_files: rook_file_activity(&js),
-        bishop_pair: bishop_pair(board, f.phase),
+        bishop_pair: bishop_pair_counted(&counts, f.phase),
         rook_connection: king_rook_coordination(&js),
         outposts: outposts(&js, &pawn_maps),
         total: 0,
@@ -1696,7 +1710,7 @@ pub fn evaluate_with_piece_squares(board: &Board, sums: (i32, i32)) -> FullEvalu
         + pawns.total
         + mobility.total
         + tactics.total;
-    let scale = endgame_scale(board, raw_total);
+    let scale = endgame_scale_counted(board, raw_total, &counts);
     let total = if scale == 64 {
         raw_total
     } else {

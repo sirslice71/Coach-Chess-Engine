@@ -26,6 +26,27 @@ fn king(board: &Board, color: Color) -> usize {
 fn count(board: &Board, color: Color, piece: Piece) -> i32 {
     board.colored_pieces(color, piece).len() as i32
 }
+
+/// Piece counts by colour (index `Color as usize`) and piece (index
+/// `Piece as usize`): `colored_pieces(color, piece).len()` for each, taken
+/// once so a caller that already knows them skips the bit counts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PieceCounts(pub [[i32; 6]; 2]);
+
+impl PieceCounts {
+    pub fn of(board: &Board) -> Self {
+        let mut counts = [[0i32; 6]; 2];
+        for color in [Color::White, Color::Black] {
+            for piece in Piece::ALL {
+                counts[color as usize][piece as usize] = count(board, color, piece);
+            }
+        }
+        Self(counts)
+    }
+    pub fn get(&self, color: Color, piece: Piece) -> i32 {
+        self.0[color as usize][piece as usize]
+    }
+}
 fn castled(board: &Board, color: Color) -> bool {
     let square = king(board, color);
     let rank = if color == Color::White { 0 } else { 7 };
@@ -57,8 +78,12 @@ fn shield(board: &Board, color: Color) -> i32 {
     score
 }
 pub fn bishop_pair(board: &Board, phase: i32) -> i32 {
-    let units = i32::from(count(board, Color::White, Piece::Bishop) >= 2)
-        - i32::from(count(board, Color::Black, Piece::Bishop) >= 2);
+    bishop_pair_counted(&PieceCounts::of(board), phase)
+}
+/// `bishop_pair` given the board's piece counts.
+pub fn bishop_pair_counted(counts: &PieceCounts, phase: i32) -> i32 {
+    let units = i32::from(counts.get(Color::White, Piece::Bishop) >= 2)
+        - i32::from(counts.get(Color::Black, Piece::Bishop) >= 2);
     units * taper_js(45, 54, phase)
 }
 fn mop_up(board: &Board) -> i32 {
@@ -197,17 +222,23 @@ pub fn mobility(board: &Board) -> Mobility {
     }
 }
 
-fn npm(board: &Board, color: Color) -> i32 {
-    count(board, color, Piece::Knight) * 300
-        + count(board, color, Piece::Bishop) * 310
-        + count(board, color, Piece::Rook) * 500
-        + count(board, color, Piece::Queen) * 900
+fn npm(counts: &PieceCounts, color: Color) -> i32 {
+    counts.get(color, Piece::Knight) * 300
+        + counts.get(color, Piece::Bishop) * 310
+        + counts.get(color, Piece::Rook) * 500
+        + counts.get(color, Piece::Queen) * 900
 }
 fn square_color(square: usize) -> usize {
     (square % 8 + square / 8) % 2
 }
 /// Scale the full White-relative raw total,not a partial component sum.
 pub fn endgame_scale(board: &Board, raw_total: i32) -> i32 {
+    endgame_scale_counted(board, raw_total, &PieceCounts::of(board))
+}
+/// `endgame_scale` given the board's piece counts (equal to
+/// `PieceCounts::of(board)`; debug builds check it).
+pub fn endgame_scale_counted(board: &Board, raw_total: i32, counts: &PieceCounts) -> i32 {
+    debug_assert_eq!(*counts, PieceCounts::of(board), "piece count drift");
     if raw_total == 0 {
         return 64;
     }
@@ -217,13 +248,13 @@ pub fn endgame_scale(board: &Board, raw_total: i32) -> i32 {
         Color::Black
     };
     let weak = !strong;
-    let strong_npm = npm(board, strong);
-    let weak_npm = npm(board, weak);
+    let strong_npm = npm(counts, strong);
+    let weak_npm = npm(counts, weak);
     let pawns = board.colored_pieces(strong, Piece::Pawn);
     if pawns.is_empty() {
         if weak_npm == 0
-            && count(board, weak, Piece::Pawn) == 0
-            && count(board, strong, Piece::Knight) == 2
+            && counts.get(weak, Piece::Pawn) == 0
+            && counts.get(strong, Piece::Knight) == 2
             && strong_npm == 600
         {
             return 0;
@@ -233,12 +264,12 @@ pub fn endgame_scale(board: &Board, raw_total: i32) -> i32 {
         }
     }
     if !pawns.is_empty()
-        && count(board, strong, Piece::Bishop) == 1
-        && count(board, strong, Piece::Knight) == 0
-        && count(board, strong, Piece::Rook) == 0
-        && count(board, strong, Piece::Queen) == 0
+        && counts.get(strong, Piece::Bishop) == 1
+        && counts.get(strong, Piece::Knight) == 0
+        && counts.get(strong, Piece::Rook) == 0
+        && counts.get(strong, Piece::Queen) == 0
         && weak_npm == 0
-        && count(board, weak, Piece::Pawn) == 0
+        && counts.get(weak, Piece::Pawn) == 0
     {
         let first = pawns.into_iter().next().unwrap() as usize;
         let file = first % 8;
@@ -262,7 +293,7 @@ pub fn endgame_scale(board: &Board, raw_total: i32) -> i32 {
             }
         }
     }
-    if count(board, strong, Piece::Bishop) == 1 && count(board, weak, Piece::Bishop) == 1 {
+    if counts.get(strong, Piece::Bishop) == 1 && counts.get(weak, Piece::Bishop) == 1 {
         let a = board
             .colored_pieces(strong, Piece::Bishop)
             .into_iter()
