@@ -6,7 +6,7 @@
 //! (400 + 300 * depth), PV legality guard and mate-aware root ties.
 use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
-use super::see::{evaluate_capture, evaluate_move, gives_check};
+use super::see::{evaluate_capture, evaluate_move, gives_check, piece_value};
 use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
 use crate::coach2_eval;
 use cozy_chess::Piece;
@@ -1559,7 +1559,15 @@ impl Search {
         {
             return false;
         }
-        evaluate_move(&self.pos, mv) < -SEE_PRUNE_QUIET_MARGIN * depth * depth
+        let threshold = -SEE_PRUNE_QUIET_MARGIN * depth * depth;
+        // A quiet move's exchange never loses more than the moved piece (the
+        // mover may stop after the first recapture), so when that loss is
+        // within the threshold the exchange cannot fall below it.
+        if -piece_value(mv.piece) >= threshold {
+            debug_assert!(evaluate_move(&self.pos, mv) >= threshold);
+            return false;
+        }
+        evaluate_move(&self.pos, mv) < threshold
     }
 
     fn quiescence(&mut self, alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {
