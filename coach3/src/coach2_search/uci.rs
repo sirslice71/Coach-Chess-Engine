@@ -216,6 +216,8 @@ impl UciSession {
             }
             "isready" => vec!["readyok".to_string()],
             "ucinewgame" => {
+                #[cfg(feature = "coach3-corrhist")]
+                self.search.clear_corrhist();
                 self.reset(START_FEN)?;
                 self.opening.line = None;
                 self.clock.new_game();

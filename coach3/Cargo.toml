@@ -38,6 +38,9 @@ cozy-chess = "=0.3.4"
 default = []
 coach2-eval = []
 coach2-search = ["coach2-eval"]
+# Pawn-structure correction history: a deliberate change from released 2.0.0,
+# off by default and never in the parity binaries.
+coach3-corrhist = ["coach2-search"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

@@ -253,6 +253,8 @@ pub struct Search {
     /// factor, kept across searches on the same engine.
     pub stability_factor: Option<f64>,
     pub virtual_clock: Option<VirtualClock>,
+    #[cfg(feature = "coach3-corrhist")]
+    corrhist: super::corrhist::CorrectionHistory,
 }
 
 impl Search {
@@ -272,7 +274,21 @@ impl Search {
         let mut qtt = std::mem::replace(&mut self.qtt, placeholder());
         tt.reset(true);
         qtt.reset(true);
+        #[cfg(feature = "coach3-corrhist")]
+        let corrhist = std::mem::take(&mut self.corrhist);
         *self = Self::with_tables(pos, tt, qtt);
+        // Correction history learns across the moves of one game; only
+        // `ucinewgame` clears it.
+        #[cfg(feature = "coach3-corrhist")]
+        {
+            self.corrhist = corrhist;
+        }
+    }
+
+    /// `ucinewgame`: forget what correction history learned last game.
+    #[cfg(feature = "coach3-corrhist")]
+    pub fn clear_corrhist(&mut self) {
+        self.corrhist.clear();
     }
 
     /// `setoption Hash`: new main and qsearch tables of the given size.
@@ -308,6 +324,8 @@ impl Search {
             last_search_score: 0,
             stability_factor: None,
             virtual_clock: None,
+            #[cfg(feature = "coach3-corrhist")]
+            corrhist: super::corrhist::CorrectionHistory::new(),
         }
     }
 
@@ -340,6 +358,21 @@ impl Search {
             white
         } else {
             -white
+        }
+    }
+
+    /// The static evaluation that search decisions read: the raw evaluation,
+    /// plus the learned correction when `coach3-corrhist` is built.
+    #[inline]
+    fn corrected(&self, raw: i32) -> i32 {
+        #[cfg(feature = "coach3-corrhist")]
+        {
+            (raw + self.corrhist.correction(self.pos.board()))
+                .clamp(-MATE_THRESHOLD + 1, MATE_THRESHOLD - 1)
+        }
+        #[cfg(not(feature = "coach3-corrhist"))]
+        {
+            raw
         }
     }
 
@@ -1212,7 +1245,8 @@ impl Search {
         macro_rules! static_eval {
             () => {{
                 if static_eval.is_none() {
-                    static_eval = Some(self.side_eval());
+                    let raw = self.side_eval();
+                    static_eval = Some(self.corrected(raw));
                 }
                 static_eval.expect("static eval")
             }};
@@ -1515,6 +1549,24 @@ impl Search {
         } else {
             Flag::Exact
         };
+        #[cfg(feature = "coach3-corrhist")]
+        if !in_check
+            && se_excluded_key < 0
+            && best_score.abs() < MATE_THRESHOLD
+            && best_move.is_none_or(|m| !m.is_capture() && !m.is_promotion())
+        {
+            let raw = self.side_eval();
+            let eval = static_eval.unwrap_or_else(|| self.corrected(raw));
+            let refuted = match flag {
+                Flag::Lower => best_score <= eval,
+                Flag::Upper => best_score >= eval,
+                Flag::Exact => false,
+            };
+            if !refuted {
+                self.corrhist
+                    .update(self.pos.board(), depth, best_score, raw);
+            }
+        }
         if !repetition_history && se_excluded_key < 0 {
             self.tt.store(
                 self.pos.hash(),
@@ -1634,7 +1686,8 @@ impl Search {
     fn quiescence_node(&mut self, mut alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {
         let in_check = self.pos.in_check();
         if !in_check {
-            let stand_pat = self.side_eval();
+            let raw = self.side_eval();
+            let stand_pat = self.corrected(raw);
             if stand_pat >= beta {
                 return Ok(beta);
             }

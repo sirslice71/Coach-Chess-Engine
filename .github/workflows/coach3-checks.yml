@@ -136,7 +136,7 @@ jobs:
             cargo fmt --all
             if ($LASTEXITCODE -ne 0) { throw 'Diagnostic formatting failed' }
             $reports=@()
-            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/tests.rs','src/coach2_search/search.rs','src/coach2_search/pos.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
+            foreach ($file in @('src/search.rs','src/bench.rs','src/position.rs','src/uci.rs','tests/uci.rs','tests/halfmove_metadata.rs','src/lib.rs','src/coach2_search/tests.rs','src/coach2_search/search.rs','src/coach2_search/pos.rs','src/coach2_search/uci.rs','src/coach2_search/opening.rs','src/coach2_search/mod.rs','src/coach2_search/corrhist.rs','src/bin/coach2-search-lab.rs','src/coach2_eval/mod.rs','src/coach2_eval/terms.rs','src/coach2_eval/full.rs','src/coach2_eval/tables.rs','tests/coach2_oracle_boundaries.rs','src/bin/coach2-eval-lab.rs','src/main.rs','src/fixtures.rs','src/lab.rs','src/bin/coach-lab.rs','tests/bench.rs')) {
               $reports+=[ordered]@{ path=('coach3/'+$file); base64=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $pwd $file))) }
             }
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
@@ -234,6 +234,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 search port tests failed' }
           cargo clippy --all-targets --locked --features coach2-search -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 search port strict lint failed' }
+          cargo test --release --locked --lib --features coach3-corrhist coach2_search
+          if ($LASTEXITCODE -ne 0) { throw 'Correction history tests failed' }
+          cargo clippy --all-targets --locked --features coach3-corrhist -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw 'Correction history strict lint failed' }
           cargo build --release --locked --bin coach2-search-lab --features coach2-search
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 search probe build failed' }
           Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-search-lab.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe
@@ -363,6 +367,36 @@ jobs:
           if ($LASTEXITCODE -ne 0) { $failures += 'pgo vclock' }
           Copy-Item "$env:CARGO_TARGET_DIR/pgo-build.json" artifacts/coach2-search-cloud/pgo-build.json
           if ($failures.Count -gt 0) { throw ('PGO parity failures: '+($failures -join ', ')) }
+
+      - name: Build the x86-64-v3 pack engines, baseline and correction history
+        run: |
+          python scripts/build_pgo.py --cpu x86-64-v3
+          if ($LASTEXITCODE -ne 0) { throw 'PGO v3 baseline build failed' }
+          $base="$env:CARGO_TARGET_DIR/pgo-use/release"
+          $failures=@()
+          python scripts/verify_coach2_search.py --executable "$base/coach2-search-lab.exe" --jobs reference-inputs/coach2-search-jobs.tsv --reference artifacts/coach2-search-cloud/reference.jsonl --report artifacts/coach2-search-cloud/pgo-v3-parity.json
+          if ($LASTEXITCODE -ne 0) { $failures += 'v3 search' }
+          python scripts/verify_coach2_uci.py --executable "$base/coach2-uci.exe" --script reference-inputs/coach2-uci-script.tsv --reference artifacts/coach2-search-cloud/uci-reference.jsonl --report artifacts/coach2-search-cloud/pgo-v3-uci-parity.json
+          if ($LASTEXITCODE -ne 0) { $failures += 'v3 uci' }
+          if ($failures.Count -gt 0) { throw ('PGO v3 baseline parity failures: '+($failures -join ', ')) }
+          python scripts/build_pgo.py --cpu x86-64-v3 --corrhist
+          if ($LASTEXITCODE -ne 0) { throw 'PGO v3 correction history build failed' }
+          $pack='artifacts/pack-engines'
+          New-Item -ItemType Directory -Force -Path $pack | Out-Null
+          Copy-Item "$base/coach2-uci.exe" "$pack/coach3-baseline-v3.exe"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-use/release/coach2-uci.exe" "$pack/coach3-corrhist-v3.exe"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-build.json" "$pack/baseline-build.json"
+          Copy-Item "$env:CARGO_TARGET_DIR/pgo-corrhist-build.json" "$pack/corrhist-build.json"
+          Copy-Item CORRHIST-PACK.md "$pack/README.md"
+          git rev-parse HEAD | Set-Content "$pack/SOURCE-COMMIT.txt"
+
+      - name: Keep the pack engines
+        uses: actions/upload-artifact@v4
+        with:
+          name: coach3-pack-engines
+          path: coach3/artifacts/pack-engines/*
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Preserve diagnostic reports
         if: always()

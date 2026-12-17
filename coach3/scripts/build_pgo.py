@@ -18,10 +18,15 @@ CPU level (-C target-cpu):
 --pext adds cozy-chess's PEXT sliding attacks; fast on Intel Haswell or later
 and AMD Zen 3 or later, slow on AMD Zen 1 and Zen 2. It needs x86-64-v3 or native.
 
+--corrhist builds the experimental pawn correction history (feature
+coach3-corrhist), a deliberate change from released 2.0.0 for match testing
+only. Its stages use target/pgo-corrhist-* so both builds can sit side by side;
+its outputs are not expected to match the parity references.
+
 Needs the llvm-profdata that matches rustc: `rustup component add llvm-tools-preview`
 (or set LLVM_PROFDATA).
 
-Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--depth N]
+Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--corrhist] [--depth N]
 """
 from __future__ import annotations
 
@@ -98,34 +103,37 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cpu", choices=LEVELS, default="x86-64-v2")
     parser.add_argument("--pext", action="store_true")
+    parser.add_argument("--corrhist", action="store_true",
+                        help="build the experimental correction history (match testing only)")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
         parser.error("--pext needs --cpu x86-64-v3 or native")
     if platform.machine().lower() not in ("x86_64", "amd64"):
         parser.error("these CPU levels are for x86-64 machines")
-    features = "coach2-search" + (",pext" if args.pext else "")
+    features = ("coach3-corrhist" if args.corrhist else "coach2-search") + (",pext" if args.pext else "")
+    stem = "pgo-corrhist" if args.corrhist else "pgo"
     tool = profdata_tool()
     base = target_root()
-    raw_dir = base / "pgo-profiles"
+    raw_dir = base / f"{stem}-profiles"
     shutil.rmtree(raw_dir, ignore_errors=True)
     raw_dir.mkdir(parents=True)
     cpu = f"-C target-cpu={args.cpu}"
-    instrumented = build(base / "pgo-generate", f"-C profile-generate={raw_dir} {cpu}", features)
+    instrumented = build(base / f"{stem}-generate", f"-C profile-generate={raw_dir} {cpu}", features)
     train(instrumented, args.depth)
     raw = sorted(raw_dir.glob("*.profraw"))
     if not raw:
         sys.exit("training wrote no profiles")
-    merged = base / "pgo-merged.profdata"
+    merged = base / f"{stem}-merged.profdata"
     run([tool, "merge", "-o", str(merged), *map(str, raw)])
-    final = build(base / "pgo-use", f"-C profile-use={merged} {cpu}", features)
+    final = build(base / f"{stem}-use", f"-C profile-use={merged} {cpu}", features)
     record = {
         "cpu": args.cpu, "pext": args.pext, "features": features, "trainingDepth": args.depth,
         "profiles": len(raw),
         "binaries": {name: {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
                      for name, path in final.items()},
     }
-    (base / "pgo-build.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    (base / f"{stem}-build.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(record, indent=2))
     return 0
 

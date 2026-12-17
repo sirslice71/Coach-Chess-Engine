@@ -5,7 +5,9 @@ use super::pos::{
     FLAG_CAPTURE, FLAG_CASTLE_KING, FLAG_CASTLE_QUEEN, FLAG_EN_PASSANT, FLAG_PROMOTION,
 };
 use super::search::LMR_TABLE;
-use super::{Options, Pos, Search, DEFAULT_HASH_MB};
+use super::Pos;
+#[cfg(not(feature = "coach3-corrhist"))]
+use super::{Options, Search, DEFAULT_HASH_MB};
 
 fn pos(fen: &str, moves: &str) -> Pos {
     let mut pos = if fen == "startpos" {
@@ -110,6 +112,8 @@ fn moves_use_coach2_flags_and_castling_squares() {
         .all(|m| m.flags & FLAG_PROMOTION != 0));
 }
 
+// Released node counts; correction history changes the search on purpose.
+#[cfg(not(feature = "coach3-corrhist"))]
 #[test]
 fn startpos_depth_five_matches_released_search() {
     let mut search = Search::new(Pos::startpos(), DEFAULT_HASH_MB);
@@ -143,6 +147,8 @@ fn startpos_depth_five_matches_released_search() {
     );
 }
 
+// Released node counts; correction history changes the search on purpose.
+#[cfg(not(feature = "coach3-corrhist"))]
 #[test]
 fn singular_endgame_preserves_released_score_with_dead_material_cutoffs() {
     let mut search = Search::new(

@@ -4,6 +4,8 @@
 //! search on top of the ported Coach2 evaluation so its behaviour can be
 //! checked against the frozen JavaScript reference.
 pub mod clock;
+#[cfg(feature = "coach3-corrhist")]
+pub mod corrhist;
 mod opening;
 pub mod ordering;
 pub mod pos;
