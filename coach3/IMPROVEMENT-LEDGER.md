@@ -1055,3 +1055,7 @@ Received 2026-12-18 in checkpoint 14 (reference only; nothing from it was run he
 - Option on: 0 time forfeits in 320 low-clock probes and 7,637 moves over 114 games (10+0.1, 60+0.6, 60+2, 120+1); fixed depth, movetime and movestogo plans unchanged; V2's extra polling makes hard-limit overshoots rarer (14 vs 536 moves at 10+0.1). A cold K+P race overshoots a 5 to 7 ms plan by up to 47 ms with V2 on or off, inside the 50 ms Move Overhead.
 - Clock: at 60+2 every game side ends with at least 40% of the base left, with or without V2 (median 45 s on, 41 s off, of 60); about 62% of moves stop at the plateau gate. This agrees with Claude's own 1+1 and 3+2 measurements on claude/coach3-king-safety: the allocation and the plateau gate, not V2, decide how much clock goes unused.
 - The PC pack at 10+0.1 gave 49.50% (near miss); the 60+0.6 retest decides whether V2 joins 3.0.
+
+## Coach 3.0 Scope (User Decision 2026-12-18)
+
+The user wants 3.0 to be basically the Rust port, tagged once the 60+0.6 TimeManagerV2 retest finishes ("probably", so the tag still waits for an explicit OK). 3.0 = the Coach 2.0.0 port plus pawn correction history (standard after its pack passed), and TimeManagerV2 only if the retest passes. KingSafety, NonPawnCorrHist and ClockUse stay off by default on their own branches as 3.1 candidates; NNUE is 4.0. Draft tag and release plan: RELEASE-3.0-PLAN.md (nothing in it done yet).
