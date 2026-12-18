@@ -1057,3 +1057,11 @@ The user noticed Coach often finishes Lichess bot games (mostly 1+1 and 3+2) wit
 - 1+1: 58 s at move 10, 46 s at 20, 38 s at 30, 36 s at 40, then it settles near 30 s (half the start). With 250 ms added lag per move it settles at about the same level.
 - Each move uses about 55% of its allocation: most searches end on the plateau stop or the soft limit (55% of the hard limit). The allocation itself is the clock divided by 24 to 30 moves, times the complexity multiplier, plus 75% of the increment, so the clock settles where 55% of that equals the increment.
 - Proposal, a separate candidate from TimeManagerV2 and off by default: while the clock is above a reserve of 15 increments (30 s at 3+2, 15 s at 1+1), allocate 1.5 times the current amount; below it, keep the current policy. Expected settle points about 30 s at 3+2 and 15 s at 1+1. Hard caps, Move Overhead and the low-clock reserves stay as they are. To test with a pack at 1+1 (more time per game than the 10+0.1 packs). Lichess lag belongs in the bot's Move Overhead setting.
+
+## Muse Report 18 On claude/coach3-king-safety 422e8e7: PASS (Safety)
+
+Received 2026-12-18 in checkpoint 15 (reference only; nothing from it was run here). As Muse reports it, against mainline codex/coach-3.0 49a8089:
+- KingSafety off (a build with the feature, option at its default) is byte-identical to 49a8089 on every search, clock, virtual-clock, evaluation and UCI check, apart from the new option line; the corrhist plus KS build with KS off equals corrhist alone. 49a8089 itself matches report 17 plus the TimeManagerV2 line, so it is validated as mainline.
+- KingSafety on, 20 king-attack positions at depths 1 to 12: largest eval swing 186 cp, best move differs at depth 12 in 6 of 20, term colour-symmetric in all 29,046 flipped pairs. Judged by Stockfish: a large gain in ks02 (finds the Bxh7+ sacrifice, +560 cp), two losses to keep as tuning targets, ks06 (Nxd5 for Bxd5, -130 cp) and ks13 (castles for Nc3, -80 cp).
+- Speed: about 10% fewer nodes per second with KS on.
+- 100-game 10+0.1 smoke (KS build without corrhist, not PGO): 0 time losses, illegal moves, crashes or stalls; 56.5%, not strength evidence. Not done by Muse: the PGO v3 build and a corrhist plus KS smoke; the user's KS pack covers both.
