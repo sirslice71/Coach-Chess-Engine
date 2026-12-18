@@ -1063,3 +1063,4 @@ Codex's codex/coach3-corrhist-nonpawn (b6b7797 plus report commit a056b77, base 
 - Codex's sentinel hist-g11_20: with non-pawn on, the forced mate against the engine is missed at depth 6 only; from depth 7 to 12 both builds report mate -4, and both play f5f6 at every depth. Keep it as a sentinel.
 - `build_pgo.py`: default and `--parity` unchanged; `--corrhist-nonpawn` builds the non-pawn match engine and alternates the option in PGO training. Codex's build-switch tests pass. Codex's nonpawn-diagnostic job still runs only on his branch.
 - Pack: coach3-np (NonPawnCorrHist=true) vs coach3 (false), both with pawn correction, 10+0.1 then 60+0.6, artifact coach3-np-pack. Same verdict rule.
+- CI receipt: 754c324 verified by run 50197993325 / job 154811855324 (success). Artifact coach3-np-pack (id 17185817339) holds the PGO x86-64-v3 match engine with the NonPawnCorrHist option, run_pack.ps1 and the RUN_NP_PACK launchers.
