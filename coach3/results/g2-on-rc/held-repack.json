@@ -1,0 +1,13 @@
+{
+  "run": 50348752153,
+  "source": "808dff204f201c0f787f3fba3a537171d8cbe152",
+  "artifact": "coach32-g2-pack-held",
+  "zipSha256": "c73023e9bfe721f793030c6c34fa760968b5168ec557506260810a3f82ef5005",
+  "originalPackRun": 50341651910,
+  "originalZipSha256": "8ec28be8fe8c27ad3e8b08a0984527c6955f676b629db3d20a173e5d0176aa1b",
+  "newGames": 0,
+  "rebuiltEngines": 0,
+  "candidateSha256": "56a0e28cd489d217c0b84165fad020acb477ae4877f1e9b4542ae04e9ba28342",
+  "controlSha256": "146313de7adb99037c2e81c3d2b5404f87e450512c1f3f5c6615f59ba2d2f724",
+  "status": "HOLD: frozen Muse 110/16/18 checks pending AND KS60 PASS required"
+}

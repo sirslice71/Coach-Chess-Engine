@@ -54,3 +54,9 @@ This tests startup/completion only, NOT strength. No additional smoke reroll and
 ## Hold
 
 The pack is built and startup-tested but is NOT fully cleared for real use: the exact older Muse 110/16/18 checks still need their frozen fixtures. Complete those checks before a real run, and Sir will run a real pack ONLY if KS passes at 60+0.6. No new default promotion, merge, tag or release. Engine identity stays the frozen RC's base 3.0.0; file labels/commit/hash distinguish this experiment. The separate 3.1 release-prep branch contains no G2 code.
+
+## Latest Held Artifact (Use This, Not The Ungated Original ZIP)
+
+[Metadata-only repack CI 50348752153](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50348752153), artifact `coach32-g2-pack-held`, adds a fail-closed historical-fixture gate to the launchers and README. Engine bytes are SHA-verified unchanged; zero engines were rebuilt and zero additional games were run. The original 20-game smoke remains the only smoke. The pack is **not cleared** until the old Muse fixtures are checked and KS60 passes.
+
+Held inner ZIP SHA-256: `c73023e9bfe721f793030c6c34fa760968b5168ec557506260810a3f82ef5005`.
