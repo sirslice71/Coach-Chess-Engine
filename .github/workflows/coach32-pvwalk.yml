@@ -1,0 +1,31 @@
+name: G2 mate PV reconstruction trace (no engine change)
+on:
+  push:
+    branches: [codex/coach3.2-g2-pvdelay]
+    paths: [tools/coach32_pvdelay/pvwalk.py, .github/workflows/coach32-pvwalk.yml]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTFLAGS: "-C target-cpu=x86-64-v3"
+      CARGO_BUILD_JOBS: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python tools/coach32_pvdelay/pvwalk.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvwalk-trace
+          path: pvdelay-followup/*
+          retention-days: 30
