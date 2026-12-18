@@ -102,8 +102,10 @@ def train(bins: dict[str, Path], depth: int) -> None:
         sys.exit(f"training run answered {answers} of 24 searches")
 
 
-def build_configuration(corrhist: bool, nonpawn: bool, pext: bool) -> tuple[str, str]:
-    if nonpawn:
+def build_configuration(corrhist: bool, nonpawn: bool, pext: bool, half: bool = False) -> tuple[str, str]:
+    if half:
+        feature, stem = "corrhist-nonpawn-half", "pgo-corrhist-nonpawn-half"
+    elif nonpawn:
         feature, stem = "corrhist-nonpawn", "pgo-corrhist-nonpawn"
     elif corrhist:
         feature, stem = "coach3-corrhist", "pgo-corrhist"
@@ -120,13 +122,15 @@ def main() -> int:
                         help="build the experimental correction history (match testing only)")
     parser.add_argument("--corrhist-nonpawn", action="store_true",
                         help="add non-pawn correction to pawn correction (implies pawn feature)")
+    parser.add_argument("--corrhist-nonpawn-half", action="store_true",
+                        help="half-weight non-pawn correction, with full pawn correction")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
         parser.error("--pext needs --cpu x86-64-v3 or native")
     if platform.machine().lower() not in ("x86_64", "amd64"):
         parser.error("these CPU levels are for x86-64 machines")
-    features, stem = build_configuration(args.corrhist, args.corrhist_nonpawn, args.pext)
+    features, stem = build_configuration(args.corrhist, args.corrhist_nonpawn, args.pext, args.corrhist_nonpawn_half)
     tool = profdata_tool()
     base = target_root()
     raw_dir = base / f"{stem}-profiles"

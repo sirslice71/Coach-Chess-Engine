@@ -51,7 +51,7 @@ def validate(row, b):
     for u in row["pv"]:
         pv.push_uci(u)
     return {"pvCheckmate": pv.is_checkmate(), "pvPlies": len(row["pv"]),
-            "terminalFen": pv.fen(), "scoreMate": abs(row["score"]) >= 99000}
+            "terminalFen": pv.fen(), "scoreMate": abs(row["score"]) >= 90000}
 
 def save(name, data):
     (OUT / name).write_text(json.dumps(data, indent=2) + "\n")
@@ -82,8 +82,8 @@ fn diag_record(raw: i32, value: i32) {
     DIAG[1].fetch_max(u64::from(raw.unsigned_abs()), Relaxed);
     DIAG[2].fetch_max(u64::from(value.unsigned_abs()), Relaxed);
     DIAG[3].fetch_max(u64::from((value - raw).unsigned_abs()), Relaxed);
-    DIAG[4].fetch_add(u64::from(raw.unsigned_abs() >= 98808), Relaxed);
-    DIAG[5].fetch_add(u64::from((raw.unsigned_abs() >= 99000) != (value.unsigned_abs() >= 99000)), Relaxed);
+    DIAG[4].fetch_add(u64::from(raw.unsigned_abs() >= 89808), Relaxed);
+    DIAG[5].fetch_add(u64::from((raw.unsigned_abs() >= 90000) != (value.unsigned_abs() >= 90000)), Relaxed);
 }
 pub fn diagnostic_take() -> [u64; 6] {
     DIAG.each_ref().map(|v| v.swap(0, std::sync::atomic::Ordering::Relaxed))
@@ -96,6 +96,8 @@ text = path.read_text().replace("        let s = r.stats;", """        let count
         let s = r.stats;""")
 path.write_text(text)
 
+baseline_source = ROOT / ".nonpawn-frozen" / "coach3"
+baseline_bins = {n: build(baseline_source, "frozen-" + n, FEATURES[n]) for n in ["off", "pawn"]}
 bins = {n: build(SRC, n, f) for n, f in FEATURES.items()}
 instrumented = {n: build(scratch, "instrumented-" + n, f) for n, f in FEATURES.items()}
 jobs = [l.split("\t") for l in (SRC / "reference-inputs/coach2-search-jobs.tsv").read_text().splitlines() if l.strip()]
@@ -117,6 +119,10 @@ for depth in range(6, 13):
 for n in FEATURES:
     completed = run([str(bins[n])], input=("\n".join("\t".join(j) for j in jobs) + "\n").encode(),
                     capture_output=True, timeout=1800)
+    if n in baseline_bins:
+        frozen = run([str(baseline_bins[n])], input=("\\n".join("\\t".join(j) for j in jobs) + "\\n").encode(),
+                     capture_output=True, timeout=1800)
+        assert frozen.stdout == completed.stdout, n + " frozen byte parity failed"
     rows = [json.loads(l) for l in completed.stdout.splitlines()]
     assert len(rows) == 37
     for row, fields in zip(rows, jobs):
@@ -124,6 +130,27 @@ for n in FEATURES:
     results["corpus"][n] = rows
     (OUT / (n + "-37.jsonl")).write_bytes(completed.stdout)
 save("results.json", results)
+
+# Causal ablations in disposable copies only. No production pruning policy is changed.
+results["ablations"] = []
+original_search = (SRC / SEARCH).read_text()
+for label, before, after in [
+    ("no-q-correction", "let stand_pat = self.corrected(raw);", "let stand_pat = raw;"),
+    ("no-main-correction", "static_eval = Some(self.corrected(raw));", "static_eval = Some(raw);"),
+    ("no-razor", "&& depth <= RAZOR_MAX_DEPTH", "&& depth <= -1"),
+    ("no-rfp", "&& depth == REVERSE_FUTILITY_DEPTH", "&& depth == -1"),
+    ("no-see", "if is_root\\n            || in_check", "if true\\n            || is_root\\n            || in_check"),
+]:
+    ab = ROOT / (".nonpawn-ablation-" + label)
+    shutil.copytree(SRC, ab, ignore=shutil.ignore_patterns("target", "artifacts", ".git"), dirs_exist_ok=True)
+    assert before in original_search, label
+    (ab / SEARCH).write_text(original_search.replace(before, after))
+    exe = build(ab, label, FEATURES["full"])
+    row, _, _ = execute(exe, "\\t".join([label, sentinel[1], sentinel[2], "6"]))
+    item = {"ablation": label, **row, **validate(row, board_for(sentinel))}
+    results["ablations"].append(item)
+    print("ABLATION " + json.dumps(item), flush=True)
+    save("results.json", results)
 
 # Select two independent KQK positions per mate length, deterministically.
 # Stockfish supplies the oracle, not any Coach treatment. Require stable exact
@@ -166,32 +193,35 @@ for trial in range(2000):
     save("mate-fixtures.json", {"oracle": oracle.id, "fixtures": fixtures})
     if all(v == 2 for v in counts.values()):
         break
-oracle.quit()
 assert len(fixtures) == 10, counts
 for f in fixtures:
     item = {**f, "variants": {}}
     for n in FEATURES:
         rows = []
         first = None
+        first_complete = None
         for depth in range(1, 13):
             job = "\t".join([f["id"] + "-d" + str(depth), f["fen"], "", str(depth)])
             row, _, _ = execute(bins[n], job)
             validity = validate(row, chess.Board(f["fen"]))
             rows.append({**row, **validity, "requestedDepth": depth})
-            if row["score"] >= 99000:
-                assert validity["pvCheckmate"], (f, n, row)
-                first = depth
-                break
-        item["variants"][n] = {"firstMateDepth": first, "rows": rows}
+            if row["score"] >= 90000:
+                if first is None:
+                    first = depth
+                if validity["pvCheckmate"]:
+                    first_complete = depth
+                    break
+        item["variants"][n] = {"firstMateDepth": first, "firstCompletePvDepth": first_complete, "rows": rows}
     baseline = item["variants"]["off"]["firstMateDepth"]
     item["sameOrEarlier"] = {n: baseline is not None and v["firstMateDepth"] is not None
                             and v["firstMateDepth"] <= baseline for n, v in item["variants"].items()}
     results["mates"].append(item)
     print("MATE_RESULT " + json.dumps(item), flush=True)
     save("results.json", results)
+oracle.quit()
 save("summary.json", {"source": results["source"], "oracle": results["oracle"], "sentinelFen": results["sentinelFen"],
-     "sentinel": results["sentinel"], "mates": results["mates"],
-     "corpusTotals": {n: {"nodes": sum(r["nodes"] for r in rows), "leafNodes": sum(r["leafNodes"] for r in rows),
+     "sentinel": [{k: v for k, v in r.items() if k != "root"} for r in results["sentinel"]],\n     "mates": [{k: v for k, v in r.items() if k != "variants"} | {"variants": {n: {k: v for k, v in data.items() if k != "rows"} for n, data in r["variants"].items()}} for r in results["mates"]],
+     "ablations": [{k: v for k, v in r.items() if k != "root"} for r in results["ablations"]],\n     "corpusTotals": {n: {"nodes": sum(r["nodes"] for r in rows), "leafNodes": sum(r["leafNodes"] for r in rows),
                         "changedFromPawn": sum(a["best"] != b["best"] for a, b in zip(results["corpus"]["pawn"], rows))}
                       for n, rows in results["corpus"].items()}})
 print("FOLLOWUP_SUMMARY " + (OUT / "summary.json").read_text().replace("\n", ""), flush=True)

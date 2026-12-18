@@ -25,6 +25,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: a056b773870c1b98f17dd88c7de7a215e557dde8
+          path: .nonpawn-frozen
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -35,6 +40,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y stockfish
           rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Check formatting and export exact formatter output on failure
+        working-directory: coach3
+        run: |
+          if ! cargo fmt --all --check; then
+            cargo fmt --all
+            python -c "import base64,pathlib; [print('FORMAT '+p+' '+base64.b64encode(pathlib.Path(p).read_bytes()).decode()) for p in ['src/coach2_search/corrhist.rs','src/coach2_search/search.rs']]"
+            exit 1
+          fi
+      - name: Half-weight tests and lint
+        working-directory: coach3
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --lib --features corrhist-nonpawn-half coach2_search::corrhist
+          cargo clippy --all-targets --locked --features corrhist-nonpawn-half -- -D warnings
       - name: Reproduce sentinel and compare independently selected mates
         run: python tools/coach3_nonpawn_followup.py
       - name: Preserve all results including partial diagnostics

@@ -43,6 +43,8 @@ coach2-search = ["coach2-eval"]
 coach3-corrhist = ["coach2-search"]
 # Independent opt-in layer; includes the existing pawn corrector.
 corrhist-nonpawn = ["coach3-corrhist"]
+# Half-weight non-pawn layer, also opt-in and separate from pawn-only.
+corrhist-nonpawn-half = ["corrhist-nonpawn"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

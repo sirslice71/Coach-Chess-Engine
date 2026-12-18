@@ -365,7 +365,11 @@ impl Search {
     /// plus the learned correction when `coach3-corrhist` is built.
     #[inline]
     fn corrected(&self, raw: i32) -> i32 {
-        #[cfg(feature = "coach3-corrhist")]
+        #[cfg(feature = "corrhist-nonpawn")]
+        {
+            self.corrhist.corrected_eval(self.pos.board(), raw)
+        }
+        #[cfg(all(feature = "coach3-corrhist", not(feature = "corrhist-nonpawn")))]
         {
             (raw + self.corrhist.correction(self.pos.board()))
                 .clamp(-MATE_THRESHOLD + 1, MATE_THRESHOLD - 1)
