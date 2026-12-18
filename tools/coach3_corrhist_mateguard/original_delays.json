@@ -1,0 +1,237 @@
+{
+  "source": "f4efce2093463f1f8510a0a12f9f1ed7e0434255",
+  "rows": [
+    {
+      "id": "mixed-003",
+      "fen": "8/8/7K/8/4k3/4R1q1/8/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "Q|r",
+      "hasPawns": false,
+      "candidateIndex": 17,
+      "mateScoreComparison": "equal",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 7,
+          "firstCompletePvDepth": 7,
+          "unneededTrailingObservations": 9,
+          "completeMeasurement": true,
+          "reusedOriginalSearches": true
+        },
+        "pawn": {
+          "firstMateDepth": 7,
+          "firstCompletePvDepth": 8,
+          "unneededTrailingObservations": 8,
+          "completeMeasurement": true,
+          "reusedOriginalSearches": true
+        }
+      }
+    },
+    {
+      "id": "mixed-024",
+      "fen": "8/8/8/8/3k4/8/8/1qR3K1 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|r",
+      "hasPawns": false,
+      "candidateIndex": 311,
+      "mateScoreComparison": "later",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 8,
+          "firstCompletePvDepth": 9,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 9,
+          "firstCompletePvDepth": 10,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "mixed-044",
+      "fen": "8/8/8/6K1/8/1r6/5P2/2r3k1 b - - 0 1",
+      "expectedMate": 5,
+      "family": "RR|p",
+      "hasPawns": true,
+      "candidateIndex": 663,
+      "mateScoreComparison": "equal",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 6,
+          "firstCompletePvDepth": 7,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 6,
+          "firstCompletePvDepth": 9,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "mixed-084",
+      "fen": "8/4Q3/8/7r/7K/3N4/2p4k/8 w - - 0 1",
+      "expectedMate": 7,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "candidateIndex": 3356,
+      "mateScoreComparison": "later",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 7,
+          "firstCompletePvDepth": 9,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 8,
+          "firstCompletePvDepth": 10,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "mixed-085",
+      "fen": "8/8/8/8/k7/P6K/1P6/3Q1rr1 b - - 0 1",
+      "expectedMate": 6,
+      "family": "RR|qpp",
+      "hasPawns": true,
+      "candidateIndex": 3793,
+      "mateScoreComparison": "equal",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 7,
+          "firstCompletePvDepth": 12,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 7,
+          "firstCompletePvDepth": 13,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "mixed-087",
+      "fen": "8/8/8/8/4r1B1/4k3/8/K7 b - - 0 1",
+      "expectedMate": 8,
+      "family": "R|b",
+      "hasPawns": false,
+      "candidateIndex": 4293,
+      "mateScoreComparison": "later",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 9,
+          "firstCompletePvDepth": 9,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 10,
+          "firstCompletePvDepth": 10,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "mixed-088",
+      "fen": "4k3/8/8/3r3N/7p/4K3/8/3Q4 w - - 0 1",
+      "expectedMate": 8,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "candidateIndex": 4546,
+      "mateScoreComparison": "equal",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 9,
+          "firstCompletePvDepth": 9,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 9,
+          "firstCompletePvDepth": 10,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "mixed-090",
+      "fen": "8/4K1k1/8/6B1/2B5/8/8/8 w - - 0 1",
+      "expectedMate": 7,
+      "family": "BB|",
+      "hasPawns": false,
+      "candidateIndex": 5062,
+      "mateScoreComparison": "later",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 7,
+          "firstCompletePvDepth": 7,
+          "unneededTrailingObservations": 0,
+          "completeMeasurement": true,
+          "reusedOriginalSearches": true
+        },
+        "pawn": {
+          "firstMateDepth": 8,
+          "firstCompletePvDepth": 8,
+          "unneededTrailingObservations": 0,
+          "completeMeasurement": true,
+          "reusedOriginalSearches": true
+        }
+      }
+    },
+    {
+      "id": "mixed-092",
+      "fen": "3kn3/K2b4/5P2/8/8/2r5/P7/R7 b - - 0 1",
+      "expectedMate": 8,
+      "family": "RBN|rpp",
+      "hasPawns": true,
+      "candidateIndex": 5331,
+      "mateScoreComparison": "later",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 13,
+          "firstCompletePvDepth": 13,
+          "completeMeasurement": true
+        },
+        "pawn": {
+          "firstMateDepth": 14,
+          "firstCompletePvDepth": 14,
+          "completeMeasurement": true
+        }
+      }
+    },
+    {
+      "id": "sentinel-mate-6-2",
+      "fen": "7k/8/Q7/8/1K6/8/8/8 w - - 0 1",
+      "expectedMate": 6,
+      "family": "prior-sentinel",
+      "hasPawns": false,
+      "candidateIndex": null,
+      "mateScoreComparison": "equal",
+      "completePvComparison": "later",
+      "variants": {
+        "off": {
+          "firstMateDepth": 9,
+          "firstCompletePvDepth": 10,
+          "unneededTrailingObservations": 0,
+          "completeMeasurement": true,
+          "reusedOriginalSearches": true
+        },
+        "pawn": {
+          "firstMateDepth": 9,
+          "firstCompletePvDepth": 11,
+          "unneededTrailingObservations": 0,
+          "completeMeasurement": true,
+          "reusedOriginalSearches": true
+        }
+      }
+    }
+  ]
+}

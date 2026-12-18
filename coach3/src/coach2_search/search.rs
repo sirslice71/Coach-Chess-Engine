@@ -377,6 +377,10 @@ impl Search {
     fn corrected(&self, raw: i32) -> i32 {
         #[cfg(feature = "coach3-corrhist")]
         {
+            #[cfg(feature = "corrhist-mateguard")]
+            if !super::corrhist::correction_allowed(self.pos.board(), raw) {
+                return raw;
+            }
             (raw + self.corrhist.correction(self.pos.board()))
                 .clamp(-MATE_THRESHOLD + 1, MATE_THRESHOLD - 1)
         }
@@ -2078,5 +2082,32 @@ mod time_manager_v2_tests {
         assert!(search.check_deadline().is_ok());
         search.time_manager_v2 = true;
         assert!(search.check_deadline().is_err());
+    }
+}
+
+#[cfg(all(test, feature = "corrhist-mateguard"))]
+mod correction_guard_tests {
+    use super::*;
+
+    #[test]
+    fn guard_skips_application_without_erasing_learned_entries() {
+        let mut search = Search::new(Pos::startpos(), DEFAULT_HASH_MB);
+        for _ in 0..100 {
+            search.corrhist.update(search.pos.board(), 12, 30, 0);
+        }
+        let learned = search.corrhist.correction(search.pos.board());
+        assert!(learned > 20);
+        assert_eq!(search.corrected(0), learned);
+        assert_eq!(search.corrected(100_000), 100_000);
+        assert_eq!(search.corrected(-100_000), -100_000);
+        assert_eq!(search.corrhist.correction(search.pos.board()), learned);
+
+        let pos = Pos::from_fen("4k3/8/8/8/8/8/8/3QK3 w - - 0 1").expect("fen");
+        let mut ending = Search::new(pos, DEFAULT_HASH_MB);
+        for _ in 0..100 {
+            ending.corrhist.update(ending.pos.board(), 12, 30, 0);
+        }
+        assert!(ending.corrhist.correction(ending.pos.board()) > 20);
+        assert_eq!(ending.corrected(0), 0);
     }
 }

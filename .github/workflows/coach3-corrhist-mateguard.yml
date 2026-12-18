@@ -1,0 +1,175 @@
+name: Coach 3 pawn correction mate guard
+on:
+  push:
+    branches: [codex/coach3-corrhist-mateguard]
+    paths:
+      - coach3/src/coach2_search/corrhist.rs
+      - coach3/src/coach2_search/search.rs
+      - coach3/Cargo.toml
+      - tools/coach3_corrhist_mateguard/**
+      - .github/workflows/coach3-corrhist-mateguard.yml
+permissions:
+  contents: read
+concurrency:
+  group: mateguard-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  RUSTUP_TOOLCHAIN: "1.100.1"
+  RUSTFLAGS: "-C target-cpu=x86-64-v3"
+  CARGO_BUILD_JOBS: "1"
+  RUST_TEST_THREADS: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: c9578b6a66c74c3d269db01d9be2b978589b0379
+          path: .release-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pinned Rust and independent rules
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Formatting with canonical diagnostic on failure
+        working-directory: coach3
+        run: |
+          if ! cargo fmt --all --check; then
+            cargo fmt --all
+            python -c "import pathlib,base64; [print('FORMAT '+p+' '+base64.b64encode(pathlib.Path(p).read_bytes()).decode()) for p in ['src/coach2_search/corrhist.rs','src/coach2_search/search.rs']]"
+            exit 1
+          fi
+      - name: Test unchanged builds and guard variants, lint all selected paths
+        working-directory: coach3
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s ../tools/coach3_corrhist_mateguard -p 'test_*.py'
+          cargo test --release --locked --no-default-features --features coach2-search
+          cargo test --release --locked --no-default-features --features coach3-corrhist
+          for feature in corrhist-mateguard corrhist-mateguard-medium corrhist-mateguard-wide; do
+            cargo test --release --locked --no-default-features --features "$feature" --lib coach2_search::corrhist
+            cargo test --release --locked --no-default-features --features "$feature" --lib correction_guard_tests
+            cargo clippy --all-targets --locked --no-default-features --features "$feature" -- -D warnings
+          done
+      - name: Build two frozen controls and five experiment variants
+        run: python tools/coach3_corrhist_mateguard/experiment.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mateguard-binaries
+          path: mateguard-artifacts/*
+          retention-days: 30
+          if-no-files-found: error
+  diagnostic:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: mateguard-binaries
+          path: mateguard-artifacts
+      - run: python tools/coach3_corrhist_mateguard/experiment.py diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mateguard-diagnostic
+          path: mateguard-artifacts/*.json*
+          retention-days: 30
+          if-no-files-found: error
+  mates:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: mateguard-binaries
+          path: mateguard-artifacts
+      - run: python tools/coach3_corrhist_mateguard/experiment.py shard --index ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mateguard-mates-${{ matrix.shard }}
+          path: mateguard-artifacts/mates-*.json
+          retention-days: 30
+          if-no-files-found: error
+  speed:
+    needs: diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: mateguard-binaries
+          path: mateguard-artifacts
+      - run: python tools/coach3_corrhist_mateguard/experiment.py speed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mateguard-speed
+          path: mateguard-artifacts/speed.json
+          retention-days: 30
+          if-no-files-found: error
+  report:
+    needs: [build, diagnostic, mates, speed]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mateguard-mates-*
+          path: mateguard-artifacts/mate-input
+          merge-multiple: true
+      - run: python tools/coach3_corrhist_mateguard/experiment.py aggregate --input mateguard-artifacts/mate-input
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mateguard-mate-report
+          path: |
+            mateguard-artifacts/mates.json
+            mateguard-artifacts/mate-summary.json
+          retention-days: 30
+          if-no-files-found: error

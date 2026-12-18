@@ -65,5 +65,5 @@
     ],
     "warmup": "One untimed corpus per variant before measurements; timings descriptive, include nodes and process startup."
   },
-  "acceptance": "Candidate for 3.1 only if both mate-score and complete-PV delays vs correction-off are reduced relative to fresh c9578b6 pawn control, no new delayed rows are introduced on either metric, and none of the original ten delayed PV rows becomes worse than pawn-only. No automatic strength acceptance."
+  "acceptance": "Candidate for 3.1 only if every first mate-score and complete-PV delay vs correction-off is removed across all 100, no new delayed or missing event is introduced, none of the original ten delayed PV rows becomes worse than pawn-only, and all measurements are complete. No automatic strength acceptance."
 }

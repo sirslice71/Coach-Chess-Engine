@@ -17,4 +17,4 @@ Recheck unmodified c9578b6 vs feature-off current builds for search, clock, virt
 
 Speed: the ten fixed IDs in plan.json, all at depth 11; one untimed warmup per variant, four alternating pawn/guard and guard/pawn repeats per threshold. No games, no Elo inference, report startup/noise and node differences.
 
-No threshold will be selected using only fewer nodes. A 3.1 candidate must reduce delays on both events, introduce no new delayed row versus off, and not worsen any of the original ten delayed PV rows versus pawn-only. All evidence is reported, including rejection.
+No threshold will be selected using only fewer nodes. A 3.1 candidate must remove all delays on both events, introduce no delayed or missing event versus off, and not worsen any of the original ten delayed PV rows versus pawn-only. All evidence is reported, including rejection.

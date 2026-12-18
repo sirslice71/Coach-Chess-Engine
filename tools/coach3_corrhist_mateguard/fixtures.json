@@ -1,0 +1,4248 @@
+{
+  "schema": 1,
+  "baseCommit": "293b65772ad1dd432a12aa3b2c05b0e0b6242d48",
+  "planSha256": "4e849cd6acd7ce154329ae8382f036248b77120885b61a4dc54d0c903788404d",
+  "oracle": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "oracleBinarySha256": "250ff9c3548d06b06616356b01972230607469c95fb187e262f7044c4f6cfbe9",
+  "source": "d93dada4503c89292a3e9e30b6e7465ae94d9acd",
+  "selectionSeed": 202612180031,
+  "selectionCounts": {
+    "2": 14,
+    "3": 14,
+    "4": 14,
+    "5": 14,
+    "6": 14,
+    "7": 14,
+    "8": 14
+  },
+  "families": {
+    "QR|p": 12,
+    "RBN|rpp": 2,
+    "Q|r": 12,
+    "Q|p": 12,
+    "Q|": 6,
+    "QRN|rpp": 12,
+    "RR|p": 12,
+    "BN|": 2,
+    "R|p": 2,
+    "QN|rp": 8,
+    "R|b": 6,
+    "Q|pp": 6,
+    "BB|": 2,
+    "RR|qpp": 4
+  },
+  "rejected": {
+    "not_screen_mate_2_to_8": 2373,
+    "illegal_or_terminal": 3010,
+    "oracle_unstable_or_uncompleted": 40,
+    "length_quota_full": 64
+  },
+  "oracleCalls": 2836,
+  "fixtures": [
+    {
+      "id": "sentinel-mate-6-2",
+      "fen": "7k/8/Q7/8/1K6/8/8/8 w - - 0 1",
+      "expectedMate": 6,
+      "family": "prior-sentinel",
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 33305,
+          "mate": 6,
+          "pv": [
+            "a6b7",
+            "h8g8",
+            "b4c5",
+            "g8f8",
+            "c5d6",
+            "f8g8",
+            "d6e6",
+            "g8h8",
+            "e6f7",
+            "h8h7",
+            "b7h1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 41021,
+          "mate": 6,
+          "pv": [
+            "a6b7",
+            "h8g8",
+            "b4c5",
+            "g8f8",
+            "c5d6",
+            "f8g8",
+            "d6e6",
+            "g8h8",
+            "e6f7",
+            "h8h7",
+            "b7h1"
+          ]
+        }
+      ],
+      "hasPawns": false,
+      "candidateIndex": null
+    },
+    {
+      "id": "sentinel-hist-g11_20",
+      "fen": "8/8/8/2kn1P1p/p6p/8/1r6/5K2 w - - 2 51",
+      "expectedMate": -4,
+      "family": "prior-sentinel",
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4585,
+          "mate": -4,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1e1",
+            "a4a3",
+            "e1d1",
+            "a3a2",
+            "d1c1",
+            "a2a1q"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 5411,
+          "mate": -4,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1e1",
+            "a4a3",
+            "e1d1",
+            "a3a2",
+            "d1c1",
+            "a2a1q"
+          ]
+        }
+      ],
+      "hasPawns": true,
+      "candidateIndex": null
+    },
+    {
+      "id": "mixed-001",
+      "fen": "8/2p5/8/6k1/4R3/8/Q2K4/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 14433,
+          "mate": 3,
+          "pv": [
+            "a2e6",
+            "g5h5",
+            "e4g4",
+            "c7c5",
+            "e6g6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 16246,
+          "mate": 3,
+          "pv": [
+            "a2e6",
+            "g5h5",
+            "e4g4",
+            "c7c5",
+            "e6g6"
+          ]
+        }
+      ],
+      "candidateIndex": 4
+    },
+    {
+      "id": "mixed-002",
+      "fen": "Kb2k3/7n/7P/8/1R1r4/8/3P4/8 b - - 0 1",
+      "expectedMate": 4,
+      "family": "RBN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10903,
+          "mate": 4,
+          "pv": [
+            "d4b4",
+            "d2d4",
+            "e8d8",
+            "d4d5",
+            "d8c8",
+            "d5d6",
+            "b4a4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12092,
+          "mate": 4,
+          "pv": [
+            "d4b4",
+            "d2d4",
+            "e8d8",
+            "d4d5",
+            "d8c8",
+            "d5d6",
+            "b4a4"
+          ]
+        }
+      ],
+      "candidateIndex": 11
+    },
+    {
+      "id": "mixed-003",
+      "fen": "8/8/7K/8/4k3/4R1q1/8/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 15036,
+          "mate": 7,
+          "pv": [
+            "e4e3",
+            "h6h7",
+            "e3f4",
+            "h7h8",
+            "g3f2",
+            "h8g7",
+            "f4g5",
+            "g7h7",
+            "f2d4",
+            "h7g8",
+            "g5g6",
+            "g8f8",
+            "d4d8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 19319,
+          "mate": 7,
+          "pv": [
+            "e4e3",
+            "h6h7",
+            "e3f4",
+            "h7h8",
+            "g3f2",
+            "h8g7",
+            "f4g5",
+            "g7h7",
+            "f2d4",
+            "h7g8",
+            "g5g6",
+            "g8f8",
+            "d4d8"
+          ]
+        }
+      ],
+      "candidateIndex": 17
+    },
+    {
+      "id": "mixed-004",
+      "fen": "3k4/8/8/7K/2q4P/8/8/8 b - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 43678,
+          "mate": 5,
+          "pv": [
+            "c4g8",
+            "h5h6",
+            "g8g4",
+            "h4h5",
+            "d8e7",
+            "h6h7",
+            "e7f7",
+            "h5h6",
+            "g4g8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 50191,
+          "mate": 5,
+          "pv": [
+            "c4g8",
+            "h5h6",
+            "g8g4",
+            "h4h5",
+            "d8e7",
+            "h6h7",
+            "e7f7",
+            "h5h6",
+            "g4g8"
+          ]
+        }
+      ],
+      "candidateIndex": 29
+    },
+    {
+      "id": "mixed-005",
+      "fen": "8/6Q1/K7/8/8/1k5p/7R/8 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 24054,
+          "mate": 2,
+          "pv": [
+            "a6b5",
+            "b3a3",
+            "g7c3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 24352,
+          "mate": 2,
+          "pv": [
+            "a6b5",
+            "b3a3",
+            "g7c3"
+          ]
+        }
+      ],
+      "candidateIndex": 32
+    },
+    {
+      "id": "mixed-006",
+      "fen": "8/Q7/8/8/8/2K5/4k3/8 w - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 145586,
+          "mate": 5,
+          "pv": [
+            "a7f7",
+            "e2e3",
+            "f7f5",
+            "e3e2",
+            "f5f4",
+            "e2e1",
+            "c3d3",
+            "e1d1",
+            "f4f1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 151646,
+          "mate": 5,
+          "pv": [
+            "a7f7",
+            "e2e3",
+            "f7f5",
+            "e3e2",
+            "f5f4",
+            "e2e1",
+            "c3d3",
+            "e1d1",
+            "f4f1"
+          ]
+        }
+      ],
+      "candidateIndex": 42
+    },
+    {
+      "id": "mixed-007",
+      "fen": "8/8/6K1/8/1Q6/6k1/2Rp4/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 9630,
+          "mate": 4,
+          "pv": [
+            "c2d2",
+            "g3f3",
+            "b4c3",
+            "f3e4",
+            "d2d4",
+            "e4e5",
+            "c3e3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 16517,
+          "mate": 4,
+          "pv": [
+            "c2d2",
+            "g3f3",
+            "b4c3",
+            "f3e4",
+            "d2d4",
+            "e4e5",
+            "c3e3"
+          ]
+        }
+      ],
+      "candidateIndex": 46
+    },
+    {
+      "id": "mixed-008",
+      "fen": "8/8/1p6/7K/8/1p3NR1/6Q1/k4r2 w - - 0 1",
+      "expectedMate": 5,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 8406,
+          "mate": 5,
+          "pv": [
+            "g2f1",
+            "a1b2",
+            "f3d2",
+            "b2c2",
+            "f1d3",
+            "c2c1",
+            "g3g1",
+            "c1b2",
+            "d3b3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12719,
+          "mate": 5,
+          "pv": [
+            "g2f1",
+            "a1b2",
+            "f3d2",
+            "b2c2",
+            "f1d3",
+            "c2c1",
+            "g3g1",
+            "c1b2",
+            "d3b3"
+          ]
+        }
+      ],
+      "candidateIndex": 68
+    },
+    {
+      "id": "mixed-009",
+      "fen": "8/Q7/3K2k1/8/8/8/8/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "Q|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 52659,
+          "mate": 4,
+          "pv": [
+            "d6e5",
+            "g6g5",
+            "a7g7",
+            "g5h5",
+            "e5f4",
+            "h5h4",
+            "g7g4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 57129,
+          "mate": 4,
+          "pv": [
+            "d6e5",
+            "g6g5",
+            "a7g7",
+            "g5h5",
+            "e5f4",
+            "h5h4",
+            "g7g4"
+          ]
+        }
+      ],
+      "candidateIndex": 70
+    },
+    {
+      "id": "mixed-010",
+      "fen": "8/8/4k3/1R6/8/7p/1K1Q4/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 30494,
+          "mate": 4,
+          "pv": [
+            "d2h6",
+            "e6d7",
+            "b5b7",
+            "d7c8",
+            "h6c6",
+            "c8d8",
+            "c6d7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 37949,
+          "mate": 4,
+          "pv": [
+            "d2h6",
+            "e6d7",
+            "b5b7",
+            "d7c8",
+            "h6c6",
+            "c8d8",
+            "c6d7"
+          ]
+        }
+      ],
+      "candidateIndex": 88
+    },
+    {
+      "id": "mixed-011",
+      "fen": "7k/5pR1/7r/6K1/8/N2p2Q1/8/8 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1146,
+          "mate": 2,
+          "pv": [
+            "g5h6",
+            "d3d2",
+            "g7h7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1388,
+          "mate": 2,
+          "pv": [
+            "g5h6",
+            "d3d2",
+            "g7h7"
+          ]
+        }
+      ],
+      "candidateIndex": 96
+    },
+    {
+      "id": "mixed-012",
+      "fen": "8/5k2/7K/Q7/8/8/8/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "Q|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 24958,
+          "mate": 3,
+          "pv": [
+            "a5e5",
+            "f7f8",
+            "h6g6",
+            "f8g8",
+            "e5e8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 26247,
+          "mate": 3,
+          "pv": [
+            "a5e5",
+            "f7f8",
+            "h6g6",
+            "f8g8",
+            "e5e8"
+          ]
+        }
+      ],
+      "candidateIndex": 98
+    },
+    {
+      "id": "mixed-013",
+      "fen": "8/8/1K6/2pR4/5k2/8/6Q1/8 w - - 0 1",
+      "expectedMate": 5,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 25038,
+          "mate": 5,
+          "pv": [
+            "b6c5",
+            "f4e3",
+            "d5d1",
+            "e3f4",
+            "g2f2",
+            "f4e4",
+            "d1e1",
+            "e4d3",
+            "e1e3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 34262,
+          "mate": 5,
+          "pv": [
+            "b6c5",
+            "f4e3",
+            "d5d1",
+            "e3f4",
+            "g2f2",
+            "f4e4",
+            "d1e1",
+            "e4d3",
+            "e1e3"
+          ]
+        }
+      ],
+      "candidateIndex": 116
+    },
+    {
+      "id": "mixed-014",
+      "fen": "3K4/4r2P/2r5/8/k7/8/8/8 b - - 0 1",
+      "expectedMate": 2,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1247,
+          "mate": 2,
+          "pv": [
+            "e7h7",
+            "d8e8",
+            "c6c8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1514,
+          "mate": 2,
+          "pv": [
+            "e7h7",
+            "d8e8",
+            "c6c8"
+          ]
+        }
+      ],
+      "candidateIndex": 131
+    },
+    {
+      "id": "mixed-015",
+      "fen": "6R1/3K4/2p5/8/8/8/Q7/5k2 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 7173,
+          "mate": 2,
+          "pv": [
+            "d7c6",
+            "f1e1",
+            "g8g1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 7511,
+          "mate": 2,
+          "pv": [
+            "d7c6",
+            "f1e1",
+            "g8g1"
+          ]
+        }
+      ],
+      "candidateIndex": 144
+    },
+    {
+      "id": "mixed-016",
+      "fen": "3K4/8/8/4R3/3k4/8/7q/8 b - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 67378,
+          "mate": 5,
+          "pv": [
+            "h2e5",
+            "d8d7",
+            "d4c5",
+            "d7c8",
+            "e5g7",
+            "c8d8",
+            "c5d6",
+            "d8e8",
+            "g7e7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 74232,
+          "mate": 5,
+          "pv": [
+            "h2e5",
+            "d8d7",
+            "d4c5",
+            "d7c8",
+            "e5g7",
+            "c8d8",
+            "c5d6",
+            "d8e8",
+            "g7e7"
+          ]
+        }
+      ],
+      "candidateIndex": 185
+    },
+    {
+      "id": "mixed-017",
+      "fen": "3K4/r4k2/8/8/6P1/8/8/r7 b - - 0 1",
+      "expectedMate": 2,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1323,
+          "mate": 2,
+          "pv": [
+            "a1e1",
+            "d8c8",
+            "e1e8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1551,
+          "mate": 2,
+          "pv": [
+            "a1e1",
+            "d8c8",
+            "e1e8"
+          ]
+        }
+      ],
+      "candidateIndex": 215
+    },
+    {
+      "id": "mixed-018",
+      "fen": "8/8/8/1R6/5k2/8/3q4/5K2 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 85921,
+          "mate": 6,
+          "pv": [
+            "d2d3",
+            "f1e1",
+            "d3b5",
+            "e1d2",
+            "b5c4",
+            "d2e1",
+            "f4e3",
+            "e1d1",
+            "c4c8",
+            "d1e1",
+            "c8c1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 96915,
+          "mate": 6,
+          "pv": [
+            "d2d3",
+            "f1e1",
+            "d3b5",
+            "e1d2",
+            "b5c4",
+            "d2e1",
+            "f4e3",
+            "e1d1",
+            "c4c8",
+            "d1e1",
+            "c8c1"
+          ]
+        }
+      ],
+      "candidateIndex": 227
+    },
+    {
+      "id": "mixed-019",
+      "fen": "8/6k1/R1Q5/4p3/4K3/8/8/8 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1522,
+          "mate": 2,
+          "pv": [
+            "c6c7",
+            "g7f8",
+            "a6a8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1811,
+          "mate": 2,
+          "pv": [
+            "c6c7",
+            "g7f8",
+            "a6a8"
+          ]
+        }
+      ],
+      "candidateIndex": 228
+    },
+    {
+      "id": "mixed-020",
+      "fen": "8/5K2/3p1R2/k7/1NQ5/3p3r/8/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6752,
+          "mate": 4,
+          "pv": [
+            "f6f5",
+            "d6d5",
+            "f5d5",
+            "a5b6",
+            "d5b5",
+            "b6a7",
+            "c4a2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 11388,
+          "mate": 4,
+          "pv": [
+            "f6f5",
+            "d6d5",
+            "f5d5",
+            "a5b6",
+            "d5b5",
+            "b6a7",
+            "c4a2"
+          ]
+        }
+      ],
+      "candidateIndex": 264
+    },
+    {
+      "id": "mixed-021",
+      "fen": "8/3Q4/8/8/8/k7/8/5K2 w - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 17766,
+          "mate": 5,
+          "pv": [
+            "d7b5",
+            "a3a2",
+            "f1e1",
+            "a2a3",
+            "e1d2",
+            "a3a2",
+            "d2c2",
+            "a2a3",
+            "b5b3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 25493,
+          "mate": 5,
+          "pv": [
+            "d7b5",
+            "a3a2",
+            "f1e1",
+            "a2a3",
+            "e1d2",
+            "a3a2",
+            "d2c2",
+            "a2a3",
+            "b5b3"
+          ]
+        }
+      ],
+      "candidateIndex": 266
+    },
+    {
+      "id": "mixed-022",
+      "fen": "K7/4P3/4k3/2q5/8/8/8/8 b - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10258,
+          "mate": 5,
+          "pv": [
+            "c5e7",
+            "a8b8",
+            "e6d7",
+            "b8b7",
+            "e7b4",
+            "b7a7",
+            "d7c7",
+            "a7a6",
+            "b4b6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 15389,
+          "mate": 5,
+          "pv": [
+            "c5e7",
+            "a8b8",
+            "e6d7",
+            "b8b7",
+            "e7b4",
+            "b7a7",
+            "d7c7",
+            "a7a6",
+            "b4b6"
+          ]
+        }
+      ],
+      "candidateIndex": 295
+    },
+    {
+      "id": "mixed-023",
+      "fen": "8/8/4k3/2P5/8/4r3/6K1/3r4 b - - 0 1",
+      "expectedMate": 8,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 7609,
+          "mate": 8,
+          "pv": [
+            "d1d2",
+            "g2f1",
+            "d2c2",
+            "c5c6",
+            "e6f5",
+            "c6c7",
+            "f5f4",
+            "c7c8r",
+            "c2c8",
+            "f1g2",
+            "c8c2",
+            "g2f1",
+            "c2d2",
+            "f1g1",
+            "e3e1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12924,
+          "mate": 8,
+          "pv": [
+            "d1d2",
+            "g2f1",
+            "d2c2",
+            "c5c6",
+            "e6f5",
+            "c6c7",
+            "f5f4",
+            "c7c8r",
+            "c2c8",
+            "f1g2",
+            "c8c2",
+            "g2f1",
+            "c2d2",
+            "f1g1",
+            "e3e1"
+          ]
+        }
+      ],
+      "candidateIndex": 299
+    },
+    {
+      "id": "mixed-024",
+      "fen": "8/8/8/8/3k4/8/8/1qR3K1 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 93519,
+          "mate": 6,
+          "pv": [
+            "b1c1",
+            "g1f2",
+            "c1g5",
+            "f2e2",
+            "g5g2",
+            "e2d1",
+            "d4e3",
+            "d1c1",
+            "g2a2",
+            "c1d1",
+            "a2d2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 101482,
+          "mate": 6,
+          "pv": [
+            "b1c1",
+            "g1f2",
+            "c1g5",
+            "f2f3",
+            "d4d3",
+            "f3f2",
+            "g5g4",
+            "f2f1",
+            "d3e3",
+            "f1e1",
+            "g4e2"
+          ]
+        }
+      ],
+      "candidateIndex": 311
+    },
+    {
+      "id": "mixed-025",
+      "fen": "8/8/8/2Q5/8/8/2K5/7k w - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 12062,
+          "mate": 5,
+          "pv": [
+            "c2d3",
+            "h1g2",
+            "d3e2",
+            "g2g3",
+            "c5g5",
+            "g3h3",
+            "e2f2",
+            "h3h2",
+            "g5g2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 20391,
+          "mate": 5,
+          "pv": [
+            "c2d3",
+            "h1g2",
+            "d3e2",
+            "g2g3",
+            "c5g5",
+            "g3h3",
+            "e2f2",
+            "h3h2",
+            "g5g2"
+          ]
+        }
+      ],
+      "candidateIndex": 336
+    },
+    {
+      "id": "mixed-026",
+      "fen": "6K1/4P3/8/8/7q/8/2k5/8 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 11417,
+          "mate": 6,
+          "pv": [
+            "h4e7",
+            "g8h8",
+            "c2d3",
+            "h8g8",
+            "d3e4",
+            "g8h8",
+            "e4f5",
+            "h8g8",
+            "f5g6",
+            "g8h8",
+            "e7g7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 20484,
+          "mate": 6,
+          "pv": [
+            "h4e7",
+            "g8h8",
+            "c2d3",
+            "h8g8",
+            "d3e4",
+            "g8h8",
+            "e4f5",
+            "h8g8",
+            "f5g6",
+            "g8h8",
+            "e7g7"
+          ]
+        }
+      ],
+      "candidateIndex": 337
+    },
+    {
+      "id": "mixed-027",
+      "fen": "3K4/8/8/7p/1R3Q2/8/8/k7 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1370,
+          "mate": 2,
+          "pv": [
+            "f4e5",
+            "a1a2",
+            "e5a5"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1683,
+          "mate": 2,
+          "pv": [
+            "f4e5",
+            "a1a2",
+            "e5a5"
+          ]
+        }
+      ],
+      "candidateIndex": 340
+    },
+    {
+      "id": "mixed-028",
+      "fen": "8/4r3/8/8/2r5/1k6/3P3K/8 b - - 0 1",
+      "expectedMate": 3,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10853,
+          "mate": 3,
+          "pv": [
+            "c4g4",
+            "h2h3",
+            "g4g6",
+            "h3h4",
+            "e7h7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12798,
+          "mate": 3,
+          "pv": [
+            "c4g4",
+            "h2h3",
+            "g4g6",
+            "h3h4",
+            "e7h7"
+          ]
+        }
+      ],
+      "candidateIndex": 355
+    },
+    {
+      "id": "mixed-029",
+      "fen": "8/8/7b/4n3/8/8/3k4/1K6 b - - 0 1",
+      "expectedMate": 6,
+      "family": "BN|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 2744,
+          "mate": 6,
+          "pv": [
+            "d2c3",
+            "b1a2",
+            "h6c1",
+            "a2b1",
+            "e5d3",
+            "b1a2",
+            "c3c2",
+            "a2a1",
+            "c1b2",
+            "a1a2",
+            "d3b4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 4491,
+          "mate": 6,
+          "pv": [
+            "d2c3",
+            "b1a2",
+            "h6c1",
+            "a2b1",
+            "e5d3",
+            "b1a2",
+            "c3c2",
+            "a2a1",
+            "c1b2",
+            "a1a2",
+            "d3b4"
+          ]
+        }
+      ],
+      "candidateIndex": 357
+    },
+    {
+      "id": "mixed-030",
+      "fen": "1Q1K1R2/1p6/8/8/8/8/8/k7 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6474,
+          "mate": 2,
+          "pv": [
+            "b8h2",
+            "a1b1",
+            "f8f1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 6692,
+          "mate": 2,
+          "pv": [
+            "b8h2",
+            "a1b1",
+            "f8f1"
+          ]
+        }
+      ],
+      "candidateIndex": 382
+    },
+    {
+      "id": "mixed-031",
+      "fen": "8/8/8/8/8/K1R2q2/3k4/8 b - - 0 1",
+      "expectedMate": 3,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 3189,
+          "mate": 3,
+          "pv": [
+            "d2c3",
+            "a3a2",
+            "f3f2",
+            "a2a1",
+            "f2b2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 4171,
+          "mate": 3,
+          "pv": [
+            "d2c3",
+            "a3a2",
+            "f3f2",
+            "a2a1",
+            "f2b2"
+          ]
+        }
+      ],
+      "candidateIndex": 409
+    },
+    {
+      "id": "mixed-032",
+      "fen": "7K/8/7k/5p2/R7/8/1Q6/8 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1414,
+          "mate": 2,
+          "pv": [
+            "b2f6",
+            "h6h5",
+            "a4h4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1711,
+          "mate": 2,
+          "pv": [
+            "b2f6",
+            "h6h5",
+            "a4h4"
+          ]
+        }
+      ],
+      "candidateIndex": 410
+    },
+    {
+      "id": "mixed-033",
+      "fen": "2r5/8/8/6P1/8/6K1/1r1k4/8 b - - 0 1",
+      "expectedMate": 5,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10004,
+          "mate": 5,
+          "pv": [
+            "b2b4",
+            "g3g2",
+            "c8c3",
+            "g2h1",
+            "b4g4",
+            "h1h2",
+            "g4g5",
+            "h2h1",
+            "c3h3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 17891,
+          "mate": 5,
+          "pv": [
+            "b2b4",
+            "g3g2",
+            "c8c3",
+            "g2h1",
+            "b4g4",
+            "h1h2",
+            "g4g5",
+            "h2h1",
+            "c3h3"
+          ]
+        }
+      ],
+      "candidateIndex": 467
+    },
+    {
+      "id": "mixed-034",
+      "fen": "8/8/8/8/3p4/1k1K2Q1/4R3/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 3623,
+          "mate": 3,
+          "pv": [
+            "g3b8",
+            "b3a3",
+            "d3d4",
+            "a3a4",
+            "e2a2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 5030,
+          "mate": 3,
+          "pv": [
+            "g3b8",
+            "b3a3",
+            "d3d4",
+            "a3a4",
+            "e2a2"
+          ]
+        }
+      ],
+      "candidateIndex": 480
+    },
+    {
+      "id": "mixed-035",
+      "fen": "Q3Nk2/2R5/8/3p4/8/7K/5p2/1r6 w - - 0 1",
+      "expectedMate": 2,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1353,
+          "mate": 2,
+          "pv": [
+            "e8d6",
+            "b1b8",
+            "a8b8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1628,
+          "mate": 2,
+          "pv": [
+            "e8d6",
+            "b1b8",
+            "a8b8"
+          ]
+        }
+      ],
+      "candidateIndex": 516
+    },
+    {
+      "id": "mixed-036",
+      "fen": "8/8/8/7R/1K6/5p2/8/k7 w - - 0 1",
+      "expectedMate": 3,
+      "family": "R|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1888,
+          "mate": 3,
+          "pv": [
+            "b4b3",
+            "f3f2",
+            "h5h1",
+            "f2f1q",
+            "h1f1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 2603,
+          "mate": 3,
+          "pv": [
+            "b4b3",
+            "f3f2",
+            "h5h1",
+            "f2f1q",
+            "h1f1"
+          ]
+        }
+      ],
+      "candidateIndex": 520
+    },
+    {
+      "id": "mixed-037",
+      "fen": "6r1/8/8/6k1/8/7K/r1P5/8 b - - 0 1",
+      "expectedMate": 4,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6317,
+          "mate": 4,
+          "pv": [
+            "a2c2",
+            "h3g3",
+            "g8e8",
+            "g3f3",
+            "c2d2",
+            "f3g3",
+            "e8e3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 8513,
+          "mate": 4,
+          "pv": [
+            "a2c2",
+            "h3g3",
+            "g8e8",
+            "g3f3",
+            "c2d2",
+            "f3g3",
+            "e8e3"
+          ]
+        }
+      ],
+      "candidateIndex": 523
+    },
+    {
+      "id": "mixed-038",
+      "fen": "8/8/5K2/4Q3/3R4/8/5kp1/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "QR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4446,
+          "mate": 3,
+          "pv": [
+            "d4f4",
+            "f2g3",
+            "e5e3",
+            "g3h2",
+            "f4h4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 6347,
+          "mate": 3,
+          "pv": [
+            "d4f4",
+            "f2g3",
+            "e5e3",
+            "g3h2",
+            "f4h4"
+          ]
+        }
+      ],
+      "candidateIndex": 536
+    },
+    {
+      "id": "mixed-039",
+      "fen": "1K1k4/8/8/8/3r4/6P1/5r2/8 b - - 0 1",
+      "expectedMate": 2,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1172,
+          "mate": 2,
+          "pv": [
+            "f2b2",
+            "b8a8",
+            "d4a4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1418,
+          "mate": 2,
+          "pv": [
+            "f2b2",
+            "b8a8",
+            "d4a4"
+          ]
+        }
+      ],
+      "candidateIndex": 537
+    },
+    {
+      "id": "mixed-040",
+      "fen": "7Q/8/8/2K2p1r/8/8/2k4N/8 w - - 0 1",
+      "expectedMate": 8,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 41526,
+          "mate": 8,
+          "pv": [
+            "h8h5",
+            "c2d2",
+            "h2f3",
+            "d2e3",
+            "f3d4",
+            "e3f4",
+            "h5g6",
+            "f4e3",
+            "g6g3",
+            "e3d2",
+            "g3f2",
+            "d2d1",
+            "f2e2",
+            "d1c1",
+            "e2c2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 51947,
+          "mate": 8,
+          "pv": [
+            "h8h5",
+            "c2d2",
+            "h2f3",
+            "d2e3",
+            "f3d4",
+            "e3f4",
+            "h5g6",
+            "f4e3",
+            "g6g3",
+            "e3d2",
+            "g3f2",
+            "d2d1",
+            "f2e2",
+            "d1c1",
+            "e2c2"
+          ]
+        }
+      ],
+      "candidateIndex": 584
+    },
+    {
+      "id": "mixed-041",
+      "fen": "4k2K/6P1/8/5r2/8/1r6/8/8 b - - 0 1",
+      "expectedMate": 8,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4494,
+          "mate": 8,
+          "pv": [
+            "b3h3",
+            "h8g8",
+            "h3g3",
+            "g8h7",
+            "f5g5",
+            "h7h8",
+            "g3g2",
+            "g7g8r",
+            "g5g8",
+            "h8h7",
+            "g8g5",
+            "h7h6",
+            "g5g7",
+            "h6h5",
+            "g7h7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 7825,
+          "mate": 8,
+          "pv": [
+            "b3h3",
+            "h8g8",
+            "h3g3",
+            "g8h7",
+            "f5g5",
+            "h7h8",
+            "g3g2",
+            "g7g8r",
+            "g5g8",
+            "h8h7",
+            "g8g5",
+            "h7h6",
+            "g5g7",
+            "h6h5",
+            "g7h7"
+          ]
+        }
+      ],
+      "candidateIndex": 607
+    },
+    {
+      "id": "mixed-042",
+      "fen": "3K4/8/4q3/k7/4P3/8/8/8 b - - 0 1",
+      "expectedMate": 8,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 52986,
+          "mate": 8,
+          "pv": [
+            "e6e4",
+            "d8d7",
+            "e4e5",
+            "d7c6",
+            "e5d4",
+            "c6c7",
+            "d4d5",
+            "c7b8",
+            "d5f7",
+            "b8c8",
+            "f7e7",
+            "c8b8",
+            "a5b6",
+            "b8c8",
+            "e7c7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 65552,
+          "mate": 8,
+          "pv": [
+            "e6e4",
+            "d8d7",
+            "e4e5",
+            "d7c6",
+            "e5d4",
+            "c6c7",
+            "d4d5",
+            "c7b8",
+            "d5f7",
+            "b8c8",
+            "f7e7",
+            "c8b8",
+            "a5b6",
+            "b8c8",
+            "e7c7"
+          ]
+        }
+      ],
+      "candidateIndex": 617
+    },
+    {
+      "id": "mixed-043",
+      "fen": "8/8/r7/8/B2k4/8/K7/8 b - - 0 1",
+      "expectedMate": 5,
+      "family": "R|b",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 5248,
+          "mate": 5,
+          "pv": [
+            "d4c3",
+            "a2a3",
+            "a6a7",
+            "a3a2",
+            "a7a4",
+            "a2b1",
+            "a4a8",
+            "b1c1",
+            "a8a1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 7598,
+          "mate": 5,
+          "pv": [
+            "d4c3",
+            "a2a3",
+            "a6a7",
+            "a3a2",
+            "a7a4",
+            "a2b1",
+            "a4a8",
+            "b1c1",
+            "a8a1"
+          ]
+        }
+      ],
+      "candidateIndex": 653
+    },
+    {
+      "id": "mixed-044",
+      "fen": "8/8/8/6K1/8/1r6/5P2/2r3k1 b - - 0 1",
+      "expectedMate": 5,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6692,
+          "mate": 5,
+          "pv": [
+            "b3f3",
+            "g5h4",
+            "g1f2",
+            "h4g4",
+            "c1g1",
+            "g4h4",
+            "g1g7",
+            "h4h5",
+            "f3h3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12582,
+          "mate": 5,
+          "pv": [
+            "b3f3",
+            "g5h4",
+            "g1f2",
+            "h4g4",
+            "c1g1",
+            "g4h4",
+            "g1g7",
+            "h4h5",
+            "f3h3"
+          ]
+        }
+      ],
+      "candidateIndex": 663
+    },
+    {
+      "id": "mixed-045",
+      "fen": "1k6/8/8/6Q1/8/K7/8/8 w - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 28513,
+          "mate": 5,
+          "pv": [
+            "g5e7",
+            "b8c8",
+            "a3a4",
+            "c8b8",
+            "a4b5",
+            "b8c8",
+            "b5b6",
+            "c8b8",
+            "e7b7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 35758,
+          "mate": 5,
+          "pv": [
+            "g5e7",
+            "b8c8",
+            "a3a4",
+            "c8b8",
+            "a4b5",
+            "b8c8",
+            "b5b6",
+            "c8b8",
+            "e7b7"
+          ]
+        }
+      ],
+      "candidateIndex": 700
+    },
+    {
+      "id": "mixed-046",
+      "fen": "6k1/8/5Pr1/8/8/2r5/3K4/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 68293,
+          "mate": 7,
+          "pv": [
+            "c3f3",
+            "f6f7",
+            "g8f8",
+            "d2e2",
+            "f3b3",
+            "e2f2",
+            "f8f7",
+            "f2e2",
+            "g6g2",
+            "e2f1",
+            "b3b2",
+            "f1e1",
+            "b2b1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 74278,
+          "mate": 7,
+          "pv": [
+            "c3f3",
+            "f6f7",
+            "g8f8",
+            "d2e2",
+            "f3b3",
+            "e2f2",
+            "f8f7",
+            "f2e2",
+            "g6g2",
+            "e2f1",
+            "b3b2",
+            "f1e1",
+            "b2b1"
+          ]
+        }
+      ],
+      "candidateIndex": 705
+    },
+    {
+      "id": "mixed-047",
+      "fen": "1K3N2/p2R4/8/4p3/4Q3/k7/5r2/8 w - - 0 1",
+      "expectedMate": 6,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 26953,
+          "mate": 6,
+          "pv": [
+            "e4e3",
+            "a3b4",
+            "e3f2",
+            "b4b3",
+            "f2c5",
+            "a7a5",
+            "d7b7",
+            "b3a4",
+            "c5b5",
+            "a4a3",
+            "b5a5"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 42917,
+          "mate": 6,
+          "pv": [
+            "e4e3",
+            "a3b4",
+            "e3f2",
+            "b4b3",
+            "f2c5",
+            "a7a5",
+            "d7b7",
+            "b3a4",
+            "c5b5",
+            "a4a3",
+            "b5a5"
+          ]
+        }
+      ],
+      "candidateIndex": 712
+    },
+    {
+      "id": "mixed-048",
+      "fen": "7K/4k3/8/2B1r3/8/8/8/8 b - - 0 1",
+      "expectedMate": 3,
+      "family": "R|b",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 37997,
+          "mate": 3,
+          "pv": [
+            "e7f7",
+            "c5e3",
+            "e5h5",
+            "e3h6",
+            "h5h6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 38367,
+          "mate": 3,
+          "pv": [
+            "e7f7",
+            "c5e3",
+            "e5h5",
+            "e3h6",
+            "h5h6"
+          ]
+        }
+      ],
+      "candidateIndex": 737
+    },
+    {
+      "id": "mixed-049",
+      "fen": "3K4/8/4k3/3P4/8/8/7q/8 b - - 0 1",
+      "expectedMate": 3,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4543,
+          "mate": 3,
+          "pv": [
+            "e6d6",
+            "d8e8",
+            "h2f4",
+            "e8d8",
+            "f4f8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 4908,
+          "mate": 3,
+          "pv": [
+            "e6d6",
+            "d8e8",
+            "h2f4",
+            "e8d8",
+            "f4f8"
+          ]
+        }
+      ],
+      "candidateIndex": 813
+    },
+    {
+      "id": "mixed-050",
+      "fen": "4N3/4k3/1pQ3r1/6K1/8/8/8/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10701,
+          "mate": 4,
+          "pv": [
+            "g5g6",
+            "b6b5",
+            "c6d6",
+            "e7e8",
+            "g6f6",
+            "b5b4",
+            "d6e7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 11725,
+          "mate": 4,
+          "pv": [
+            "g5g6",
+            "b6b5",
+            "c6d6",
+            "e7e8",
+            "g6f6",
+            "b5b4",
+            "d6e7"
+          ]
+        }
+      ],
+      "candidateIndex": 836
+    },
+    {
+      "id": "mixed-051",
+      "fen": "2k2r2/8/8/3K3P/6r1/8/8/8 b - - 0 1",
+      "expectedMate": 8,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 18751,
+          "mate": 8,
+          "pv": [
+            "f8f5",
+            "d5e6",
+            "f5h5",
+            "e6f6",
+            "g4g2",
+            "f6e6",
+            "g2g6",
+            "e6f7",
+            "h5g5",
+            "f7f8",
+            "g5f5",
+            "f8e7",
+            "g6a6",
+            "e7e8",
+            "a6e6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 24297,
+          "mate": 8,
+          "pv": [
+            "f8f5",
+            "d5e6",
+            "f5h5",
+            "e6f6",
+            "g4g2",
+            "f6e6",
+            "g2g6",
+            "e6f7",
+            "h5g5",
+            "f7f8",
+            "g5f5",
+            "f8e7",
+            "g6a6",
+            "e7e8",
+            "a6e6"
+          ]
+        }
+      ],
+      "candidateIndex": 859
+    },
+    {
+      "id": "mixed-052",
+      "fen": "8/3k4/K7/8/p1R5/8/3r1Np1/4Q3 w - - 0 1",
+      "expectedMate": 5,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 17188,
+          "mate": 5,
+          "pv": [
+            "e1d2",
+            "d7e6",
+            "d2e3",
+            "e6d7",
+            "c4d4",
+            "d7c8",
+            "e3c3",
+            "c8b8",
+            "d4d8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 23584,
+          "mate": 5,
+          "pv": [
+            "e1d2",
+            "d7e6",
+            "d2e3",
+            "e6d7",
+            "c4d4",
+            "d7c8",
+            "e3c3",
+            "c8b8",
+            "d4d8"
+          ]
+        }
+      ],
+      "candidateIndex": 880
+    },
+    {
+      "id": "mixed-053",
+      "fen": "8/8/8/1r6/6K1/1P6/8/r4k2 b - - 0 1",
+      "expectedMate": 6,
+      "family": "RR|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 27246,
+          "mate": 6,
+          "pv": [
+            "b5b4",
+            "g4f5",
+            "a1a5",
+            "f5e6",
+            "b4b6",
+            "e6d7",
+            "a5a7",
+            "d7c8",
+            "b6b3",
+            "c8d8",
+            "b3b8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 34050,
+          "mate": 6,
+          "pv": [
+            "b5b4",
+            "g4f5",
+            "a1a5",
+            "f5e6",
+            "b4b6",
+            "e6d7",
+            "a5a7",
+            "d7c8",
+            "b6b3",
+            "c8d8",
+            "b3b8"
+          ]
+        }
+      ],
+      "candidateIndex": 901
+    },
+    {
+      "id": "mixed-054",
+      "fen": "8/1r1p3N/8/8/4p1k1/8/2QK1R2/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4193,
+          "mate": 3,
+          "pv": [
+            "c2e4",
+            "g4g3",
+            "e4f3",
+            "g3h4",
+            "f2h2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 5675,
+          "mate": 3,
+          "pv": [
+            "c2e4",
+            "g4g3",
+            "e4f3",
+            "g3h4",
+            "f2h2"
+          ]
+        }
+      ],
+      "candidateIndex": 936
+    },
+    {
+      "id": "mixed-055",
+      "fen": "6K1/4P3/8/8/4q3/7k/8/8 b - - 0 1",
+      "expectedMate": 5,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6767,
+          "mate": 5,
+          "pv": [
+            "e4e7",
+            "g8h8",
+            "h3g4",
+            "h8g8",
+            "g4h5",
+            "g8h8",
+            "h5h6",
+            "h8g8",
+            "e7g7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 11630,
+          "mate": 5,
+          "pv": [
+            "e4e7",
+            "g8h8",
+            "h3g4",
+            "h8g8",
+            "g4h5",
+            "g8h8",
+            "h5h6",
+            "h8g8",
+            "e7g7"
+          ]
+        }
+      ],
+      "candidateIndex": 1009
+    },
+    {
+      "id": "mixed-056",
+      "fen": "3N4/8/8/6r1/8/1pR5/1p1k4/Q6K w - - 0 1",
+      "expectedMate": 2,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1313,
+          "mate": 2,
+          "pv": [
+            "a1b2",
+            "d2e1",
+            "c3c1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1577,
+          "mate": 2,
+          "pv": [
+            "a1b2",
+            "d2e1",
+            "c3c1"
+          ]
+        }
+      ],
+      "candidateIndex": 1034
+    },
+    {
+      "id": "mixed-057",
+      "fen": "6K1/2Q5/k7/8/p7/8/3p4/2r2RN1 w - - 0 1",
+      "expectedMate": 3,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 23693,
+          "mate": 3,
+          "pv": [
+            "f1f6",
+            "a6b5",
+            "f6b6",
+            "b5a5",
+            "c7a7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 25234,
+          "mate": 3,
+          "pv": [
+            "f1f6",
+            "a6b5",
+            "f6b6",
+            "b5a5",
+            "c7a7"
+          ]
+        }
+      ],
+      "candidateIndex": 1090
+    },
+    {
+      "id": "mixed-058",
+      "fen": "4K3/8/7k/3q3P/8/8/8/8 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10111,
+          "mate": 6,
+          "pv": [
+            "d5d6",
+            "e8f7",
+            "d6e5",
+            "f7f8",
+            "e5g7",
+            "f8e8",
+            "g7c7",
+            "e8f8",
+            "c7d7",
+            "f8g8",
+            "d7g7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 21378,
+          "mate": 6,
+          "pv": [
+            "d5d6",
+            "e8f7",
+            "d6e5",
+            "f7f8",
+            "e5g7",
+            "f8e8",
+            "g7c7",
+            "e8f8",
+            "c7d7",
+            "f8g8",
+            "d7g7"
+          ]
+        }
+      ],
+      "candidateIndex": 1093
+    },
+    {
+      "id": "mixed-059",
+      "fen": "8/5Q2/8/8/K4p2/8/r7/2N2k2 w - - 0 1",
+      "expectedMate": 6,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10271,
+          "mate": 6,
+          "pv": [
+            "f7a2",
+            "f1g1",
+            "c1d3",
+            "f4f3",
+            "a2f2",
+            "g1h1",
+            "f2f3",
+            "h1g1",
+            "d3f4",
+            "g1h2",
+            "f3g2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 13471,
+          "mate": 6,
+          "pv": [
+            "f7a2",
+            "f1g1",
+            "c1d3",
+            "f4f3",
+            "a2f2",
+            "g1h1",
+            "f2f3",
+            "h1g1",
+            "d3f4",
+            "g1h2",
+            "f3g2"
+          ]
+        }
+      ],
+      "candidateIndex": 1200
+    },
+    {
+      "id": "mixed-060",
+      "fen": "8/8/8/8/6p1/Kp2NR2/8/1Q3r1k w - - 0 1",
+      "expectedMate": 2,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1398,
+          "mate": 2,
+          "pv": [
+            "b1f1",
+            "h1h2",
+            "e3g4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1678,
+          "mate": 2,
+          "pv": [
+            "b1f1",
+            "h1h2",
+            "e3g4"
+          ]
+        }
+      ],
+      "candidateIndex": 1202
+    },
+    {
+      "id": "mixed-061",
+      "fen": "2Q5/k7/8/8/r3p3/K7/1N6/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 718,
+          "mate": 3,
+          "pv": [
+            "b2a4",
+            "e4e3",
+            "c8c7",
+            "a7a6",
+            "c7b6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 964,
+          "mate": 3,
+          "pv": [
+            "b2a4",
+            "e4e3",
+            "c8c7",
+            "a7a6",
+            "c7b6"
+          ]
+        }
+      ],
+      "candidateIndex": 1242
+    },
+    {
+      "id": "mixed-062",
+      "fen": "8/8/8/8/8/8/4k1q1/K6R b - - 0 1",
+      "expectedMate": 7,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 22782,
+          "mate": 7,
+          "pv": [
+            "g2h1",
+            "a1b2",
+            "e2d3",
+            "b2b3",
+            "h1d5",
+            "b3b2",
+            "d5g8",
+            "b2b1",
+            "d3c3",
+            "b1a1",
+            "g8g2",
+            "a1b1",
+            "g2b2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 31911,
+          "mate": 7,
+          "pv": [
+            "g2h1",
+            "a1b2",
+            "e2d3",
+            "b2b3",
+            "h1d5",
+            "b3b2",
+            "d5g8",
+            "b2b1",
+            "d3c3",
+            "b1a1",
+            "g8g2",
+            "a1b1",
+            "g2b2"
+          ]
+        }
+      ],
+      "candidateIndex": 1333
+    },
+    {
+      "id": "mixed-063",
+      "fen": "4k3/2p5/3K4/3p4/8/8/5Q2/8 w - - 0 1",
+      "expectedMate": 3,
+      "family": "Q|pp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 744,
+          "mate": 3,
+          "pv": [
+            "d6e6",
+            "d5d4",
+            "f2f7",
+            "e8d8",
+            "f7d7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1157,
+          "mate": 3,
+          "pv": [
+            "d6e6",
+            "d5d4",
+            "f2f7",
+            "e8d8",
+            "f7d7"
+          ]
+        }
+      ],
+      "candidateIndex": 1336
+    },
+    {
+      "id": "mixed-064",
+      "fen": "8/7q/8/8/6K1/4k3/6P1/8 b - - 0 1",
+      "expectedMate": 4,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 20766,
+          "mate": 4,
+          "pv": [
+            "h7g6",
+            "g4h3",
+            "g6g5",
+            "h3h2",
+            "e3f2",
+            "h2h3",
+            "g5g3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 24696,
+          "mate": 4,
+          "pv": [
+            "h7g6",
+            "g4h3",
+            "g6g5",
+            "h3h2",
+            "e3f2",
+            "h2h3",
+            "g5g3"
+          ]
+        }
+      ],
+      "candidateIndex": 1359
+    },
+    {
+      "id": "mixed-065",
+      "fen": "5k2/2Q5/2p2r2/8/4Rp2/8/2K2N2/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6076,
+          "mate": 4,
+          "pv": [
+            "c7e7",
+            "f8g8",
+            "e7f6",
+            "f4f3",
+            "e4e8",
+            "g8h7",
+            "e8h8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 10992,
+          "mate": 4,
+          "pv": [
+            "c7e7",
+            "f8g8",
+            "e7f6",
+            "f4f3",
+            "e4e8",
+            "g8h7",
+            "e8h8"
+          ]
+        }
+      ],
+      "candidateIndex": 1384
+    },
+    {
+      "id": "mixed-066",
+      "fen": "8/8/8/4B3/8/k7/2K5/7B w - - 0 1",
+      "expectedMate": 7,
+      "family": "BB|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 6222,
+          "mate": 7,
+          "pv": [
+            "e5c3",
+            "a3a4",
+            "h1c6",
+            "a4a3",
+            "c3e1",
+            "a3a2",
+            "e1f2",
+            "a2a1",
+            "f2c5",
+            "a1a2",
+            "c6d5",
+            "a2a1",
+            "c5d4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 8687,
+          "mate": 7,
+          "pv": [
+            "e5c3",
+            "a3a4",
+            "h1c6",
+            "a4a3",
+            "c3e1",
+            "a3a2",
+            "e1f2",
+            "a2a1",
+            "f2c5",
+            "a1a2",
+            "c6d5",
+            "a2a1",
+            "c5d4"
+          ]
+        }
+      ],
+      "candidateIndex": 1436
+    },
+    {
+      "id": "mixed-067",
+      "fen": "8/8/1B5K/5k2/8/8/1r6/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "R|b",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 30263,
+          "mate": 7,
+          "pv": [
+            "b2b6",
+            "h6g7",
+            "b6b7",
+            "g7f8",
+            "f5e6",
+            "f8g8",
+            "e6f6",
+            "g8h8",
+            "b7b8",
+            "h8h7",
+            "b8a8",
+            "h7h6",
+            "a8h8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 33691,
+          "mate": 7,
+          "pv": [
+            "b2b6",
+            "h6g7",
+            "b6b7",
+            "g7f8",
+            "f5e6",
+            "f8g8",
+            "e6f6",
+            "g8h8",
+            "b7b8",
+            "h8h7",
+            "b8a8",
+            "h7h6",
+            "a8h8"
+          ]
+        }
+      ],
+      "candidateIndex": 1451
+    },
+    {
+      "id": "mixed-068",
+      "fen": "6K1/2P1P3/8/8/8/8/5Q2/k3rr2 b - - 0 1",
+      "expectedMate": 7,
+      "family": "RR|qpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 7868,
+          "mate": 7,
+          "pv": [
+            "f1f2",
+            "e7e8n",
+            "e1e8",
+            "g8g7",
+            "e8e7",
+            "g7h6",
+            "e7c7",
+            "h6g6",
+            "c7c1",
+            "g6h6",
+            "c1g1",
+            "h6h5",
+            "f2h2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12861,
+          "mate": 7,
+          "pv": [
+            "f1f2",
+            "e7e8n",
+            "e1e8",
+            "g8g7",
+            "e8e7",
+            "g7h6",
+            "e7c7",
+            "h6g6",
+            "c7c1",
+            "g6h6",
+            "c1g1",
+            "h6h5",
+            "f2h2"
+          ]
+        }
+      ],
+      "candidateIndex": 1525
+    },
+    {
+      "id": "mixed-069",
+      "fen": "k7/4r3/6N1/p6R/2K5/8/4p3/3Q4 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QRN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 7364,
+          "mate": 4,
+          "pv": [
+            "d1d8",
+            "a8a7",
+            "h5a5",
+            "a7b7",
+            "a5b5",
+            "b7a6",
+            "d8a5"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 12144,
+          "mate": 4,
+          "pv": [
+            "d1d8",
+            "a8a7",
+            "h5a5",
+            "a7b7",
+            "a5b5",
+            "b7a6",
+            "d8a5"
+          ]
+        }
+      ],
+      "candidateIndex": 1538
+    },
+    {
+      "id": "mixed-070",
+      "fen": "1r6/8/8/1Q6/4Kp2/8/6N1/2k5 w - - 0 1",
+      "expectedMate": 6,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 17135,
+          "mate": 6,
+          "pv": [
+            "b5b8",
+            "c1c2",
+            "b8b4",
+            "c2c1",
+            "e4d3",
+            "f4f3",
+            "g2e3",
+            "f3f2",
+            "d3c3",
+            "f2f1q",
+            "b4b2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 25213,
+          "mate": 6,
+          "pv": [
+            "b5b8",
+            "c1c2",
+            "b8b4",
+            "f4f3",
+            "g2e3",
+            "c2c1",
+            "e4d3",
+            "f3f2",
+            "d3c3",
+            "f2f1q",
+            "b4b2"
+          ]
+        }
+      ],
+      "candidateIndex": 1886
+    },
+    {
+      "id": "mixed-071",
+      "fen": "8/8/p7/4p3/7k/2Q5/5K2/8 w - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|pp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 74842,
+          "mate": 6,
+          "pv": [
+            "c3g3",
+            "h4h5",
+            "f2e3",
+            "h5h6",
+            "e3e4",
+            "h6h7",
+            "e4f5",
+            "h7h8",
+            "f5f6",
+            "h8h7",
+            "g3g7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 81165,
+          "mate": 6,
+          "pv": [
+            "c3g3",
+            "h4h5",
+            "f2e3",
+            "h5h6",
+            "e3e4",
+            "h6h7",
+            "e4f5",
+            "h7h8",
+            "f5f6",
+            "h8h7",
+            "g3g7"
+          ]
+        }
+      ],
+      "candidateIndex": 1924
+    },
+    {
+      "id": "mixed-072",
+      "fen": "7K/8/7P/8/4k2q/8/8/8 b - - 0 1",
+      "expectedMate": 4,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 9179,
+          "mate": 4,
+          "pv": [
+            "e4f5",
+            "h8g7",
+            "h4e7",
+            "g7h8",
+            "f5g6",
+            "h8g8",
+            "e7e8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 13038,
+          "mate": 4,
+          "pv": [
+            "e4f5",
+            "h8g7",
+            "h4e7",
+            "g7h8",
+            "f5g6",
+            "h8g8",
+            "e7e8"
+          ]
+        }
+      ],
+      "candidateIndex": 1975
+    },
+    {
+      "id": "mixed-073",
+      "fen": "K7/8/8/3k4/1P6/8/5q2/8 b - - 0 1",
+      "expectedMate": 3,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4330,
+          "mate": 3,
+          "pv": [
+            "d5c6",
+            "a8b8",
+            "f2b6",
+            "b8c8",
+            "b6c7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 5662,
+          "mate": 3,
+          "pv": [
+            "d5c6",
+            "a8b8",
+            "f2b6",
+            "b8c8",
+            "b6c7"
+          ]
+        }
+      ],
+      "candidateIndex": 2017
+    },
+    {
+      "id": "mixed-074",
+      "fen": "8/8/8/8/5P2/8/1qk5/4K3 b - - 0 1",
+      "expectedMate": 4,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 15113,
+          "mate": 4,
+          "pv": [
+            "c2d3",
+            "e1f1",
+            "d3e3",
+            "f1g1",
+            "e3f3",
+            "g1f1",
+            "b2f2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 18873,
+          "mate": 4,
+          "pv": [
+            "c2d3",
+            "e1f1",
+            "d3e3",
+            "f1g1",
+            "e3f3",
+            "g1f1",
+            "b2f2"
+          ]
+        }
+      ],
+      "candidateIndex": 2185
+    },
+    {
+      "id": "mixed-075",
+      "fen": "8/2P1k3/r3P3/2r5/1K6/8/8/2Q5 b - - 0 1",
+      "expectedMate": 6,
+      "family": "RR|qpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 11109,
+          "mate": 6,
+          "pv": [
+            "c5c1",
+            "b4b5",
+            "a6a1",
+            "b5b4",
+            "c1c7",
+            "b4b3",
+            "a1a8",
+            "b3b2",
+            "a8b8",
+            "b2a3",
+            "c7a7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 19031,
+          "mate": 6,
+          "pv": [
+            "c5c1",
+            "b4b5",
+            "a6a1",
+            "b5b4",
+            "c1c7",
+            "b4b3",
+            "a1a8",
+            "b3b2",
+            "a8b8",
+            "b2a3",
+            "c7a7"
+          ]
+        }
+      ],
+      "candidateIndex": 2239
+    },
+    {
+      "id": "mixed-076",
+      "fen": "8/8/8/3k4/8/8/5P1q/4K3 b - - 0 1",
+      "expectedMate": 7,
+      "family": "Q|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 22965,
+          "mate": 7,
+          "pv": [
+            "d5d4",
+            "e1e2",
+            "h2g2",
+            "e2d2",
+            "g2f2",
+            "d2c1",
+            "d4d3",
+            "c1b1",
+            "f2e2",
+            "b1a1",
+            "d3c2",
+            "a1a2",
+            "e2a6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 31953,
+          "mate": 7,
+          "pv": [
+            "d5d4",
+            "e1e2",
+            "h2g2",
+            "e2d2",
+            "g2f2",
+            "d2c1",
+            "d4d3",
+            "c1b1",
+            "f2e2",
+            "b1a1",
+            "d3c2",
+            "a1a2",
+            "e2a6"
+          ]
+        }
+      ],
+      "candidateIndex": 2241
+    },
+    {
+      "id": "mixed-077",
+      "fen": "8/q7/1R2k3/7K/8/8/8/8 b - - 0 1",
+      "expectedMate": 8,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 103628,
+          "mate": 8,
+          "pv": [
+            "a7b6",
+            "h5h4",
+            "b6f2",
+            "h4g4",
+            "e6e5",
+            "g4g5",
+            "f2g2",
+            "g5h6",
+            "e5f5",
+            "h6h7",
+            "g2g5",
+            "h7h8",
+            "f5g6",
+            "h8g8",
+            "g5d8"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 114099,
+          "mate": 8,
+          "pv": [
+            "a7b6",
+            "h5h4",
+            "b6f2",
+            "h4g4",
+            "e6e5",
+            "g4g5",
+            "f2g2",
+            "g5h6",
+            "e5f5",
+            "h6h7",
+            "g2g5",
+            "h7h8",
+            "f5g6",
+            "h8g8",
+            "g5d8"
+          ]
+        }
+      ],
+      "candidateIndex": 2355
+    },
+    {
+      "id": "mixed-078",
+      "fen": "1r6/8/2Q5/3p4/5KN1/8/4k3/8 w - - 0 1",
+      "expectedMate": 4,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 161313,
+          "mate": 4,
+          "pv": [
+            "c6c2",
+            "e2e1",
+            "c2f2",
+            "e1d1",
+            "g4e3",
+            "d1c1",
+            "f2c2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 163130,
+          "mate": 4,
+          "pv": [
+            "c6c2",
+            "e2e1",
+            "c2f2",
+            "e1d1",
+            "g4e3",
+            "d1c1",
+            "f2c2"
+          ]
+        }
+      ],
+      "candidateIndex": 2376
+    },
+    {
+      "id": "mixed-079",
+      "fen": "8/k7/3K2p1/6p1/8/1Q6/8/8 w - - 0 1",
+      "expectedMate": 2,
+      "family": "Q|pp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 1240,
+          "mate": 2,
+          "pv": [
+            "d6c7",
+            "a7a6",
+            "b3b6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 1500,
+          "mate": 2,
+          "pv": [
+            "d6c7",
+            "a7a6",
+            "b3b6"
+          ]
+        }
+      ],
+      "candidateIndex": 2400
+    },
+    {
+      "id": "mixed-080",
+      "fen": "8/5Q2/8/8/7p/4K2p/8/1k6 w - - 0 1",
+      "expectedMate": 4,
+      "family": "Q|pp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 15996,
+          "mate": 4,
+          "pv": [
+            "f7b3",
+            "b1a1",
+            "e3d3",
+            "h3h2",
+            "d3c2",
+            "h2h1q",
+            "b3b2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 20873,
+          "mate": 4,
+          "pv": [
+            "f7b3",
+            "b1a1",
+            "e3d3",
+            "h3h2",
+            "d3c2",
+            "h2h1q",
+            "b3b2"
+          ]
+        }
+      ],
+      "candidateIndex": 2414
+    },
+    {
+      "id": "mixed-081",
+      "fen": "8/6k1/7R/8/8/8/3q4/6K1 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 26391,
+          "mate": 6,
+          "pv": [
+            "g7h6",
+            "g1h1",
+            "h6g6",
+            "h1g1",
+            "g6f5",
+            "g1f1",
+            "f5g4",
+            "f1g1",
+            "g4g3",
+            "g1f1",
+            "d2f2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 33264,
+          "mate": 6,
+          "pv": [
+            "g7h6",
+            "g1h1",
+            "h6g6",
+            "h1g1",
+            "g6f5",
+            "g1f1",
+            "f5g4",
+            "f1g1",
+            "g4g3",
+            "g1f1",
+            "d2f2"
+          ]
+        }
+      ],
+      "candidateIndex": 2565
+    },
+    {
+      "id": "mixed-082",
+      "fen": "1R6/8/8/4q3/8/K7/8/6k1 b - - 0 1",
+      "expectedMate": 6,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 21548,
+          "mate": 6,
+          "pv": [
+            "e5b8",
+            "a3a4",
+            "g1f2",
+            "a4a3",
+            "f2e3",
+            "a3a2",
+            "e3d4",
+            "a2a1",
+            "d4c3",
+            "a1a2",
+            "b8b2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 29688,
+          "mate": 6,
+          "pv": [
+            "e5b8",
+            "a3a4",
+            "g1f2",
+            "a4a3",
+            "f2e3",
+            "a3a2",
+            "e3d4",
+            "a2a1",
+            "d4c3",
+            "a1a2",
+            "b8b2"
+          ]
+        }
+      ],
+      "candidateIndex": 2621
+    },
+    {
+      "id": "mixed-083",
+      "fen": "8/5K2/8/2kR4/8/8/3q4/8 b - - 0 1",
+      "expectedMate": 8,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 34082,
+          "mate": 8,
+          "pv": [
+            "d2d5",
+            "f7e7",
+            "c5c6",
+            "e7f8",
+            "c6d7",
+            "f8g7",
+            "d7e7",
+            "g7g6",
+            "e7e6",
+            "g6h7",
+            "e6f6",
+            "h7h8",
+            "f6f7",
+            "h8h7",
+            "d5h5"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 48105,
+          "mate": 8,
+          "pv": [
+            "d2d5",
+            "f7e7",
+            "c5c6",
+            "e7f8",
+            "c6d7",
+            "f8g7",
+            "d7e7",
+            "g7g6",
+            "e7e6",
+            "g6h7",
+            "e6f6",
+            "h7h8",
+            "f6f7",
+            "h8h7",
+            "d5h5"
+          ]
+        }
+      ],
+      "candidateIndex": 2831
+    },
+    {
+      "id": "mixed-084",
+      "fen": "8/4Q3/8/7r/7K/3N4/2p4k/8 w - - 0 1",
+      "expectedMate": 7,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 15781,
+          "mate": 7,
+          "pv": [
+            "h4h5",
+            "c2c1r",
+            "d3c1",
+            "h2g2",
+            "e7e2",
+            "g2g3",
+            "c1d3",
+            "g3h3",
+            "e2b2",
+            "h3g3",
+            "b2f2",
+            "g3h3",
+            "d3f4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 22977,
+          "mate": 7,
+          "pv": [
+            "h4h5",
+            "c2c1r",
+            "d3c1",
+            "h2g2",
+            "e7e2",
+            "g2g3",
+            "c1d3",
+            "g3h3",
+            "e2b2",
+            "h3g3",
+            "b2f2",
+            "g3h3",
+            "d3f4"
+          ]
+        }
+      ],
+      "candidateIndex": 3356
+    },
+    {
+      "id": "mixed-085",
+      "fen": "8/8/8/8/k7/P6K/1P6/3Q1rr1 b - - 0 1",
+      "expectedMate": 6,
+      "family": "RR|qpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 5582,
+          "mate": 6,
+          "pv": [
+            "f1d1",
+            "b2b3",
+            "a4a3",
+            "b3b4",
+            "a3b4",
+            "h3h4",
+            "d1d4",
+            "h4h5",
+            "d4d2",
+            "h5h6",
+            "d2h2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 8282,
+          "mate": 6,
+          "pv": [
+            "f1d1",
+            "b2b3",
+            "a4a3",
+            "b3b4",
+            "a3b4",
+            "h3h4",
+            "d1d4",
+            "h4h5",
+            "d4d2",
+            "h5h6",
+            "d2h2"
+          ]
+        }
+      ],
+      "candidateIndex": 3793
+    },
+    {
+      "id": "mixed-086",
+      "fen": "8/8/8/8/2Br4/4k3/6K1/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "R|b",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 7025,
+          "mate": 7,
+          "pv": [
+            "d4c4",
+            "g2g3",
+            "e3e2",
+            "g3g2",
+            "c4c3",
+            "g2g1",
+            "e2f3",
+            "g1h1",
+            "f3f2",
+            "h1h2",
+            "c3e3",
+            "h2h1",
+            "e3h3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 10684,
+          "mate": 7,
+          "pv": [
+            "d4c4",
+            "g2g3",
+            "e3e2",
+            "g3g2",
+            "c4c3",
+            "g2g1",
+            "e2f3",
+            "g1h1",
+            "f3f2",
+            "h1h2",
+            "c3e3",
+            "h2h1",
+            "e3h3"
+          ]
+        }
+      ],
+      "candidateIndex": 4013
+    },
+    {
+      "id": "mixed-087",
+      "fen": "8/8/8/8/4r1B1/4k3/8/K7 b - - 0 1",
+      "expectedMate": 8,
+      "family": "R|b",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 14444,
+          "mate": 8,
+          "pv": [
+            "e4g4",
+            "a1a2",
+            "e3d2",
+            "a2b3",
+            "g4e4",
+            "b3b2",
+            "e4e3",
+            "b2b1",
+            "d2c3",
+            "b1a1",
+            "c3c2",
+            "a1a2",
+            "e3g3",
+            "a2a1",
+            "g3a3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 19030,
+          "mate": 8,
+          "pv": [
+            "e4g4",
+            "a1a2",
+            "e3d2",
+            "a2b3",
+            "g4e4",
+            "b3b2",
+            "e4e3",
+            "b2b1",
+            "d2c3",
+            "b1a1",
+            "c3c2",
+            "a1a2",
+            "e3g3",
+            "a2a1",
+            "g3a3"
+          ]
+        }
+      ],
+      "candidateIndex": 4293
+    },
+    {
+      "id": "mixed-088",
+      "fen": "4k3/8/8/3r3N/7p/4K3/8/3Q4 w - - 0 1",
+      "expectedMate": 8,
+      "family": "QN|rp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 34037,
+          "mate": 8,
+          "pv": [
+            "d1d5",
+            "h4h3",
+            "e3d4",
+            "h3h2",
+            "d4e5",
+            "h2h1r",
+            "d5h1",
+            "e8f7",
+            "h1c6",
+            "f7g8",
+            "c6b7",
+            "g8f8",
+            "e5e6",
+            "f8e8",
+            "b7e7"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 42351,
+          "mate": 8,
+          "pv": [
+            "d1d5",
+            "h4h3",
+            "e3d4",
+            "h3h2",
+            "d4e5",
+            "h2h1r",
+            "d5h1",
+            "e8f7",
+            "h1c6",
+            "f7g8",
+            "c6b7",
+            "g8f8",
+            "e5e6",
+            "f8e8",
+            "b7e7"
+          ]
+        }
+      ],
+      "candidateIndex": 4546
+    },
+    {
+      "id": "mixed-089",
+      "fen": "8/8/6k1/8/4R3/8/6K1/1q6 b - - 0 1",
+      "expectedMate": 8,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 66966,
+          "mate": 8,
+          "pv": [
+            "b1e4",
+            "g2f2",
+            "g6g5",
+            "f2f1",
+            "e4e3",
+            "f1g2",
+            "g5h5",
+            "g2h2",
+            "h5h4",
+            "h2h1",
+            "e3e2",
+            "h1g1",
+            "h4h3",
+            "g1h1",
+            "e2g2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 79976,
+          "mate": 8,
+          "pv": [
+            "b1e4",
+            "g2f2",
+            "g6g5",
+            "f2f1",
+            "e4e3",
+            "f1g2",
+            "g5h5",
+            "g2h2",
+            "h5h4",
+            "h2h1",
+            "e3e2",
+            "h1g1",
+            "h4h3",
+            "g1h1",
+            "e2g2"
+          ]
+        }
+      ],
+      "candidateIndex": 4679
+    },
+    {
+      "id": "mixed-090",
+      "fen": "8/4K1k1/8/6B1/2B5/8/8/8 w - - 0 1",
+      "expectedMate": 7,
+      "family": "BB|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 4237,
+          "mate": 7,
+          "pv": [
+            "c4f7",
+            "g7h7",
+            "e7f6",
+            "h7h8",
+            "f7c4",
+            "h8h7",
+            "c4a2",
+            "h7h8",
+            "f6f7",
+            "h8h7",
+            "a2b1",
+            "h7h8",
+            "g5f6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 7353,
+          "mate": 7,
+          "pv": [
+            "c4f7",
+            "g7h7",
+            "e7f6",
+            "h7h8",
+            "f7c4",
+            "h8h7",
+            "c4a2",
+            "h7h8",
+            "f6f7",
+            "h8h7",
+            "a2b1",
+            "h7h8",
+            "g5f6"
+          ]
+        }
+      ],
+      "candidateIndex": 5062
+    },
+    {
+      "id": "mixed-091",
+      "fen": "8/2Q5/k4p2/p7/8/8/8/6K1 w - - 0 1",
+      "expectedMate": 7,
+      "family": "Q|pp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 63467,
+          "mate": 7,
+          "pv": [
+            "g1f2",
+            "a6b5",
+            "f2e3",
+            "b5b4",
+            "e3d4",
+            "b4a3",
+            "c7c3",
+            "a3a2",
+            "c3c2",
+            "a2a3",
+            "d4c3",
+            "a5a4",
+            "c2b2"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 74779,
+          "mate": 7,
+          "pv": [
+            "g1f2",
+            "a6b5",
+            "f2e3",
+            "b5b4",
+            "e3d4",
+            "b4b3",
+            "c7c3",
+            "b3a2",
+            "c3c2",
+            "a2a3",
+            "d4c3",
+            "a5a4",
+            "c2b2"
+          ]
+        }
+      ],
+      "candidateIndex": 5172
+    },
+    {
+      "id": "mixed-092",
+      "fen": "3kn3/K2b4/5P2/8/8/2r5/P7/R7 b - - 0 1",
+      "expectedMate": 8,
+      "family": "RBN|rpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 26949,
+          "mate": 8,
+          "pv": [
+            "d8c7",
+            "a2a4",
+            "c3c5",
+            "a1c1",
+            "c5c1",
+            "f6f7",
+            "c1c5",
+            "f7e8n",
+            "d7e8",
+            "a7a6",
+            "c5d5",
+            "a4a5",
+            "e8g6",
+            "a6a7",
+            "d5a5"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 32793,
+          "mate": 8,
+          "pv": [
+            "d8c7",
+            "a2a3",
+            "c3c5",
+            "a1c1",
+            "c5c1",
+            "f6f7",
+            "c1c5",
+            "f7e8n",
+            "d7e8",
+            "a7a6",
+            "e8g6",
+            "a3a4",
+            "g6d3",
+            "a6a7",
+            "c5a5"
+          ]
+        }
+      ],
+      "candidateIndex": 5331
+    },
+    {
+      "id": "mixed-093",
+      "fen": "4k2K/3r4/8/8/8/8/8/3B4 b - - 0 1",
+      "expectedMate": 7,
+      "family": "R|b",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 21652,
+          "mate": 7,
+          "pv": [
+            "d7d1",
+            "h8g7",
+            "d1d6",
+            "g7g8",
+            "d6d7",
+            "g8h8",
+            "e8f7",
+            "h8h7",
+            "d7d8",
+            "h7h6",
+            "d8d5",
+            "h6h7",
+            "d5h5"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 24744,
+          "mate": 7,
+          "pv": [
+            "d7d1",
+            "h8g7",
+            "d1d6",
+            "g7g8",
+            "d6d7",
+            "g8h8",
+            "e8f7",
+            "h8h7",
+            "d7d8",
+            "h7h6",
+            "d8d5",
+            "h6h7",
+            "d5h5"
+          ]
+        }
+      ],
+      "candidateIndex": 5735
+    },
+    {
+      "id": "mixed-094",
+      "fen": "8/7K/5q2/8/8/kR6/8/8 b - - 0 1",
+      "expectedMate": 8,
+      "family": "Q|r",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10517,
+          "mate": 8,
+          "pv": [
+            "a3b3",
+            "h7g8",
+            "b3b4",
+            "g8h7",
+            "b4c5",
+            "h7g8",
+            "c5d6",
+            "g8h7",
+            "f6g5",
+            "h7h8",
+            "d6e7",
+            "h8h7",
+            "e7f7",
+            "h7h8",
+            "g5h6"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 17047,
+          "mate": 8,
+          "pv": [
+            "a3b3",
+            "h7g8",
+            "b3b4",
+            "g8h7",
+            "b4c5",
+            "h7g8",
+            "c5d6",
+            "g8h7",
+            "f6g5",
+            "h7h8",
+            "d6e7",
+            "h8h7",
+            "e7f7",
+            "h7h8",
+            "g5h6"
+          ]
+        }
+      ],
+      "candidateIndex": 5771
+    },
+    {
+      "id": "mixed-095",
+      "fen": "6k1/2P5/2r5/3P4/8/8/K1Qr4/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "RR|qpp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 7488,
+          "mate": 7,
+          "pv": [
+            "c6c2",
+            "a2a3",
+            "c2c7",
+            "a3b3",
+            "d2d5",
+            "b3b4",
+            "d5d3",
+            "b4b5",
+            "d3b3",
+            "b5a4",
+            "c7b7",
+            "a4a5",
+            "b3a3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 14217,
+          "mate": 7,
+          "pv": [
+            "c6c2",
+            "a2a3",
+            "c2c7",
+            "a3b3",
+            "d2d5",
+            "b3b4",
+            "d5d3",
+            "b4b5",
+            "d3b3",
+            "b5a4",
+            "c7b7",
+            "a4a5",
+            "b3a3"
+          ]
+        }
+      ],
+      "candidateIndex": 5907
+    },
+    {
+      "id": "mixed-096",
+      "fen": "3b3K/8/6k1/n7/8/8/8/8 b - - 0 1",
+      "expectedMate": 7,
+      "family": "BN|",
+      "hasPawns": false,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 10057,
+          "mate": 7,
+          "pv": [
+            "a5b7",
+            "h8g8",
+            "d8e7",
+            "g8h8",
+            "e7c5",
+            "h8g8",
+            "b7d8",
+            "g8h8",
+            "d8f7",
+            "h8g8",
+            "f7h6",
+            "g8h8",
+            "c5d4"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 10741,
+          "mate": 7,
+          "pv": [
+            "a5b7",
+            "h8g8",
+            "d8e7",
+            "g8h8",
+            "e7c5",
+            "h8g8",
+            "b7d8",
+            "g8h8",
+            "d8f7",
+            "h8g8",
+            "f7h6",
+            "g8h8",
+            "c5d4"
+          ]
+        }
+      ],
+      "candidateIndex": 5971
+    },
+    {
+      "id": "mixed-097",
+      "fen": "8/3p4/3K4/8/8/8/4R3/7k w - - 0 1",
+      "expectedMate": 8,
+      "family": "R|p",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 78171,
+          "mate": 8,
+          "pv": [
+            "d6e5",
+            "h1g1",
+            "e5f4",
+            "g1f1",
+            "f4f3",
+            "f1g1",
+            "e2d2",
+            "d7d5",
+            "d2d5",
+            "g1h1",
+            "d5d1",
+            "h1h2",
+            "d1e1",
+            "h2h3",
+            "e1h1"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 84961,
+          "mate": 8,
+          "pv": [
+            "d6e5",
+            "h1g1",
+            "e5f4",
+            "g1f1",
+            "f4f3",
+            "f1g1",
+            "e2d2",
+            "d7d5",
+            "d2d5",
+            "g1h1",
+            "d5d1",
+            "h1h2",
+            "d1e1",
+            "h2h3",
+            "e1h1"
+          ]
+        }
+      ],
+      "candidateIndex": 6666
+    },
+    {
+      "id": "mixed-098",
+      "fen": "8/4p3/6k1/4K1p1/8/6Q1/8/8 w - - 0 1",
+      "expectedMate": 8,
+      "family": "Q|pp",
+      "hasPawns": true,
+      "oracle": [
+        {
+          "depth": 20,
+          "nodes": 13055,
+          "mate": 8,
+          "pv": [
+            "e5e6",
+            "g6h5",
+            "g3h3",
+            "h5g6",
+            "h3g4",
+            "g6g7",
+            "g4g5",
+            "g7f8",
+            "g5e7",
+            "f8g8",
+            "e7d7",
+            "g8h8",
+            "e6f7",
+            "h8h7",
+            "d7h3"
+          ]
+        },
+        {
+          "depth": 24,
+          "nodes": 24537,
+          "mate": 8,
+          "pv": [
+            "e5e6",
+            "g6h5",
+            "g3h3",
+            "h5g6",
+            "h3g4",
+            "g6g7",
+            "g4g5",
+            "g7f8",
+            "g5e7",
+            "f8g8",
+            "e7d7",
+            "g8h8",
+            "e6f7",
+            "h8h7",
+            "d7h3"
+          ]
+        }
+      ],
+      "candidateIndex": 8308
+    }
+  ]
+}
