@@ -250,7 +250,7 @@ def aggregate(input_dir):
             old_ids = {p["id"] for p in original}
             worsened = [p["id"] for p in positions if p["id"] in old_ids and
                         (p["variants"][label]["firstCompletePvDepth"] is None or
-                         p["variants"][label]["firstCompletePvDepth"] > p["variants"]["pawn"]["firstCompletePvDepth"])]
+                         (p["variants"]["pawn"]["firstCompletePvDepth"] is not None and p["variants"][label]["firstCompletePvDepth"] > p["variants"]["pawn"]["firstCompletePvDepth"]))]
             candidates[label] = {"remainingDelays": remaining, "newDelays": new, "missing": missing,
                                   "originalRowsWorseThanPawn": worsened,
                                   "passesNoDelayCriterion": not any(remaining.values()) and not any(missing.values())

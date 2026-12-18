@@ -136,16 +136,20 @@ pub const GUARD_LIMITS: (i32, i32) = if cfg!(feature = "corrhist-mateguard-wide"
 #[cfg(feature = "corrhist-mateguard")]
 fn non_pawn_material_cp(board: &Board) -> i32 {
     // Both colours; values match SEE. Kings and pawns do not enter this gate.
-    [(Piece::Knight, 300), (Piece::Bishop, 310), (Piece::Rook, 500), (Piece::Queen, 900)]
-        .into_iter()
-        .map(|(piece, value)| board.pieces(piece).len() as i32 * value)
-        .sum()
+    [
+        (Piece::Knight, 300),
+        (Piece::Bishop, 310),
+        (Piece::Rook, 500),
+        (Piece::Queen, 900),
+    ]
+    .into_iter()
+    .map(|(piece, value)| board.pieces(piece).len() as i32 * value)
+    .sum()
 }
 
 #[cfg(feature = "corrhist-mateguard")]
 pub fn correction_allowed(board: &Board, raw: i32) -> bool {
-    raw.unsigned_abs() < GUARD_LIMITS.0 as u32
-        && non_pawn_material_cp(board) > GUARD_LIMITS.1
+    raw.unsigned_abs() < GUARD_LIMITS.0 as u32 && non_pawn_material_cp(board) > GUARD_LIMITS.1
 }
 
 #[cfg(all(test, feature = "corrhist-mateguard"))]
@@ -166,7 +170,9 @@ mod guard_tests {
     #[test]
     fn material_gate_counts_both_colours_and_excludes_kings_and_pawns() {
         let bare: Board = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1".parse().expect("fen");
-        let pawns: Board = "4k3/pppppppp/8/8/8/8/PPPPPPPP/3QK3 w - - 0 1".parse().expect("fen");
+        let pawns: Board = "4k3/pppppppp/8/8/8/8/PPPPPPPP/3QK3 w - - 0 1"
+            .parse()
+            .expect("fen");
         assert_eq!(non_pawn_material_cp(&bare), 900);
         assert_eq!(non_pawn_material_cp(&pawns), 900);
         assert!(!correction_allowed(&bare, 0));
