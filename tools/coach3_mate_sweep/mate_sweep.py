@@ -193,10 +193,11 @@ def observation(row, fixture, requested):
     root_winner = "white" if board.turn else "black"
     winner = root_winner if fixture["expectedMate"] > 0 else ("black" if board.turn else "white")
     mate_class = MATE_THRESHOLD <= abs(row["score"]) <= MATE
-    correct_sign = (row["score"] > 0) == (fixture["expectedMate"] > 0)
+    side_score = row["score"] if board.turn == chess.WHITE else -row["score"]
+    correct_sign = (side_score > 0) == (fixture["expectedMate"] > 0)
     result = {k: v for k, v in row.items() if k != "root"}
     result.update(terminal)
-    result.update({"requestedDepth": requested, "mateClass": mate_class,
+    result.update({"requestedDepth": requested, "scoreSideToMove": side_score, "mateClass": mate_class,
                    "referenceSignMate": mate_class and correct_sign,
                    "completeReferenceMatingPv": terminal["pvWinner"] == winner,
                    "wrongSignMate": mate_class and not correct_sign, "status": "ok"})
@@ -328,12 +329,80 @@ def aggregate(input_dir):
         for p in positions]
     dump(OUT / "summary.json", compact)
     print("SWEEP_SUMMARY " + json.dumps(compact), flush=True)
+    for p in positions:
+        fields = ["requestedDepth", "depth", "best", "score", "scoreSideToMove", "pv", "pvCheckmate", "pvWinner",
+                  "referenceSignMate", "completeReferenceMatingPv", "wrongSignMate", "nodes", "leafNodes", "stop", "status"]
+        detail = {"id": p["id"], "variants": {n: {k: v for k, v in x.items() if k != "rows"} |
+                  {"rows": [{k: v for k, v in row.items() if k in fields} for row in x["rows"]]}
+                  for n, x in p["variants"].items()}}
+        print("SWEEP_DETAIL " + json.dumps(detail), flush=True)
     assert not incomplete, "Censored observations are NOT counted as misses through depth 16"
+
+
+def reanalyze(input_dir, binaries):
+    """Normalize cached lab rows and repair only genuinely missing measurements."""
+    corpus = validate_corpus()
+    previous = [json.loads(path.read_text()) for path in sorted(input_dir.glob("shard-*.json"))]
+    assert previous
+    assert all(s["fixturesSha256"] == sha(FIXTURES) for s in previous)
+    cache = {p["id"]: p for shard in previous for p in shard["positions"]}
+    metadata = json.loads((binaries / "build.json").read_text())
+    assert metadata["baseCommit"] == PLAN["baseCommit"]
+    assert metadata["fixturesSha256"] == sha(FIXTURES)
+    source_guard()
+    bins = {n: binaries / (n + "-lab") for n in PLAN["features"]}
+    for n, path in bins.items():
+        assert sha(path) == metadata["binaries"][n]["sha256"]
+        path.chmod(0o755)
+    fixed = [{"shard": i, "source": metadata["source"], "fixturesSha256": sha(FIXTURES),
+              "build": metadata, "positions": []} for i in range(PLAN["shards"])]
+    repairs = []
+    for i, fixture in enumerate(corpus["fixtures"]):
+        p = cache.get(fixture["id"], {**fixture, "variants": {}})
+        for name in PLAN["features"]:
+            old = p["variants"].get(name, {"rows": []})
+            rows = []
+            for r in old["rows"]:
+                if r["status"] != "ok":
+                    rows.append(r)
+                else:
+                    rows.append({**r, **observation(r, fixture, r["requestedDepth"])})
+            first_mate = next((r["requestedDepth"] for r in rows if r.get("referenceSignMate")), None)
+            first_pv = next((r["requestedDepth"] for r in rows if r.get("completeReferenceMatingPv")), None)
+            both = first_mate is not None and first_pv is not None
+            stopping_depth = max(first_mate, first_pv) if both else PLAN["maxRequestedDepth"]
+            selected = [r for r in rows if r["requestedDepth"] <= stopping_depth]
+            complete = both or (bool(selected) and selected[-1]["status"] == "ok"
+                               and selected[-1]["requestedDepth"] == PLAN["maxRequestedDepth"])
+            if not complete:
+                # Resource-only repair: same fixture, binary, Hash and requested depths.
+                # Raise the process deadline, never turn a timeout into a mate miss.
+                new = measure(bins[name], fixture, 1200)
+                prior = {r["requestedDepth"]: r for r in rows if r["status"] == "ok"}
+                for r in new["rows"]:
+                    if r["status"] == "ok" and r["requestedDepth"] in prior:
+                        assert r["stdoutSha256"] == prior[r["requestedDepth"]]["stdoutSha256"]
+                p["variants"][name] = new
+                repairs.append({"id": fixture["id"], "variant": name,
+                                "complete": new["completeMeasurement"], "timeoutSeconds": 1200})
+                print("REPAIR " + json.dumps(repairs[-1]), flush=True)
+            else:
+                p["variants"][name] = {"firstMateDepth": first_mate, "firstCompletePvDepth": first_pv,
+                                      "rows": selected, "unneededTrailingObservations": len(rows) - len(selected),
+                                      "completeMeasurement": True, "reusedOriginalSearches": True}
+        p["mateScoreComparison"] = compare(p["variants"]["off"]["firstMateDepth"], p["variants"]["pawn"]["firstMateDepth"])
+        p["completePvComparison"] = compare(p["variants"]["off"]["firstCompletePvDepth"], p["variants"]["pawn"]["firstCompletePvDepth"])
+        fixed[i % PLAN["shards"]]["positions"].append(p)
+        corrected = OUT / "corrected-shards"
+        for shard_data in fixed:
+            dump(corrected / ("shard-%02d.json" % shard_data["shard"]), shard_data)
+        dump(OUT / "repairs.json", repairs)
+    aggregate(OUT / "corrected-shards")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["freeze", "validate", "build", "shard", "aggregate"])
+    parser.add_argument("mode", choices=["freeze", "validate", "build", "shard", "aggregate", "reanalyze"])
     parser.add_argument("--index", type=int)
     parser.add_argument("--binaries", type=Path, default=OUT)
     parser.add_argument("--input", type=Path, default=OUT)
@@ -348,6 +417,8 @@ def main():
     elif args.mode == "shard":
         assert args.index is not None and 0 <= args.index < PLAN["shards"]
         shard(args.index, args.binaries)
+    elif args.mode == "reanalyze":
+        reanalyze(args.input, args.binaries)
     else:
         aggregate(args.input)
 

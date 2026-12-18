@@ -29,6 +29,19 @@ class DiagnosticTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sweep.replay(self.fen, ["a1a8"])
 
+    def test_black_root_normalizes_white_relative_lab_scores(self):
+        board = sweep.chess.Board(self.fen).mirror()
+        move = sweep.chess.Move.from_uci("c7b7")
+        mirrored = sweep.chess.Move(sweep.chess.square_mirror(move.from_square),
+                                   sweep.chess.square_mirror(move.to_square)).uci()
+        row = {"id": "black", "best": mirrored, "score": -99999, "depth": 1,
+               "pv": [mirrored], "root": [], "stop": "depth"}
+        observed = sweep.observation(row, {"fen": board.fen(), "expectedMate": 1}, 1)
+        self.assertTrue(observed["referenceSignMate"])
+        self.assertTrue(observed["completeReferenceMatingPv"])
+        self.assertEqual(observed["scoreSideToMove"], 99999)
+        self.assertFalse(observed["wrongSignMate"])
+
     def test_comparison_handles_missing_results_explicitly(self):
         self.assertEqual(sweep.compare(5, 6), "later")
         self.assertEqual(sweep.compare(6, 5), "earlier")

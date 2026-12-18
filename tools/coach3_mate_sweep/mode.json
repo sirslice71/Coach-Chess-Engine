@@ -1,0 +1,6 @@
+{
+  "phase": "reanalyze",
+  "measurementRun": 50212806940,
+  "measurementCommit": "96e614661beab19187b3297a54c7c2faac84ab4d",
+  "reason": "Normalize White-relative lab scores for Black roots; reuse all valid raw observations. Repair only missing measurements with unchanged fixtures/binaries and larger process deadline."
+}

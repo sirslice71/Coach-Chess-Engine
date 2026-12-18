@@ -7,9 +7,10 @@ on:
       - .github/workflows/coach3-mate-sweep.yml
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: coach3-mate-sweep-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
   RUSTUP_TOOLCHAIN: "1.100.1"
   CARGO_BUILD_JOBS: "1"
@@ -22,6 +23,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       ready: ${{ steps.phase.outputs.ready }}
+      reanalyze: ${{ steps.phase.outputs.reanalyze }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,21 +41,27 @@ jobs:
       - id: phase
         name: Require committed fixtures before any Coach build or search
         run: |
-          if test -f tools/coach3_mate_sweep/fixtures.json; then
+          if test -f tools/coach3_mate_sweep/mode.json; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "reanalyze=true" >> "$GITHUB_OUTPUT"
+            python tools/coach3_mate_sweep/mate_sweep.py validate
+          elif test -f tools/coach3_mate_sweep/fixtures.json; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "reanalyze=false" >> "$GITHUB_OUTPUT"
             python tools/coach3_mate_sweep/mate_sweep.py validate
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "reanalyze=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Reference-only generation, no Coach builds
-        if: steps.phase.outputs.ready == 'false'
+        if: steps.phase.outputs.ready == 'false' && steps.phase.outputs.reanalyze == 'false'
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y stockfish
           python tools/coach3_mate_sweep/mate_sweep.py freeze
       - name: Preserve frozen candidates for a separate fixture commit
-        if: steps.phase.outputs.ready == 'false'
+        if: steps.phase.outputs.ready == 'false' && steps.phase.outputs.reanalyze == 'false'
         uses: actions/upload-artifact@v4
         with:
           name: mate-sweep-frozen-fixtures
@@ -157,5 +165,51 @@ jobs:
           path: |
             mate-sweep-artifacts/results.json
             mate-sweep-artifacts/summary.json
+          retention-days: 30
+          if-no-files-found: error
+
+  reanalyze:
+    needs: prepare
+    if: needs.prepare.outputs.reanalyze == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: git fetch --no-tags --depth=1 origin 293b65772ad1dd432a12aa3b2c05b0e0b6242d48
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test score conventions and frozen inputs
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python -m unittest discover -s tools/coach3_mate_sweep -p 'test_*.py'
+          python tools/coach3_mate_sweep/mate_sweep.py validate
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50212806940
+          github-token: ${{ github.token }}
+          pattern: mate-sweep-shard-*
+          path: mate-sweep-artifacts/original-shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 50212806940
+          github-token: ${{ github.token }}
+          name: mate-sweep-binaries
+          path: mate-sweep-artifacts/binaries
+      - name: Normalize recorded rows; repair only missing observations with identical tested binaries
+        run: python tools/coach3_mate_sweep/mate_sweep.py reanalyze --input mate-sweep-artifacts/original-shards --binaries mate-sweep-artifacts/binaries
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mate-sweep-normalized-results
+          path: |
+            mate-sweep-artifacts/results.json
+            mate-sweep-artifacts/summary.json
+            mate-sweep-artifacts/repairs.json
+            mate-sweep-artifacts/corrected-shards/*
           retention-days: 30
           if-no-files-found: error
