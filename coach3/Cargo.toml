@@ -27,6 +27,11 @@ path = "src/bin/coach2-search-lab.rs"
 required-features = ["coach2-search"]
 
 [[bin]]
+name = "coach4-nnue-check"
+path = "src/bin/coach4-nnue-check.rs"
+required-features = ["coach4-nnue"]
+
+[[bin]]
 name = "coach2-uci"
 path = "src/bin/coach2-uci.rs"
 required-features = ["coach2-search"]
@@ -41,6 +46,12 @@ coach2-search = ["coach2-eval"]
 # Pawn-structure correction history: a deliberate change from released 2.0.0,
 # off by default and never in the parity binaries.
 coach3-corrhist = ["coach2-search"]
+# Coach 4.0 NNUE evaluation: off by default and never in the parity or 3.0
+# release builds. With no EvalFile set, the hand-written evaluation is used.
+coach4-nnue = ["coach2-search"]
+# Builds the net named by the COACH4_EVALFILE environment variable into the
+# executable as the default EvalFile.
+coach4-nnue-embed = ["coach4-nnue"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

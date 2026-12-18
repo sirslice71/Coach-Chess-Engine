@@ -144,6 +144,19 @@ fn piece_index(piece: i8) -> usize {
     }
 }
 
+/// Coach2 piece code (either colour) to the cozy-chess piece type.
+#[cfg(feature = "coach4-nnue")]
+fn cozy_piece(code: i8) -> Piece {
+    match code.abs() {
+        PAWN => Piece::Pawn,
+        KNIGHT => Piece::Knight,
+        BISHOP => Piece::Bishop,
+        ROOK => Piece::Rook,
+        QUEEN => Piece::Queen,
+        _ => Piece::King,
+    }
+}
+
 fn js_piece(piece: Piece, color: Color) -> i8 {
     let code = match piece {
         Piece::Pawn => PAWN,
@@ -223,6 +236,10 @@ pub struct Pos {
     stack: Vec<State>,
     rep: Vec<u64>,
     moves_made: usize,
+    /// Coach 4.0 NNUE accumulators, one pair per entry of `stack`, kept only
+    /// while a network is attached.
+    #[cfg(feature = "coach4-nnue")]
+    nnue: Option<crate::nnue::NnueStack>,
 }
 
 #[derive(Debug)]
@@ -278,6 +295,8 @@ impl Pos {
             stack: vec![state],
             rep,
             moves_made: 0,
+            #[cfg(feature = "coach4-nnue")]
+            nnue: None,
         })
     }
 
@@ -645,12 +664,18 @@ impl Pos {
         }
         self.rep.push(next.hash);
         self.moves_made += 1;
+        #[cfg(feature = "coach4-nnue")]
+        self.nnue_make(mv, white, captured);
     }
 
     pub fn undo(&mut self) {
         self.stack.pop();
         self.rep.pop();
         self.moves_made -= 1;
+        #[cfg(feature = "coach4-nnue")]
+        if let Some(nnue) = self.nnue.as_mut() {
+            nnue.pop();
+        }
     }
 
     /// Coach2 `makeNullMove`: clears en passant, flips side, keeps the
@@ -668,10 +693,91 @@ impl Pos {
         next.hash ^= z.side;
         next.ep = -1;
         self.stack.push(next);
+        #[cfg(feature = "coach4-nnue")]
+        if let Some(nnue) = self.nnue.as_mut() {
+            nnue.push_copy();
+        }
     }
 
     pub fn undo_null(&mut self) {
         self.stack.pop();
+        #[cfg(feature = "coach4-nnue")]
+        if let Some(nnue) = self.nnue.as_mut() {
+            nnue.pop();
+        }
+    }
+
+    /// Attaches a network (or detaches with `None`) and computes the
+    /// accumulators of every position on the stack from scratch.
+    #[cfg(feature = "coach4-nnue")]
+    pub fn set_network(&mut self, net: Option<std::sync::Arc<crate::nnue::Network>>) {
+        self.nnue = net.map(|net| {
+            let mut stack = crate::nnue::NnueStack::new(net);
+            for state in &self.stack {
+                stack.push_refresh(&state.board);
+            }
+            stack
+        });
+    }
+
+    /// The kept accumulators, when a network is attached.
+    #[cfg(feature = "coach4-nnue")]
+    pub fn nnue(&self) -> Option<&crate::nnue::NnueStack> {
+        self.nnue.as_ref()
+    }
+
+    /// Side-to-move NNUE score of the current position, if a net is attached.
+    #[cfg(feature = "coach4-nnue")]
+    pub fn nnue_eval(&self) -> Option<i32> {
+        self.nnue
+            .as_ref()
+            .map(|n| n.evaluate(self.board().side_to_move()))
+    }
+
+    /// Incremental accumulator update for `mv`, already played on the top
+    /// state. `captured` is what stood on `mv.to` before the move.
+    #[cfg(feature = "coach4-nnue")]
+    fn nnue_make(&mut self, mv: &JsMove, white: bool, captured: i8) {
+        let Some(nnue) = self.nnue.as_mut() else {
+            return;
+        };
+        let (net, acc) = nnue.push_copy();
+        let us = if white { Color::White } else { Color::Black };
+        let them = !us;
+        // Coach2 squares are a8 = 0; the net's are a1 = 0.
+        let sq = |js: usize| js ^ 56;
+        let from = mv.from as usize;
+        let to = mv.to as usize;
+        let mover = cozy_piece(mv.piece);
+        if mv.is_promotion() {
+            net.sub(acc, us, mover, sq(from));
+            net.add(acc, us, cozy_piece(mv.promoted), sq(to));
+        } else {
+            net.sub_add(acc, us, mover, sq(from), sq(to));
+        }
+        if captured != EMPTY {
+            net.sub(acc, them, cozy_piece(captured), sq(to));
+        }
+        if mv.is_en_passant() {
+            let victim = if white { to + 8 } else { to - 8 };
+            net.sub(acc, them, Piece::Pawn, sq(victim));
+        }
+        if mv.is_castle() {
+            let (a, b) = if mv.flags & FLAG_CASTLE_KING != 0 {
+                (from + 3, from + 1)
+            } else {
+                (from - 4, from - 1)
+            };
+            net.sub_add(acc, us, Piece::Rook, sq(a), sq(b));
+        }
+        #[cfg(debug_assertions)]
+        {
+            let board = &self.stack.last().expect("state").board;
+            let nnue = self.nnue.as_ref().expect("nnue");
+            let mut fresh = vec![0i16; nnue.top().len()];
+            nnue.net.refresh(board, &mut fresh);
+            debug_assert_eq!(nnue.top(), &fresh[..], "NNUE accumulator drift");
+        }
     }
 
     /// Coach2 `repetitionCount()` over the released stack layout.

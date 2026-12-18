@@ -1,0 +1,14 @@
+[package]
+name = "coach4-bullet-check"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.87"
+license = "MIT"
+publish = false
+description = "Exports a test net through bullet and prints bullet-side reference evaluations"
+
+# bullet pinned to one reviewed commit (2026-11-27). Change it only on purpose:
+# the save format below must stay in step with coach3/src/nnue.rs.
+[dependencies]
+bullet = { git = "https://github.com/jw1912/bullet", rev = "d8a6bee2654fa47c2ac826a5562d72287d703016", package = "bullet_lib" }
+

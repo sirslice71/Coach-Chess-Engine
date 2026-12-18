@@ -11,6 +11,10 @@ pub mod fixtures;
 #[cfg(any(feature = "quiet-history", test))]
 mod history;
 pub mod lab;
+#[cfg(feature = "coach4-nnue")]
+pub mod nnue;
+#[cfg(feature = "coach4-nnue")]
+pub mod nnue_uci;
 #[cfg(any(feature = "lazy-ordering", test))]
 mod picker;
 pub mod position;

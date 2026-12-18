@@ -1,6 +1,6 @@
 # NNUE Roadmap (Coach 4.0)
 
-Status: plan only. Nothing here is built yet.
+Status: first build done on branch `coach4/nnue` (Dec 18): trainer, inference behind the `coach4-nnue` feature, checks and Windows scripts. See [../coach4/README.md](../coach4/README.md). The feature is named `coach4-nnue`, not `coach3-nnue`.
 Code drafts the user shared (Rust evaluator, Bullet trainer) and their review notes: [NNUE-DRAFTS.md](NNUE-DRAFTS.md).
 Recorded 2026-12-17 from a written plan the user shared (drafted by another AI assistant) and the user's own decisions. The assistant's claims below are unverified until checked; Claude's notes and disagreements are marked **Claude note**.
 

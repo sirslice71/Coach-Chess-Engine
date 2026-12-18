@@ -95,6 +95,10 @@ fn lmr_reduction(depth: i32, move_index: i32, pv_node: bool) -> i32 {
     (r - i32::from(pv_node)).max(0)
 }
 
+/// NNUE scores are clamped well inside the mate range.
+#[cfg(feature = "coach4-nnue")]
+const NNUE_SCORE_LIMIT: i32 = 20_000;
+
 pub fn qsearch_table_size_mb(hash_mb: usize) -> usize {
     (hash_mb / 4).clamp(1, 8)
 }
@@ -261,6 +265,9 @@ pub struct Search {
     pub virtual_clock: Option<VirtualClock>,
     #[cfg(feature = "coach3-corrhist")]
     corrhist: super::corrhist::CorrectionHistory,
+    /// Coach 4.0 network, attached to every position this search is given.
+    #[cfg(feature = "coach4-nnue")]
+    nnue: Option<std::sync::Arc<crate::nnue::Network>>,
 }
 
 impl Search {
@@ -282,13 +289,31 @@ impl Search {
         qtt.reset(true);
         #[cfg(feature = "coach3-corrhist")]
         let corrhist = std::mem::take(&mut self.corrhist);
+        #[cfg(feature = "coach4-nnue")]
+        let nnue = self.nnue.take();
         *self = Self::with_tables(pos, tt, qtt);
+        #[cfg(feature = "coach4-nnue")]
+        self.set_network(nnue);
         // Correction history learns across the moves of one game; only
         // `ucinewgame` clears it.
         #[cfg(feature = "coach3-corrhist")]
         {
             self.corrhist = corrhist;
         }
+    }
+
+    /// `setoption EvalFile`: use this network (or the hand-written
+    /// evaluation with `None`) from now on.
+    #[cfg(feature = "coach4-nnue")]
+    pub fn set_network(&mut self, net: Option<std::sync::Arc<crate::nnue::Network>>) {
+        self.pos.set_network(net.clone());
+        self.nnue = net;
+        self.eval_cache.iter_mut().for_each(|e| *e = None);
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    pub fn network(&self) -> Option<&std::sync::Arc<crate::nnue::Network>> {
+        self.nnue.as_ref()
     }
 
     /// `ucinewgame`: forget what correction history learned last game.
@@ -336,6 +361,8 @@ impl Search {
             virtual_clock: None,
             #[cfg(feature = "coach3-corrhist")]
             corrhist: super::corrhist::CorrectionHistory::new(),
+            #[cfg(feature = "coach4-nnue")]
+            nnue: None,
         }
     }
 
@@ -354,6 +381,13 @@ impl Search {
             if key == hash {
                 return score;
             }
+        }
+        #[cfg(feature = "coach4-nnue")]
+        if let Some(stm) = self.pos.nnue_eval() {
+            let stm = stm.clamp(-NNUE_SCORE_LIMIT, NNUE_SCORE_LIMIT);
+            let score = if self.pos.white_to_move() { stm } else { -stm };
+            self.eval_cache[index] = Some((hash, score));
+            return score;
         }
         let state = self.pos.state();
         let score =

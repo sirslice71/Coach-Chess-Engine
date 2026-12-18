@@ -130,8 +130,12 @@ fn clamp_int(value: &str, min: f64, max: f64) -> Option<f64> {
 impl UciSession {
     pub fn new(hash_mb: usize) -> Self {
         let pos = Pos::from_fen(START_FEN).expect("start position");
+        #[allow(unused_mut)]
+        let mut search = Search::new(pos, hash_mb);
+        #[cfg(feature = "coach4-nnue")]
+        search.set_network(crate::nnue_uci::default_network());
         Self {
-            search: Search::new(pos, hash_mb),
+            search,
             opening: Opening::new(),
             full_move_number: 1.0,
             clock: ClockSession::new(ClockSettings::default()),
@@ -211,10 +215,16 @@ impl UciSession {
                         "option name PlateauGateFloorSec type spin default {} min {PLATEAU_GATE_FLOOR_SEC_MIN} max {PLATEAU_GATE_FLOOR_SEC_MAX}",
                         s.plateau_gate_floor_sec
                     ),
+                    // EvalFile sits before TimeManagerV2, which tests expect
+                    // just above uciok.
+                    #[cfg(feature = "coach4-nnue")]
+                    format!("option name EvalFile type string default {}", crate::nnue_uci::default_name()),
                     "option name TimeManagerV2 type check default false".to_string(),
                     "uciok".to_string(),
                 ]
             }
+            #[cfg(feature = "coach4-nnue")]
+            "eval" => crate::nnue_uci::eval_lines(&self.search),
             "isready" => vec!["readyok".to_string()],
             "ucinewgame" => {
                 #[cfg(feature = "coach3-corrhist")]
@@ -381,6 +391,8 @@ impl UciSession {
                 _ => return rejected("TimeManagerV2"),
             },
             "Clear Hash" => self.search.clear_hash(),
+            #[cfg(feature = "coach4-nnue")]
+            "EvalFile" => return crate::nnue_uci::set_eval_file(&mut self.search, &value),
             "Telemetry" => self.telemetry = value.to_lowercase() == "true",
             _ => {}
         }
