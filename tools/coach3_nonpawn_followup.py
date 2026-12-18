@@ -120,7 +120,7 @@ for n in FEATURES:
     completed = run([str(bins[n])], input=("\n".join("\t".join(j) for j in jobs) + "\n").encode(),
                     capture_output=True, timeout=1800)
     if n in baseline_bins:
-        frozen = run([str(baseline_bins[n])], input=("\\n".join("\\t".join(j) for j in jobs) + "\\n").encode(),
+        frozen = run([str(baseline_bins[n])], input=("\n".join("\t".join(j) for j in jobs) + "\n").encode(),
                      capture_output=True, timeout=1800)
         assert frozen.stdout == completed.stdout, n + " frozen byte parity failed"
     rows = [json.loads(l) for l in completed.stdout.splitlines()]
@@ -139,14 +139,14 @@ for label, before, after in [
     ("no-main-correction", "static_eval = Some(self.corrected(raw));", "static_eval = Some(raw);"),
     ("no-razor", "&& depth <= RAZOR_MAX_DEPTH", "&& depth <= -1"),
     ("no-rfp", "&& depth == REVERSE_FUTILITY_DEPTH", "&& depth == -1"),
-    ("no-see", "if is_root\\n            || in_check", "if true\\n            || is_root\\n            || in_check"),
+    ("no-see", "if is_root\n            || in_check", "if true\n            || is_root\n            || in_check"),
 ]:
     ab = ROOT / (".nonpawn-ablation-" + label)
     shutil.copytree(SRC, ab, ignore=shutil.ignore_patterns("target", "artifacts", ".git"), dirs_exist_ok=True)
     assert before in original_search, label
     (ab / SEARCH).write_text(original_search.replace(before, after))
     exe = build(ab, label, FEATURES["full"])
-    row, _, _ = execute(exe, "\\t".join([label, sentinel[1], sentinel[2], "6"]))
+    row, _, _ = execute(exe, "\t".join([label, sentinel[1], sentinel[2], "6"]))
     item = {"ablation": label, **row, **validate(row, board_for(sentinel))}
     results["ablations"].append(item)
     print("ABLATION " + json.dumps(item), flush=True)
@@ -220,8 +220,10 @@ for f in fixtures:
     save("results.json", results)
 oracle.quit()
 save("summary.json", {"source": results["source"], "oracle": results["oracle"], "sentinelFen": results["sentinelFen"],
-     "sentinel": [{k: v for k, v in r.items() if k != "root"} for r in results["sentinel"]],\n     "mates": [{k: v for k, v in r.items() if k != "variants"} | {"variants": {n: {k: v for k, v in data.items() if k != "rows"} for n, data in r["variants"].items()}} for r in results["mates"]],
-     "ablations": [{k: v for k, v in r.items() if k != "root"} for r in results["ablations"]],\n     "corpusTotals": {n: {"nodes": sum(r["nodes"] for r in rows), "leafNodes": sum(r["leafNodes"] for r in rows),
+     "sentinel": [{k: v for k, v in r.items() if k != "root"} for r in results["sentinel"]],
+     "mates": [{k: v for k, v in r.items() if k != "variants"} | {"variants": {n: {k: v for k, v in data.items() if k != "rows"} for n, data in r["variants"].items()}} for r in results["mates"]],
+     "ablations": [{k: v for k, v in r.items() if k != "root"} for r in results["ablations"]],
+     "corpusTotals": {n: {"nodes": sum(r["nodes"] for r in rows), "leafNodes": sum(r["leafNodes"] for r in rows),
                         "changedFromPawn": sum(a["best"] != b["best"] for a, b in zip(results["corpus"]["pawn"], rows))}
                       for n, rows in results["corpus"].items()}})
 print("FOLLOWUP_SUMMARY " + (OUT / "summary.json").read_text().replace("\n", ""), flush=True)
