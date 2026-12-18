@@ -54,7 +54,7 @@ foreach ($line in Get-Content (Join-Path $windows "settings.cmd")) {
     if ($line -match '^\s*set\s+"([A-Z0-9_]+)=(.*)"\s*$') { $settings[$Matches[1]] = $Matches[2] }
 }
 $config = @{
-    tc = "10+0.1"; concurrency = "4"; max_pairs = "500"
+    tc = "10+0.1"; concurrency = "18"; max_pairs = "500"
     sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05"; stop_new_after = ""; threads = $settings["THREADS"]
 }
 $jobs = @()
@@ -76,6 +76,19 @@ foreach ($raw in Get-Content $Queue) {
     }
 }
 if (-not $jobs) { throw "queue.txt has no net lines." }
+
+# Match settings are read again before each match, so a change to tc,
+# concurrency, max_pairs or sprt in queue.txt applies from the next match.
+function Update-MatchConfig {
+    foreach ($raw in Get-Content $Queue) {
+        $line = ($raw -replace '#.*$', '').Trim()
+        if (-not $line) { continue }
+        $parts = $line -split '\s+'
+        if ($parts[0] -in @("tc", "concurrency", "max_pairs", "sprt")) {
+            $config[$parts[0]] = ($parts | Select-Object -Skip 1) -join " "
+        }
+    }
+}
 
 # ---- Keep the PC awake (released when this script ends) ----
 Add-Type -Namespace Coach -Name Power -MemberDefinition @'
@@ -320,6 +333,7 @@ try {
             Say "Another fastchess match is running; waiting for it to finish ..." Yellow
             Start-Sleep -Seconds 300
         }
+        Update-MatchConfig
         if (-not $best) {
             $best = Get-StartBest
             Say "Starting best net: $($best.Source)" Cyan

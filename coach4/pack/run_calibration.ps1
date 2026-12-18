@@ -3,13 +3,15 @@ Coach 4.0 calibration: Coach with its best net against open-source engines
 with published CCRL Blitz ratings, to estimate a CCRL-like rating.
 
 Opponents are listed in engines.txt (name, CCRL Blitz rating, the exe's file
-name pattern). Put each engine's Windows exe in coach4\engines (sub-folders
-are fine). Every engine plays 1 thread, Hash 16, the 8moves_v3 book in random
+name pattern, and "optional" for the strong ones). Put each engine's Windows
+exe in coach4\engines (sub-folders are fine). Opponents play weakest first.
+Once Coach scores under 10% against one, the stronger ones are skipped; an
+optional one plays only if Coach scored over 50% against the one before it. Every engine plays 1 thread, Hash 16, the 8moves_v3 book in random
 order, each opening with both colours, a fixed number of games per opponent.
 
-Run: RUN_CALIBRATION.cmd (10+0.1, about 2 hours) or RUN_CALIBRATION_60s.cmd
-(60+0.6, about 10 hours). No questions; run it again to resume.
-Options: -TC 10+0.1  -Games 200  -Concurrency 4  -Net <quantised.bin>
+Run: RUN_CALIBRATION.cmd (10+0.1, about 30 minutes) or RUN_CALIBRATION_60s.cmd
+(60+0.6, about 3 hours), 18 games at once. No questions; run it again to resume.
+Options: -TC 10+0.1  -Games 200  -Concurrency 18  -Net <quantised.bin>
          -FastChess <path>  -Book <path>  -SkipBuild
 
 The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt and
@@ -24,7 +26,7 @@ time, so treat the result as an estimate within the error shown and about
 param(
     [string]$TC = "10+0.1",
     [int]$Games = 200,
-    [int]$Concurrency = 4,
+    [int]$Concurrency = 18,
     [string]$Net = "",
     [string]$FastChess = "",
     [string]$Book = "",
@@ -64,14 +66,22 @@ foreach ($raw in Get-Content (Join-Path $here "engines.txt")) {
     $line = ($raw -replace '#.*$', '').Trim()
     if (-not $line) { continue }
     $f = $line -split '\s+'
-    $opponents += [pscustomobject]@{ Name = $f[0]; Rating = [double]$f[1]; Pattern = $f[2] }
+    $opponents += [pscustomobject]@{ Name = $f[0]; Rating = [double]$f[1]; Pattern = $f[2]
+        Optional = ($f.Count -ge 4 -and $f[3] -eq "optional") }
 }
+$opponents = @($opponents | Sort-Object Rating)
 $missing = @()
 foreach ($o in $opponents) {
-    $hit = Get-ChildItem -Path $enginesDir -Filter $o.Pattern -Recurse -File -ErrorAction SilentlyContinue |
-        Sort-Object FullName | Select-Object -First 1
+    # The pattern is matched against the file name first, then against the
+    # whole path (for zips whose exe has no version in its name).
+    $all = @(Get-ChildItem -Path $enginesDir -Filter *.exe -Recurse -File -ErrorAction SilentlyContinue)
+    $hit = $all | Where-Object { $_.Name -like $o.Pattern } | Sort-Object FullName | Select-Object -First 1
+    if (-not $hit) {
+        $hit = $all | Where-Object { $_.FullName -like ("*" + $o.Pattern) -and $_.Name -notmatch '^(createdump|unins)' } |
+            Sort-Object FullName | Select-Object -First 1
+    }
     if ($hit) { $o | Add-Member -NotePropertyName Exe -NotePropertyValue $hit.FullName }
-    else { $missing += "$($o.Name) ($($o.Pattern))" }
+    elseif (-not $o.Optional) { $missing += "$($o.Name) ($($o.Pattern))" }
 }
 if ($missing) { throw "Not found in ${enginesDir}: $($missing -join ', '). See engines.txt." }
 
@@ -96,6 +106,7 @@ if ($probe -notmatch "EvalFile .* loaded") { Write-Host $probe; throw "Coach did
 
 # Each opponent must answer uci.
 foreach ($o in $opponents) {
+    if (-not $o.Exe) { Write-Host "$($o.Name): not in coach4\engines (optional, skipped)" -ForegroundColor Gray; continue }
     $out = "uci`nisready`nquit`n" | & $o.Exe 2>&1 | Out-String
     if ($out -notmatch "uciok") { Write-Host $out; throw "$($o.Name) ($($o.Exe)) did not answer uci" }
     Write-Host "$($o.Name): $($o.Exe)" -ForegroundColor Green
@@ -104,15 +115,33 @@ foreach ($o in $opponents) {
 # ---- Matches ----
 $matchRoot = Join-Path $work "matches"
 $netTag = $netSha.Substring(0, 8)
+function Get-Score([string]$name) {
+    $summary = Join-Path $matchRoot ("calib_$($netTag)_vs_$($name)_$tcTag\SUMMARY.txt")
+    if (-not (Test-Path $summary)) { return $null }
+    $s = Get-Content $summary
+    if ($s[1] -match 'Games: (\d+), .* score ([\d.]+)%') {
+        return [pscustomobject]@{ Games = [int]$Matches[1]; Score = [double]::Parse($Matches[2], $inv) / 100.0 }
+    }
+    return $null
+}
+$previous = $null
+$skipped = @()
 foreach ($o in $opponents) {
+    if ($previous -and $previous.Score -lt 0.10) {
+        $skipped += "$($o.Name): skipped, Coach scored under 10% against $($previous.Name)"
+        continue
+    }
+    if ($o.Optional -and -not ($previous -and $previous.Score -gt 0.50)) {
+        $skipped += "$($o.Name): skipped (optional), Coach did not score over 50% against the one before"
+        continue
+    }
+    if (-not $o.Exe) { $skipped += "$($o.Name): skipped, not in coach4\engines"; continue }
     $tag = "calib_$($netTag)_vs_$($o.Name)"
-    $summary = Join-Path $matchRoot "$($tag)_$tcTag\SUMMARY.txt"
-    if (Test-Path $summary) {
-        $s = Get-Content $summary
-        if ($s[1] -match 'Games: (\d+),' -and [int]$Matches[1] -ge $Games) {
-            Write-Host "$($o.Name): already played." -ForegroundColor Gray
-            continue
-        }
+    $done = Get-Score $o.Name
+    if ($done -and $done.Games -ge $Games) {
+        Write-Host "$($o.Name): already played." -ForegroundColor Gray
+        $previous = [pscustomobject]@{ Name = $o.Name; Score = $done.Score }
+        continue
     }
     Write-Host ""
     Write-Host "Coach against $($o.Name) (CCRL Blitz $($o.Rating)), $Games games at $TC" -ForegroundColor Cyan
@@ -125,6 +154,12 @@ foreach ($o in $opponents) {
     $ErrorActionPreference = "Continue"
     & (Join-Path $here "run_pack.ps1") @packArgs
     $ErrorActionPreference = "Stop"
+    $done = Get-Score $o.Name
+    if (-not $done -or $done.Games -lt $Games) {
+        $skipped += "$($o.Name): match did not finish; run again to resume"
+        break
+    }
+    $previous = [pscustomobject]@{ Name = $o.Name; Score = $done.Score }
 }
 
 # ---- Rating estimate ----
@@ -152,7 +187,7 @@ $lines = @(
     "Net: $Net",
     "SHA-256: $netSha",
     "Control: $TC, 1 thread, Hash 16, 8moves_v3, $Games games per opponent, this PC.",
-    "Ratings: CCRL Blitz (2'+1"") list of 2026-12-12, single-CPU entries.",
+    "Ratings: CCRL Blitz (2'+1""), as listed in engines.txt.",
     ""
 )
 if ($rows) {
@@ -178,6 +213,7 @@ if ($rows) {
     if ($far) {
         $lines += "Scores above 90% or below 10% say little: add an opponent nearer Coach's level to engines.txt."
     }
+    if ($skipped) { $lines += ""; $lines += $skipped }
     $lines += "Limits: different hardware and a faster control than CCRL; engines scale differently"
     $lines += "with time, so allow about 50 to 100 Elo either way beyond the error above."
 } else {

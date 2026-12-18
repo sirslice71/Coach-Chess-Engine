@@ -145,7 +145,7 @@ project decision and would only be worth it for much wider nets.
 6. **Strength test.** Drag `quantised.bin` onto
    `coach4\pack\RUN_NNUE_PACK_10s.cmd`. It builds Coach with the net support
    and Coach v3.0.0 (from the tag) the same way, checks the net loads, then
-   plays 1,500 games at 10+0.1, 4 at once, with fastchess and 8moves_v3 like
+   plays 1,500 games at 10+0.1, 18 at once, with fastchess and 8moves_v3 like
    the 3.x packs. Over 50% passes, 48-50% is a near miss (run
    `RUN_NNUE_PACK_60s.cmd` the same way), under 48% is rejected. A stopped
    run resumes when you run it again with the same net.
@@ -206,10 +206,9 @@ whether it became the best).
 
 Default queue: two 512 nets of 160 superbatches (WDL 0.3 and 0.5), then a
 1024 net of 80 superbatches. Training takes about 1.5 hours each (from 23
-minutes for 40 superbatches at 512; the 1024 time is an estimate). A match
-that the SPRT decides early takes 15 to 40 minutes; one that runs to its
-1,000-game limit about 2 hours at 4 games at once. So about 6 hours in a
-typical night and up to about 10.
+minutes for 40 superbatches at 512; the 1024 time is an estimate). At 18
+games at once, a match takes a few minutes when the SPRT decides early and
+about 25 minutes at its 1,000-game limit. So about 5 to 6 hours in all.
 
 **Longer runs on one data file.** More superbatches read the same file more
 times (40 superbatches is roughly one pass over the January file; 160 about
@@ -226,7 +225,7 @@ Add the new file's name and SHA-256 to the release credits.
 
 `RUN_NET_VS_BEST_10s.cmd` and `RUN_NET_VS_BEST_60s.cmd` play a new net
 against the best net so far, both inside the same Coach engine, with the
-3.x pack rules (fastchess, 8moves_v3, Hash 16, 4 games at once). An SPRT
+3.x pack rules (fastchess, 8moves_v3, Hash 16, 18 games at once). An SPRT
 (elo0 0, elo1 10, 5% error each way) stops the match as soon as it
 decides, at most 1,500 games. The best net is kept in `pack\nets\` and
 named in `pack\BEST_NET.txt`; after a pass the script offers to make the
@@ -235,26 +234,34 @@ new net the best.
 ## Calibration against rated engines
 
 `pack\RUN_CALIBRATION.cmd` plays Coach with its best net (the newer of
-`trainer\overnight\BEST_NET.txt` and `pack\BEST_NET.txt`) against four
-open-source engines from the CCRL Blitz list of 2026-12-12, 200 games each
-at 10+0.1, 1 thread and Hash 16 for everyone, 8moves_v3, unattended and
-resumable. Opponents are in `pack\engines.txt`; put their Windows exes in
-`coach4\engines\`:
+`trainer\overnight\BEST_NET.txt` and `pack\BEST_NET.txt`) against
+open-source engines with CCRL Blitz ratings, weakest first, 200 games each at
+10+0.1, 1 thread and Hash 16 for everyone, 8moves_v3, unattended and
+resumable. Once Coach scores under 10% against one, the stronger ones are
+skipped; the two optional ones play only if Coach scored over 50% against
+the engine before. Opponents are in `pack\engines.txt`; unzip each into its
+own folder under `coach4\engines\`:
 
 | Engine | CCRL Blitz | Licence | File |
 | --- | --- | --- | --- |
-| byte-knight 4.0.0 | 2862 | GPL-3.0 | `byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe` from github.com/ptsouchlos/byte-knight/releases/tag/v4.0.0 |
-| Bit-Genie 9 | 3087 | GPL-3.0 | `Bit-Genie-9-modern.exe` from github.com/Aryan1508/Bit-Genie/releases/tag/v9 |
-| Simbelmyne 1.10.0 | 3237 | GPL-3.0 | the Windows x86-64-v3 exe from github.com/sroelants/simbelmyne/releases/latest |
-| Leorik 3.2 | 3489 | MIT | `Leorik.3.2.Windows.zip` from github.com/lithander/Leorik/releases/tag/3.2, unzipped |
+| Blunder 5.0.0 | 2080 | MIT | `blunder-5.0.0.zip` (github.com/deanmchris/blunder, tag v5.0.0) |
+| Blunder 7.2.0 | 2425 | MIT | `blunder-7.2.0.zip` (tag v7.2.0) |
+| Blunder 7.6.0 | 2631 | MIT | `blunder-7.6.0.zip` (tag v7.6.0) |
+| byte-knight 4.0.0 | 2862 | GPL-3.0 | `byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe` (github.com/ptsouchlos/byte-knight, tag v4.0.0) |
+| Bit-Genie 9 | 3087 | GPL-3.0 | `Bit-Genie-9-modern.exe` (github.com/Aryan1508/Bit-Genie, tag v9) |
+| Simbelmyne 1.10.0 (optional) | 3237 | GPL-3.0 | the Windows x86-64-v3 exe (github.com/sroelants/simbelmyne, latest release) |
+| Leorik 3.2 (optional) | 3489 | MIT | `Leorik.3.2.Windows.zip` (github.com/lithander/Leorik, tag 3.2) |
+
+Blunder's ratings are from its README's CCRL Blitz table; the others are
+from the CCRL Blitz list of 2026-12-12.
 
 `pack\calibration\CALIBRATION-RESULTS-10p01.txt` gets the score and Elo
 difference against each engine and a combined estimate with a 95% interval
-(maximum likelihood over all games). About 1.5 hours at 4 games at once;
-`RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 9 hours), closer to CCRL's
-2'+1". The estimate is on this PC at a faster control than CCRL, so allow
-about 50 to 100 Elo either way beyond the interval. If Coach scores over
-90% against most of them, add a stronger engine to `engines.txt`.
+(maximum likelihood over all games played). About 30 minutes at 18 games
+at once; `RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 3 hours), closer to
+CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
+allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are
+not Lichess ratings; Lichess bot ratings are on their own scale.
 
 ## What a 4.0 release needs
 
