@@ -1,5 +1,15 @@
 # Coach3: Start Here For A Takeover
 
+## Versioned Release-Prep Branch - HOLD
+
+This branch is codex/coach3.1-release-prep, based on frozen RC dca6839392a6521b7975cacc4c9b3629dd5a624d. It is not the RC branch, and is not authorized to change RC/main/codex/coach-3.0/v3.0.0, merge, tag or publish.
+
+Only package/lock version and the version identity expectation change to 3.1.0; runtime defaults and playing code remain the RC. No G2 or non-pawn corrhist. Prepared notes have only the three KS60 result placeholders. See RELEASE-PREP.md.
+
+Before any publication, inspect the release-prep workflow at this exact branch head and its coach31-release-ready artifact MANIFEST.json. It records version/UCI/hash/PGO/57-position parity and source/run provenance. The future publisher requires exact green CI and unchanged branch head; it refuses stale artifacts. No verification or publication may be inferred merely from the existence of this branch.
+
+Keep HOLD until KS 60+0.6 PASS AND Sir explicitly says to tag/publish. The publisher is inert without --publish plus --sir-approved; CI only self-tests/checks it with contents:read. One future command renders the actual KS60 values, creates annotated v3.1.0 at the exact tested source, and uploads the PGO exe and licence notices. No automatic goal continuation.
+
 ## Current Branch Override - 2026-12-18
 
 This is **codex/coach3.1-rc**, a scoped release-candidate HOLD branch from c9578b6a66c74c3d269db01d9be2b978589b0379, not authorization to continue work on codex/coach-3.0. The historical instructions below are retained only as prior-project context.

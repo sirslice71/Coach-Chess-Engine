@@ -37,6 +37,6 @@ The KS-on RC passed 215 full-suite tests; pawn-only and plain-parity builds each
 
 ## Download and Use
 
-Coach-3.1.0.exe is the Windows 64-bit PGO x86-64-v3 build (AVX2-class CPU required; no PEXT-specific build). It is a native executable, not the older Node.js engine. Select it as a UCI engine in your chess GUI. SHA-256 is recorded in the accompanying build manifest and publication output.
+Coach-3.1.0.exe is the Windows 64-bit PGO x86-64-v3 build (AVX2-class CPU required; no PEXT-specific build). It is a native executable, not the older Node.js engine. Select it as a UCI engine in your chess GUI. SHA-256 and build/source provenance are recorded in the release-prep artifact manifest; the publisher also prints the executable SHA-256.
 
 Thanks to Shallow Blue v2.0.0 for extensive early testing: https://github.com/GunshipPenguin/shallow-blue .

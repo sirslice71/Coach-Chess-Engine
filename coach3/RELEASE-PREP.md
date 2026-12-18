@@ -21,3 +21,5 @@ Without --publish it prints a plan and rendered notes only. --check verifies the
 Only after BOTH flags, the script verifies exact green CI/source/branch head, executable and note-template SHA-256, UCI 3.1.0 identity, 1,500 games and >50% score consistent with W-D-L. Then it creates annotated v3.1.0 at the manifest's exact source commit and the GitHub release with the PGO exe. It never pushes/merges a branch, moves an existing tag or overwrites an existing release. If a prior attempt created only the correct tag, it can resume the release step. If anything else changed, stop and rebuild/review.
 
 The CI workflow has contents:read only and never invokes --publish or --sir-approved. Preparing or checking the artifact is not publishing it.
+
+The future release also attaches the engine and cozy-chess licence notices. CI runs eight pure publisher safety tests, with no network writes, before checking the prepared artifact. No source version/evaluation tuning is bundled with this preparation.

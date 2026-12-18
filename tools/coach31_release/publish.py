@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 REPO = "sirslice71/Coach-Chess-Engine"
 VERSION = "3.1.0"
@@ -33,7 +34,8 @@ def validate_result(wins, draws, losses, score, elo):
     if not math.isfinite(score) or not 50 < score <= 100 or abs(calculated - score) > 0.0051:
         raise ValueError("KS must PASS above 50%, with score consistent with W-D-L")
     match = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)\s*\+/-\s*(\d+(?:\.\d+)?)", elo)
-    if not match or float(match[1]) <= 0 or float(match[2]) < 0:
+    if (not match or not all(math.isfinite(float(value)) for value in match.groups())
+            or float(match[1]) <= 0 or float(match[2]) < 0):
         raise ValueError("Elo needs a positive estimate and error margin, e.g. 20.0 +/- 14.0")
     return calculated
 
@@ -59,6 +61,9 @@ def artifact(folder):
         raise ValueError("Note template changed; rebuild/review first")
     if set(re.findall(r"\{\{[^}]+\}\}", notes.read_text())) != MARKERS:
         raise ValueError("Unexpected or missing note placeholders")
+    for name in ("LICENSE", "COZY-CHESS-LICENSE.txt"):
+        if hashlib.sha256((folder / name).read_bytes()).hexdigest() != manifest["licenseFiles"][name]:
+            raise ValueError("License notice missing or changed: " + name)
     observed = run([str(exe.resolve())], input="uci\nquit\n", timeout=30).stdout.splitlines()
     if "id name Coach3 3.1.0 (Coach2 port)" not in observed or "uciok" not in observed:
         raise ValueError("Wrong UCI identity or broken executable")
@@ -110,7 +115,8 @@ def publish(manifest, exe, notes, approved):
     with tempfile.TemporaryDirectory(prefix="coach31-publish-") as folder:
         path = Path(folder) / "notes.md"
         path.write_text(notes, encoding="utf-8")
-        done = run(["gh", "release", "create", TAG, str(exe.resolve()), "--repo", REPO,
+        done = run(["gh", "release", "create", TAG, str(exe.resolve()),
+                    str(exe.parent / "LICENSE"), str(exe.parent / "COZY-CHESS-LICENSE.txt"), "--repo", REPO,
                     "--verify-tag", "--title", "Coach 3.1.0", "--notes-file", str(path)])
         print(done.stdout)
     print("SHA-256: " + manifest["exeSha256"])
@@ -132,8 +138,38 @@ class PublisherChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             render("{{OTHER}}", 800, 200, 500, 60.0, "70.4 +/- 14.0")
     def test_no_approval_no_remote_write(self):
-        with self.assertRaises(ValueError):
-            publish({}, Path("unused"), "unused", False)
+        with patch(__name__ + ".gh_json") as remote:
+            with self.assertRaises(ValueError):
+                publish({}, Path("unused"), "unused", False)
+            remote.assert_not_called()
+
+    def test_failed_ci_and_moved_branch_block(self):
+        manifest = {"workflowRun": 1, "sourceCommit": "a" * 40}
+        for replies in [
+            [{"headSha": "a" * 40, "status": "completed", "conclusion": "failure"}],
+            [{"headSha": "a" * 40, "status": "completed", "conclusion": "success"},
+             {"commit": {"sha": "b" * 40}}],
+        ]:
+            with patch(__name__ + ".gh_json", side_effect=replies):
+                with self.assertRaises(ValueError):
+                    verify_green(manifest)
+
+    def test_existing_tag_is_never_moved(self):
+        manifest = {"sourceCommit": "a" * 40}
+        with patch(__name__ + ".verify_green"), patch(__name__ + ".existing_tag_target", return_value="b" * 40):
+            with patch("subprocess.run") as external:
+                with self.assertRaises(ValueError):
+                    publish(manifest, Path("unused"), "unused", True)
+                external.assert_not_called()
+
+    def test_existing_release_is_never_overwritten(self):
+        manifest = {"sourceCommit": "a" * 40}
+        done = subprocess.CompletedProcess([], 0, '{"url":"already exists"}', "")
+        with patch(__name__ + ".verify_green"), patch(__name__ + ".existing_tag_target", return_value="a" * 40):
+            with patch("subprocess.run", return_value=done), patch(__name__ + ".gh_json") as remote:
+                with self.assertRaises(ValueError):
+                    publish(manifest, Path("unused"), "unused", True)
+                remote.assert_not_called()
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

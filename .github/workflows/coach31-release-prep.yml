@@ -1,0 +1,76 @@
+name: Coach 3.1 release preparation only
+on:
+  push:
+    branches: [codex/coach3.1-release-prep]
+    paths:
+      - coach3/Cargo.toml
+      - coach3/Cargo.lock
+      - coach3/src/**
+      - coach3/tests/**
+      - coach3/Coach-3.1.0-release-notes.md
+      - tools/coach31_release/**
+      - .github/workflows/coach31-release-prep.yml
+permissions:
+  contents: read
+jobs:
+  prepare-only:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/coach3/target/release-prep-ci
+      RUSTFLAGS: ""
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: dca6839392a6521b7975cacc4c9b3629dd5a624d
+          path: .rc-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Pinned compiler driver and publisher safety tests (no remote writes)
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy --component llvm-tools-preview
+          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed' }
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Driver installation failed' }
+          python tools/coach31_release/publish.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Future-publisher safety tests failed' }
+      - name: Default verification and full unfiltered off-feature suites
+        shell: pwsh
+        run: |
+          .\coach3\scripts\verify.ps1
+          Push-Location coach3
+          try {
+            foreach ($feature in @('coach3-corrhist','coach2-search')) {
+              cargo test --release --locked --no-default-features --features $feature
+              if ($LASTEXITCODE -ne 0) { throw "Full off-feature suite failed: $feature" }
+              cargo clippy --all-targets --locked --no-default-features --features $feature -- -D warnings
+              if ($LASTEXITCODE -ne 0) { throw "Off-feature lint failed: $feature" }
+            }
+            cargo test --release --locked --no-default-features
+            if ($LASTEXITCODE -ne 0) { throw 'Bare full suite failed' }
+          } finally { Pop-Location }
+      - name: Build versioned PGO and prove 57-position playing equality to frozen RC
+        shell: pwsh
+        run: |
+          python tools/coach31_release/build_ready.py
+          if ($LASTEXITCODE -ne 0) { throw 'Release preparation verification failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach31-release-ready
+          path: |
+            release-prep-output/coach31-release-ready.zip
+            release-prep-output/*-57.jsonl
+          retention-days: 30
+          if-no-files-found: error
