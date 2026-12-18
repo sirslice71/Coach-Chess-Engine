@@ -439,7 +439,9 @@ impl Search {
     fn check_deadline(&self) -> Result<(), Timeout> {
         match self.deadline {
             Some(deadline)
-                if (self.time_manager_v2 || self.clock_lead_extension || self.stats.nodes & 1023 == 0)
+                if (self.time_manager_v2
+                    || self.clock_lead_extension
+                    || self.stats.nodes & 1023 == 0)
                     && self.clock_ms() >= deadline =>
             {
                 Err(Timeout)
@@ -635,7 +637,10 @@ impl Search {
             let best_score = iteration.score;
             result = Some(iteration);
             if self.soft_deadline.is_some() && best_key.is_some() {
-                if self.clock_lead_extension && stability_best_key.is_some() && best_key != stability_best_key {
+                if self.clock_lead_extension
+                    && stability_best_key.is_some()
+                    && best_key != stability_best_key
+                {
                     lead_changed_depth = depth;
                 }
                 if best_key == stability_best_key {
@@ -698,7 +703,8 @@ impl Search {
                         ));
                     }
                 }
-                let lead_unstable = self.clock_lead_extension && depth >= 3
+                let lead_unstable = self.clock_lead_extension
+                    && depth >= 3
                     && super::clock::clock_lead_unstable(
                         lead_changed_depth > 0 && depth - lead_changed_depth <= 1,
                         stability_prev_score,
@@ -756,8 +762,12 @@ impl Search {
                 if completed_depth >= ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH
                     && previous_plateau_key == best_key
                 {
-                    if (!lead_defer_plateau || self.soft_deadline.is_some_and(|soft| self.clock_ms() >= soft))
-                        && self.plateau_gate_allows_stop(options, prev_iter_score, best_score) {
+                    if (!lead_defer_plateau
+                        || self
+                            .soft_deadline
+                            .is_some_and(|soft| self.clock_ms() >= soft))
+                        && self.plateau_gate_allows_stop(options, prev_iter_score, best_score)
+                    {
                         stop_reason = "plateau";
                         break;
                     }
@@ -1173,7 +1183,8 @@ impl Search {
         // a new table holds, instead of allocating and filling it again.
         let mut spare: Option<(Table, Table)> = None;
         for row in &tied {
-            if (self.time_manager_v2 || self.clock_lead_extension) && self.check_deadline().is_err() {
+            if (self.time_manager_v2 || self.clock_lead_extension) && self.check_deadline().is_err()
+            {
                 return result;
             }
             let saved = if isolated {
@@ -2150,17 +2161,21 @@ mod time_manager_v2_tests {
     }
 }
 
-
 #[cfg(test)]
 mod clock_lead_search_tests {
     use super::*;
     #[test]
     fn option_on_polls_inside_the_unchanged_hard_deadline() {
         let mut search = Search::new(Pos::startpos(), 16);
-        search.virtual_clock = Some(VirtualClock { base_ms: 0.0, ms_per_node: 0.5 });
+        search.virtual_clock = Some(VirtualClock {
+            base_ms: 0.0,
+            ms_per_node: 0.5,
+        });
         let options = Options {
-            deadline_ms: Some(15.0), soft_deadline_ms: Some(5.0),
-            clock_lead_extension: true, ..Options::default()
+            deadline_ms: Some(15.0),
+            soft_deadline_ms: Some(5.0),
+            clock_lead_extension: true,
+            ..Options::default()
         };
         let result = search.best_move(64, &options);
         assert!(result.elapsed_ms <= 16.0, "{result:?}");

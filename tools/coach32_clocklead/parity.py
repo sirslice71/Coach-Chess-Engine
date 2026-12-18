@@ -84,7 +84,7 @@ def main():
                 fields = lambda row: {"bestmove": row["best"], "score": row["score"],
                                       "nodes": row["nodes"], "pv": row["pv"]}
                 assert fields(rc) == fields(off)
-                proof37.append({"id": rc["id"], "rc": fields(rc), "g2Off": fields(off)})
+                proof37.append({"id": rc["id"], "rc": fields(rc), "clockLeadOff": fields(off)})
         records.append({"pack": name, "rows": len(right.splitlines()), "byteIdentical": True,
                         "inputSha256": sha(payload), "outputSha256": sha(right)})
     stream = []
@@ -148,10 +148,10 @@ def main():
     assert rc57 == off57
     field_proof = {"rcBase": "8be187e301062810d0acd5d743971f54d37ff70b",
                    "source": run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
-                   "buildFeatures": BUILD_FEATURES, "g2Off": True, "kingSafetyOn": True,
+                   "buildFeatures": BUILD_FEATURES, "clockLeadOff": True, "kingSafetyOn": True,
                    "fields": ["bestmove", "score", "nodes", "pv"],
                    "search37": proof37,
-                   "rc57": [{"id": a["id"], "rc": a, "g2Off": b} for a, b in zip(rc57, off57, strict=True)]}
+                   "rc57": [{"id": a["id"], "rc": a, "clockLeadOff": b} for a, b in zip(rc57, off57, strict=True)]}
     assert len(proof37) == 37
     (OUT / "required37-and-rc57-proof.json").write_text(json.dumps(field_proof, indent=2) + "\n")
     for row in proof37:
@@ -160,7 +160,7 @@ def main():
         print("CLOCKLEAD_OFF_57_ROW " + json.dumps(row), flush=True)
     print("CLOCKLEAD_OFF_REQUIRED_PROOF " + json.dumps({"rcBase": field_proof["rcBase"], "source": field_proof["source"],
           "buildFeatures": BUILD_FEATURES, "search37": 37, "rc57": 57, "differentRows": 0,
-          "wholeOutputByteIdentical": True, "g2Off": True, "kingSafetyOn": True}), flush=True)
+          "wholeOutputByteIdentical": True, "clockLeadOff": True, "kingSafetyOn": True}), flush=True)
     best = [line.split()[1] for line in right.decode().splitlines() if line.startswith("bestmove ")]
     assert len(best) == 57
     for (ident, board), move in zip(cases, best):
@@ -168,7 +168,7 @@ def main():
     records.append({"pack": "rc57-depth10", "rows": 57, "byteIdentical": True,
                     "inputSha256": sha(payload), "outputSha256": sha(right)})
     result = {"source": run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
-              "rcBase": "8be187e301062810d0acd5d743971f54d37ff70b", "feature": "corrhist-mateguard-medium OFF",
+              "rcBase": "8be187e301062810d0acd5d743971f54d37ff70b", "feature": "ClockLeadExtension OFF",
               "packs": records, "clockPolicy": "UCI virtual driver: base0ms + nodes*0.1ms; no wall-clock normalization"}
     (OUT / "disabled-parity.json").write_text(json.dumps(result, indent=2) + "\n")
     print("CLOCKLEAD_DISABLED_PARITY " + json.dumps(result), flush=True)

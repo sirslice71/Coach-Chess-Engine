@@ -898,35 +898,57 @@ mod time_v2_tests {
     }
 }
 
-
 /// Inputs stay in milliseconds; this gate never changes the allocation or hard budget.
 pub fn clock_lead_eligible(white: bool, fullmove: f64, tokens: &[&str]) -> bool {
     let field = |name: &str| {
-        tokens.iter().position(|t| *t == name).and_then(|i| tokens.get(i + 1))
+        tokens
+            .iter()
+            .position(|t| *t == name)
+            .and_then(|i| tokens.get(i + 1))
             .and_then(|s| js_parse_int(s))
     };
-    let Some(own) = field(if white { "wtime" } else { "btime" }) else { return false; };
-    let Some(other) = field(if white { "btime" } else { "wtime" }) else { return false; };
+    let Some(own) = field(if white { "wtime" } else { "btime" }) else {
+        return false;
+    };
+    let Some(other) = field(if white { "btime" } else { "wtime" }) else {
+        return false;
+    };
     let winc = field("winc").unwrap_or(0.0);
     let binc = field("binc").unwrap_or(0.0);
-    fullmove.is_finite() && fullmove >= 13.0
-        && own.is_finite() && other.is_finite()
-        && winc.is_finite() && binc.is_finite() && winc >= 0.0 && binc >= 0.0
-        && own >= 5000.0 && other > 0.0
+    fullmove.is_finite()
+        && fullmove >= 13.0
+        && own.is_finite()
+        && other.is_finite()
+        && winc.is_finite()
+        && binc.is_finite()
+        && winc >= 0.0
+        && binc >= 0.0
+        && own >= 5000.0
+        && other > 0.0
         && own - other >= 1000.0_f64.max(0.20 * own)
 }
 
-pub(crate) fn clock_lead_unstable(changed_recently: bool, previous: Option<i32>, score: i32) -> bool {
-    changed_recently || previous.is_some_and(|p| {
-        p.abs() < super::tt::MATE_THRESHOLD && score.abs() < super::tt::MATE_THRESHOLD
-            && p.saturating_sub(score) >= 20
-    })
+pub(crate) fn clock_lead_unstable(
+    changed_recently: bool,
+    previous: Option<i32>,
+    score: i32,
+) -> bool {
+    if score.abs() >= super::tt::MATE_THRESHOLD {
+        return false;
+    }
+    changed_recently
+        || previous.is_some_and(|p| {
+            p.abs() < super::tt::MATE_THRESHOLD
+                && score.abs() < super::tt::MATE_THRESHOLD
+                && p.saturating_sub(score) >= 20
+        })
 }
 
 /// Extend the existing soft span by 25%, never compound or exceed the old hard deadline.
 pub(crate) fn clock_lead_soft(start: f64, soft: f64, hard: f64) -> f64 {
     let cap = start + (hard - start).max(0.0) * 0.95;
-    soft.max((start + (soft - start).max(0.0) * 1.25).min(cap)).min(hard)
+    soft.max((start + (soft - start).max(0.0) * 1.25).min(cap))
+        .min(hard)
 }
 
 #[cfg(test)]
@@ -943,7 +965,11 @@ mod clock_lead_tests {
             assert!(eligible(true, 13.0, &go));
             assert!(!eligible(false, 13.0, &go));
         }
-        assert!(eligible(false, 20.0, "go wtime 40000 btime 100000 winc 2000 binc 1000"));
+        assert!(eligible(
+            false,
+            20.0,
+            "go wtime 40000 btime 100000 winc 2000 binc 1000"
+        ));
         for go in [
             "go wtime 4999 btime 1000 winc 600 binc 600",
             "go wtime 60000 btime 59000 winc 600 binc 600",
@@ -951,7 +977,9 @@ mod clock_lead_tests {
             "go wtime 60000 btime -1",
             "go wtime 60000",
             "go wtime 60000 btime 20000 winc -1",
-        ] { assert!(!eligible(true, 20.0, go), "{go}"); }
+        ] {
+            assert!(!eligible(true, 20.0, go), "{go}");
+        }
         assert!(eligible(true, 13.0, "go wtime 5000 btime 4000"));
         assert!(eligible(true, 13.0, "go wtime 60000 btime 48000"));
         assert!(!eligible(true, 13.0, "go wtime 60000 btime 48001"));

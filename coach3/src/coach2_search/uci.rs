@@ -510,14 +510,21 @@ impl UciSession {
                 let (depth, mut options) = plan.search(start, &settings).expect("searchable plan");
                 options.clock_lead_extension = self.clock_lead_extension
                     && matches!(plan, GoPlan::Clock { .. })
-                    && super::clock::clock_lead_eligible(self.search.pos.white_to_move(), self.full_move_number, tokens);
+                    && super::clock::clock_lead_eligible(
+                        self.search.pos.white_to_move(),
+                        self.full_move_number,
+                        tokens,
+                    );
                 Some(self.search.best_move(depth, &options))
             }
         };
         let mut lines = self.report(result.as_ref(), timing.as_ref());
         if self.telemetry && self.clock_lead_extension {
-            let detail = format!("info string clocklead extensions {} finalsoft {}",
-                self.search.clock_lead_extensions, telemetry_ms(self.search.clock_lead_final_soft_ms));
+            let detail = format!(
+                "info string clocklead extensions {} finalsoft {}",
+                self.search.clock_lead_extensions,
+                telemetry_ms(self.search.clock_lead_final_soft_ms)
+            );
             let at = lines.len().saturating_sub(1);
             lines.insert(at, detail);
         }
@@ -973,7 +980,6 @@ mod printed_line_tests {
     }
 }
 
-
 #[cfg(test)]
 mod clock_lead_option_tests {
     use super::*;
@@ -982,9 +988,14 @@ mod clock_lead_option_tests {
         let mut a = UciSession::new(16);
         let mut b = UciSession::new(16);
         assert!(!a.clock_lead_extension);
-        assert!(a.handle_line("uci").iter().any(|s| s == "option name ClockLeadExtension type check default false"));
-        assert_eq!(a.handle_line("setoption name ClockLeadExtension value yes"),
-            ["info string ClockLeadExtension rejected: yes"]);
+        assert!(a
+            .handle_line("uci")
+            .iter()
+            .any(|s| s == "option name ClockLeadExtension type check default false"));
+        assert_eq!(
+            a.handle_line("setoption name ClockLeadExtension value yes"),
+            ["info string ClockLeadExtension rejected: yes"]
+        );
         b.handle_line("setoption name ClockLeadExtension value TRUE");
         assert!(b.clock_lead_extension);
         for s in [&mut a, &mut b] {
