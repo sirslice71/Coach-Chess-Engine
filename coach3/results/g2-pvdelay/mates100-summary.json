@@ -1,0 +1,2502 @@
+[
+  {
+    "id": "sentinel-mate-6-2",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-009",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-019",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-029",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-039",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-049",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-059",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-069",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-079",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-089",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "sentinel-hist-g11_20",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-010",
+    "variants": {
+      "off": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-020",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-030",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-040",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-050",
+    "variants": {
+      "off": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-060",
+    "variants": {
+      "off": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-070",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-080",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-090",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-001",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-011",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-021",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-031",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-041",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-051",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-061",
+    "variants": {
+      "off": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-071",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-081",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-091",
+    "variants": {
+      "off": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-002",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-012",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-022",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-032",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-042",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-052",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-062",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-072",
+    "variants": {
+      "off": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-082",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-092",
+    "variants": {
+      "off": {
+        "firstMateDepth": 13,
+        "firstCompletePvDepth": 15,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 14,
+        "firstCompletePvDepth": 14,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 13,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 13,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-003",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-013",
+    "variants": {
+      "off": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-023",
+    "variants": {
+      "off": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-033",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-043",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-053",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-063",
+    "variants": {
+      "off": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-073",
+    "variants": {
+      "off": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-083",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-093",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-004",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-014",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-024",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-034",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-044",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-054",
+    "variants": {
+      "off": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-064",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-074",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-084",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-094",
+    "variants": {
+      "off": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-005",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-015",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-025",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-035",
+    "variants": {
+      "off": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 1,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-045",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-055",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-065",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-075",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-085",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-095",
+    "variants": {
+      "off": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-006",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-016",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-026",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 12,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-036",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-046",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-056",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-066",
+    "variants": {
+      "off": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-076",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-086",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-096",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-007",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-017",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-027",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 3,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-037",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-047",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-057",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-067",
+    "variants": {
+      "off": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-077",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-087",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 10,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-097",
+    "variants": {
+      "off": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 13,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-008",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 6,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-018",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 10,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-028",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 5,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-038",
+    "variants": {
+      "off": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 3,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-048",
+    "variants": {
+      "off": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 2,
+        "firstCompletePvDepth": 4,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-058",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-068",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 8,
+        "firstCompletePvDepth": 8,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-078",
+    "variants": {
+      "off": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 7,
+        "firstCompletePvDepth": 7,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-088",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 9,
+        "completeMeasurement": true
+      }
+    }
+  },
+  {
+    "id": "mixed-098",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 11,
+        "completeMeasurement": true
+      }
+    }
+  }
+]

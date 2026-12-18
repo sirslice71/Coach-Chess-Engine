@@ -1,0 +1,107 @@
+{
+  "counts": {
+    "mates100": {
+      "pawnVsOff": {
+        "firstMateDepth": {
+          "later": 9,
+          "equal": 86,
+          "earlier": 5
+        },
+        "firstCompletePvDepth": {
+          "equal": 84,
+          "earlier": 7,
+          "later": 9
+        }
+      },
+      "g2VsOff": {
+        "firstMateDepth": {
+          "equal": 100
+        },
+        "firstCompletePvDepth": {
+          "equal": 98,
+          "earlier": 2
+        }
+      },
+      "candidateVsOff": {
+        "firstMateDepth": {
+          "equal": 100
+        },
+        "firstCompletePvDepth": {
+          "equal": 98,
+          "earlier": 2
+        }
+      },
+      "candidateVsG2": {
+        "firstMateDepth": {
+          "equal": 100
+        },
+        "firstCompletePvDepth": {
+          "equal": 100
+        }
+      },
+      "seconds": {
+        "off": 194.53,
+        "pawn": 197.532,
+        "g2": 144.25,
+        "candidate": 144.202
+      },
+      "candidateTimeChangePercent": -0.033275563258228225
+    },
+    "corpus37": {
+      "pawnVsOff": {
+        "firstMateDepth": {
+          "neither": 29,
+          "equal": 7,
+          "later": 1
+        },
+        "firstCompletePvDepth": {
+          "neither": 29,
+          "equal": 6,
+          "later": 2
+        }
+      },
+      "g2VsOff": {
+        "firstMateDepth": {
+          "neither": 29,
+          "equal": 8
+        },
+        "firstCompletePvDepth": {
+          "neither": 29,
+          "equal": 8
+        }
+      },
+      "candidateVsOff": {
+        "firstMateDepth": {
+          "neither": 29,
+          "equal": 8
+        },
+        "firstCompletePvDepth": {
+          "neither": 29,
+          "equal": 7,
+          "pawn_missing": 1
+        }
+      },
+      "candidateVsG2": {
+        "firstMateDepth": {
+          "neither": 29,
+          "equal": 8
+        },
+        "firstCompletePvDepth": {
+          "neither": 29,
+          "equal": 7,
+          "pawn_missing": 1
+        }
+      },
+      "seconds": {
+        "off": 286.1780002189996,
+        "pawn": 289.9543255179993,
+        "g2": 288.3228534589998,
+        "candidate": 295.35550691599985
+      },
+      "candidateTimeChangePercent": 2.439159217741338
+    }
+  },
+  "incomplete": [],
+  "timingWarning": "One sequential paired corpus timing including process startup and search-to-event work; descriptive and scheduling-sensitive, not a speed confidence interval.",
+  "mateFixturesSha256": "54dd3dad180fd4e955a60e3c913d12845b664285d9be04a6a077e1afe36730b8"
+}

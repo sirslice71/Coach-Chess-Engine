@@ -1,0 +1,927 @@
+[
+  {
+    "id": "start-d6",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.43810374200001
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.304042604999921
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.348033239000017
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.425947698000044
+      }
+    }
+  },
+  {
+    "id": "hist-g11_3",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.3249052689999985
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.616306308000077
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.297532185999984
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.337672192999918
+      }
+    }
+  },
+  {
+    "id": "hist-g11_7",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 20.480785754999914
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "seconds": 16.935881491999993
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 20.63343210499994
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 20.700794667999986
+      }
+    }
+  },
+  {
+    "id": "hist-g11_11",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.6963561439998784
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.043666596999799
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.9611240020001333
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.263502831000096
+      }
+    }
+  },
+  {
+    "id": "hist-g11_15",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.764113133999842
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.658038307000027
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.668534829999885
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.682701694000002
+      }
+    }
+  },
+  {
+    "id": "hist-g11_19",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.500457122000057
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.578101395999909
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.233334204999892
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.50320212999992
+      }
+    }
+  },
+  {
+    "id": "hist-g11_23",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.90011632199986
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.031354114999942
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.037495803000013
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.034747720000098
+      }
+    }
+  },
+  {
+    "id": "end-e4",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.511235749999969
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.865905675999954
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.77188020799997
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 9.159939356999928
+      }
+    }
+  },
+  {
+    "id": "end-e9",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.7152123999999844
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.7404525829999784
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.6830799460000776
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.7694440779999923
+      }
+    }
+  },
+  {
+    "id": "end-e13",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.091701266999962
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.375233725999806
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.149713874999918
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.202440777999925
+      }
+    }
+  },
+  {
+    "id": "hist-g11_2",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.735786656000009
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.309162553
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.339538691999998
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.32640972099999
+      }
+    }
+  },
+  {
+    "id": "hist-g11_6",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.391445648000015
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.042996400999982
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.177048799000005
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.197905707000032
+      }
+    }
+  },
+  {
+    "id": "hist-g11_10",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.21060883200002
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.543673694999981
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.435914716999989
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.466849081999982
+      }
+    }
+  },
+  {
+    "id": "hist-g11_14",
+    "variants": {
+      "off": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "seconds": 36.02656765200001
+      },
+      "pawn": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "seconds": 35.220774897999945
+      },
+      "g2": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "seconds": 36.36242022300004
+      },
+      "candidate": {
+        "firstMateDepth": 5,
+        "firstCompletePvDepth": 6,
+        "seconds": 36.90790464700001
+      }
+    }
+  },
+  {
+    "id": "hist-g11_18",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.021277715999872
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.687000022999939
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.654301190000012
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.678105568000035
+      }
+    }
+  },
+  {
+    "id": "hist-g11_22",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.835124941000117
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 7.95136056900003
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.033745228999976
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.103961212000002
+      }
+    }
+  },
+  {
+    "id": "end-e3",
+    "variants": {
+      "off": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "seconds": 8.329742968999824
+      },
+      "pawn": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "seconds": 7.798253081999974
+      },
+      "g2": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "seconds": 8.230233577999854
+      },
+      "candidate": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 12,
+        "seconds": 7.890720396999939
+      }
+    }
+  },
+  {
+    "id": "end-e8",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.56961980900013
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.595934888999977
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.601675058999945
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.605035665000116
+      }
+    }
+  },
+  {
+    "id": "end-e12",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.602792430000079
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.252898709000021
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.594038381000075
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.7336128550001035
+      }
+    }
+  },
+  {
+    "id": "hist-g11_1",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.71112437
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.570020703999987
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.562864725999994
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.557634280000016
+      }
+    }
+  },
+  {
+    "id": "hist-g11_5",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.209884160999991
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.701796779000013
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.726166556999971
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.877435104999961
+      }
+    }
+  },
+  {
+    "id": "hist-g11_9",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 9.204176989000004
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 15.874454639999996
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 9.088472837000012
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 13.822458686000004
+      }
+    }
+  },
+  {
+    "id": "hist-g11_13",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.990493078
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.880909917999986
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.952200674999972
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.744800522999952
+      }
+    }
+  },
+  {
+    "id": "hist-g11_17",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 8.825459308000035
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 9.28589358100001
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 9.271416713999969
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 9.355736390000004
+      }
+    }
+  },
+  {
+    "id": "hist-g11_21",
+    "variants": {
+      "off": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 6,
+        "seconds": 11.160054194000026
+      },
+      "pawn": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 6,
+        "seconds": 11.052393335999966
+      },
+      "g2": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 6,
+        "seconds": 11.072411347000042
+      },
+      "candidate": {
+        "firstMateDepth": 4,
+        "firstCompletePvDepth": 6,
+        "seconds": 11.186698478999972
+      }
+    }
+  },
+  {
+    "id": "end-e2",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.207102669999983
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 4.8414319930000715
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.2159196670000085
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.25459151900003
+      }
+    }
+  },
+  {
+    "id": "end-e6",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 10.185034847999987
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 10.029202701000031
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 10.140735733000042
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 7,
+        "seconds": 10.314728938999963
+      }
+    }
+  },
+  {
+    "id": "end-e11",
+    "variants": {
+      "off": {
+        "firstMateDepth": 12,
+        "firstCompletePvDepth": 12,
+        "seconds": 17.866681128000096
+      },
+      "pawn": {
+        "firstMateDepth": 12,
+        "firstCompletePvDepth": 12,
+        "seconds": 18.048922224999956
+      },
+      "g2": {
+        "firstMateDepth": 12,
+        "firstCompletePvDepth": 12,
+        "seconds": 17.801664920000007
+      },
+      "candidate": {
+        "firstMateDepth": 12,
+        "firstCompletePvDepth": null,
+        "seconds": 17.334998541000004
+      }
+    }
+  },
+  {
+    "id": "hist-g11_0",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.190005680999988
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.124262900000005
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.160204351999994
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 5.095164872999973
+      }
+    }
+  },
+  {
+    "id": "hist-g11_4",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.9362262950000115
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.514931421999989
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.592706776000014
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 6.562616875000018
+      }
+    }
+  },
+  {
+    "id": "hist-g11_8",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.571199210999964
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.4557550910000145
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.453217529999989
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.442665833999996
+      }
+    }
+  },
+  {
+    "id": "hist-g11_12",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 2.554391045999978
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 2.64876267599999
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 2.5655589960000498
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 2.5657999509999456
+      }
+    }
+  },
+  {
+    "id": "hist-g11_16",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.1376690079999605
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.251506073999934
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.265310587000016
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.2604376480000212
+      }
+    }
+  },
+  {
+    "id": "hist-g11_20",
+    "variants": {
+      "off": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "seconds": 4.846582501
+      },
+      "pawn": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "seconds": 4.854385169999972
+      },
+      "g2": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "seconds": 4.848170865000014
+      },
+      "candidate": {
+        "firstMateDepth": 6,
+        "firstCompletePvDepth": 8,
+        "seconds": 4.845065062999993
+      }
+    }
+  },
+  {
+    "id": "end-e1",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.2737619660000234
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.2960794240000553
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.1510191169999757
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.136301120999974
+      }
+    }
+  },
+  {
+    "id": "end-e5",
+    "variants": {
+      "off": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.3072483630000136
+      },
+      "pawn": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 2.859349793000007
+      },
+      "g2": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.3243404750000423
+      },
+      "candidate": {
+        "firstMateDepth": null,
+        "firstCompletePvDepth": null,
+        "seconds": 3.312072139999941
+      }
+    }
+  },
+  {
+    "id": "end-e10",
+    "variants": {
+      "off": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 7,
+        "seconds": 9.854951844000027
+      },
+      "pawn": {
+        "firstMateDepth": 11,
+        "firstCompletePvDepth": 11,
+        "seconds": 9.113229467000025
+      },
+      "g2": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 7,
+        "seconds": 9.917395317999961
+      },
+      "candidate": {
+        "firstMateDepth": 9,
+        "firstCompletePvDepth": 7,
+        "seconds": 10.69540294799998
+      }
+    }
+  }
+]
