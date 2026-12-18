@@ -1,0 +1,49 @@
+name: Coach4 KS fallback merge gates
+on:
+  push:
+    branches: [codex/coach4-ks-merge]
+    paths: [coach3/**, coach4/ks-merge/**, .github/workflows/coach4-ks-merge.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: cc79359679b76aed7c1307e8aa41e8b9a93ca65c, path: .nnue-base, persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 8be187e301062810d0acd5d743971f54d37ff70b, path: .release31, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Three full unfiltered test builds
+        shell: bash
+        run: |
+          mkdir -p ks-merge-results
+          status=0
+          for features in default coach4-nnue coach4-nnue,coach3-king-safety; do
+            args=()
+            if [ "$features" != default ]; then args=(--features "$features"); fi
+            (cd coach3 && cargo test --locked "${args[@]}") > "ks-merge-results/tests-$features.log" 2>&1 || status=1
+          done
+          cat ks-merge-results/tests-*.log
+          exit "$status"
+      - name: Fixed-depth fallback and net preservation
+        if: always()
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python coach4/ks-merge/verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-ks-merge-checks
+          path: |
+            ks-merge-results/*.log
+            ks-merge-results/*.json
+          retention-days: 30

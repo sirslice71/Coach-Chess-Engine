@@ -138,7 +138,7 @@ def main() -> int:
         net = Path(args.nnue).resolve()
         if not net.is_file():
             parser.error(f"--nnue: {net} not found")
-        features += ",coach4-nnue-embed"
+        features += ",coach4-nnue-embed,coach3-king-safety"
         stem = "pgo-nnue"
         extra_env["COACH4_EVALFILE"] = str(net)
         net_record = {"path": str(net), "sha256": hashlib.sha256(net.read_bytes()).hexdigest()}

@@ -219,6 +219,8 @@ impl UciSession {
                     // just above uciok.
                     #[cfg(feature = "coach4-nnue")]
                     format!("option name EvalFile type string default {}", crate::nnue_uci::default_name()),
+                    #[cfg(feature = "coach3-king-safety")]
+                    "option name KingSafety type check default true".to_string(),
                     "option name TimeManagerV2 type check default false".to_string(),
                     "uciok".to_string(),
                 ]
@@ -389,6 +391,12 @@ impl UciSession {
                 "true" => s.time_manager_v2 = true,
                 "false" => s.time_manager_v2 = false,
                 _ => return rejected("TimeManagerV2"),
+            },
+            #[cfg(feature = "coach3-king-safety")]
+            "KingSafety" => match value.to_lowercase().as_str() {
+                "true" => self.search.set_king_safety(true),
+                "false" => self.search.set_king_safety(false),
+                _ => return rejected("KingSafety"),
             },
             "Clear Hash" => self.search.clear_hash(),
             #[cfg(feature = "coach4-nnue")]

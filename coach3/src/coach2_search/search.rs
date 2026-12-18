@@ -265,6 +265,8 @@ pub struct Search {
     pub virtual_clock: Option<VirtualClock>,
     #[cfg(feature = "coach3-corrhist")]
     corrhist: super::corrhist::CorrectionHistory,
+    #[cfg(feature = "coach3-king-safety")]
+    king_safety: bool,
     /// Coach 4.0 network, attached to every position this search is given.
     #[cfg(feature = "coach4-nnue")]
     nnue: Option<std::sync::Arc<crate::nnue::Network>>,
@@ -289,9 +291,13 @@ impl Search {
         qtt.reset(true);
         #[cfg(feature = "coach3-corrhist")]
         let corrhist = std::mem::take(&mut self.corrhist);
+        #[cfg(feature = "coach3-king-safety")]
+        let king_safety = self.king_safety;
         #[cfg(feature = "coach4-nnue")]
         let nnue = self.nnue.take();
         *self = Self::with_tables(pos, tt, qtt);
+        #[cfg(feature = "coach3-king-safety")]
+        { self.king_safety = king_safety; }
         #[cfg(feature = "coach4-nnue")]
         self.set_network(nnue);
         // Correction history learns across the moves of one game; only
@@ -363,7 +369,113 @@ impl Search {
             corrhist: super::corrhist::CorrectionHistory::new(),
             #[cfg(feature = "coach4-nnue")]
             nnue: None,
+            #[cfg(feature = "coach3-king-safety")]
+            king_safety: true,
         }
+    }
+
+    /// `setoption KingSafety`: add the king-danger term to the evaluation.
+    #[cfg(feature = "coach3-king-safety")]
+    king_safety: bool,
+}
+
+impl Search {
+    pub fn new(pos: Pos, hash_mb: usize) -> Self {
+        Self::with_tables(
+            pos,
+            Table::new(hash_mb),
+            Table::new(qsearch_table_size_mb(hash_mb)),
+        )
+    }
+
+    /// Released UCI `resetEngine`: a new engine on `pos` that keeps the
+    /// table allocations but resets both tables to fresh.
+    pub fn reset_position(&mut self, pos: Pos) {
+        let placeholder = || Table::new(0);
+        let mut tt = std::mem::replace(&mut self.tt, placeholder());
+        let mut qtt = std::mem::replace(&mut self.qtt, placeholder());
+        tt.reset(true);
+        qtt.reset(true);
+        #[cfg(feature = "coach3-corrhist")]
+        let corrhist = std::mem::take(&mut self.corrhist);
+        #[cfg(feature = "coach3-king-safety")]
+        let king_safety = self.king_safety;
+        *self = Self::with_tables(pos, tt, qtt);
+        #[cfg(feature = "coach3-king-safety")]
+        {
+            self.king_safety = king_safety;
+        }
+        // Correction history learns across the moves of one game; only
+        // `ucinewgame` clears it.
+        #[cfg(feature = "coach3-corrhist")]
+        {
+            self.corrhist = corrhist;
+        }
+    }
+
+    /// `ucinewgame`: forget what correction history learned last game.
+    #[cfg(feature = "coach3-corrhist")]
+    pub fn clear_corrhist(&mut self) {
+        self.corrhist.clear();
+    }
+
+    /// `setoption Hash`: new main and qsearch tables of the given size.
+    pub fn resize_hash(&mut self, hash_mb: usize) {
+        self.tt = Table::new(hash_mb);
+        self.qtt = Table::new(qsearch_table_size_mb(hash_mb));
+    }
+
+    /// `setoption Clear Hash`.
+    pub fn clear_hash(&mut self) {
+        self.tt.reset(false);
+        self.qtt.reset(false);
+    }
+
+    pub fn hash_mb(&self) -> usize {
+        self.tt.size_mb
+    }
+
+    fn with_tables(pos: Pos, tt: Table, qtt: Table) -> Self {
+        Self {
+            pos,
+            tt,
+            qtt,
+            history: Box::new([[0; 64]; 64]),
+            killers: Vec::new(),
+            se_excluded: [-1; SE_SLOTS],
+            se_root_depth: 0,
+            eval_cache: vec![None; STATIC_EVAL_CACHE_ENTRIES],
+            deadline: None,
+            soft_deadline: None,
+            time_manager_v2: false,
+            root_nodes: Vec::new(),
+            #[cfg(test)]
+            time_v2_trace: Vec::new(),
+            partial: None,
+            stats: Stats::default(),
+            last_search_score: 0,
+            stability_factor: None,
+            virtual_clock: None,
+            #[cfg(feature = "coach3-corrhist")]
+            corrhist: super::corrhist::CorrectionHistory::new(),
+            #[cfg(feature = "coach3-king-safety")]
+            king_safety: true,
+        }
+    }
+
+    /// `setoption KingSafety`. Changing it clears both tables, since their
+    /// scores were found with the other evaluation.
+    #[cfg(feature = "coach3-king-safety")]
+    pub fn set_king_safety(&mut self, on: bool) {
+        if self.king_safety != on {
+            self.king_safety = on;
+            self.clear_hash();
+        }
+    }
+
+    #[cfg(feature = "coach3-king-safety")]
+    pub fn king_safety(&self) -> bool {
+        self.king_safety
     }
 
     /// The search's clock: [`now_ms`], or the virtual clock when one is set.
@@ -390,8 +502,13 @@ impl Search {
             return score;
         }
         let state = self.pos.state();
-        let score =
+        #[allow(unused_mut)]
+        let mut score =
             coach2_eval::evaluate_with_piece_squares(&state.board, state.piece_squares).total;
+        #[cfg(feature = "coach3-king-safety")]
+        if self.king_safety {
+            score += super::king_safety::white_relative(&state.board);
+        }
         self.eval_cache[index] = Some((hash, score));
         score
     }
