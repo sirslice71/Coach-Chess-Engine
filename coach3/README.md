@@ -1,12 +1,32 @@
-# Coach 3.0 - Independent Rust Foundation
+# Coach 3.0 - Rust Port Of Coach 2.0
 
 **Resuming or taking over:** start with [HANDOFF.md](HANDOFF.md), then the
 [portable implementation goal](CLAUDE-IMPLEMENTATION-GOAL.md). Verify current
 remote source and live checks; do not assume this branch is a complete port.
 
-Development identity: **Coach 3.0.0-dev.1**, author **Sir Slice (USA)**.
-This is a playable bootstrap engine, not a released successor to Coach 2.0.
-No rating, strength gain, or speed comparison against Coach 2.0 is claimed.
+Version **Coach 3.0.0**, author **Sir Slice (USA)**.
+
+## Coach 3.0.0
+
+Coach 3.0.0 is the Rust port of released Coach 2.0.0, with pawn correction
+history. The release engine is `coach2-uci`, built by
+`python scripts/build_pgo.py --cpu x86-64-v3` (PGO, AVX2 PCs from about 2013
+on); it reports `id name Coach3 3.0.0 (Coach2 port)`.
+
+- Port: Coach 2.0.0's evaluation, search, clock policy and UCI behaviour,
+  held to the frozen 2.0.0 outputs by the strict parity gates in CI, plus
+  OpeningVariety and the user-approved draw-policy fixes.
+- Pawn correction history: standard in the release build after it scored
+  51.93% over 1,500 games at 10+0.1 against the port without it.
+- TimeManagerV2 is present but off (`setoption name TimeManagerV2`): it
+  scored 49.50% at 10+0.1 and 48.63% at 60+0.6, so it is not used.
+- Measured, not a rating claim: in a 48-game check the port beat released
+  Coach 2.0.0 by 39 wins, 3 losses and 6 draws, and it searches about 11
+  times faster (see the ledger).
+
+KingSafety, non-pawn correction history and ClockUse are 3.1 candidates on
+their own branches, off by default. NNUE is Coach 4.0. The text below
+describes the earlier native bootstrap engine (`coach`), kept for reference.
 
 Current direction (2026-12-16): use released **Coach 2.0.0 as the functional
 and strength reference** while retaining the native Rust architecture.

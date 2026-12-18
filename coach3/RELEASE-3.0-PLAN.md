@@ -1,6 +1,6 @@
-# Coach 3.0.0 Release Plan (Draft, Not Yet Approved)
+# Coach 3.0.0 Release Plan
 
-Nothing in this file has been done. The tag, the GitHub release and the version change each wait for the user's OK, given after the TimeManagerV2 retest result.
+The user approved the tag on 2026-12-18 ("Tag 3.0"). TimeManagerV2 scored 48.63% in its 60+0.6 retest, so it stays off and 3.0 ships without it. The version is now 3.0.0; the tag goes on that commit once CI passes. A GitHub release with binaries is still the user's call.
 
 ## What 3.0 is
 

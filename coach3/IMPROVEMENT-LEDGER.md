@@ -1059,3 +1059,11 @@ Received 2026-12-18 in checkpoint 14 (reference only; nothing from it was run he
 ## Coach 3.0 Scope (User Decision 2026-12-18)
 
 The user wants 3.0 to be basically the Rust port, tagged once the 60+0.6 TimeManagerV2 retest finishes ("probably", so the tag still waits for an explicit OK). 3.0 = the Coach 2.0.0 port plus pawn correction history (standard after its pack passed), and TimeManagerV2 only if the retest passes. KingSafety, NonPawnCorrHist and ClockUse stay off by default on their own branches as 3.1 candidates; NNUE is 4.0. Draft tag and release plan: RELEASE-3.0-PLAN.md (nothing in it done yet).
+
+## Time Manager V2 Retest At 60+0.6 (User's PC): Rejected, Stays Off
+
+Run by the user on 2026-12-18 from coach3-tm2-pack: coach3-tm2 (TimeManagerV2=true) vs coach3 (false), both with correction history, 60+0.6, 1,500 games. Wins 474, losses 515, draws 511: 729.5 points, 48.63%. Elo -9.50 +/- 13.69, nElo -12.21 +/- 17.58, LOS 8.67%, draw ratio 37.60%, pentanomial [82, 164, 282, 157, 65]. This was the one retest after the 10+0.1 near miss (49.50%), so TimeManagerV2 is rejected for 3.0: it stays in the code, off by default.
+
+## Coach 3.0.0 Release (User Approved 2026-12-18)
+
+The user said "Tag 3.0" on 2026-12-18. Version changed from 3.0.0-dev.1 to 3.0.0 (Cargo.toml, Cargo.lock, tests/uci.rs) and README.md updated; no engine code changed. 3.0.0 = the Coach 2.0.0 port plus pawn correction history in the match build; TimeManagerV2, KingSafety, NonPawnCorrHist and ClockUse are off or not built. The v3.0.0 tag goes on this commit once Coach 3 Correctness passes on it.

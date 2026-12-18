@@ -127,7 +127,7 @@ User-authorized operating rule (2026-12-16, Craig), part of this continuous goal
 
 ## Coach 3.0 Release
 
-The user's scope (2026-12-18): 3.0 is the Rust port plus pawn correction history, plus TimeManagerV2 only if its 60+0.6 retest passes. KingSafety, non-pawn correction history and ClockUse are 3.1 candidates on their own branches. Draft plan in RELEASE-3.0-PLAN.md; no tag, release or version change until the user OKs it.
+The user approved the v3.0.0 tag on 2026-12-18 ("Tag 3.0"). 3.0.0 is the Rust port plus pawn correction history; TimeManagerV2 was rejected at 60+0.6 (48.63%) and stays off. KingSafety, non-pawn correction history (half weight) and ClockUse are 3.1 candidates on their own branches. See RELEASE-3.0-PLAN.md and the ledger.
 
 ## Takeover State
 
