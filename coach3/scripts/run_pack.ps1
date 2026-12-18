@@ -11,6 +11,9 @@ Run: double-click RUN_TM2_PACK_10s.cmd (10+0.1) or RUN_TM2_PACK_60s.cmd
 (60+0.6), or the non-pawn launchers RUN_NP_PACK_10s.cmd and
 RUN_NP_PACK_60s.cmd, or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_pack.ps1 -TC 10+0.1
+Two different builds with no option between them (the half-weight non-pawn
+pack): RUN_NPH_PACK_10s.cmd passes -CandidateExe and -BaselineExe with the
+option set to none.
 Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path>  -SkipCheck
 
 If fastchess.exe or 8moves_v3.pgn is not found next to this folder or in your
@@ -47,6 +50,7 @@ $inv = [Globalization.CultureInfo]::InvariantCulture
 $firstWtime = [int][math]::Round(([double]::Parse($Matches[1], $inv) + [double]::Parse($Matches[2], $inv)) * 1000)
 function Get-EngineArgs([string]$exe, [string]$name, [string]$options) {
     $list = @("-engine", "cmd=$exe", "name=$name")
+    if ($options -eq "none") { return $list }
     foreach ($o in ($options -split ';')) { if ($o.Trim()) { $list += "option.$($o.Trim())" } }
     return $list
 }
@@ -167,9 +171,11 @@ if ($resume) {
         if ($go) {
             Write-Host ("First go command: " + $go.Line.Trim())
             Write-Host "OpeningVariety=false was sent $ov times (expect 4: 2 per game)."
-            $optName = ($CandidateOption -split "[=;]")[0]
-            $tm = @(Select-String -Path $logFile -SimpleMatch -Pattern "$optName value").Count
-            if ($tm) { Write-Host "$optName was set $tm times (expect 4)." }
+            if ($CandidateOption -ne "none") {
+                $optName = ($CandidateOption -split "[=;]")[0]
+                $tm = @(Select-String -Path $logFile -SimpleMatch -Pattern "$optName value").Count
+                if ($tm) { Write-Host "$optName was set $tm times (expect 4)." }
+            }
             if ($go.Line -match "wtime $firstWtime\b") {
                 Write-Host "wtime $($firstWtime): the clock is right." -ForegroundColor Green
             } else {
