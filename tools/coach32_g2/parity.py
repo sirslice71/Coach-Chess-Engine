@@ -1,6 +1,8 @@
 """Disabled-feature byte checks against frozen RC; no games."""
 import hashlib
 import json
+import re
+import tomllib
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +14,7 @@ OUT.mkdir(exist_ok=True)
 BASE = ROOT / ".rc-base" / "coach3"
 SRC = ROOT / "coach3"
 TARGET = ROOT / ".g2-parity-target"
+BUILD_FEATURES = {}
 
 def run(command, **kwargs):
     return subprocess.run(command, check=True, **kwargs)
@@ -20,6 +23,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def build(crate, label):
+    manifest = tomllib.loads((crate / "Cargo.toml").read_text())
+    assert manifest["features"]["default"] == ["coach3-corrhist", "coach3-king-safety"]
     target = TARGET / label
     done = run(["cargo", "build", "--release", "--locked", "--lib", "--bin", "coach2-search-lab",
                 "--bin", "coach2-uci", "--target-dir", str(target), "--message-format=json"],
@@ -29,6 +34,12 @@ def build(crate, label):
     libs = [Path(name) for item in artifacts if item.get("reason") == "compiler-artifact"
             and item["target"]["name"] == "coach_engine" for name in item["filenames"] if name.endswith(".rlib")]
     assert len(libs) == 1
+    library = next(item for item in artifacts if item.get("reason") == "compiler-artifact"
+                   and item["target"]["name"] == "coach_engine")
+    features = set(library["features"])
+    assert {"coach3-corrhist", "coach3-king-safety"} <= features
+    assert "corrhist-mateguard-medium" not in features
+    BUILD_FEATURES[label] = sorted(features)
     suffix = ".exe" if sys.platform == "win32" else ""
     # Cargo resolves every transitive dependency of the public-API driver.
     # The engine checkout is not edited or patched for this diagnostic.
@@ -57,6 +68,7 @@ def main():
                text=True).stdout.strip() == "dca6839392a6521b7975cacc4c9b3629dd5a624d"
     a, b = build(BASE, "rc"), build(SRC, "disabled")
     records = []
+    proof37 = []
     for name, switch in [("coach2-search-jobs.tsv", ()), ("coach2-clock-jobs.tsv", ("--clock",)),
                          ("coach2-vclock-jobs.tsv", ("--vclock",))]:
         payload = (SRC / "reference-inputs" / name).read_bytes()
@@ -65,6 +77,14 @@ def main():
         (OUT / (name + ".rc.jsonl")).write_bytes(left)
         (OUT / (name + ".disabled.jsonl")).write_bytes(right)
         assert left == right, name
+        if name == "coach2-search-jobs.tsv":
+            baseline = [json.loads(line) for line in left.splitlines()]
+            disabled = [json.loads(line) for line in right.splitlines()]
+            for rc, off in zip(baseline, disabled, strict=True):
+                fields = lambda row: {"bestmove": row["best"], "score": row["score"],
+                                      "nodes": row["nodes"], "pv": row["pv"]}
+                assert fields(rc) == fields(off)
+                proof37.append({"id": rc["id"], "rc": fields(rc), "g2Off": fields(off)})
         records.append({"pack": name, "rows": len(right.splitlines()), "byteIdentical": True,
                         "inputSha256": sha(payload), "outputSha256": sha(right)})
     stream = []
@@ -102,6 +122,42 @@ def main():
     (OUT / "rc57.rc.txt").write_bytes(left)
     (OUT / "rc57.disabled.txt").write_bytes(right)
     assert left == right, "57 RC depth-10 UCI observations"
+    assert "option name KingSafety type check default true" in right.decode().splitlines()
+    assert "option name TimeManagerV2 type check default false" in right.decode().splitlines()
+    def parse57(data):
+        lines = data.decode().splitlines()
+        info = [line for line in lines if line.startswith("info depth ")]
+        moves = [line.split()[1] for line in lines if line.startswith("bestmove ")]
+        assert len(info) == len(moves) == 57
+        parsed = []
+        for (ident, board), text, bestmove in zip(cases, info, moves, strict=True):
+            match = re.fullmatch(r"info depth (\d+) score (cp|mate) (-?\d+)(?: (?:lowerbound|upperbound))? nodes (\d+)(?: pv (.*))?", text)
+            assert match, text
+            row = {"id": ident, "depth": int(match[1]), "scoreKind": match[2],
+                   "score": int(match[3]), "nodes": int(match[4]), "bestmove": bestmove,
+                   "pv": (match[5] or "").split()}
+            replay = board.copy()
+            for move in row["pv"]:
+                replay.push_uci(move)
+            parsed.append(row)
+        return parsed
+    rc57, off57 = parse57(left), parse57(right)
+    assert rc57 == off57
+    field_proof = {"rcBase": "dca6839392a6521b7975cacc4c9b3629dd5a624d",
+                   "source": run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+                   "buildFeatures": BUILD_FEATURES, "g2Off": True, "kingSafetyOn": True,
+                   "fields": ["bestmove", "score", "nodes", "pv"],
+                   "search37": proof37,
+                   "rc57": [{"id": a["id"], "rc": a, "g2Off": b} for a, b in zip(rc57, off57, strict=True)]}
+    assert len(proof37) == 37
+    (OUT / "required37-and-rc57-proof.json").write_text(json.dumps(field_proof, indent=2) + "\n")
+    for row in proof37:
+        print("G2_OFF_37_ROW " + json.dumps(row), flush=True)
+    for row in field_proof["rc57"]:
+        print("G2_OFF_57_ROW " + json.dumps(row), flush=True)
+    print("G2_OFF_REQUIRED_PROOF " + json.dumps({"rcBase": field_proof["rcBase"], "source": field_proof["source"],
+          "buildFeatures": BUILD_FEATURES, "search37": 37, "rc57": 57, "differentRows": 0,
+          "wholeOutputByteIdentical": True, "g2Off": True, "kingSafetyOn": True}), flush=True)
     best = [line.split()[1] for line in right.decode().splitlines() if line.startswith("bestmove ")]
     assert len(best) == 57
     for (ident, board), move in zip(cases, best):
