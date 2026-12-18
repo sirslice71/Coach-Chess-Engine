@@ -1,0 +1,782 @@
+{
+  "source": "655af3c98719c7b10204dfb2095442bec8ce197e",
+  "rows": [
+    {
+      "id": "start-d6",
+      "pawn": {
+        "nodes": 16466,
+        "leafNodes": 17317,
+        "best": "e2e4",
+        "score": 4
+      },
+      "full": {
+        "nodes": 18242,
+        "leafNodes": 19558,
+        "best": "e2e4",
+        "score": 15
+      },
+      "half": {
+        "nodes": 18617,
+        "leafNodes": 19227,
+        "best": "e2e4",
+        "score": 10
+      }
+    },
+    {
+      "id": "hist-g11_0",
+      "pawn": {
+        "nodes": 4859,
+        "leafNodes": 4011,
+        "best": "c1d1",
+        "score": -676
+      },
+      "full": {
+        "nodes": 4865,
+        "leafNodes": 4016,
+        "best": "c1d1",
+        "score": -676
+      },
+      "half": {
+        "nodes": 4859,
+        "leafNodes": 4011,
+        "best": "c1d1",
+        "score": -676
+      }
+    },
+    {
+      "id": "hist-g11_1",
+      "pawn": {
+        "nodes": 12168,
+        "leafNodes": 19919,
+        "best": "h3f2",
+        "score": 335
+      },
+      "full": {
+        "nodes": 11954,
+        "leafNodes": 19176,
+        "best": "h3f2",
+        "score": 335
+      },
+      "half": {
+        "nodes": 11974,
+        "leafNodes": 19272,
+        "best": "h3f2",
+        "score": 335
+      }
+    },
+    {
+      "id": "hist-g11_2",
+      "pawn": {
+        "nodes": 17049,
+        "leafNodes": 23147,
+        "best": "c2c3",
+        "score": -70
+      },
+      "full": {
+        "nodes": 19648,
+        "leafNodes": 25629,
+        "best": "c2c3",
+        "score": -64
+      },
+      "half": {
+        "nodes": 19150,
+        "leafNodes": 25788,
+        "best": "c2c3",
+        "score": -61
+      }
+    },
+    {
+      "id": "hist-g11_3",
+      "pawn": {
+        "nodes": 6428,
+        "leafNodes": 7128,
+        "best": "c4b5",
+        "score": 525
+      },
+      "full": {
+        "nodes": 6428,
+        "leafNodes": 7128,
+        "best": "c4b5",
+        "score": 525
+      },
+      "half": {
+        "nodes": 6428,
+        "leafNodes": 7128,
+        "best": "c4b5",
+        "score": 525
+      }
+    },
+    {
+      "id": "hist-g11_4",
+      "pawn": {
+        "nodes": 14408,
+        "leafNodes": 24270,
+        "best": "c8b7",
+        "score": -858
+      },
+      "full": {
+        "nodes": 14438,
+        "leafNodes": 24334,
+        "best": "c8b7",
+        "score": -858
+      },
+      "half": {
+        "nodes": 14415,
+        "leafNodes": 24317,
+        "best": "c8b7",
+        "score": -858
+      }
+    },
+    {
+      "id": "hist-g11_5",
+      "pawn": {
+        "nodes": 20284,
+        "leafNodes": 32961,
+        "best": "g2g3",
+        "score": -701
+      },
+      "full": {
+        "nodes": 20622,
+        "leafNodes": 31935,
+        "best": "g2g3",
+        "score": -702
+      },
+      "half": {
+        "nodes": 20513,
+        "leafNodes": 31968,
+        "best": "g2g3",
+        "score": -703
+      }
+    },
+    {
+      "id": "hist-g11_6",
+      "pawn": {
+        "nodes": 14584,
+        "leafNodes": 20205,
+        "best": "b8d7",
+        "score": -292
+      },
+      "full": {
+        "nodes": 28466,
+        "leafNodes": 38720,
+        "best": "a7a5",
+        "score": -282
+      },
+      "half": {
+        "nodes": 27468,
+        "leafNodes": 37660,
+        "best": "a7a5",
+        "score": -282
+      }
+    },
+    {
+      "id": "hist-g11_7",
+      "pawn": {
+        "nodes": 9498,
+        "leafNodes": 17281,
+        "best": "d6d5",
+        "score": 99990
+      },
+      "full": {
+        "nodes": 9636,
+        "leafNodes": 17850,
+        "best": "d6d5",
+        "score": 99990
+      },
+      "half": {
+        "nodes": 10173,
+        "leafNodes": 19573,
+        "best": "d6d5",
+        "score": 99990
+      }
+    },
+    {
+      "id": "hist-g11_8",
+      "pawn": {
+        "nodes": 3581,
+        "leafNodes": 5189,
+        "best": "e6f7",
+        "score": 1069
+      },
+      "full": {
+        "nodes": 3581,
+        "leafNodes": 5189,
+        "best": "e6f7",
+        "score": 1069
+      },
+      "half": {
+        "nodes": 3581,
+        "leafNodes": 5189,
+        "best": "e6f7",
+        "score": 1069
+      }
+    },
+    {
+      "id": "hist-g11_9",
+      "pawn": {
+        "nodes": 23396,
+        "leafNodes": 71782,
+        "best": "c2b2",
+        "score": -2297
+      },
+      "full": {
+        "nodes": 21246,
+        "leafNodes": 65459,
+        "best": "c2b2",
+        "score": -2308
+      },
+      "half": {
+        "nodes": 24639,
+        "leafNodes": 74201,
+        "best": "c2b2",
+        "score": -2303
+      }
+    },
+    {
+      "id": "hist-g11_10",
+      "pawn": {
+        "nodes": 23475,
+        "leafNodes": 39256,
+        "best": "a4a2",
+        "score": -796
+      },
+      "full": {
+        "nodes": 23681,
+        "leafNodes": 39715,
+        "best": "a4a2",
+        "score": -796
+      },
+      "half": {
+        "nodes": 23492,
+        "leafNodes": 39274,
+        "best": "a4a2",
+        "score": -796
+      }
+    },
+    {
+      "id": "hist-g11_11",
+      "pawn": {
+        "nodes": 2335,
+        "leafNodes": 3074,
+        "best": "b4e4",
+        "score": -1363
+      },
+      "full": {
+        "nodes": 2335,
+        "leafNodes": 3074,
+        "best": "b4e4",
+        "score": -1363
+      },
+      "half": {
+        "nodes": 2335,
+        "leafNodes": 3074,
+        "best": "b4e4",
+        "score": -1363
+      }
+    },
+    {
+      "id": "hist-g11_12",
+      "pawn": {
+        "nodes": 21974,
+        "leafNodes": 28039,
+        "best": "a1f1",
+        "score": 36
+      },
+      "full": {
+        "nodes": 23773,
+        "leafNodes": 30299,
+        "best": "a1f1",
+        "score": 38
+      },
+      "half": {
+        "nodes": 21972,
+        "leafNodes": 28040,
+        "best": "a1f1",
+        "score": 36
+      }
+    },
+    {
+      "id": "hist-g11_13",
+      "pawn": {
+        "nodes": 16512,
+        "leafNodes": 40594,
+        "best": "d2d3",
+        "score": 16
+      },
+      "full": {
+        "nodes": 18404,
+        "leafNodes": 45666,
+        "best": "d2d3",
+        "score": 15
+      },
+      "half": {
+        "nodes": 17058,
+        "leafNodes": 41418,
+        "best": "d2d3",
+        "score": 16
+      }
+    },
+    {
+      "id": "hist-g11_14",
+      "pawn": {
+        "nodes": 93161,
+        "leafNodes": 137838,
+        "best": "a1e1",
+        "score": 99993
+      },
+      "full": {
+        "nodes": 93304,
+        "leafNodes": 137753,
+        "best": "a1e1",
+        "score": 99993
+      },
+      "half": {
+        "nodes": 93941,
+        "leafNodes": 139169,
+        "best": "a1e1",
+        "score": 99993
+      }
+    },
+    {
+      "id": "hist-g11_15",
+      "pawn": {
+        "nodes": 2079,
+        "leafNodes": 7850,
+        "best": "e1d1",
+        "score": -1007
+      },
+      "full": {
+        "nodes": 2079,
+        "leafNodes": 7850,
+        "best": "e1d1",
+        "score": -1007
+      },
+      "half": {
+        "nodes": 2079,
+        "leafNodes": 7850,
+        "best": "e1d1",
+        "score": -1007
+      }
+    },
+    {
+      "id": "hist-g11_16",
+      "pawn": {
+        "nodes": 6508,
+        "leafNodes": 17637,
+        "best": "a3b4",
+        "score": 269
+      },
+      "full": {
+        "nodes": 5781,
+        "leafNodes": 14437,
+        "best": "a3b4",
+        "score": 266
+      },
+      "half": {
+        "nodes": 5728,
+        "leafNodes": 14548,
+        "best": "a3b4",
+        "score": 267
+      }
+    },
+    {
+      "id": "hist-g11_17",
+      "pawn": {
+        "nodes": 10519,
+        "leafNodes": 19251,
+        "best": "d1f3",
+        "score": -367
+      },
+      "full": {
+        "nodes": 10713,
+        "leafNodes": 19101,
+        "best": "d1f3",
+        "score": -367
+      },
+      "half": {
+        "nodes": 10541,
+        "leafNodes": 19237,
+        "best": "d1f3",
+        "score": -367
+      }
+    },
+    {
+      "id": "hist-g11_18",
+      "pawn": {
+        "nodes": 5408,
+        "leafNodes": 4117,
+        "best": "g2g5",
+        "score": 323
+      },
+      "full": {
+        "nodes": 5408,
+        "leafNodes": 4119,
+        "best": "g2g5",
+        "score": 323
+      },
+      "half": {
+        "nodes": 5408,
+        "leafNodes": 4119,
+        "best": "g2g5",
+        "score": 323
+      }
+    },
+    {
+      "id": "hist-g11_19",
+      "pawn": {
+        "nodes": 17999,
+        "leafNodes": 23304,
+        "best": "g4h4",
+        "score": 1551
+      },
+      "full": {
+        "nodes": 19687,
+        "leafNodes": 26022,
+        "best": "g4h4",
+        "score": 1553
+      },
+      "half": {
+        "nodes": 19458,
+        "leafNodes": 27395,
+        "best": "g4h4",
+        "score": 1551
+      }
+    },
+    {
+      "id": "hist-g11_20",
+      "pawn": {
+        "nodes": 61028,
+        "leafNodes": 76667,
+        "best": "f5f6",
+        "score": -99992
+      },
+      "full": {
+        "nodes": 12400,
+        "leafNodes": 17897,
+        "best": "f5f6",
+        "score": -1814
+      },
+      "half": {
+        "nodes": 60671,
+        "leafNodes": 76537,
+        "best": "f5f6",
+        "score": -99992
+      }
+    },
+    {
+      "id": "hist-g11_21",
+      "pawn": {
+        "nodes": 7168,
+        "leafNodes": 18533,
+        "best": "c6c7",
+        "score": 99994
+      },
+      "full": {
+        "nodes": 7168,
+        "leafNodes": 18523,
+        "best": "c6c7",
+        "score": 99994
+      },
+      "half": {
+        "nodes": 7168,
+        "leafNodes": 18531,
+        "best": "c6c7",
+        "score": 99994
+      }
+    },
+    {
+      "id": "hist-g11_22",
+      "pawn": {
+        "nodes": 9544,
+        "leafNodes": 30965,
+        "best": "f8b4",
+        "score": -238
+      },
+      "full": {
+        "nodes": 10133,
+        "leafNodes": 33880,
+        "best": "f8b4",
+        "score": -236
+      },
+      "half": {
+        "nodes": 9293,
+        "leafNodes": 29966,
+        "best": "f8b4",
+        "score": -241
+      }
+    },
+    {
+      "id": "hist-g11_23",
+      "pawn": {
+        "nodes": 15426,
+        "leafNodes": 12947,
+        "best": "a6c4",
+        "score": -777
+      },
+      "full": {
+        "nodes": 15436,
+        "leafNodes": 12923,
+        "best": "a6c4",
+        "score": -777
+      },
+      "half": {
+        "nodes": 15443,
+        "leafNodes": 12956,
+        "best": "a6c4",
+        "score": -777
+      }
+    },
+    {
+      "id": "end-e1",
+      "pawn": {
+        "nodes": 97205,
+        "leafNodes": 95156,
+        "best": "b1d2",
+        "score": 616
+      },
+      "full": {
+        "nodes": 78711,
+        "leafNodes": 72318,
+        "best": "b1c3",
+        "score": 686
+      },
+      "half": {
+        "nodes": 67970,
+        "leafNodes": 64453,
+        "best": "b1c3",
+        "score": 626
+      }
+    },
+    {
+      "id": "end-e2",
+      "pawn": {
+        "nodes": 62481,
+        "leafNodes": 77171,
+        "best": "b5b8",
+        "score": 594
+      },
+      "full": {
+        "nodes": 62178,
+        "leafNodes": 77489,
+        "best": "b5b8",
+        "score": 595
+      },
+      "half": {
+        "nodes": 62371,
+        "leafNodes": 77498,
+        "best": "b5b8",
+        "score": 594
+      }
+    },
+    {
+      "id": "end-e3",
+      "pawn": {
+        "nodes": 116052,
+        "leafNodes": 126992,
+        "best": "f1g2",
+        "score": -1901
+      },
+      "full": {
+        "nodes": 126698,
+        "leafNodes": 135343,
+        "best": "f1g2",
+        "score": -1944
+      },
+      "half": {
+        "nodes": 119905,
+        "leafNodes": 131618,
+        "best": "f1g2",
+        "score": -1934
+      }
+    },
+    {
+      "id": "end-e4",
+      "pawn": {
+        "nodes": 297622,
+        "leafNodes": 329869,
+        "best": "f3f2",
+        "score": -538
+      },
+      "full": {
+        "nodes": 253278,
+        "leafNodes": 285911,
+        "best": "f3f2",
+        "score": -540
+      },
+      "half": {
+        "nodes": 260610,
+        "leafNodes": 285932,
+        "best": "f3f2",
+        "score": -539
+      }
+    },
+    {
+      "id": "end-e5",
+      "pawn": {
+        "nodes": 63981,
+        "leafNodes": 56907,
+        "best": "e7d6",
+        "score": 587
+      },
+      "full": {
+        "nodes": 61545,
+        "leafNodes": 54493,
+        "best": "e7d6",
+        "score": 588
+      },
+      "half": {
+        "nodes": 65816,
+        "leafNodes": 58764,
+        "best": "e7d6",
+        "score": 587
+      }
+    },
+    {
+      "id": "end-e6",
+      "pawn": {
+        "nodes": 137450,
+        "leafNodes": 265175,
+        "best": "h7g6",
+        "score": 99992
+      },
+      "full": {
+        "nodes": 137306,
+        "leafNodes": 264985,
+        "best": "h7g6",
+        "score": 99992
+      },
+      "half": {
+        "nodes": 137348,
+        "leafNodes": 264983,
+        "best": "h7g6",
+        "score": 99992
+      }
+    },
+    {
+      "id": "end-e8",
+      "pawn": {
+        "nodes": 77156,
+        "leafNodes": 55398,
+        "best": "d1e3",
+        "score": 1169
+      },
+      "full": {
+        "nodes": 88253,
+        "leafNodes": 65414,
+        "best": "e5e6",
+        "score": 1255
+      },
+      "half": {
+        "nodes": 90565,
+        "leafNodes": 67377,
+        "best": "e5e6",
+        "score": 1207
+      }
+    },
+    {
+      "id": "end-e9",
+      "pawn": {
+        "nodes": 39024,
+        "leafNodes": 39709,
+        "best": "d5c6",
+        "score": -412
+      },
+      "full": {
+        "nodes": 39955,
+        "leafNodes": 40417,
+        "best": "d5c6",
+        "score": -412
+      },
+      "half": {
+        "nodes": 39676,
+        "leafNodes": 40220,
+        "best": "d5c6",
+        "score": -412
+      }
+    },
+    {
+      "id": "end-e10",
+      "pawn": {
+        "nodes": 376799,
+        "leafNodes": 577402,
+        "best": "b2c3",
+        "score": -2129
+      },
+      "full": {
+        "nodes": 359668,
+        "leafNodes": 560259,
+        "best": "b2c3",
+        "score": -2125
+      },
+      "half": {
+        "nodes": 259819,
+        "leafNodes": 408607,
+        "best": "b2c3",
+        "score": -2119
+      }
+    },
+    {
+      "id": "end-e11",
+      "pawn": {
+        "nodes": 389920,
+        "leafNodes": 441004,
+        "best": "h5h4",
+        "score": -2155
+      },
+      "full": {
+        "nodes": 328357,
+        "leafNodes": 353618,
+        "best": "h5h4",
+        "score": -2166
+      },
+      "half": {
+        "nodes": 340572,
+        "leafNodes": 370900,
+        "best": "h5h4",
+        "score": -2166
+      }
+    },
+    {
+      "id": "end-e12",
+      "pawn": {
+        "nodes": 150187,
+        "leafNodes": 101729,
+        "best": "h1e4",
+        "score": 1221
+      },
+      "full": {
+        "nodes": 170647,
+        "leafNodes": 127841,
+        "best": "h1e4",
+        "score": 1259
+      },
+      "half": {
+        "nodes": 166821,
+        "leafNodes": 122417,
+        "best": "h1e4",
+        "score": 1227
+      }
+    },
+    {
+      "id": "end-e13",
+      "pawn": {
+        "nodes": 172001,
+        "leafNodes": 129976,
+        "best": "b6a5",
+        "score": 412
+      },
+      "full": {
+        "nodes": 146852,
+        "leafNodes": 105226,
+        "best": "b6a5",
+        "score": 460
+      },
+      "half": {
+        "nodes": 144982,
+        "leafNodes": 106539,
+        "best": "b6a5",
+        "score": 433
+      }
+    }
+  ]
+}
