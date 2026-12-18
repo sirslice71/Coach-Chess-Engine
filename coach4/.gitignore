@@ -9,3 +9,5 @@ pack/nets/
 pack/BEST_NET.txt
 trainer/overnight/
 trainer/windows/OVERNIGHT-RESULTS.txt
+engines/
+pack/calibration/

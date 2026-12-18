@@ -1,0 +1,191 @@
+<#
+Coach 4.0 calibration: Coach with its best net against open-source engines
+with published CCRL Blitz ratings, to estimate a CCRL-like rating.
+
+Opponents are listed in engines.txt (name, CCRL Blitz rating, the exe's file
+name pattern). Put each engine's Windows exe in coach4\engines (sub-folders
+are fine). Every engine plays 1 thread, Hash 16, the 8moves_v3 book in random
+order, each opening with both colours, a fixed number of games per opponent.
+
+Run: RUN_CALIBRATION.cmd (10+0.1, about 2 hours) or RUN_CALIBRATION_60s.cmd
+(60+0.6, about 10 hours). No questions; run it again to resume.
+Options: -TC 10+0.1  -Games 200  -Concurrency 4  -Net <quantised.bin>
+         -FastChess <path>  -Book <path>  -SkipBuild
+
+The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt and
+pack\BEST_NET.txt. Results: calibration\CALIBRATION-RESULTS-10p01.txt here
+(or -60p06 for the long run).
+
+Limits: CCRL Blitz is 2 minutes + 1 second on CCRL's reference hardware;
+this runs on this PC at a faster control, and engines scale differently with
+time, so treat the result as an estimate within the error shown and about
+50 to 100 Elo either way for those differences.
+#>
+param(
+    [string]$TC = "10+0.1",
+    [int]$Games = 200,
+    [int]$Concurrency = 4,
+    [string]$Net = "",
+    [string]$FastChess = "",
+    [string]$Book = "",
+    [switch]$SkipBuild
+)
+
+$ErrorActionPreference = "Stop"
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repo = (Resolve-Path (Join-Path $here "..\..")).Path
+$work = Join-Path $here "calibration"
+$enginesDir = Join-Path $repo "coach4\engines"
+$build = Join-Path $here "build"
+New-Item -ItemType Directory -Force -Path $work, $build | Out-Null
+$inv = [Globalization.CultureInfo]::InvariantCulture
+$tcTag = $TC.Replace("+", "p").Replace(".", "")
+Start-Transcript -Path (Join-Path $work ("calibration-$tcTag-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")) | Out-Null
+
+# ---- The net ----
+if (-not $Net) {
+    $choices = @()
+    foreach ($f in @((Join-Path $repo "coach4\trainer\overnight\BEST_NET.txt"), (Join-Path $here "BEST_NET.txt"))) {
+        if (Test-Path $f) {
+            $p = (Get-Content $f | Select-Object -First 1).Trim()
+            if (Test-Path $p -PathType Leaf) { $choices += [pscustomobject]@{ Path = $p; Time = (Get-Item $f).LastWriteTime } }
+        }
+    }
+    if (-not $choices) { throw "No BEST_NET.txt found; run with -Net <quantised.bin>." }
+    $Net = ($choices | Sort-Object Time -Descending | Select-Object -First 1).Path
+}
+$Net = (Resolve-Path $Net).Path
+$netSha = (Get-FileHash -Algorithm SHA256 $Net).Hash.ToLower()
+Write-Host "Net: $Net (SHA-256 $netSha)" -ForegroundColor Cyan
+
+# ---- Opponents ----
+$opponents = @()
+foreach ($raw in Get-Content (Join-Path $here "engines.txt")) {
+    $line = ($raw -replace '#.*$', '').Trim()
+    if (-not $line) { continue }
+    $f = $line -split '\s+'
+    $opponents += [pscustomobject]@{ Name = $f[0]; Rating = [double]$f[1]; Pattern = $f[2] }
+}
+$missing = @()
+foreach ($o in $opponents) {
+    $hit = Get-ChildItem -Path $enginesDir -Filter $o.Pattern -Recurse -File -ErrorAction SilentlyContinue |
+        Sort-Object FullName | Select-Object -First 1
+    if ($hit) { $o | Add-Member -NotePropertyName Exe -NotePropertyValue $hit.FullName }
+    else { $missing += "$($o.Name) ($($o.Pattern))" }
+}
+if ($missing) { throw "Not found in ${enginesDir}: $($missing -join ', '). See engines.txt." }
+
+# ---- Coach, built on its own so it never touches a running pack's exe ----
+$coach = Join-Path $work "coach4-calib.exe"
+if (-not $SkipBuild -or -not (Test-Path $coach)) {
+    Write-Host "Building Coach with net support ..." -ForegroundColor Cyan
+    $saved = $env:RUSTFLAGS
+    $env:RUSTFLAGS = "-C target-cpu=x86-64-v3"
+    Push-Location (Join-Path $repo "coach3")
+    try {
+        & cargo build --release --locked --bin coach2-uci --features "coach3-corrhist,coach4-nnue" --target-dir (Join-Path $build "target-calib")
+        if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+    } finally {
+        Pop-Location
+        $env:RUSTFLAGS = $saved
+    }
+    Copy-Item -Force (Join-Path $build "target-calib\release\coach2-uci.exe") $coach
+}
+$probe = "uci`nsetoption name EvalFile value $Net`nisready`nquit`n" | & $coach 2>&1 | Out-String
+if ($probe -notmatch "EvalFile .* loaded") { Write-Host $probe; throw "Coach did not load $Net" }
+
+# Each opponent must answer uci.
+foreach ($o in $opponents) {
+    $out = "uci`nisready`nquit`n" | & $o.Exe 2>&1 | Out-String
+    if ($out -notmatch "uciok") { Write-Host $out; throw "$($o.Name) ($($o.Exe)) did not answer uci" }
+    Write-Host "$($o.Name): $($o.Exe)" -ForegroundColor Green
+}
+
+# ---- Matches ----
+$matchRoot = Join-Path $work "matches"
+$netTag = $netSha.Substring(0, 8)
+foreach ($o in $opponents) {
+    $tag = "calib_$($netTag)_vs_$($o.Name)"
+    $summary = Join-Path $matchRoot "$($tag)_$tcTag\SUMMARY.txt"
+    if (Test-Path $summary) {
+        $s = Get-Content $summary
+        if ($s[1] -match 'Games: (\d+),' -and [int]$Matches[1] -ge $Games) {
+            Write-Host "$($o.Name): already played." -ForegroundColor Gray
+            continue
+        }
+    }
+    Write-Host ""
+    Write-Host "Coach against $($o.Name) (CCRL Blitz $($o.Rating)), $Games games at $TC" -ForegroundColor Cyan
+    $packArgs = @{
+        TC = $TC; CandidateExe = $coach; CandidateName = "coach4-$netTag"; CandidateOption = "EvalFile=$Net"
+        BaselineExe = $o.Exe; BaselineName = $o.Name; BaselineOption = ""
+        Tag = $tag; Concurrency = $Concurrency; Pairs = [int][math]::Ceiling($Games / 2)
+        FastChess = $FastChess; Book = $Book; OutRoot = $matchRoot; Unattended = $true; BaselineNotCoach = $true
+    }
+    $ErrorActionPreference = "Continue"
+    & (Join-Path $here "run_pack.ps1") @packArgs
+    $ErrorActionPreference = "Stop"
+}
+
+# ---- Rating estimate ----
+# Each opponent: Elo difference from the score. Together: the rating R that
+# makes Coach's expected score over all games equal its actual score
+# (maximum likelihood under the logistic Elo model), with a 95% interval
+# from the curvature at R (ignores draws, so it is a little wide).
+function Expected([double]$diff) { 1.0 / (1.0 + [math]::Pow(10, -$diff / 400.0)) }
+$rows = @()
+foreach ($o in $opponents) {
+    $summary = Join-Path $matchRoot ("calib_$($netTag)_vs_$($o.Name)_$tcTag\SUMMARY.txt")
+    if (-not (Test-Path $summary)) { continue }
+    $s = Get-Content $summary
+    if ($s[1] -notmatch 'Games: (\d+), .* score ([\d.]+)%') { continue }
+    $n = [int]$Matches[1]
+    $score = [double]::Parse($Matches[2], $inv) / 100.0
+    $clamped = [math]::Min([math]::Max($score, 0.5 / $n), 1 - 0.5 / $n)
+    $diff = -400.0 * [math]::Log10(1.0 / $clamped - 1.0)
+    $se = 400.0 / [math]::Log(10) / [math]::Sqrt($n * $clamped * (1 - $clamped))
+    $rows += [pscustomobject]@{ Opponent = $o.Name; CCRL = $o.Rating; Games = $n; Score = $score
+        Diff = $diff; Err = 1.96 * $se; Estimate = $o.Rating + $diff }
+}
+$lines = @(
+    "Coach 4.0 calibration, $(Get-Date -Format 'yyyy-MM-dd HH:mm')",
+    "Net: $Net",
+    "SHA-256: $netSha",
+    "Control: $TC, 1 thread, Hash 16, 8moves_v3, $Games games per opponent, this PC.",
+    "Ratings: CCRL Blitz (2'+1"") list of 2026-12-12, single-CPU entries.",
+    ""
+)
+if ($rows) {
+    $lines += ($rows | Format-Table -AutoSize Opponent, CCRL, Games,
+        @{ n = "Score"; e = { "{0:0.0}%" -f (100 * $_.Score) } },
+        @{ n = "Elo diff"; e = { "{0:+0;-0} +/- {1:0}" -f $_.Diff, $_.Err } },
+        @{ n = "Coach rating"; e = { "{0:0}" -f $_.Estimate } } | Out-String -Width 160).TrimEnd()
+    # Solve sum n_i (E(R - r_i) - s_i) = 0 by bisection.
+    $total = ($rows | Measure-Object -Property Games -Sum).Sum
+    $points = ($rows | ForEach-Object { $_.Games * $_.Score } | Measure-Object -Sum).Sum
+    $lo = 1000.0; $hi = 4500.0
+    for ($k = 0; $k -lt 60; $k++) {
+        $mid = ($lo + $hi) / 2
+        $exp = ($rows | ForEach-Object { $_.Games * (Expected ($mid - $_.CCRL)) } | Measure-Object -Sum).Sum
+        if ($exp -lt $points) { $lo = $mid } else { $hi = $mid }
+    }
+    $r = ($lo + $hi) / 2
+    $info = ($rows | ForEach-Object { $p = Expected ($r - $_.CCRL); $_.Games * $p * (1 - $p) } | Measure-Object -Sum).Sum
+    $err = 1.96 * 400.0 / [math]::Log(10) / [math]::Sqrt([math]::Max($info, 1e-9))
+    $lines += ""
+    $lines += ("Combined estimate: {0:0} +/- {1:0} (95%), from {2} games." -f $r, $err, $total)
+    $far = $rows | Where-Object { $_.Score -gt 0.9 -or $_.Score -lt 0.1 }
+    if ($far) {
+        $lines += "Scores above 90% or below 10% say little: add an opponent nearer Coach's level to engines.txt."
+    }
+    $lines += "Limits: different hardware and a faster control than CCRL; engines scale differently"
+    $lines += "with time, so allow about 50 to 100 Elo either way beyond the error above."
+} else {
+    $lines += "No finished matches yet."
+}
+$results = Join-Path $work "CALIBRATION-RESULTS-$tcTag.txt"
+Set-Content -Path $results -Value $lines
+Write-Host ""
+$lines | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
+Write-Host "Saved to $results"
+Stop-Transcript | Out-Null

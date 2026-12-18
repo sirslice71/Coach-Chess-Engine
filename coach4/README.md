@@ -7,7 +7,7 @@ hand-written release; every net is tested against it.
 | --- | --- |
 | `trainer/` | bullet training program (needs an NVIDIA GPU); the width and output rounding are set in `windows/settings.cmd` |
 | `trainer/windows/` | `.cmd` scripts for Sir's PC, numbered in run order, and `OVERNIGHT.cmd` with `queue.txt` |
-| `pack/` | packs: a net against v3.0.0 (`RUN_NNUE_PACK_*.cmd`) and a new net against the best net so far (`RUN_NET_VS_BEST_*.cmd`) |
+| `pack/` | packs: a net against v3.0.0 or v3.1.0 (`RUN_NNUE_*.cmd`), a new net against the best net so far (`RUN_NET_VS_BEST_*.cmd`), and calibration against rated engines (`RUN_CALIBRATION*.cmd`) |
 | `tools/make_test_net.py` | writes a hand-made material-only net for speed and build tests |
 | `bullet-check/` | test tool: makes a net with bullet's own exporter and prints bullet's own integer score, so Coach can be checked against it (no GPU) |
 | `../coach3/src/nnue.rs` | Coach's NNUE inference (feature `coach4-nnue`, off by default) |
@@ -231,6 +231,30 @@ against the best net so far, both inside the same Coach engine, with the
 decides, at most 1,500 games. The best net is kept in `pack\nets\` and
 named in `pack\BEST_NET.txt`; after a pass the script offers to make the
 new net the best.
+
+## Calibration against rated engines
+
+`pack\RUN_CALIBRATION.cmd` plays Coach with its best net (the newer of
+`trainer\overnight\BEST_NET.txt` and `pack\BEST_NET.txt`) against four
+open-source engines from the CCRL Blitz list of 2026-12-12, 200 games each
+at 10+0.1, 1 thread and Hash 16 for everyone, 8moves_v3, unattended and
+resumable. Opponents are in `pack\engines.txt`; put their Windows exes in
+`coach4\engines\`:
+
+| Engine | CCRL Blitz | Licence | File |
+| --- | --- | --- | --- |
+| byte-knight 4.0.0 | 2862 | GPL-3.0 | `byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe` from github.com/ptsouchlos/byte-knight/releases/tag/v4.0.0 |
+| Bit-Genie 9 | 3087 | GPL-3.0 | `Bit-Genie-9-modern.exe` from github.com/Aryan1508/Bit-Genie/releases/tag/v9 |
+| Simbelmyne 1.10.0 | 3237 | GPL-3.0 | the Windows x86-64-v3 exe from github.com/sroelants/simbelmyne/releases/latest |
+| Leorik 3.2 | 3489 | MIT | `Leorik.3.2.Windows.zip` from github.com/lithander/Leorik/releases/tag/3.2, unzipped |
+
+`pack\calibration\CALIBRATION-RESULTS-10p01.txt` gets the score and Elo
+difference against each engine and a combined estimate with a 95% interval
+(maximum likelihood over all games). About 1.5 hours at 4 games at once;
+`RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 9 hours), closer to CCRL's
+2'+1". The estimate is on this PC at a faster control than CCRL, so allow
+about 50 to 100 Elo either way beyond the interval. If Coach scores over
+90% against most of them, add a stronger engine to `engines.txt`.
 
 ## What a 4.0 release needs
 

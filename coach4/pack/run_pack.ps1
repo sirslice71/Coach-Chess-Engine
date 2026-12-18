@@ -16,6 +16,8 @@ Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path
          -OutRoot <folder>  (where the match folder goes; default matches\ here)
          -Unattended  (no questions: resumes a stopped run, skips the clock
          check, and stops with an error if fastchess or the book is missing)
+         -BaselineNotCoach  (the baseline is another engine: OpeningVariety is
+         sent to the candidate only)
 Engine paths may be full paths or names of files next to this script.
 
 If fastchess.exe or 8moves_v3.pgn is not found next to this folder or in your
@@ -38,7 +40,8 @@ param(
     [switch]$SkipCheck,
     [string]$Sprt = "",
     [string]$OutRoot = "",
-    [switch]$Unattended
+    [switch]$Unattended,
+    [switch]$BaselineNotCoach
 )
 
 $ErrorActionPreference = "Stop"
@@ -110,10 +113,16 @@ function Resolve-PackFile([string]$given, [string]$name, [string]$what) {
 function Get-MatchArgs([int]$rounds, [int]$threads, [string]$pgn) {
     $sprtArgs = @()
     if ($Sprt) { $sprtArgs = @("-sprt") + @($Sprt -split '\s+' | Where-Object { $_ }) }
+    $candOptions = $CandidateOption
+    $eachVariety = @("option.OpeningVariety=false")
+    if ($BaselineNotCoach) {
+        $candOptions = (@($CandidateOption, "OpeningVariety=false") | Where-Object { $_ }) -join ";"
+        $eachVariety = @()
+    }
     return @(
-        (Get-EngineArgs $cand $CandidateName $CandidateOption) +
+        (Get-EngineArgs $cand $CandidateName $candOptions) +
         (Get-EngineArgs $base $BaselineName $BaselineOption) + @(
-        "-each", "proto=uci", "tc=$TC", "option.Hash=16", "option.OpeningVariety=false",
+        "-each", "proto=uci", "tc=$TC", "option.Hash=16") + $eachVariety + @(
         "-openings", "file=$Book", "format=pgn", "order=random",
         "-games", "2", "-repeat",
         "-rounds", "$rounds",

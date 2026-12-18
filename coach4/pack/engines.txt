@@ -1,0 +1,17 @@
+# Calibration opponents: name, CCRL Blitz rating, the exe file name to look for
+# in coach4\engines (sub-folders are searched). Ratings: CCRL Blitz 2'+1"
+# list of 2026-12-12, single-CPU entries (computerchess.org.uk/ccrl/404).
+# Keep one build of each engine in the folder.
+#
+# byte-knight 4.0.0, GPL-3.0: github.com/ptsouchlos/byte-knight/releases/tag/v4.0.0
+#   file: byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe
+byte-knight   2862  byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe
+# Bit-Genie 9, GPL-3.0: github.com/Aryan1508/Bit-Genie/releases/tag/v9
+#   file: Bit-Genie-9-modern.exe (runs on any recent CPU)
+Bit-Genie     3087  Bit-Genie-9-modern.exe
+# Simbelmyne 1.10.0, GPL-3.0: github.com/sroelants/simbelmyne/releases/latest
+#   file: the Windows .exe for x86-64-v3 (or avx2), one file only
+Simbelmyne    3237  *simbelmyne*.exe
+# Leorik 3.2, MIT: github.com/lithander/Leorik/releases/tag/3.2
+#   file: Leorik.3.2.Windows.zip, unzipped into its own folder
+Leorik        3489  Leorik*.exe
