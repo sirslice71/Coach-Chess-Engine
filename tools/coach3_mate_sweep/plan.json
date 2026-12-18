@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "baseCommit": "293b65772ad1dd432a12aa3b2c05b0e0b6242d48",
+  "seed": 202612180031,
+  "total": 100,
+  "newPerMateLength": 14,
+  "mateLengths": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "maxCandidates": 12000,
+  "maxPerFamily": 12,
+  "maxNewKqk": 6,
+  "maxNewPawnless": 32,
+  "maxRequestedDepth": 16,
+  "hashMB": 32,
+  "features": {
+    "off": "coach2-search",
+    "pawn": "coach3-corrhist"
+  },
+  "rust": "1.100.1",
+  "rulesLibrary": "chess==1.11.2",
+  "oracleName": "Stockfish 17.1",
+  "screenDepth": 18,
+  "screenNodes": 200000,
+  "corroborationDepths": [
+    20,
+    24
+  ],
+  "corroborationNodes": 1500000,
+  "searchTimeoutSeconds": 300,
+  "shards": 10,
+  "selection": "Synthetic legal sparse positions, reference-only selection, no Coach execution before fixtures are committed. 98 new rows (14 per reference mate length) plus mate-6-2 and hist-g11_20. Families capped before selection; no Coach-dependent exclusions or replacements. Reference mate length is not an exhaustive DTM proof.",
+  "materialFamilies": [
+    "Q|",
+    "Q|p",
+    "R|p",
+    "Q|r",
+    "QR|p",
+    "RR|p",
+    "Q|pp",
+    "BN|",
+    "BB|",
+    "R|b",
+    "QN|rp",
+    "RBN|rpp",
+    "QRN|rpp",
+    "RR|qpp"
+  ],
+  "sentinels": [
+    {
+      "id": "sentinel-mate-6-2",
+      "fen": "7k/8/Q7/8/1K6/8/8/8 w - - 0 1",
+      "expectedMate": 6
+    },
+    {
+      "id": "sentinel-hist-g11_20",
+      "fen": "8/8/8/2kn1P1p/p6p/8/1r6/5K2 w - - 2 51",
+      "expectedMate": -4
+    }
+  ]
+}

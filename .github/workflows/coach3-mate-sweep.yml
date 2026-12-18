@@ -1,0 +1,161 @@
+name: Coach 3 frozen mate sweep
+on:
+  push:
+    branches: [codex/coach3-mate-sweep]
+    paths:
+      - tools/coach3_mate_sweep/**
+      - .github/workflows/coach3-mate-sweep.yml
+permissions:
+  contents: read
+concurrency:
+  group: coach3-mate-sweep-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  RUSTUP_TOOLCHAIN: "1.100.1"
+  CARGO_BUILD_JOBS: "1"
+  RUST_TEST_THREADS: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  RUSTFLAGS: ""
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      ready: ${{ steps.phase.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Fetch pinned base for diagnostic-only scope guard
+        run: git fetch --no-tags --depth=1 origin 293b65772ad1dd432a12aa3b2c05b0e0b6242d48
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Rules library and diagnostic unit tests
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python -m unittest discover -s tools/coach3_mate_sweep -p 'test_*.py'
+      - id: phase
+        name: Require committed fixtures before any Coach build or search
+        run: |
+          if test -f tools/coach3_mate_sweep/fixtures.json; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            python tools/coach3_mate_sweep/mate_sweep.py validate
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Reference-only generation, no Coach builds
+        if: steps.phase.outputs.ready == 'false'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y stockfish
+          python tools/coach3_mate_sweep/mate_sweep.py freeze
+      - name: Preserve frozen candidates for a separate fixture commit
+        if: steps.phase.outputs.ready == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mate-sweep-frozen-fixtures
+          path: mate-sweep-artifacts/fixtures.json
+          retention-days: 30
+          if-no-files-found: error
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: git fetch --no-tags --depth=1 origin 293b65772ad1dd432a12aa3b2c05b0e0b6242d48
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pinned rules and Rust
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Formatting, off and pawn tests, strict lint
+        working-directory: coach3
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+          cargo test --release --locked --no-default-features --features coach2-search
+          cargo test --release --locked --no-default-features --features coach3-corrhist
+          cargo clippy --all-targets --locked --no-default-features --features coach2-search -- -D warnings
+          cargo clippy --all-targets --locked --no-default-features --features coach3-corrhist -- -D warnings
+      - name: Build unmodified control and pawn variants
+        run: python tools/coach3_mate_sweep/mate_sweep.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mate-sweep-binaries
+          path: |
+            mate-sweep-artifacts/off-lab
+            mate-sweep-artifacts/pawn-lab
+            mate-sweep-artifacts/build.json
+          retention-days: 30
+          if-no-files-found: error
+  sweep:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: git fetch --no-tags --depth=1 origin 293b65772ad1dd432a12aa3b2c05b0e0b6242d48
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: mate-sweep-binaries
+          path: mate-sweep-artifacts
+      - name: Measure requested depths 1 through 16 with independent legal-PV replay
+        run: python tools/coach3_mate_sweep/mate_sweep.py shard --index ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mate-sweep-shard-${{ matrix.shard }}
+          path: mate-sweep-artifacts/shard-*.json
+          retention-days: 30
+          if-no-files-found: error
+  aggregate:
+    needs: [prepare, build, sweep]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: git fetch --no-tags --depth=1 origin 293b65772ad1dd432a12aa3b2c05b0e0b6242d48
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mate-sweep-shard-*
+          path: mate-sweep-artifacts/shards
+          merge-multiple: true
+      - name: Account for all 100 fixtures, report misses separately from censored searches
+        run: python tools/coach3_mate_sweep/mate_sweep.py aggregate --input mate-sweep-artifacts/shards
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mate-sweep-results
+          path: |
+            mate-sweep-artifacts/results.json
+            mate-sweep-artifacts/summary.json
+          retention-days: 30
+          if-no-files-found: error
