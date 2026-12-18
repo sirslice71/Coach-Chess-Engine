@@ -17,9 +17,10 @@ net  q1024-w30-sb80   1024  128  80   0.3
 # Second Leela month, once it is unpacked next to the first, for example:
 # net  q512-2m-sb240  512  128  240  0.3  G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack
 #
-# Match settings: new net against the best net so far.
+# Match settings: new net against the best net so far. Changes here apply
+# from the next match, even while the queue is running.
 tc              10+0.1
-concurrency     4
+concurrency     18
 max_pairs       500
 sprt            elo0=0 elo1=10 alpha=0.05 beta=0.05
 # No new net starts after this time (the next morning if already past).

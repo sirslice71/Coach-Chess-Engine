@@ -9,9 +9,9 @@ Once Coach scores under 10% against one, the stronger ones are skipped; an
 optional one plays only if Coach scored over 50% against the one before it. Every engine plays 1 thread, Hash 16, the 8moves_v3 book in random
 order, each opening with both colours, a fixed number of games per opponent.
 
-Run: RUN_CALIBRATION.cmd (10+0.1, 2 to 2.5 hours) or RUN_CALIBRATION_60s.cmd
-(60+0.6, about 12 hours). No questions; run it again to resume.
-Options: -TC 10+0.1  -Games 200  -Concurrency 4  -Net <quantised.bin>
+Run: RUN_CALIBRATION.cmd (10+0.1, about 30 minutes) or RUN_CALIBRATION_60s.cmd
+(60+0.6, about 3 hours), 18 games at once. No questions; run it again to resume.
+Options: -TC 10+0.1  -Games 200  -Concurrency 18  -Net <quantised.bin>
          -FastChess <path>  -Book <path>  -SkipBuild
 
 The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt and
@@ -26,7 +26,7 @@ time, so treat the result as an estimate within the error shown and about
 param(
     [string]$TC = "10+0.1",
     [int]$Games = 200,
-    [int]$Concurrency = 4,
+    [int]$Concurrency = 18,
     [string]$Net = "",
     [string]$FastChess = "",
     [string]$Book = "",

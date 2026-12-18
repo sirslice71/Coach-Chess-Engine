@@ -9,7 +9,7 @@ first net, for example checkpoints\coach4-768x256-40\quantised.bin) and keeps
 a copy. When the new net passes, it offers to make it the new best.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
-4 games at once, at most 750 opening pairs (1,500 games), with an SPRT of
+18 games at once, at most 750 opening pairs (1,500 games), with an SPRT of
 elo0=0 elo1=10 (5% error each way) that stops as soon as it decides.
 Without a decision after 1,500 games, the 3.x rule applies: over 50% pass,
 48 to 50% near miss, under 48% reject.
@@ -17,14 +17,14 @@ Without a decision after 1,500 games, the 3.x rule applies: over 50% pass,
 Run: drag the new net's quantised.bin onto RUN_NET_VS_BEST_10s.cmd (10+0.1)
 or RUN_NET_VS_BEST_60s.cmd (60+0.6), or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_net_vs_net.ps1 -New C:\path\quantised.bin -TC 10+0.1
-Options: -Old <net>  -Concurrency 4  -Pairs 750  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
+Options: -Old <net>  -Concurrency 18  -Pairs 750  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
          -NoSprt  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
 #>
 param(
     [string]$New = "",
     [string]$Old = "",
     [string]$TC = "10+0.1",
-    [int]$Concurrency = 4,
+    [int]$Concurrency = 18,
     [int]$Pairs = 750,
     [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [switch]$NoSprt,

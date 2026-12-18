@@ -7,19 +7,19 @@ correction history, no PGO) so the only difference is the net: the
 candidate from this branch (feature coach4-nnue), the baseline from its tag
 (a git worktree in build\v300-src or build\v310-src; 3.1.0 with king
 safety on, as released). Then plays the standard pack with run_pack.ps1: fastchess, 750 opening pairs (1,500 games), 8moves_v3 in
-random order, Hash 16, OpeningVariety off, 4 games at once.
+random order, Hash 16, OpeningVariety off, 18 games at once.
 
 Run: drag the net's quantised.bin onto RUN_NNUE_PACK_10s.cmd (10+0.1) or
 RUN_NNUE_PACK_60s.cmd (60+0.6), or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_nnue_pack.ps1 -Net C:\path\quantised.bin -TC 10+0.1
-Options: -Concurrency 4  -Pairs 750  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
+Options: -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
 
 Pass: over 50%. Near miss: 48 to 50% (retest at 60+0.6). Reject: under 48%.
 #>
 param(
     [string]$Net = "",
     [string]$TC = "10+0.1",
-    [int]$Concurrency = 4,
+    [int]$Concurrency = 18,
     [int]$Pairs = 750,
     [string]$FastChess = "",
     [string]$Book = "",
