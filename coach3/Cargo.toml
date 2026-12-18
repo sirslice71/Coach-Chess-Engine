@@ -41,6 +41,10 @@ coach2-search = ["coach2-eval"]
 # Pawn-structure correction history: a deliberate change from released 2.0.0,
 # off by default and never in the parity binaries.
 coach3-corrhist = ["coach2-search"]
+# Clock use (ClockUse option, off by default): spends more of a healthy
+# clock in increment games. A deliberate change from released 2.0.0, never
+# in the parity binaries.
+coach3-clock-use = ["coach2-search"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

@@ -309,6 +309,36 @@ pub fn allocate_move_time(
     1.0_f64.max(maximum_budget.min(minimum_budget.max(raw_budget)))
 }
 
+/// Increments to keep in reserve before ClockUse spends more (15 x increment).
+pub const CLOCK_USE_RESERVE_INCREMENTS: f64 = 15.0;
+/// How much more ClockUse gives a move while the clock is above the reserve.
+pub const CLOCK_USE_FACTOR: f64 = 1.5;
+/// ClockUse never gives one move more than this share of the clock.
+pub const CLOCK_USE_MAX_SHARE: f64 = 0.20;
+
+/// `ClockUse`: in an increment game, while the clock holds more than
+/// [`CLOCK_USE_RESERVE_INCREMENTS`] increments, give the move
+/// [`CLOCK_USE_FACTOR`] times the released allocation, never more than
+/// [`CLOCK_USE_MAX_SHARE`] of what is left after Move Overhead and the
+/// released 100 ms safety buffer, and never less than the released
+/// allocation. Otherwise the released allocation stands.
+pub fn clock_use_allocation(
+    alloc: f64,
+    remaining: f64,
+    increment: f64,
+    move_overhead_ms: f64,
+) -> f64 {
+    if increment.is_nan()
+        || increment <= 0.0
+        || remaining <= CLOCK_USE_RESERVE_INCREMENTS * increment
+    {
+        return alloc;
+    }
+    let overhead = MOVE_OVERHEAD_MIN_MS.max(MOVE_OVERHEAD_MAX_MS.min(move_overhead_ms.floor()));
+    let cap = (CLOCK_USE_MAX_SHARE * (remaining - overhead - 100.0)).floor();
+    alloc.max(cap.min((alloc * CLOCK_USE_FACTOR).floor()))
+}
+
 pub fn soft_iteration_fraction(pct: i32) -> f64 {
     if pct == SOFT_ITERATION_PCT_DEFAULT {
         UCI_SOFT_ITERATION_FRACTION
@@ -369,6 +399,8 @@ pub struct ClockSettings {
     pub plateau_gate_floor_sec: f64,
     pub mate_stop: bool,
     pub time_manager_v2: bool,
+    /// `ClockUse` (feature `coach3-clock-use`): spend more of a healthy clock.
+    pub clock_use: bool,
 }
 
 impl Default for ClockSettings {
@@ -384,6 +416,7 @@ impl Default for ClockSettings {
             plateau_gate_floor_sec: PLATEAU_GATE_FLOOR_SEC_DEFAULT,
             mate_stop: true,
             time_manager_v2: false,
+            clock_use: false,
         }
     }
 }
@@ -547,6 +580,16 @@ impl ClockSession {
                 self.settings.move_overhead_ms,
                 self.settings.middlegame_boost_pct,
             );
+            let alloc = if self.settings.clock_use && clock.movestogo.is_none() {
+                let (own, own_inc) = if facts.white_to_move {
+                    (clock.wtime, clock.winc)
+                } else {
+                    (clock.btime, clock.binc)
+                };
+                clock_use_allocation(alloc, own, own_inc, self.settings.move_overhead_ms)
+            } else {
+                alloc
+            };
             let budget = 0.0_f64.max(alloc - 5.0);
             let soft = budget * soft_iteration_fraction(self.settings.soft_iteration_pct);
             let (own, own_inc) = if facts.white_to_move {
@@ -719,7 +762,7 @@ mod tests {
         );
     }
 
-    fn plan_for(session: &mut ClockSession, fen: &str, moves: &str, go: &str) -> GoPlan {
+    pub(super) fn plan_for(session: &mut ClockSession, fen: &str, moves: &str, go: &str) -> GoPlan {
         let mut pos = Pos::from_fen(fen).expect("fen");
         let start_full: f64 = fen.split_whitespace().nth(5).unwrap().parse().unwrap();
         let start_white = pos.white_to_move();
@@ -833,6 +876,7 @@ pub(crate) fn time_v2_soft_deadline(start: f64, span: f64, factor: f64, hard: f6
 
 #[cfg(test)]
 mod time_v2_tests {
+    use super::tests::plan_for;
     use super::*;
 
     #[test]
@@ -894,5 +938,51 @@ mod time_v2_tests {
         ] {
             assert!(!plan.search(0.0, &settings).unwrap().1.time_manager_v2);
         }
+    }
+
+    #[test]
+    fn clock_use_spends_more_only_above_the_reserve() {
+        // 3+2: 60 s left is above the 30 s reserve, 25 s is below it.
+        assert_eq!(clock_use_allocation(4000.0, 60000.0, 2000.0, 50.0), 6000.0);
+        assert_eq!(clock_use_allocation(4000.0, 25000.0, 2000.0, 50.0), 4000.0);
+        // No increment: unchanged.
+        assert_eq!(clock_use_allocation(4000.0, 60000.0, 0.0, 50.0), 4000.0);
+        // Never more than 20% of the clock after overhead and buffer.
+        assert_eq!(clock_use_allocation(6000.0, 40000.0, 1000.0, 50.0), 7970.0);
+        // Never less than the released allocation.
+        assert_eq!(clock_use_allocation(9000.0, 30000.0, 1000.0, 50.0), 9000.0);
+    }
+
+    #[test]
+    fn clock_use_is_off_by_default_and_changes_only_clock_plans() {
+        assert!(!ClockSettings::default().clock_use);
+        let mut on = ClockSession::new(ClockSettings {
+            clock_use: true,
+            ..ClockSettings::default()
+        });
+        let mut off = ClockSession::new(ClockSettings::default());
+        let fen = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+        let moves = "";
+        for go in [
+            "go depth 5",
+            "go movetime 500",
+            "go wtime 20000 btime 20000 winc 2000 binc 2000",
+            "go wtime 90000 btime 90000 movestogo 20",
+            "go wtime 90000 btime 90000",
+        ] {
+            assert_eq!(
+                plan_for(&mut on, fen, moves, go),
+                plan_for(&mut off, fen, moves, go),
+                "{go}"
+            );
+        }
+        let healthy = "go wtime 120000 btime 120000 winc 2000 binc 2000";
+        let (GoPlan::Clock { alloc: a_on, .. }, GoPlan::Clock { alloc: a_off, .. }) = (
+            plan_for(&mut on, fen, moves, healthy),
+            plan_for(&mut off, fen, moves, healthy),
+        ) else {
+            panic!("clock plans expected");
+        };
+        assert!(a_on > a_off, "{a_on} vs {a_off}");
     }
 }

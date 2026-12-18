@@ -212,6 +212,8 @@ impl UciSession {
                         s.plateau_gate_floor_sec
                     ),
                     "option name TimeManagerV2 type check default false".to_string(),
+                    #[cfg(feature = "coach3-clock-use")]
+                    "option name ClockUse type check default false".to_string(),
                     "uciok".to_string(),
                 ]
             }
@@ -379,6 +381,12 @@ impl UciSession {
                 "true" => s.time_manager_v2 = true,
                 "false" => s.time_manager_v2 = false,
                 _ => return rejected("TimeManagerV2"),
+            },
+            #[cfg(feature = "coach3-clock-use")]
+            "ClockUse" => match value.to_lowercase().as_str() {
+                "true" => s.clock_use = true,
+                "false" => s.clock_use = false,
+                _ => return rejected("ClockUse"),
             },
             "Clear Hash" => self.search.clear_hash(),
             "Telemetry" => self.telemetry = value.to_lowercase() == "true",
@@ -826,10 +834,10 @@ mod time_manager_v2_tests {
     fn option_is_default_off_validated_and_persistent() {
         let mut session = UciSession::new(1);
         let options = session.handle_line("uci");
-        assert_eq!(
-            options[options.len() - 2],
-            "option name TimeManagerV2 type check default false"
-        );
+        assert!(options
+            .iter()
+            .any(|line| line == "option name TimeManagerV2 type check default false"));
+        assert_eq!(options.last().map(String::as_str), Some("uciok"));
         assert!(!session.settings().time_manager_v2);
         assert!(session
             .handle_line("setoption name TimeManagerV2 value TRUE")
@@ -864,6 +872,34 @@ mod time_manager_v2_tests {
             }
             assert_eq!(answers[0], answers[1], "{command}");
         }
+    }
+}
+
+#[cfg(all(test, feature = "coach3-clock-use"))]
+mod clock_use_option_tests {
+    use super::*;
+
+    #[test]
+    fn option_is_offered_default_off_validated_and_persistent() {
+        let mut session = UciSession::new(1);
+        let options = session.handle_line("uci");
+        assert!(options
+            .iter()
+            .any(|line| line == "option name ClockUse type check default false"));
+        assert!(!session.settings().clock_use);
+        assert!(session
+            .handle_line("setoption name ClockUse value TRUE")
+            .is_empty());
+        assert!(session.settings().clock_use);
+        assert_eq!(
+            session.handle_line("setoption name ClockUse value maybe"),
+            vec!["info string ClockUse rejected: maybe"]
+        );
+        session.handle_line("ucinewgame");
+        session.handle_line("position startpos moves e2e4");
+        assert!(session.settings().clock_use);
+        session.handle_line("setoption name ClockUse value false");
+        assert!(!session.settings().clock_use);
     }
 }
 

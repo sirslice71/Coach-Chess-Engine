@@ -24,12 +24,15 @@ history (feature coach3-corrhist; made standard for matches by the user on
 target/pgo-corrhist-*, and its outputs are not expected to match the parity
 references. --parity builds the plain Coach 2 port instead (target/pgo-*),
 which CI checks against every strict parity gate. --corrhist is still accepted
-and means the default.
+and means the default. --clock-use adds the ClockUse option (feature
+coach3-clock-use, off unless set) to the match engine for its 1+1 pack; its
+stages use target/pgo-corrhist-clock-use-*. Training searches by depth, so the
+option does not change the profile.
 
 Needs the llvm-profdata that matches rustc: `rustup component add llvm-tools-preview`
 (or set LLVM_PROFDATA).
 
-Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--parity] [--depth N]
+Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--parity] [--clock-use] [--depth N]
 """
 from __future__ import annotations
 
@@ -110,6 +113,8 @@ def main() -> int:
                         help="build the plain Coach 2 port for the parity gates (no correction history)")
     parser.add_argument("--corrhist", action="store_true",
                         help="the match engine with correction history (the default)")
+    parser.add_argument("--clock-use", action="store_true",
+                        help="add the ClockUse option (off by default) to the match engine")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
@@ -119,8 +124,13 @@ def main() -> int:
     corrhist = not args.parity
     if args.parity and args.corrhist:
         parser.error("--parity and --corrhist cannot be combined")
+    if args.parity and args.clock_use:
+        parser.error("--parity and --clock-use cannot be combined")
     features = ("coach3-corrhist" if corrhist else "coach2-search") + (",pext" if args.pext else "")
     stem = "pgo-corrhist" if corrhist else "pgo"
+    if args.clock_use:
+        features += ",coach3-clock-use"
+        stem += "-clock-use"
     tool = profdata_tool()
     base = target_root()
     raw_dir = base / f"{stem}-profiles"
