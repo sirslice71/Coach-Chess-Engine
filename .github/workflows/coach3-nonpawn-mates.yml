@@ -1,0 +1,47 @@
+name: Non-pawn correction mate diagnostics
+on:
+  push:
+    branches: [codex/coach3-corrhist-nonpawn]
+    paths:
+      - .github/workflows/coach3-nonpawn-mates.yml
+      - tools/coach3_nonpawn_followup.py
+      - coach3/src/coach2_search/corrhist.rs
+      - coach3/src/coach2_search/search.rs
+      - coach3/Cargo.toml
+permissions:
+  contents: read
+concurrency:
+  group: nonpawn-mates-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+      RUSTUP_TOOLCHAIN: "1.100.1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install independent rules oracle and Rust
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          sudo apt-get update -qq
+          sudo apt-get install -y stockfish
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - name: Reproduce sentinel and compare independently selected mates
+        run: python tools/coach3_nonpawn_followup.py
+      - name: Preserve all results including partial diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nonpawn-mate-followup
+          path: nonpawn-followup/*
+          retention-days: 30
+          if-no-files-found: error

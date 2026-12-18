@@ -1,0 +1,197 @@
+"""Bounded cloud-only correction-history diagnostics; never edits the checked-out engine."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import shutil
+import subprocess
+import sys
+import chess
+import chess.engine
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "coach3"
+OUT = ROOT / "nonpawn-followup"
+OUT.mkdir(exist_ok=True)
+TARGET = ROOT / ".nonpawn-followup-target"
+SEARCH = "src/coach2_search/search.rs"
+LAB = "src/bin/coach2-search-lab.rs"
+FEATURES = {"off": "coach2-search", "pawn": "coach3-corrhist", "full": "corrhist-nonpawn"}
+if "corrhist-nonpawn-half =" in (SRC / "Cargo.toml").read_text():
+    FEATURES["half"] = "corrhist-nonpawn-half"
+EXE = ".exe" if os.name == "nt" else ""
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, check=True, **kw)
+
+def build(source, name, feature):
+    dest = TARGET / name
+    run(["cargo", "build", "--release", "--locked", "--manifest-path", str(source / "Cargo.toml"),
+         "--features", feature, "--bin", "coach2-search-lab", "--target-dir", str(dest)])
+    return dest / "release" / ("coach2-search-lab" + EXE)
+
+def execute(exe, job):
+    done = run([str(exe)], input=(job + "\n").encode(), capture_output=True, timeout=1800)
+    rows = [json.loads(x) for x in done.stdout.splitlines()]
+    assert len(rows) == 1
+    traces = [json.loads(x[5:]) for x in done.stderr.decode().splitlines() if x.startswith("DIAG ")]
+    return rows[0], traces, done.stdout
+
+def board_for(fields):
+    b = chess.Board() if fields[1] == "startpos" else chess.Board(fields[1])
+    for u in fields[2].split():
+        b.push_uci(u)
+    return b
+
+def validate(row, b):
+    assert row["best"] is None or chess.Move.from_uci(row["best"]) in b.legal_moves
+    pv = b.copy()
+    for u in row["pv"]:
+        pv.push_uci(u)
+    return {"pvCheckmate": pv.is_checkmate(), "pvPlies": len(row["pv"]),
+            "terminalFen": pv.fen(), "scoreMate": abs(row["score"]) >= 99000}
+
+def save(name, data):
+    (OUT / name).write_text(json.dumps(data, indent=2) + "\n")
+
+# Add counters only to an isolated, discarded copy; output must match the real binary.
+scratch = ROOT / ".nonpawn-instrumented"
+shutil.copytree(SRC, scratch, ignore=shutil.ignore_patterns("target", "artifacts", ".git"), dirs_exist_ok=True)
+path = scratch / SEARCH
+text = path.read_text()
+start = text.index("    fn corrected(&self, raw: i32) -> i32 {")
+end = text.index("\n    fn has_repetition_history", start)
+old = text[start:end]
+body_start = old.index("{") + 1
+new = old[:body_start] + "\n        let value = (|| {" + old[body_start:old.rfind("}")] + """
+        })();
+        diag_record(raw, value);
+        value
+    }
+"""
+text = text[:start] + new + text[end:]
+text += """
+static DIAG: [std::sync::atomic::AtomicU64; 6] = [
+    const { std::sync::atomic::AtomicU64::new(0) }; 6
+];
+fn diag_record(raw: i32, value: i32) {
+    use std::sync::atomic::Ordering::Relaxed;
+    DIAG[0].fetch_add(1, Relaxed);
+    DIAG[1].fetch_max(u64::from(raw.unsigned_abs()), Relaxed);
+    DIAG[2].fetch_max(u64::from(value.unsigned_abs()), Relaxed);
+    DIAG[3].fetch_max(u64::from((value - raw).unsigned_abs()), Relaxed);
+    DIAG[4].fetch_add(u64::from(raw.unsigned_abs() >= 98808), Relaxed);
+    DIAG[5].fetch_add(u64::from((raw.unsigned_abs() >= 99000) != (value.unsigned_abs() >= 99000)), Relaxed);
+}
+pub fn diagnostic_take() -> [u64; 6] {
+    DIAG.each_ref().map(|v| v.swap(0, std::sync::atomic::Ordering::Relaxed))
+}
+"""
+path.write_text(text)
+path = scratch / LAB
+text = path.read_text().replace("        let s = r.stats;", """        let counts = coach_engine::coach2_search::search::diagnostic_take();
+        eprintln!("DIAG {:?}", counts);
+        let s = r.stats;""")
+path.write_text(text)
+
+bins = {n: build(SRC, n, f) for n, f in FEATURES.items()}
+instrumented = {n: build(scratch, "instrumented-" + n, f) for n, f in FEATURES.items()}
+jobs = [l.split("\t") for l in (SRC / "reference-inputs/coach2-search-jobs.tsv").read_text().splitlines() if l.strip()]
+sentinel = next(j for j in jobs if j[0] == "hist-g11_20")
+results = {"features": FEATURES, "source": run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+           "sentinelFen": board_for(sentinel).fen(), "traceFields": ["staticCalls", "maxAbsRaw", "maxAbsCorrected",
+             "maxAbsDelta", "nearBandCalls", "bandCrossings"], "sentinel": [], "corpus": {}, "mates": []}
+for depth in range(6, 13):
+    job = "\t".join([sentinel[0] + "-d" + str(depth), sentinel[1], sentinel[2], str(depth)])
+    for n in FEATURES:
+        row, _, raw = execute(bins[n], job)
+        traced, counters, traced_raw = execute(instrumented[n], job)
+        assert traced_raw == raw, (n, depth, "instrumentation changed outputs")
+        item = {"variant": n, "requestedDepth": depth, **row,
+                **validate(row, board_for(sentinel)), "staticTrace": counters}
+        results["sentinel"].append(item)
+        print("SENTINEL " + json.dumps(item), flush=True)
+        save("results.json", results)
+for n in FEATURES:
+    completed = run([str(bins[n])], input=("\n".join("\t".join(j) for j in jobs) + "\n").encode(),
+                    capture_output=True, timeout=1800)
+    rows = [json.loads(l) for l in completed.stdout.splitlines()]
+    assert len(rows) == 37
+    for row, fields in zip(rows, jobs):
+        validate(row, board_for(fields))
+    results["corpus"][n] = rows
+    (OUT / (n + "-37.jsonl")).write_bytes(completed.stdout)
+save("results.json", results)
+
+# Select two independent KQK positions per mate length, deterministically.
+# Stockfish supplies the oracle, not any Coach treatment. Require stable exact
+# mate scores at two deeper searches and a legally replayed checkmating PV.
+oracle = chess.engine.SimpleEngine.popen_uci("/usr/games/stockfish")
+oracle.configure({"Threads": 1, "Hash": 32})
+results["oracle"] = oracle.id
+rng = random.Random(20261218)
+fixtures = []
+counts = {n: 0 for n in range(2, 7)}
+for trial in range(2000):
+    wk, wq, bk = rng.sample(range(64), 3)
+    b = chess.Board(None)
+    b.set_piece_at(wk, chess.Piece(chess.KING, chess.WHITE))
+    b.set_piece_at(wq, chess.Piece(chess.QUEEN, chess.WHITE))
+    b.set_piece_at(bk, chess.Piece(chess.KING, chess.BLACK))
+    b.turn = chess.WHITE
+    if not b.is_valid() or b.is_game_over():
+        continue
+    oracle.configure({"Clear Hash": None})
+    info = oracle.analyse(b, chess.engine.Limit(depth=20))
+    mate = info["score"].pov(chess.WHITE).mate()
+    if mate not in counts or counts[mate] >= 2:
+        continue
+    verify = oracle.analyse(b, chess.engine.Limit(depth=24))
+    if verify["score"].pov(chess.WHITE).mate() != mate:
+        continue
+    pv = verify["pv"]
+    end = b.copy()
+    for mv in pv:
+        assert mv in end.legal_moves
+        end.push(mv)
+    if not end.is_checkmate():
+        continue
+    counts[mate] += 1
+    fixture = {"id": "mate-" + str(mate) + "-" + str(counts[mate]), "fen": b.fen(),
+               "mateIn": mate, "oracleDepths": [20, 24], "oraclePv": [m.uci() for m in pv]}
+    fixtures.append(fixture)
+    print("MATE_FIXTURE " + json.dumps(fixture), flush=True)
+    save("mate-fixtures.json", {"oracle": oracle.id, "fixtures": fixtures})
+    if all(v == 2 for v in counts.values()):
+        break
+oracle.quit()
+assert len(fixtures) == 10, counts
+for f in fixtures:
+    item = {**f, "variants": {}}
+    for n in FEATURES:
+        rows = []
+        first = None
+        for depth in range(1, 13):
+            job = "\t".join([f["id"] + "-d" + str(depth), f["fen"], "", str(depth)])
+            row, _, _ = execute(bins[n], job)
+            validity = validate(row, chess.Board(f["fen"]))
+            rows.append({**row, **validity, "requestedDepth": depth})
+            if row["score"] >= 99000:
+                assert validity["pvCheckmate"], (f, n, row)
+                first = depth
+                break
+        item["variants"][n] = {"firstMateDepth": first, "rows": rows}
+    baseline = item["variants"]["off"]["firstMateDepth"]
+    item["sameOrEarlier"] = {n: baseline is not None and v["firstMateDepth"] is not None
+                            and v["firstMateDepth"] <= baseline for n, v in item["variants"].items()}
+    results["mates"].append(item)
+    print("MATE_RESULT " + json.dumps(item), flush=True)
+    save("results.json", results)
+save("summary.json", {"source": results["source"], "oracle": results["oracle"], "sentinelFen": results["sentinelFen"],
+     "sentinel": results["sentinel"], "mates": results["mates"],
+     "corpusTotals": {n: {"nodes": sum(r["nodes"] for r in rows), "leafNodes": sum(r["leafNodes"] for r in rows),
+                        "changedFromPawn": sum(a["best"] != b["best"] for a, b in zip(results["corpus"]["pawn"], rows))}
+                      for n, rows in results["corpus"].items()}})
+print("FOLLOWUP_SUMMARY " + (OUT / "summary.json").read_text().replace("\n", ""), flush=True)
