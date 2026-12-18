@@ -1047,3 +1047,11 @@ The user said yes (2026-12-17) to making correction history standard and to the 
 Run by the user on 2026-12-17 from coach3-tm2-pack (source a4b97b6): coach3-tm2 (TimeManagerV2=true) vs coach3 (false), both with correction history, fastchess 10+0.1, 8moves_v3, Hash 16, 1,500 games.
 - Wins 504, losses 519, draws 477: 742.5 points, 49.50%. Elo -3.47 +/- 12.84, nElo -4.76 +/- 17.58, LOS 29.78%, draw ratio 44.27%. Pentanomial [67, 146, 332, 145, 60].
 - Verdict rule: 48 to 50% is a near miss, retested once. The retest is the 60+0.6 launcher (RUN_TM2_PACK_60s.cmd), since time management matters most with more time per move. TimeManagerV2 stays off by default; 3.0 keeps it only if the retest passes.
+
+## Muse Report 17 On codex/coach3-time-mgmt a296ff7: PASS (Safety), Clock Finding
+
+Received 2026-12-18 in checkpoint 14 (reference only; nothing from it was run here). As Muse reports it:
+- Option off: byte-identical to ac18203 apart from the one new UCI option line, including the PGO x86-64-v3 build.
+- Option on: 0 time forfeits in 320 low-clock probes and 7,637 moves over 114 games (10+0.1, 60+0.6, 60+2, 120+1); fixed depth, movetime and movestogo plans unchanged; V2's extra polling makes hard-limit overshoots rarer (14 vs 536 moves at 10+0.1). A cold K+P race overshoots a 5 to 7 ms plan by up to 47 ms with V2 on or off, inside the 50 ms Move Overhead.
+- Clock: at 60+2 every game side ends with at least 40% of the base left, with or without V2 (median 45 s on, 41 s off, of 60); about 62% of moves stop at the plateau gate. This agrees with Claude's own 1+1 and 3+2 measurements on claude/coach3-king-safety: the allocation and the plateau gate, not V2, decide how much clock goes unused.
+- The PC pack at 10+0.1 gave 49.50% (near miss); the 60+0.6 retest decides whether V2 joins 3.0.
