@@ -235,5 +235,14 @@
     "G2": 50244031557
   },
   "rust": "1.100.1",
-  "build": "Existing PGO x86-64-v3 pack binaries, no PEXT; no rebuilding or engine source changes."
+  "build": "Existing PGO x86-64-v3 pack binaries, no PEXT; no rebuilding or engine source changes.",
+  "committedDataValidation": {
+    "commit": "4ae23e0ec0c89ad5b918554148845d6c37d1f8dd",
+    "run": 50258296869,
+    "conclusion": "success",
+    "searches": 24000,
+    "depthPairs": 6000,
+    "themes": 15,
+    "differingObservations": 3063
+  }
 }

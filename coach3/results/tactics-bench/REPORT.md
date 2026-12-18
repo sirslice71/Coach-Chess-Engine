@@ -122,3 +122,5 @@ Slowest depth shard: 1,959.953 seconds, 1,954.236 seconds inside its 744 engine.
 [Benchmark CI (green)](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50247447780). [Four parser tests (green)](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50247659894): partial credit, promotion SAN with an equals sign, am overriding bm, duplicate IDs.
 
 CI summary's `differentPositions` counts repeat-1 observations only (1,525); the committed expanded differences list includes both repeats (3,063). No engine source, default, protected branch or v3.0.0 tag changed. The 1,500-game pack rule still decides.
+
+Committed-data revalidation: [green run 50258296869](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50258296869), tested commit 4ae23e0ec0c89ad5b918554148845d6c37d1f8dd. Independently re-downloaded/hash-checked STS, recomputed every score, replayed all bestmoves/PVs, validated all 6,000 exact depth pairs, both-repeat difference and gains/losses lists, and all 15 normalized 100-position themes. Four parser tests also passed. No engine executed during this revalidation.
