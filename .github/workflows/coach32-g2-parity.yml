@@ -1,0 +1,43 @@
+name: Coach 3.2 G2 disabled parity
+on:
+  push:
+    branches: [codex/coach3.2-g2]
+    paths:
+      - tools/coach32_g2/parity.py
+      - tools/coach32_g2/uci_virtual.rs
+      - .github/workflows/coach32-g2-parity.yml
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+      RUSTFLAGS: ""
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: dca6839392a6521b7975cacc4c9b3629dd5a624d
+          path: .rc-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python tools/coach32_g2/parity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach32-g2-disabled-parity
+          path: g2-evidence/*
+          retention-days: 30
+          if-no-files-found: error
