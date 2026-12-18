@@ -1,0 +1,22 @@
+{
+  "zipSha256": "f46570427edc247e19d42d2e3e8808dcd352372ead251af97b9fd46d029d3c11",
+  "proofRun": 50354700170,
+  "proofSource": "545db6fa1d36891ea8649f842df57504d98b80e1",
+  "originalSmokeRun": 50341651910,
+  "newGames": 0,
+  "rebuiltEngines": 0,
+  "candidateSha256": "56a0e28cd489d217c0b84165fad020acb477ae4877f1e9b4542ae04e9ba28342",
+  "controlSha256": "146313de7adb99037c2e81c3d2b5404f87e450512c1f3f5c6615f59ba2d2f724",
+  "parityGateCleared": true,
+  "realGamesStarted": 0,
+  "tc": "10+0.1",
+  "games": 1500,
+  "concurrency": 18,
+  "status": "Ready for Sir's PC after KS60 PASS; no real 1500-game run started",
+  "run": 50355775234,
+  "artifact": "coach32-g2-10s-pack",
+  "artifactId": 17254025563,
+  "source": "44bc2dae2ee3630f736d5e02bec634c9a251153d",
+  "originalBuildSource": "47bb4b36deeb0a382cafaa6350153475534ce08c",
+  "runtimeSource": "e8d50073c4f57a50fe05fe0172d1777bb70809b2"
+}

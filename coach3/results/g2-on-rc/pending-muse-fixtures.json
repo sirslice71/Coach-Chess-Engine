@@ -1,5 +1,5 @@
 {
-  "status": "PENDING; not waived",
+  "status": "NOT REQUIRED for this pack per Sir's explicit gate policy",
   "sourceReceipt": "coach3/evidence/muse-reference-lab3-20261216.json",
   "files": [
     {
@@ -18,5 +18,6 @@
       "sha256": "052e5e04e6effe13180ce8d81b0263395324e72e1b524623f3a3083c4c42726f"
     }
   ],
-  "scope": "Exact old Muse checks; full current 37/815/280/327 and RC57 already passed. No new games needed."
+  "scope": "Current 37/815/280/327 and RC57 are the approved gate; all pass. Historical hashes retained, not relabelled or independently rerun.",
+  "externalEvidence": "Sir reports Muse report20 validated G2 on older sets; Muse will rerun if G2 becomes a 3.2 candidate."
 }

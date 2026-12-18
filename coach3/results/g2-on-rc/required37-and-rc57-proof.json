@@ -1,0 +1,3805 @@
+{
+  "rcBase": "dca6839392a6521b7975cacc4c9b3629dd5a624d",
+  "source": "545db6fa1d36891ea8649f842df57504d98b80e1",
+  "buildFeatures": {
+    "rc": [
+      "coach2-eval",
+      "coach2-search",
+      "coach3-corrhist",
+      "coach3-king-safety",
+      "default"
+    ],
+    "disabled": [
+      "coach2-eval",
+      "coach2-search",
+      "coach3-corrhist",
+      "coach3-king-safety",
+      "default"
+    ]
+  },
+  "search37": 37,
+  "rc57": 57,
+  "differentRows": 0,
+  "wholeOutputByteIdentical": true,
+  "g2Off": true,
+  "kingSafetyOn": true,
+  "run": 50354700170,
+  "searchRows": [
+    {
+      "id": "start-d6",
+      "rc": {
+        "bestmove": "e2e4",
+        "score": 4,
+        "nodes": 16466,
+        "pv": [
+          "e2e4",
+          "d7d5",
+          "e4e5",
+          "e7e6",
+          "d2d4",
+          "b8c6"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "e2e4",
+        "score": 4,
+        "nodes": 16466,
+        "pv": [
+          "e2e4",
+          "d7d5",
+          "e4e5",
+          "e7e6",
+          "d2d4",
+          "b8c6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_0",
+      "rc": {
+        "bestmove": "c1b2",
+        "score": -700,
+        "nodes": 6370,
+        "pv": [
+          "c1b2",
+          "b1d2",
+          "e7e5",
+          "h3g3",
+          "f7f5",
+          "d2b3"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "c1b2",
+        "score": -700,
+        "nodes": 6370,
+        "pv": [
+          "c1b2",
+          "b1d2",
+          "e7e5",
+          "h3g3",
+          "f7f5",
+          "d2b3"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_1",
+      "rc": {
+        "bestmove": "h3f2",
+        "score": 335,
+        "nodes": 12168,
+        "pv": [
+          "h3f2",
+          "h8h2",
+          "f4g5",
+          "e7e5",
+          "a3c4",
+          "f8c5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "h3f2",
+        "score": 335,
+        "nodes": 12168,
+        "pv": [
+          "h3f2",
+          "h8h2",
+          "f4g5",
+          "e7e5",
+          "a3c4",
+          "f8c5"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_2",
+      "rc": {
+        "bestmove": "c2c3",
+        "score": -70,
+        "nodes": 16864,
+        "pv": [
+          "c2c3",
+          "e7e5",
+          "d2d4",
+          "e5e4",
+          "b4b5",
+          "a6b8"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "c2c3",
+        "score": -70,
+        "nodes": 16864,
+        "pv": [
+          "c2c3",
+          "e7e5",
+          "d2d4",
+          "e5e4",
+          "b4b5",
+          "a6b8"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_3",
+      "rc": {
+        "bestmove": "c4b5",
+        "score": 525,
+        "nodes": 6428,
+        "pv": [
+          "c4b5",
+          "c6b5",
+          "f2g3",
+          "c7c5",
+          "e2d2",
+          "c5c4",
+          "g2f4"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "c4b5",
+        "score": 525,
+        "nodes": 6428,
+        "pv": [
+          "c4b5",
+          "c6b5",
+          "f2g3",
+          "c7c5",
+          "e2d2",
+          "c5c4",
+          "g2f4"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_4",
+      "rc": {
+        "bestmove": "c8b7",
+        "score": -879,
+        "nodes": 12647,
+        "pv": [
+          "c8b7",
+          "b5d4",
+          "e2g1",
+          "d2d3",
+          "c5d4",
+          "d1g4",
+          "d7d6"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "c8b7",
+        "score": -879,
+        "nodes": 12647,
+        "pv": [
+          "c8b7",
+          "b5d4",
+          "e2g1",
+          "d2d3",
+          "c5d4",
+          "d1g4",
+          "d7d6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_5",
+      "rc": {
+        "bestmove": "g2g3",
+        "score": -701,
+        "nodes": 20284,
+        "pv": [
+          "g2g3",
+          "d7d6",
+          "f1g2",
+          "c8f5",
+          "f3f4",
+          "g5g6",
+          "e1d2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "g2g3",
+        "score": -701,
+        "nodes": 20284,
+        "pv": [
+          "g2g3",
+          "d7d6",
+          "f1g2",
+          "c8f5",
+          "f3f4",
+          "g5g6",
+          "e1d2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_6",
+      "rc": {
+        "bestmove": "b8d7",
+        "score": -292,
+        "nodes": 14687,
+        "pv": [
+          "b8d7",
+          "c2c3",
+          "c6c5",
+          "c3d4",
+          "c5d4",
+          "f1g2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "b8d7",
+        "score": -292,
+        "nodes": 14687,
+        "pv": [
+          "b8d7",
+          "c2c3",
+          "c6c5",
+          "c3d4",
+          "c5d4",
+          "f1g2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_7",
+      "rc": {
+        "bestmove": "d6d5",
+        "score": 99990,
+        "nodes": 9498,
+        "pv": [
+          "d6d5",
+          "e6d5",
+          "c7d7",
+          "h1h7",
+          "d7d6",
+          "h7h6",
+          "d6d5",
+          "b3c3",
+          "d5e5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "d6d5",
+        "score": 99990,
+        "nodes": 9498,
+        "pv": [
+          "d6d5",
+          "e6d5",
+          "c7d7",
+          "h1h7",
+          "d7d6",
+          "h7h6",
+          "d6d5",
+          "b3c3",
+          "d5e5"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_8",
+      "rc": {
+        "bestmove": "e6f7",
+        "score": 1069,
+        "nodes": 3581,
+        "pv": [
+          "e6f7",
+          "c1g5",
+          "c7b7",
+          "d1e1",
+          "g4g3",
+          "f1g2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "e6f7",
+        "score": 1069,
+        "nodes": 3581,
+        "pv": [
+          "e6f7",
+          "c1g5",
+          "c7b7",
+          "d1e1",
+          "g4g3",
+          "f1g2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_9",
+      "rc": {
+        "bestmove": "c3b2",
+        "score": -2321,
+        "nodes": 19417,
+        "pv": [
+          "c3b2",
+          "f7f6",
+          "b2c3",
+          "f3f5",
+          "c2c1",
+          "b8d7",
+          "c3b2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "c3b2",
+        "score": -2321,
+        "nodes": 19417,
+        "pv": [
+          "c3b2",
+          "f7f6",
+          "b2c3",
+          "f3f5",
+          "c2c1",
+          "b8d7",
+          "c3b2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_10",
+      "rc": {
+        "bestmove": "a4a2",
+        "score": -796,
+        "nodes": 23475,
+        "pv": [
+          "a4a2",
+          "h3f3",
+          "h8c8",
+          "f1g1",
+          "c8g8",
+          "g1f1",
+          "e4d2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "a4a2",
+        "score": -796,
+        "nodes": 23475,
+        "pv": [
+          "a4a2",
+          "h3f3",
+          "h8c8",
+          "f1g1",
+          "c8g8",
+          "g1f1",
+          "e4d2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_11",
+      "rc": {
+        "bestmove": "b4e4",
+        "score": -1363,
+        "nodes": 2329,
+        "pv": [
+          "b4e4",
+          "e7d8",
+          "e4e8",
+          "d8e8",
+          "g1e2",
+          "c1c2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "b4e4",
+        "score": -1363,
+        "nodes": 2329,
+        "pv": [
+          "b4e4",
+          "e7d8",
+          "e4e8",
+          "d8e8",
+          "g1e2",
+          "c1c2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_12",
+      "rc": {
+        "bestmove": "a1f1",
+        "score": 36,
+        "nodes": 21974,
+        "pv": [
+          "a1f1",
+          "d7e7",
+          "f5f6",
+          "e7f7",
+          "a4b5",
+          "h7h5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "a1f1",
+        "score": 36,
+        "nodes": 21974,
+        "pv": [
+          "a1f1",
+          "d7e7",
+          "f5f6",
+          "e7f7",
+          "a4b5",
+          "h7h5"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_13",
+      "rc": {
+        "bestmove": "d2d3",
+        "score": 17,
+        "nodes": 16958,
+        "pv": [
+          "d2d3",
+          "f6g7",
+          "e1d2",
+          "g7g8",
+          "a1a7",
+          "b8a8"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "d2d3",
+        "score": 17,
+        "nodes": 16958,
+        "pv": [
+          "d2d3",
+          "f6g7",
+          "e1d2",
+          "g7g8",
+          "a1a7",
+          "b8a8"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_14",
+      "rc": {
+        "bestmove": "a1e1",
+        "score": 99993,
+        "nodes": 96110,
+        "pv": [
+          "a1e1",
+          "e7f6",
+          "a8c6",
+          "f6g5",
+          "c6g6",
+          "g5h4",
+          "g6h6"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "a1e1",
+        "score": 99993,
+        "nodes": 96110,
+        "pv": [
+          "a1e1",
+          "e7f6",
+          "a8c6",
+          "f6g5",
+          "c6g6",
+          "g5h4",
+          "g6h6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_15",
+      "rc": {
+        "bestmove": "e1d1",
+        "score": -1090,
+        "nodes": 2070,
+        "pv": [
+          "e1d1",
+          "h2h1",
+          "h4h1",
+          "g3f3",
+          "d1d2",
+          "f8b4",
+          "c2c3"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "e1d1",
+        "score": -1090,
+        "nodes": 2070,
+        "pv": [
+          "e1d1",
+          "h2h1",
+          "h4h1",
+          "g3f3",
+          "d1d2",
+          "f8b4",
+          "c2c3"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_16",
+      "rc": {
+        "bestmove": "a3b4",
+        "score": 269,
+        "nodes": 6508,
+        "pv": [
+          "a3b4",
+          "e7e5",
+          "f1g2",
+          "c7c6",
+          "d2e3",
+          "f8e7"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "a3b4",
+        "score": 269,
+        "nodes": 6508,
+        "pv": [
+          "a3b4",
+          "e7e5",
+          "f1g2",
+          "c7c6",
+          "d2e3",
+          "f8e7"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_17",
+      "rc": {
+        "bestmove": "e1g1",
+        "score": -372,
+        "nodes": 17393,
+        "pv": [
+          "e1g1",
+          "a8b6",
+          "d1g4",
+          "e7f6",
+          "b2f6",
+          "d8f6"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "e1g1",
+        "score": -372,
+        "nodes": 17393,
+        "pv": [
+          "e1g1",
+          "a8b6",
+          "d1g4",
+          "e7f6",
+          "b2f6",
+          "d8f6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_18",
+      "rc": {
+        "bestmove": "g2g5",
+        "score": 324,
+        "nodes": 6029,
+        "pv": [
+          "g2g5",
+          "f8g7",
+          "g5a5",
+          "d1d2",
+          "a5d2",
+          "e1d2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "g2g5",
+        "score": 324,
+        "nodes": 6029,
+        "pv": [
+          "g2g5",
+          "f8g7",
+          "g5a5",
+          "d1d2",
+          "a5d2",
+          "e1d2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_19",
+      "rc": {
+        "bestmove": "g4h4",
+        "score": 1591,
+        "nodes": 17850,
+        "pv": [
+          "g4h4",
+          "e8e7",
+          "h4h7",
+          "e7d6",
+          "f1f7",
+          "c7c5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "g4h4",
+        "score": 1591,
+        "nodes": 17850,
+        "pv": [
+          "g4h4",
+          "e8e7",
+          "h4h7",
+          "e7d6",
+          "f1f7",
+          "c7c5"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_20",
+      "rc": {
+        "bestmove": "f5f6",
+        "score": -99992,
+        "nodes": 61028,
+        "pv": [
+          "f5f6",
+          "d5f6",
+          "f1g1",
+          "a4a3",
+          "g1f1",
+          "a3a2",
+          "f1e1"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "f5f6",
+        "score": -99992,
+        "nodes": 61028,
+        "pv": [
+          "f5f6",
+          "d5f6",
+          "f1g1",
+          "a4a3",
+          "g1f1",
+          "a3a2",
+          "f1e1"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_21",
+      "rc": {
+        "bestmove": "c6c7",
+        "score": 99994,
+        "nodes": 7193,
+        "pv": [
+          "c6c7",
+          "e2c4",
+          "c7d7",
+          "c4d5",
+          "d7c7",
+          "d5d6"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "c6c7",
+        "score": 99994,
+        "nodes": 7193,
+        "pv": [
+          "c6c7",
+          "e2c4",
+          "c7d7",
+          "c4d5",
+          "d7c7",
+          "d5d6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_22",
+      "rc": {
+        "bestmove": "f8b4",
+        "score": -257,
+        "nodes": 11347,
+        "pv": [
+          "f8b4",
+          "e1d1",
+          "d5c4",
+          "e4f5",
+          "e5d4",
+          "f1g2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "f8b4",
+        "score": -257,
+        "nodes": 11347,
+        "pv": [
+          "f8b4",
+          "e1d1",
+          "d5c4",
+          "e4f5",
+          "e5d4",
+          "f1g2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_23",
+      "rc": {
+        "bestmove": "a6c4",
+        "score": -776,
+        "nodes": 15537,
+        "pv": [
+          "a6c4",
+          "h1h7",
+          "g7e5",
+          "d1e1",
+          "b8c6",
+          "c1d2"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "a6c4",
+        "score": -776,
+        "nodes": 15537,
+        "pv": [
+          "a6c4",
+          "h1h7",
+          "g7e5",
+          "d1e1",
+          "b8c6",
+          "c1d2"
+        ]
+      }
+    },
+    {
+      "id": "end-e1",
+      "rc": {
+        "bestmove": "b1d2",
+        "score": 616,
+        "nodes": 96798,
+        "pv": [
+          "b1d2",
+          "d3b5",
+          "c6c7",
+          "b5a6",
+          "g1f2",
+          "f6e6",
+          "d2f3",
+          "e6d5",
+          "f2e3"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "b1d2",
+        "score": 616,
+        "nodes": 96798,
+        "pv": [
+          "b1d2",
+          "d3b5",
+          "c6c7",
+          "b5a6",
+          "g1f2",
+          "f6e6",
+          "d2f3",
+          "e6d5",
+          "f2e3"
+        ]
+      }
+    },
+    {
+      "id": "end-e2",
+      "rc": {
+        "bestmove": "b5b8",
+        "score": 594,
+        "nodes": 62481,
+        "pv": [
+          "b5b8",
+          "h8g6",
+          "b8c8",
+          "g6e7",
+          "c8h8",
+          "e7c6",
+          "h8h6",
+          "e6d5",
+          "h6h5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "b5b8",
+        "score": 594,
+        "nodes": 62481,
+        "pv": [
+          "b5b8",
+          "h8g6",
+          "b8c8",
+          "g6e7",
+          "c8h8",
+          "e7c6",
+          "h8h6",
+          "e6d5",
+          "h6h5"
+        ]
+      }
+    },
+    {
+      "id": "end-e3",
+      "rc": {
+        "bestmove": "f1g2",
+        "score": -1945,
+        "nodes": 124157,
+        "pv": [
+          "f1g2",
+          "g6e4",
+          "g2h3",
+          "c4c3",
+          "h3g4",
+          "f4e5",
+          "g4h4",
+          "c3c2",
+          "h4h3"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "f1g2",
+        "score": -1945,
+        "nodes": 124157,
+        "pv": [
+          "f1g2",
+          "g6e4",
+          "g2h3",
+          "c4c3",
+          "h3g4",
+          "f4e5",
+          "g4h4",
+          "c3c2",
+          "h4h3"
+        ]
+      }
+    },
+    {
+      "id": "end-e4",
+      "rc": {
+        "bestmove": "f3f2",
+        "score": -537,
+        "nodes": 296385,
+        "pv": [
+          "f3f2",
+          "a5a8",
+          "f8f7",
+          "a8a7",
+          "f7g6",
+          "a7a1",
+          "g2g1",
+          "c3b2",
+          "f2f1q"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "f3f2",
+        "score": -537,
+        "nodes": 296385,
+        "pv": [
+          "f3f2",
+          "a5a8",
+          "f8f7",
+          "a8a7",
+          "f7g6",
+          "a7a1",
+          "g2g1",
+          "c3b2",
+          "f2f1q"
+        ]
+      }
+    },
+    {
+      "id": "end-e5",
+      "rc": {
+        "bestmove": "e7d6",
+        "score": 587,
+        "nodes": 63981,
+        "pv": [
+          "e7d6",
+          "f7f6",
+          "d6e5",
+          "f6h6",
+          "d3f4",
+          "g8f7",
+          "b1d2",
+          "b7b5",
+          "e5d4"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "e7d6",
+        "score": 587,
+        "nodes": 63981,
+        "pv": [
+          "e7d6",
+          "f7f6",
+          "d6e5",
+          "f6h6",
+          "d3f4",
+          "g8f7",
+          "b1d2",
+          "b7b5",
+          "e5d4"
+        ]
+      }
+    },
+    {
+      "id": "end-e6",
+      "rc": {
+        "bestmove": "h7g6",
+        "score": 99992,
+        "nodes": 120364,
+        "pv": [
+          "h7g6",
+          "f7f8q",
+          "g6g5",
+          "g1f3",
+          "g5h5",
+          "f8f5",
+          "h5h6",
+          "c5f8"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "h7g6",
+        "score": 99992,
+        "nodes": 120364,
+        "pv": [
+          "h7g6",
+          "f7f8q",
+          "g6g5",
+          "g1f3",
+          "g5h5",
+          "f8f5",
+          "h5h6",
+          "c5f8"
+        ]
+      }
+    },
+    {
+      "id": "end-e8",
+      "rc": {
+        "bestmove": "d1e3",
+        "score": 1169,
+        "nodes": 77156,
+        "pv": [
+          "d1e3",
+          "b6c7",
+          "e3d5",
+          "c7c6",
+          "d5f6",
+          "c6c7",
+          "f4f5",
+          "c7d8",
+          "d4d5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "d1e3",
+        "score": 1169,
+        "nodes": 77156,
+        "pv": [
+          "d1e3",
+          "b6c7",
+          "e3d5",
+          "c7c6",
+          "d5f6",
+          "c6c7",
+          "f4f5",
+          "c7d8",
+          "d4d5"
+        ]
+      }
+    },
+    {
+      "id": "end-e9",
+      "rc": {
+        "bestmove": "d5c6",
+        "score": -412,
+        "nodes": 39024,
+        "pv": [
+          "d5c6",
+          "a8a2",
+          "b2f6",
+          "d8e8",
+          "c6c5",
+          "a2g2",
+          "c5b4",
+          "e8f7",
+          "f6e5"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "d5c6",
+        "score": -412,
+        "nodes": 39024,
+        "pv": [
+          "d5c6",
+          "a8a2",
+          "b2f6",
+          "d8e8",
+          "c6c5",
+          "a2g2",
+          "c5b4",
+          "e8f7",
+          "f6e5"
+        ]
+      }
+    },
+    {
+      "id": "end-e10",
+      "rc": {
+        "bestmove": "b2c3",
+        "score": -2129,
+        "nodes": 367462,
+        "pv": [
+          "b2c3",
+          "f8c5",
+          "c3c2",
+          "d5d4",
+          "c2d3",
+          "a5a3",
+          "d3c2",
+          "d4d3",
+          "c2c1",
+          "a3a2",
+          "c1b1",
+          "a2h2",
+          "b1c1",
+          "d3d2",
+          "c1b1"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "b2c3",
+        "score": -2129,
+        "nodes": 367462,
+        "pv": [
+          "b2c3",
+          "f8c5",
+          "c3c2",
+          "d5d4",
+          "c2d3",
+          "a5a3",
+          "d3c2",
+          "d4d3",
+          "c2c1",
+          "a3a2",
+          "c1b1",
+          "a2h2",
+          "b1c1",
+          "d3d2",
+          "c1b1"
+        ]
+      }
+    },
+    {
+      "id": "end-e11",
+      "rc": {
+        "bestmove": "h5h4",
+        "score": -2179,
+        "nodes": 299685,
+        "pv": [
+          "h5h4",
+          "b1c2",
+          "h4h3",
+          "c2c3",
+          "h3h2",
+          "c3b3",
+          "h2h1q",
+          "b3a2",
+          "h1g2",
+          "a2a3"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "h5h4",
+        "score": -2179,
+        "nodes": 299685,
+        "pv": [
+          "h5h4",
+          "b1c2",
+          "h4h3",
+          "c2c3",
+          "h3h2",
+          "c3b3",
+          "h2h1q",
+          "b3a2",
+          "h1g2",
+          "a2a3"
+        ]
+      }
+    },
+    {
+      "id": "end-e12",
+      "rc": {
+        "bestmove": "h1e4",
+        "score": 1221,
+        "nodes": 150144,
+        "pv": [
+          "h1e4",
+          "e6f7",
+          "h5h6",
+          "f7g8",
+          "h6h7",
+          "g8h8",
+          "a3b5",
+          "h8g7",
+          "b5d4"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "h1e4",
+        "score": 1221,
+        "nodes": 150144,
+        "pv": [
+          "h1e4",
+          "e6f7",
+          "h5h6",
+          "f7g8",
+          "h6h7",
+          "g8h8",
+          "a3b5",
+          "h8g7",
+          "b5d4"
+        ]
+      }
+    },
+    {
+      "id": "end-e13",
+      "rc": {
+        "bestmove": "b6a5",
+        "score": 412,
+        "nodes": 169372,
+        "pv": [
+          "b6a5",
+          "g1f3",
+          "a5a4",
+          "f3e5",
+          "a4b3",
+          "d2d3",
+          "b3a3",
+          "e5f7"
+        ]
+      },
+      "g2Off": {
+        "bestmove": "b6a5",
+        "score": 412,
+        "nodes": 169372,
+        "pv": [
+          "b6a5",
+          "g1f3",
+          "a5a4",
+          "f3e5",
+          "a4b3",
+          "d2d3",
+          "b3a3",
+          "e5f7"
+        ]
+      }
+    }
+  ],
+  "rcRows": [
+    {
+      "id": "start-d6",
+      "rc": {
+        "id": "start-d6",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 36,
+        "nodes": 239399,
+        "bestmove": "e2e4",
+        "pv": [
+          "e2e4",
+          "b8c6",
+          "b1c3",
+          "e7e6",
+          "d2d4",
+          "g8f6",
+          "e4e5",
+          "f6d5",
+          "c3d5",
+          "e6d5"
+        ]
+      },
+      "g2Off": {
+        "id": "start-d6",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 36,
+        "nodes": 239399,
+        "bestmove": "e2e4",
+        "pv": [
+          "e2e4",
+          "b8c6",
+          "b1c3",
+          "e7e6",
+          "d2d4",
+          "g8f6",
+          "e4e5",
+          "f6d5",
+          "c3d5",
+          "e6d5"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_0",
+      "rc": {
+        "id": "hist-g11_0",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 683,
+        "nodes": 307492,
+        "bestmove": "c1b2",
+        "pv": [
+          "c1b2",
+          "b1d2",
+          "e7e5",
+          "a1b1",
+          "b2a3",
+          "b1b3",
+          "a3a2",
+          "e2e4",
+          "d7d6",
+          "f1e2",
+          "h7h5",
+          "g1f3",
+          "e5d4"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_0",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 683,
+        "nodes": 307492,
+        "bestmove": "c1b2",
+        "pv": [
+          "c1b2",
+          "b1d2",
+          "e7e5",
+          "a1b1",
+          "b2a3",
+          "b1b3",
+          "a3a2",
+          "e2e4",
+          "d7d6",
+          "f1e2",
+          "h7h5",
+          "g1f3",
+          "e5d4"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_1",
+      "rc": {
+        "id": "hist-g11_1",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 383,
+        "nodes": 120275,
+        "bestmove": "h3g5",
+        "pv": [
+          "h3g5",
+          "h8h2",
+          "e2f3",
+          "a8c8",
+          "f3g3",
+          "h2e2",
+          "g3f3"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_1",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 383,
+        "nodes": 120275,
+        "bestmove": "h3g5",
+        "pv": [
+          "h3g5",
+          "h8h2",
+          "e2f3",
+          "a8c8",
+          "f3g3",
+          "h2e2",
+          "g3f3"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_2",
+      "rc": {
+        "id": "hist-g11_2",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -68,
+        "nodes": 380302,
+        "bestmove": "b4b5",
+        "pv": [
+          "b4b5",
+          "a6c5",
+          "g1f3",
+          "g8f6",
+          "e2e3",
+          "e7e6",
+          "b1c3",
+          "f8d6",
+          "d2d4",
+          "c5e4"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_2",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -68,
+        "nodes": 380302,
+        "bestmove": "b4b5",
+        "pv": [
+          "b4b5",
+          "a6c5",
+          "g1f3",
+          "g8f6",
+          "e2e3",
+          "e7e6",
+          "b1c3",
+          "f8d6",
+          "d2d4",
+          "c5e4"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_3",
+      "rc": {
+        "id": "hist-g11_3",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 540,
+        "nodes": 191147,
+        "bestmove": "c4b5",
+        "pv": [
+          "c4b5",
+          "c6b5",
+          "f2g3",
+          "a7a5",
+          "e2d2",
+          "b5b4",
+          "g2f4",
+          "a5a4",
+          "f4d3",
+          "b4b3",
+          "d3c5",
+          "b3b4"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_3",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 540,
+        "nodes": 191147,
+        "bestmove": "c4b5",
+        "pv": [
+          "c4b5",
+          "c6b5",
+          "f2g3",
+          "a7a5",
+          "e2d2",
+          "b5b4",
+          "g2f4",
+          "a5a4",
+          "f4d3",
+          "b4b3",
+          "d3c5",
+          "b3b4"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_4",
+      "rc": {
+        "id": "hist-g11_4",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 933,
+        "nodes": 334612,
+        "bestmove": "c8b7",
+        "pv": [
+          "c8b7",
+          "b5d4",
+          "e2g1",
+          "d1g4",
+          "e7e6",
+          "d4e6",
+          "f7e6",
+          "g4g1",
+          "b7c6",
+          "g1e3",
+          "f8d6",
+          "e3e6",
+          "d7e6",
+          "d2d3",
+          "d6f4"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_4",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 933,
+        "nodes": 334612,
+        "bestmove": "c8b7",
+        "pv": [
+          "c8b7",
+          "b5d4",
+          "e2g1",
+          "d1g4",
+          "e7e6",
+          "d4e6",
+          "f7e6",
+          "g4g1",
+          "b7c6",
+          "g1e3",
+          "f8d6",
+          "e3e6",
+          "d7e6",
+          "d2d3",
+          "d6f4"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_5",
+      "rc": {
+        "id": "hist-g11_5",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -670,
+        "nodes": 372237,
+        "bestmove": "g2g3",
+        "pv": [
+          "g2g3",
+          "d7d5",
+          "f3f4",
+          "g5f6",
+          "h2g4",
+          "f6g6",
+          "f1g2",
+          "h7h5",
+          "g4f2",
+          "c8e6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_5",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -670,
+        "nodes": 372237,
+        "bestmove": "g2g3",
+        "pv": [
+          "g2g3",
+          "d7d5",
+          "f3f4",
+          "g5f6",
+          "h2g4",
+          "f6g6",
+          "f1g2",
+          "h7h5",
+          "g4f2",
+          "c8e6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_6",
+      "rc": {
+        "id": "hist-g11_6",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 225,
+        "nodes": 425997,
+        "bestmove": "b8d7",
+        "pv": [
+          "b8d7",
+          "c2c3",
+          "c6c5",
+          "c3d4",
+          "c5d4",
+          "f1g2",
+          "a8d8",
+          "c1c7",
+          "e8g8",
+          "c7a7",
+          "d8c8"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_6",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 225,
+        "nodes": 425997,
+        "bestmove": "b8d7",
+        "pv": [
+          "b8d7",
+          "c2c3",
+          "c6c5",
+          "c3d4",
+          "c5d4",
+          "f1g2",
+          "a8d8",
+          "c1c7",
+          "e8g8",
+          "c7a7",
+          "d8c8"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_7",
+      "rc": {
+        "id": "hist-g11_7",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -4,
+        "nodes": 405779,
+        "bestmove": "d6d5",
+        "pv": [
+          "d6d5",
+          "e6d5",
+          "c7d7",
+          "h1h6",
+          "d7c8",
+          "b3b7",
+          "c8d8",
+          "h6h8"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_7",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -4,
+        "nodes": 405779,
+        "bestmove": "d6d5",
+        "pv": [
+          "d6d5",
+          "e6d5",
+          "c7d7",
+          "h1h6",
+          "d7c8",
+          "b3b7",
+          "c8d8",
+          "h6h8"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_8",
+      "rc": {
+        "id": "hist-g11_8",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -1205,
+        "nodes": 283646,
+        "bestmove": "e6f7",
+        "pv": [
+          "e6f7",
+          "c1g5",
+          "c7b7",
+          "c2c4",
+          "f7f8",
+          "d1e1",
+          "b7f7",
+          "f1g2",
+          "f7f5",
+          "d6d8",
+          "f8g7",
+          "e1e7"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_8",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -1205,
+        "nodes": 283646,
+        "bestmove": "e6f7",
+        "pv": [
+          "e6f7",
+          "c1g5",
+          "c7b7",
+          "c2c4",
+          "f7f8",
+          "d1e1",
+          "b7f7",
+          "f1g2",
+          "f7f5",
+          "d6d8",
+          "f8g7",
+          "e1e7"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_9",
+      "rc": {
+        "id": "hist-g11_9",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -2685,
+        "nodes": 421678,
+        "bestmove": "c2b2",
+        "pv": [
+          "c2b2",
+          "f7f6",
+          "d2d4",
+          "f8e8",
+          "d4c5",
+          "e8e2",
+          "b2b3",
+          "f3d5",
+          "b3b4",
+          "b8a6",
+          "b4a5",
+          "e2a2",
+          "a5b6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_9",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -2685,
+        "nodes": 421678,
+        "bestmove": "c2b2",
+        "pv": [
+          "c2b2",
+          "f7f6",
+          "d2d4",
+          "f8e8",
+          "d4c5",
+          "e8e2",
+          "b2b3",
+          "f3d5",
+          "b3b4",
+          "b8a6",
+          "b4a5",
+          "e2a2",
+          "a5b6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_10",
+      "rc": {
+        "id": "hist-g11_10",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 786,
+        "nodes": 646950,
+        "bestmove": "a4a2",
+        "pv": [
+          "a4a2",
+          "h3f3",
+          "h8c8",
+          "f1g1",
+          "c8g8",
+          "g1h1"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_10",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 786,
+        "nodes": 646950,
+        "bestmove": "a4a2",
+        "pv": [
+          "a4a2",
+          "h3f3",
+          "h8c8",
+          "f1g1",
+          "c8g8",
+          "g1h1"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_11",
+      "rc": {
+        "id": "hist-g11_11",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -1585,
+        "nodes": 113558,
+        "bestmove": "b4e4",
+        "pv": [
+          "b4e4",
+          "e7f7",
+          "e4e8",
+          "f7e8",
+          "g1f3",
+          "c1c2",
+          "f2e3",
+          "c2a2",
+          "e3d3",
+          "g8e7",
+          "f3d4",
+          "b5b4",
+          "d3e3"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_11",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -1585,
+        "nodes": 113558,
+        "bestmove": "b4e4",
+        "pv": [
+          "b4e4",
+          "e7f7",
+          "e4e8",
+          "f7e8",
+          "g1f3",
+          "c1c2",
+          "f2e3",
+          "c2a2",
+          "e3d3",
+          "g8e7",
+          "f3d4",
+          "b5b4",
+          "d3e3"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_12",
+      "rc": {
+        "id": "hist-g11_12",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 0,
+        "nodes": 234522,
+        "bestmove": "a4b3",
+        "pv": [
+          "a4b3",
+          "e2f2",
+          "a1a7",
+          "d7d6",
+          "a7h7",
+          "f2f5",
+          "b3c4",
+          "f5f2",
+          "h7g7",
+          "d6e5"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_12",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 0,
+        "nodes": 234522,
+        "bestmove": "a4b3",
+        "pv": [
+          "a4b3",
+          "e2f2",
+          "a1a7",
+          "d7d6",
+          "a7h7",
+          "f2f5",
+          "b3c4",
+          "f5f2",
+          "h7g7",
+          "d6e5"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_13",
+      "rc": {
+        "id": "hist-g11_13",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 50,
+        "nodes": 238721,
+        "bestmove": "d2d4",
+        "pv": [
+          "d2d4",
+          "f6g7",
+          "e1g3",
+          "h8g8",
+          "a1a7",
+          "f8d6",
+          "g3h3",
+          "g6g5",
+          "h1g1",
+          "f7f6",
+          "e2e1"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_13",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 50,
+        "nodes": 238721,
+        "bestmove": "d2d4",
+        "pv": [
+          "d2d4",
+          "f6g7",
+          "e1g3",
+          "h8g8",
+          "a1a7",
+          "f8d6",
+          "g3h3",
+          "g6g5",
+          "h1g1",
+          "f7f6",
+          "e2e1"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_14",
+      "rc": {
+        "id": "hist-g11_14",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": 4,
+        "nodes": 3400949,
+        "bestmove": "a1e1",
+        "pv": [
+          "a1e1",
+          "e7f6",
+          "a8c6",
+          "f6g5",
+          "c6g6",
+          "g5h4",
+          "g6h6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_14",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": 4,
+        "nodes": 3400949,
+        "bestmove": "a1e1",
+        "pv": [
+          "a1e1",
+          "e7f6",
+          "a8c6",
+          "f6g5",
+          "c6g6",
+          "g5h4",
+          "g6h6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_15",
+      "rc": {
+        "id": "hist-g11_15",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -849,
+        "nodes": 122365,
+        "bestmove": "e1d1",
+        "pv": [
+          "e1d1",
+          "h2h1",
+          "h4h1",
+          "g3f3",
+          "d1d2",
+          "f8b4",
+          "c2c3",
+          "a8a4",
+          "a2a4",
+          "f3h1",
+          "h6f4",
+          "d4f3",
+          "d2c2",
+          "f3e1"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_15",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -849,
+        "nodes": 122365,
+        "bestmove": "e1d1",
+        "pv": [
+          "e1d1",
+          "h2h1",
+          "h4h1",
+          "g3f3",
+          "d1d2",
+          "f8b4",
+          "c2c3",
+          "a8a4",
+          "a2a4",
+          "f3h1",
+          "h6f4",
+          "d4f3",
+          "d2c2",
+          "f3e1"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_16",
+      "rc": {
+        "id": "hist-g11_16",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 339,
+        "nodes": 147743,
+        "bestmove": "a3b4",
+        "pv": [
+          "a3b4",
+          "e7e6",
+          "a1a5",
+          "a8a5",
+          "b4a5",
+          "f8c5",
+          "f1g2",
+          "c7c6",
+          "a5a6",
+          "b7a6",
+          "g2c6",
+          "e8d8",
+          "d2c2"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_16",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 339,
+        "nodes": 147743,
+        "bestmove": "a3b4",
+        "pv": [
+          "a3b4",
+          "e7e6",
+          "a1a5",
+          "a8a5",
+          "b4a5",
+          "f8c5",
+          "f1g2",
+          "c7c6",
+          "a5a6",
+          "b7a6",
+          "g2c6",
+          "e8d8",
+          "d2c2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_17",
+      "rc": {
+        "id": "hist-g11_17",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -442,
+        "nodes": 468285,
+        "bestmove": "e1g1",
+        "pv": [
+          "e1g1",
+          "a8b6",
+          "e3e4",
+          "c8b7",
+          "d1f3",
+          "f7g8",
+          "f3g4",
+          "d8f8",
+          "f1c1",
+          "h8h6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_17",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -442,
+        "nodes": 468285,
+        "bestmove": "e1g1",
+        "pv": [
+          "e1g1",
+          "a8b6",
+          "e3e4",
+          "c8b7",
+          "d1f3",
+          "f7g8",
+          "f3g4",
+          "d8f8",
+          "f1c1",
+          "h8h6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_18",
+      "rc": {
+        "id": "hist-g11_18",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -378,
+        "nodes": 210585,
+        "bestmove": "g2h1",
+        "pv": [
+          "g2h1",
+          "f8g7",
+          "g8e7",
+          "a3b5",
+          "b8c6",
+          "g5f7",
+          "h8g8",
+          "g7f6",
+          "g8f8",
+          "b5d6",
+          "c8b8",
+          "f7d8",
+          "f8f6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_18",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -378,
+        "nodes": 210585,
+        "bestmove": "g2h1",
+        "pv": [
+          "g2h1",
+          "f8g7",
+          "g8e7",
+          "a3b5",
+          "b8c6",
+          "g5f7",
+          "h8g8",
+          "g7f6",
+          "g8f8",
+          "b5d6",
+          "c8b8",
+          "f7d8",
+          "f8f6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_19",
+      "rc": {
+        "id": "hist-g11_19",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 1747,
+        "nodes": 307049,
+        "bestmove": "g4f4",
+        "pv": [
+          "g4f4",
+          "e8e7",
+          "f4f7",
+          "e7d6",
+          "c1b2",
+          "g6g5",
+          "g1f3",
+          "g8e7",
+          "b2e5",
+          "d6d5",
+          "f7e7",
+          "d7d6",
+          "e5f6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_19",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 1747,
+        "nodes": 307049,
+        "bestmove": "g4f4",
+        "pv": [
+          "g4f4",
+          "e8e7",
+          "f4f7",
+          "e7d6",
+          "c1b2",
+          "g6g5",
+          "g1f3",
+          "g8e7",
+          "b2e5",
+          "d6d5",
+          "f7e7",
+          "d7d6",
+          "e5f6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_20",
+      "rc": {
+        "id": "hist-g11_20",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -4,
+        "nodes": 605189,
+        "bestmove": "f5f6",
+        "pv": [
+          "f5f6",
+          "d5f6",
+          "f1g1",
+          "a4a3",
+          "g1f1",
+          "a3a2",
+          "f1e1",
+          "a2a1q"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_20",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -4,
+        "nodes": 605189,
+        "bestmove": "f5f6",
+        "pv": [
+          "f5f6",
+          "d5f6",
+          "f1g1",
+          "a4a3",
+          "g1f1",
+          "a3a2",
+          "f1e1",
+          "a2a1q"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_21",
+      "rc": {
+        "id": "hist-g11_21",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -3,
+        "nodes": 272943,
+        "bestmove": "c6c7",
+        "pv": [
+          "c6c7",
+          "e2c4",
+          "c7d7",
+          "c4d5",
+          "d7c7",
+          "d5d6"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_21",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -3,
+        "nodes": 272943,
+        "bestmove": "c6c7",
+        "pv": [
+          "c6c7",
+          "e2c4",
+          "c7d7",
+          "c4d5",
+          "d7c7",
+          "d5d6"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_22",
+      "rc": {
+        "id": "hist-g11_22",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 288,
+        "nodes": 208589,
+        "bestmove": "f8b4",
+        "pv": [
+          "f8b4",
+          "e1d1",
+          "d5c4",
+          "a4c2",
+          "b7b5",
+          "f1h3",
+          "e5d4",
+          "h3f5",
+          "d4d3",
+          "c2b2",
+          "d3e2",
+          "d1e2"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_22",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 288,
+        "nodes": 208589,
+        "bestmove": "f8b4",
+        "pv": [
+          "f8b4",
+          "e1d1",
+          "d5c4",
+          "a4c2",
+          "b7b5",
+          "f1h3",
+          "e5d4",
+          "h3f5",
+          "d4d3",
+          "c2b2",
+          "d3e2",
+          "d1e2"
+        ]
+      }
+    },
+    {
+      "id": "hist-g11_23",
+      "rc": {
+        "id": "hist-g11_23",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 838,
+        "nodes": 267345,
+        "bestmove": "a6c4",
+        "pv": [
+          "a6c4",
+          "h1h7",
+          "c4e2",
+          "c3e2",
+          "f8g8",
+          "d1e1",
+          "b8c6",
+          "e3e4",
+          "d7d5",
+          "e2f4",
+          "d5e4"
+        ]
+      },
+      "g2Off": {
+        "id": "hist-g11_23",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 838,
+        "nodes": 267345,
+        "bestmove": "a6c4",
+        "pv": [
+          "a6c4",
+          "h1h7",
+          "c4e2",
+          "c3e2",
+          "f8g8",
+          "d1e1",
+          "b8c6",
+          "e3e4",
+          "d7d5",
+          "e2f4",
+          "d5e4"
+        ]
+      }
+    },
+    {
+      "id": "end-e1",
+      "rc": {
+        "id": "end-e1",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 774,
+        "nodes": 405065,
+        "bestmove": "b1c3",
+        "pv": [
+          "b1c3",
+          "f6e7",
+          "c6c7",
+          "e7d7",
+          "c3a4",
+          "d3e4",
+          "g1f2",
+          "d7c8",
+          "f2e3",
+          "e4c6",
+          "a4b6"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e1",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 774,
+        "nodes": 405065,
+        "bestmove": "b1c3",
+        "pv": [
+          "b1c3",
+          "f6e7",
+          "c6c7",
+          "e7d7",
+          "c3a4",
+          "d3e4",
+          "g1f2",
+          "d7c8",
+          "f2e3",
+          "e4c6",
+          "a4b6"
+        ]
+      }
+    },
+    {
+      "id": "end-e2",
+      "rc": {
+        "id": "end-e2",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 631,
+        "nodes": 273735,
+        "bestmove": "b5b8",
+        "pv": [
+          "b5b8",
+          "c8a6",
+          "b8b6",
+          "d7d6",
+          "b6a6",
+          "h8g6",
+          "b3c4",
+          "g6e7",
+          "a6b6",
+          "e7d5"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e2",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 631,
+        "nodes": 273735,
+        "bestmove": "b5b8",
+        "pv": [
+          "b5b8",
+          "c8a6",
+          "b8b6",
+          "d7d6",
+          "b6a6",
+          "h8g6",
+          "b3c4",
+          "g6e7",
+          "a6b6",
+          "e7d5"
+        ]
+      }
+    },
+    {
+      "id": "end-e3",
+      "rc": {
+        "id": "end-e3",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -1992,
+        "nodes": 766628,
+        "bestmove": "f1g2",
+        "pv": [
+          "f1g2",
+          "g6e4",
+          "g2h3",
+          "c4c3",
+          "h3g4",
+          "f4e5",
+          "g4h4",
+          "c3c2",
+          "h4h3",
+          "c2c1q"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e3",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -1992,
+        "nodes": 766628,
+        "bestmove": "f1g2",
+        "pv": [
+          "f1g2",
+          "g6e4",
+          "g2h3",
+          "c4c3",
+          "h3g4",
+          "f4e5",
+          "g4h4",
+          "c3c2",
+          "h4h3",
+          "c2c1q"
+        ]
+      }
+    },
+    {
+      "id": "end-e4",
+      "rc": {
+        "id": "end-e4",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 874,
+        "nodes": 1051362,
+        "bestmove": "f3f2",
+        "pv": [
+          "f3f2",
+          "a5a8",
+          "f8f7",
+          "a8a1",
+          "g2g1",
+          "a1a7",
+          "f7g6",
+          "a7a6",
+          "g1g3",
+          "c3d4",
+          "f2f1q",
+          "a6e6"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e4",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 874,
+        "nodes": 1051362,
+        "bestmove": "f3f2",
+        "pv": [
+          "f3f2",
+          "a5a8",
+          "f8f7",
+          "a8a1",
+          "g2g1",
+          "a1a7",
+          "f7g6",
+          "a7a6",
+          "g1g3",
+          "c3d4",
+          "f2f1q",
+          "a6e6"
+        ]
+      }
+    },
+    {
+      "id": "end-e5",
+      "rc": {
+        "id": "end-e5",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 623,
+        "nodes": 425421,
+        "bestmove": "e7h4",
+        "pv": [
+          "e7h4",
+          "f7c7",
+          "d3e5",
+          "c7c5",
+          "e4d4",
+          "c5a5",
+          "b1d2",
+          "a5a2",
+          "d2e4",
+          "g8h7"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e5",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 623,
+        "nodes": 425421,
+        "bestmove": "e7h4",
+        "pv": [
+          "e7h4",
+          "f7c7",
+          "d3e5",
+          "c7c5",
+          "e4d4",
+          "c5a5",
+          "b1d2",
+          "a5a2",
+          "d2e4",
+          "g8h7"
+        ]
+      }
+    },
+    {
+      "id": "end-e6",
+      "rc": {
+        "id": "end-e6",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -4,
+        "nodes": 596904,
+        "bestmove": "h7g6",
+        "pv": [
+          "h7g6",
+          "f7f8q",
+          "g6g5",
+          "g1f3",
+          "g5h5",
+          "f8f5",
+          "h5h6",
+          "c5f8"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e6",
+        "depth": 10,
+        "scoreKind": "mate",
+        "score": -4,
+        "nodes": 596904,
+        "bestmove": "h7g6",
+        "pv": [
+          "h7g6",
+          "f7f8q",
+          "g6g5",
+          "g1f3",
+          "g5h5",
+          "f8f5",
+          "h5h6",
+          "c5f8"
+        ]
+      }
+    },
+    {
+      "id": "end-e8",
+      "rc": {
+        "id": "end-e8",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 1305,
+        "nodes": 337677,
+        "bestmove": "d1e3",
+        "pv": [
+          "d1e3",
+          "b6c7",
+          "f4f5",
+          "c7d7",
+          "e3d5",
+          "d7d8",
+          "f5f6",
+          "d8e8",
+          "e5e6",
+          "e8f8"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e8",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 1305,
+        "nodes": 337677,
+        "bestmove": "d1e3",
+        "pv": [
+          "d1e3",
+          "b6c7",
+          "f4f5",
+          "c7d7",
+          "e3d5",
+          "d7d8",
+          "f5f6",
+          "d8e8",
+          "e5e6",
+          "e8f8"
+        ]
+      }
+    },
+    {
+      "id": "end-e9",
+      "rc": {
+        "id": "end-e9",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -442,
+        "nodes": 126365,
+        "bestmove": "d5c6",
+        "pv": [
+          "d5c6",
+          "a8a2",
+          "b2f6",
+          "d8e8",
+          "c6c5",
+          "a2g2",
+          "c5b4",
+          "e8f7",
+          "f6c3",
+          "h7d3",
+          "b4c5",
+          "f7e6",
+          "c5d4",
+          "d3f5"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e9",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -442,
+        "nodes": 126365,
+        "bestmove": "d5c6",
+        "pv": [
+          "d5c6",
+          "a8a2",
+          "b2f6",
+          "d8e8",
+          "c6c5",
+          "a2g2",
+          "c5b4",
+          "e8f7",
+          "f6c3",
+          "h7d3",
+          "b4c5",
+          "f7e6",
+          "c5d4",
+          "d3f5"
+        ]
+      }
+    },
+    {
+      "id": "end-e10",
+      "rc": {
+        "id": "end-e10",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -2875,
+        "nodes": 817688,
+        "bestmove": "b2c3",
+        "pv": [
+          "b2c3",
+          "a5a3",
+          "c3d2",
+          "d5d4",
+          "d2c1",
+          "d4d3",
+          "c1d2",
+          "f8b4",
+          "d2e3",
+          "d3d2",
+          "e3f4",
+          "g4d7",
+          "f4e5"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e10",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -2875,
+        "nodes": 817688,
+        "bestmove": "b2c3",
+        "pv": [
+          "b2c3",
+          "a5a3",
+          "c3d2",
+          "d5d4",
+          "d2c1",
+          "d4d3",
+          "c1d2",
+          "f8b4",
+          "d2e3",
+          "d3d2",
+          "e3f4",
+          "g4d7",
+          "f4e5"
+        ]
+      }
+    },
+    {
+      "id": "end-e11",
+      "rc": {
+        "id": "end-e11",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 2272,
+        "nodes": 1794996,
+        "bestmove": "h5h4",
+        "pv": [
+          "h5h4",
+          "b1c2",
+          "h4h3",
+          "c2c3",
+          "h3h2",
+          "c3b3",
+          "h2h1q",
+          "b3a4",
+          "h1f3",
+          "a4b4",
+          "d7d2"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e11",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 2272,
+        "nodes": 1794996,
+        "bestmove": "h5h4",
+        "pv": [
+          "h5h4",
+          "b1c2",
+          "h4h3",
+          "c2c3",
+          "h3h2",
+          "c3b3",
+          "h2h1q",
+          "b3a4",
+          "h1f3",
+          "a4b4",
+          "d7d2"
+        ]
+      }
+    },
+    {
+      "id": "end-e12",
+      "rc": {
+        "id": "end-e12",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 1559,
+        "nodes": 604199,
+        "bestmove": "h1e4",
+        "pv": [
+          "h1e4",
+          "e6f7",
+          "h5h6",
+          "f7f6",
+          "a3b5",
+          "f6f7",
+          "h6h7",
+          "f7g7",
+          "b5d6"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e12",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 1559,
+        "nodes": 604199,
+        "bestmove": "h1e4",
+        "pv": [
+          "h1e4",
+          "e6f7",
+          "h5h6",
+          "f7f6",
+          "a3b5",
+          "f6f7",
+          "h6h7",
+          "f7g7",
+          "b5d6"
+        ]
+      }
+    },
+    {
+      "id": "end-e13",
+      "rc": {
+        "id": "end-e13",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -504,
+        "nodes": 579547,
+        "bestmove": "b6c7",
+        "pv": [
+          "b6c7",
+          "d2d3",
+          "c7d7",
+          "g1h3",
+          "d7e6",
+          "d3e4",
+          "f7f5",
+          "e4f4",
+          "a6a5",
+          "g5g6"
+        ]
+      },
+      "g2Off": {
+        "id": "end-e13",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -504,
+        "nodes": 579547,
+        "bestmove": "b6c7",
+        "pv": [
+          "b6c7",
+          "d2d3",
+          "c7d7",
+          "g1h3",
+          "d7e6",
+          "d3e4",
+          "f7f5",
+          "e4f4",
+          "a6a5",
+          "g5g6"
+        ]
+      }
+    },
+    {
+      "id": "STS(v1.0) Undermine.001",
+      "rc": {
+        "id": "STS(v1.0) Undermine.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 105,
+        "nodes": 274838,
+        "bestmove": "f4f5",
+        "pv": [
+          "f4f5",
+          "d5c7",
+          "d4g7",
+          "d7c5",
+          "f5f6",
+          "c4c3",
+          "e2a6",
+          "c7a6",
+          "b2c3",
+          "b4c3",
+          "f6f7",
+          "c3c2",
+          "d1f1",
+          "c2c1q"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v1.0) Undermine.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 105,
+        "nodes": 274838,
+        "bestmove": "f4f5",
+        "pv": [
+          "f4f5",
+          "d5c7",
+          "d4g7",
+          "d7c5",
+          "f5f6",
+          "c4c3",
+          "e2a6",
+          "c7a6",
+          "b2c3",
+          "b4c3",
+          "f6f7",
+          "c3c2",
+          "d1f1",
+          "c2c1q"
+        ]
+      }
+    },
+    {
+      "id": "STS(v1.0) Undermine.051",
+      "rc": {
+        "id": "STS(v1.0) Undermine.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 200,
+        "nodes": 270924,
+        "bestmove": "b3b4",
+        "pv": [
+          "b3b4",
+          "f6e5",
+          "b4c5",
+          "e5f4",
+          "d1g4",
+          "f8d6",
+          "g4e6",
+          "g8f8",
+          "c5d6",
+          "c7d6",
+          "e6c4",
+          "h8g8"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v1.0) Undermine.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 200,
+        "nodes": 270924,
+        "bestmove": "b3b4",
+        "pv": [
+          "b3b4",
+          "f6e5",
+          "b4c5",
+          "e5f4",
+          "d1g4",
+          "f8d6",
+          "g4e6",
+          "g8f8",
+          "c5d6",
+          "c7d6",
+          "e6c4",
+          "h8g8"
+        ]
+      }
+    },
+    {
+      "id": "STS(v2.2) Open Files and Diagonals.001",
+      "rc": {
+        "id": "STS(v2.2) Open Files and Diagonals.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 131,
+        "nodes": 163065,
+        "bestmove": "e5e3",
+        "pv": [
+          "e5e3",
+          "d3e4",
+          "e3f4",
+          "c3f3",
+          "f4h2",
+          "c2h2",
+          "b8h2",
+          "f3h3",
+          "h2f4",
+          "f1e1",
+          "d7d2",
+          "h3h6"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v2.2) Open Files and Diagonals.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 131,
+        "nodes": 163065,
+        "bestmove": "e5e3",
+        "pv": [
+          "e5e3",
+          "d3e4",
+          "e3f4",
+          "c3f3",
+          "f4h2",
+          "c2h2",
+          "b8h2",
+          "f3h3",
+          "h2f4",
+          "f1e1",
+          "d7d2",
+          "h3h6"
+        ]
+      }
+    },
+    {
+      "id": "STS(v3.0) Knight Outposts/Repositioning/Centralization.001",
+      "rc": {
+        "id": "STS(v3.0) Knight Outposts/Repositioning/Centralization.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 228,
+        "nodes": 278710,
+        "bestmove": "b6d7",
+        "pv": [
+          "b6d7",
+          "c1a1",
+          "d7c5",
+          "f4f5",
+          "b8a8",
+          "d4c2",
+          "b4a5",
+          "f5f6",
+          "c5d3",
+          "a1a4",
+          "d3e5"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v3.0) Knight Outposts/Repositioning/Centralization.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 228,
+        "nodes": 278710,
+        "bestmove": "b6d7",
+        "pv": [
+          "b6d7",
+          "c1a1",
+          "d7c5",
+          "f4f5",
+          "b8a8",
+          "d4c2",
+          "b4a5",
+          "f5f6",
+          "c5d3",
+          "a1a4",
+          "d3e5"
+        ]
+      }
+    },
+    {
+      "id": "STS(v4.0) Square Vacancy.001",
+      "rc": {
+        "id": "STS(v4.0) Square Vacancy.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 245,
+        "nodes": 312979,
+        "bestmove": "h5d5",
+        "pv": [
+          "h5d5",
+          "d7d6",
+          "f3g4",
+          "g8h8",
+          "g4e6",
+          "a6b7",
+          "b4b5",
+          "c5d5",
+          "e4d5",
+          "a5a3",
+          "b5b4",
+          "g6e5",
+          "b4b6"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v4.0) Square Vacancy.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 245,
+        "nodes": 312979,
+        "bestmove": "h5d5",
+        "pv": [
+          "h5d5",
+          "d7d6",
+          "f3g4",
+          "g8h8",
+          "g4e6",
+          "a6b7",
+          "b4b5",
+          "c5d5",
+          "e4d5",
+          "a5a3",
+          "b5b4",
+          "g6e5",
+          "b4b6"
+        ]
+      }
+    },
+    {
+      "id": "STS(v4.0) Square Vacancy.051",
+      "rc": {
+        "id": "STS(v4.0) Square Vacancy.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 55,
+        "nodes": 251497,
+        "bestmove": "a8c8",
+        "pv": [
+          "a8c8",
+          "h2h3",
+          "a4c3",
+          "d1e1",
+          "c3d5",
+          "e1e8",
+          "c8e8",
+          "d2d3",
+          "d5f4",
+          "d3a6",
+          "f4h3",
+          "c2c4"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v4.0) Square Vacancy.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 55,
+        "nodes": 251497,
+        "bestmove": "a8c8",
+        "pv": [
+          "a8c8",
+          "h2h3",
+          "a4c3",
+          "d1e1",
+          "c3d5",
+          "e1e8",
+          "c8e8",
+          "d2d3",
+          "d5f4",
+          "d3a6",
+          "f4h3",
+          "c2c4"
+        ]
+      }
+    },
+    {
+      "id": "STS(v5.0) Bishop vs Knight.001",
+      "rc": {
+        "id": "STS(v5.0) Bishop vs Knight.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 116,
+        "nodes": 172895,
+        "bestmove": "d2e4",
+        "pv": [
+          "d2e4",
+          "d3e4",
+          "f3e4",
+          "d5e3",
+          "e1e3",
+          "c6c5",
+          "b3d5",
+          "g6g5",
+          "g2e2",
+          "f6g6",
+          "h2h3",
+          "h7h5",
+          "d4c5"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v5.0) Bishop vs Knight.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 116,
+        "nodes": 172895,
+        "bestmove": "d2e4",
+        "pv": [
+          "d2e4",
+          "d3e4",
+          "f3e4",
+          "d5e3",
+          "e1e3",
+          "c6c5",
+          "b3d5",
+          "g6g5",
+          "g2e2",
+          "f6g6",
+          "h2h3",
+          "h7h5",
+          "d4c5"
+        ]
+      }
+    },
+    {
+      "id": "STS(v6.0) Recapturing.001",
+      "rc": {
+        "id": "STS(v6.0) Recapturing.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 150,
+        "nodes": 150541,
+        "bestmove": "c3d5",
+        "pv": [
+          "c3d5",
+          "e6d5",
+          "e3d5",
+          "d6g3",
+          "h2g3",
+          "d8d5",
+          "c2c3",
+          "h5h4",
+          "a6c4",
+          "d5d6",
+          "g3h4",
+          "g5h4",
+          "f1h1",
+          "b8c8",
+          "d1e1"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v6.0) Recapturing.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 150,
+        "nodes": 150541,
+        "bestmove": "c3d5",
+        "pv": [
+          "c3d5",
+          "e6d5",
+          "e3d5",
+          "d6g3",
+          "h2g3",
+          "d8d5",
+          "c2c3",
+          "h5h4",
+          "a6c4",
+          "d5d6",
+          "g3h4",
+          "g5h4",
+          "f1h1",
+          "b8c8",
+          "d1e1"
+        ]
+      }
+    },
+    {
+      "id": "STS(v7.0) Offer of Simplification.001",
+      "rc": {
+        "id": "STS(v7.0) Offer of Simplification.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 115,
+        "nodes": 240123,
+        "bestmove": "b1b6",
+        "pv": [
+          "b1b6",
+          "c6c7",
+          "e1c3",
+          "f8e7",
+          "f3f4",
+          "c7b6",
+          "a5b6",
+          "a7a2",
+          "g2h1",
+          "e6d4",
+          "b8b7"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v7.0) Offer of Simplification.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 115,
+        "nodes": 240123,
+        "bestmove": "b1b6",
+        "pv": [
+          "b1b6",
+          "c6c7",
+          "e1c3",
+          "f8e7",
+          "f3f4",
+          "c7b6",
+          "a5b6",
+          "a7a2",
+          "g2h1",
+          "e6d4",
+          "b8b7"
+        ]
+      }
+    },
+    {
+      "id": "STS(v7.0) Offer of Simplification.051",
+      "rc": {
+        "id": "STS(v7.0) Offer of Simplification.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -27,
+        "nodes": 361605,
+        "bestmove": "c3e4",
+        "pv": [
+          "c3e4",
+          "f2g1",
+          "g8h7",
+          "f3d3",
+          "f6f5",
+          "d3d1",
+          "f5a5",
+          "c7d7",
+          "a5f5",
+          "g1b6",
+          "g6e5",
+          "d7a7",
+          "f4f3"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v7.0) Offer of Simplification.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -27,
+        "nodes": 361605,
+        "bestmove": "c3e4",
+        "pv": [
+          "c3e4",
+          "f2g1",
+          "g8h7",
+          "f3d3",
+          "f6f5",
+          "d3d1",
+          "f5a5",
+          "c7d7",
+          "a5f5",
+          "g1b6",
+          "g6e5",
+          "d7a7",
+          "f4f3"
+        ]
+      }
+    },
+    {
+      "id": "STS(v8.0) AKPC.001",
+      "rc": {
+        "id": "STS(v8.0) AKPC.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -30,
+        "nodes": 472626,
+        "bestmove": "g7g5",
+        "pv": [
+          "g7g5",
+          "d1e1",
+          "h8g8",
+          "g3g4",
+          "d5f4",
+          "h3f4",
+          "g5f4",
+          "c1f4",
+          "g8g4",
+          "f4h6",
+          "f8e8",
+          "d3b5"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v8.0) AKPC.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -30,
+        "nodes": 472626,
+        "bestmove": "g7g5",
+        "pv": [
+          "g7g5",
+          "d1e1",
+          "h8g8",
+          "g3g4",
+          "d5f4",
+          "h3f4",
+          "g5f4",
+          "c1f4",
+          "g8g4",
+          "f4h6",
+          "f8e8",
+          "d3b5"
+        ]
+      }
+    },
+    {
+      "id": "STS(v9.0) Advancement of a/b/c pawns.001",
+      "rc": {
+        "id": "STS(v9.0) Advancement of a/b/c pawns.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 49,
+        "nodes": 281538,
+        "bestmove": "g8h8",
+        "pv": [
+          "g8h8",
+          "b1c2",
+          "d7f6",
+          "c3e5",
+          "e8e5",
+          "f3e5",
+          "c7e5",
+          "d1d8",
+          "f6g8",
+          "f2f4",
+          "e5a1",
+          "g1h2",
+          "b8c7",
+          "c2d1"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v9.0) Advancement of a/b/c pawns.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 49,
+        "nodes": 281538,
+        "bestmove": "g8h8",
+        "pv": [
+          "g8h8",
+          "b1c2",
+          "d7f6",
+          "c3e5",
+          "e8e5",
+          "f3e5",
+          "c7e5",
+          "d1d8",
+          "f6g8",
+          "f2f4",
+          "e5a1",
+          "g1h2",
+          "b8c7",
+          "c2d1"
+        ]
+      }
+    },
+    {
+      "id": "STS(v10.0) Simplification.001",
+      "rc": {
+        "id": "STS(v10.0) Simplification.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 38,
+        "nodes": 267063,
+        "bestmove": "e8e6",
+        "pv": [
+          "e8e6",
+          "e1e2",
+          "f5f4",
+          "g3f4",
+          "d8d4",
+          "e5f3",
+          "e6e2",
+          "f3d4",
+          "b8f4",
+          "c1a1",
+          "e2d2",
+          "d4e6",
+          "f8f5",
+          "e6f4",
+          "f5f4",
+          "a1e1"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v10.0) Simplification.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 38,
+        "nodes": 267063,
+        "bestmove": "e8e6",
+        "pv": [
+          "e8e6",
+          "e1e2",
+          "f5f4",
+          "g3f4",
+          "d8d4",
+          "e5f3",
+          "e6e2",
+          "f3d4",
+          "b8f4",
+          "c1a1",
+          "e2d2",
+          "d4e6",
+          "f8f5",
+          "e6f4",
+          "f5f4",
+          "a1e1"
+        ]
+      }
+    },
+    {
+      "id": "STS(v10.0) Simplification.051",
+      "rc": {
+        "id": "STS(v10.0) Simplification.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 38,
+        "nodes": 96020,
+        "bestmove": "f6d4",
+        "pv": [
+          "f6d4",
+          "d1d4",
+          "g6g5",
+          "d4d1",
+          "e6d6",
+          "d1d4",
+          "f7f5",
+          "e2b5",
+          "b4c5",
+          "d4d1",
+          "d5d4"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v10.0) Simplification.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 38,
+        "nodes": 96020,
+        "bestmove": "f6d4",
+        "pv": [
+          "f6d4",
+          "d1d4",
+          "g6g5",
+          "d4d1",
+          "e6d6",
+          "d1d4",
+          "f7f5",
+          "e2b5",
+          "b4c5",
+          "d4d1",
+          "d5d4"
+        ]
+      }
+    },
+    {
+      "id": "STS(v11.0) King Activity.001",
+      "rc": {
+        "id": "STS(v11.0) King Activity.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 167,
+        "nodes": 194135,
+        "bestmove": "b8c8",
+        "pv": [
+          "b8c8",
+          "h6f4",
+          "e8e7",
+          "e4e7",
+          "c5e7",
+          "h4h5",
+          "c3a5",
+          "h5h6",
+          "a5a2",
+          "f3d4",
+          "c6c5",
+          "f4c1"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v11.0) King Activity.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 167,
+        "nodes": 194135,
+        "bestmove": "b8c8",
+        "pv": [
+          "b8c8",
+          "h6f4",
+          "e8e7",
+          "e4e7",
+          "c5e7",
+          "h4h5",
+          "c3a5",
+          "h5h6",
+          "a5a2",
+          "f3d4",
+          "c6c5",
+          "f4c1"
+        ]
+      }
+    },
+    {
+      "id": "STS(v12.0) Center Control.001",
+      "rc": {
+        "id": "STS(v12.0) Center Control.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 98,
+        "nodes": 583754,
+        "bestmove": "a4c5",
+        "pv": [
+          "a4c5",
+          "c6b5",
+          "c5e6",
+          "f7e6",
+          "e1e6",
+          "g6g5",
+          "h4g5",
+          "f6d5",
+          "d1e2",
+          "e7g5",
+          "c1c4"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v12.0) Center Control.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 98,
+        "nodes": 583754,
+        "bestmove": "a4c5",
+        "pv": [
+          "a4c5",
+          "c6b5",
+          "c5e6",
+          "f7e6",
+          "e1e6",
+          "g6g5",
+          "h4g5",
+          "f6d5",
+          "d1e2",
+          "e7g5",
+          "c1c4"
+        ]
+      }
+    },
+    {
+      "id": "STS(v13.0) Pawn Play in the Center.001",
+      "rc": {
+        "id": "STS(v13.0) Pawn Play in the Center.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -37,
+        "nodes": 311736,
+        "bestmove": "e5f4",
+        "pv": [
+          "e5f4",
+          "d1d4",
+          "d6d4",
+          "e1d1",
+          "d4d1",
+          "e2d1",
+          "d8d1",
+          "a1a2",
+          "f4g3",
+          "h2g3",
+          "b8a8",
+          "h4f6",
+          "c6d5",
+          "b2b3"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v13.0) Pawn Play in the Center.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": -37,
+        "nodes": 311736,
+        "bestmove": "e5f4",
+        "pv": [
+          "e5f4",
+          "d1d4",
+          "d6d4",
+          "e1d1",
+          "d4d1",
+          "e2d1",
+          "d8d1",
+          "a1a2",
+          "f4g3",
+          "h2g3",
+          "b8a8",
+          "h4f6",
+          "c6d5",
+          "b2b3"
+        ]
+      }
+    },
+    {
+      "id": "STS(v13.0) Pawn Play in the Center.051",
+      "rc": {
+        "id": "STS(v13.0) Pawn Play in the Center.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 13,
+        "nodes": 172971,
+        "bestmove": "d6d5",
+        "pv": [
+          "d6d5",
+          "c4c5",
+          "b6d8",
+          "c3d2",
+          "g8h8",
+          "b1a2",
+          "b7b6",
+          "d2c3",
+          "d5e4",
+          "d4d7"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v13.0) Pawn Play in the Center.051",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 13,
+        "nodes": 172971,
+        "bestmove": "d6d5",
+        "pv": [
+          "d6d5",
+          "c4c5",
+          "b6d8",
+          "c3d2",
+          "g8h8",
+          "b1a2",
+          "b7b6",
+          "d2c3",
+          "d5e4",
+          "d4d7"
+        ]
+      }
+    },
+    {
+      "id": "STS(v14.0) 7th Rank.001",
+      "rc": {
+        "id": "STS(v14.0) 7th Rank.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 68,
+        "nodes": 233109,
+        "bestmove": "g4g7",
+        "pv": [
+          "g4g7",
+          "a4c6",
+          "e2e1",
+          "c6c7",
+          "f3f1",
+          "b7b6",
+          "e1a1",
+          "e6e5",
+          "f4e5",
+          "c7e5",
+          "h2h1"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v14.0) 7th Rank.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 68,
+        "nodes": 233109,
+        "bestmove": "g4g7",
+        "pv": [
+          "g4g7",
+          "a4c6",
+          "e2e1",
+          "c6c7",
+          "f3f1",
+          "b7b6",
+          "e1a1",
+          "e6e5",
+          "f4e5",
+          "c7e5",
+          "h2h1"
+        ]
+      }
+    },
+    {
+      "id": "STS(v15.0) AT.001",
+      "rc": {
+        "id": "STS(v15.0) AT.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 92,
+        "nodes": 455719,
+        "bestmove": "d4d2",
+        "pv": [
+          "d4d2",
+          "b8d7",
+          "a2a3",
+          "b4c4",
+          "d2c2",
+          "f6d5",
+          "f3d2",
+          "c4c5",
+          "d2b3",
+          "c5c4"
+        ]
+      },
+      "g2Off": {
+        "id": "STS(v15.0) AT.001",
+        "depth": 10,
+        "scoreKind": "cp",
+        "score": 92,
+        "nodes": 455719,
+        "bestmove": "d4d2",
+        "pv": [
+          "d4d2",
+          "b8d7",
+          "a2a3",
+          "b4c4",
+          "d2c2",
+          "f6d5",
+          "f3d2",
+          "c4c5",
+          "d2b3",
+          "c5c4"
+        ]
+      }
+    }
+  ]
+}

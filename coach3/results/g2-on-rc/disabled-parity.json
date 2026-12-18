@@ -1,5 +1,5 @@
 {
-  "source": "ed7e78b1560132a657e3a4be61fca751cc93a716",
+  "source": "545db6fa1d36891ea8649f842df57504d98b80e1",
   "rcBase": "dca6839392a6521b7975cacc4c9b3629dd5a624d",
   "feature": "corrhist-mateguard-medium OFF",
   "packs": [
@@ -40,6 +40,5 @@
     }
   ],
   "clockPolicy": "UCI virtual driver: base0ms + nodes*0.1ms; no wall-clock normalization",
-  "run": 50340583601,
-  "harnessNote": "First attempt 50340166531 failed linking the external driver before comparison; Cargo-based driver fixed it without engine edits."
+  "run": 50354700170
 }
