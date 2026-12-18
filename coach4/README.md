@@ -133,7 +133,11 @@ project decision and would only be worth it for much wider nets.
    - `4-train.cmd`: the full run. Ctrl+C is safe; `5-resume.cmd 20` carries
      on from checkpoint 20.
    - `6-check-net.cmd checkpoints\coach4-768x256-40`: bullet's float score and
-     Coach's integer score side by side; they should be within a few cp.
+     Coach's integer score side by side. They differ by rounding to the
+     integer file: up to 25 cp in the middlegame on the first net.
+   - `8-quant-report.cmd checkpoints\coach4-768x256-40`: splits that gap into
+     first-layer rounding and output-layer rounding, and checks that Coach
+     equals the rounded float net (it should, to within 2 cp).
 5. **Try it.** Either point a GUI's `EvalFile` at
    `checkpoints\coach4-768x256-40\quantised.bin` in an engine built with
    `coach4-nnue`, or run `7-build-coach-with-net.cmd checkpoints\coach4-768x256-40`

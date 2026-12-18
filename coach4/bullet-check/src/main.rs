@@ -102,6 +102,9 @@ fn main() {
     trainer
         .save_quantised(&qpath)
         .expect("bullet quantised export");
+    trainer
+        .save_unquantised(&format!("{out}/raw.bin"))
+        .expect("bullet float export");
     let qbytes = std::fs::read(&qpath).unwrap();
     eprintln!("bullet wrote {qpath} ({} bytes)", qbytes.len());
     let net = Network::from_bytes(&qbytes);

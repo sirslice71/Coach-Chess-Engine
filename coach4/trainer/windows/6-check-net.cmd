@@ -1,8 +1,8 @@
 @echo off
 rem Usage: 6-check-net.cmd checkpoints\coach4-768x256-40
 rem Prints bullet's own score and Coach's score for the same positions.
-rem They should agree to within a few centipawns (Coach uses the rounded
-rem integer file, bullet the float weights).
+rem Coach uses the rounded integer file, bullet the float weights, so they can
+rem differ by rounding; 8-quant-report.cmd shows how much.
 setlocal
 if "%~1"=="" (echo Give a checkpoint folder, for example: 6-check-net.cmd checkpoints\coach4-768x256-40 & exit /b 1)
 cd /d "%~dp0.."
