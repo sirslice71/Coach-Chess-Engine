@@ -15,8 +15,9 @@ For each "net" line of queue.txt:
 
 Everything the queue writes is in trainer\overnight\ (its own engine, nets,
 best net and matches) and trainer\checkpoints\. It only reads coach4\pack, so
-a match started from there is left alone; the queue waits for any running
-fastchess to finish before it starts. The PC is kept awake while it runs.
+a match started from there is left alone. Training can run beside such a
+match, but the queue's own matches wait until no other fastchess is running.
+The PC is kept awake while it runs.
 #>
 param(
     [string]$Queue = "",
@@ -230,11 +231,7 @@ if ($Check) { Say "Setup is fine (check only, nothing started)." Green; Stop-Tra
 
 [Coach.Power]::SetThreadExecutionState($ES_CONTINUOUS -bor $ES_SYSTEM_REQUIRED) | Out-Null
 try {
-    while (Get-Process fastchess -ErrorAction SilentlyContinue) {
-        Say "A fastchess match is running; waiting for it to finish before starting ..." Yellow
-        Start-Sleep -Seconds 300
-    }
-    $best = Get-StartBest
+    $best = $null
     # stop_new_after HH:mm: no new net starts after that time (the next
     # morning if that time has already passed today).
     $deadline = $null
@@ -243,7 +240,6 @@ try {
         if ($deadline -le (Get-Date)) { $deadline = $deadline.AddDays(1) }
         Say "No new net starts after $($deadline.ToString('ddd HH:mm'))."
     }
-    Say "Starting best net: $($best.Source)" Cyan
 
     foreach ($j in $jobs) {
         $row = [pscustomobject]@{ Net = $j.Id; Width = $j.Hidden; QB = $j.Qb; SB = $j.Superbatches; WDL = $j.Wdl
@@ -318,7 +314,16 @@ try {
             Save-Result $row; continue
         }
 
-        # 3. Play it against the best net.
+        # 3. Play it against the best net. Training may run beside another
+        # match, but a match waits until no other fastchess is running.
+        while (Get-Process fastchess -ErrorAction SilentlyContinue) {
+            Say "Another fastchess match is running; waiting for it to finish ..." Yellow
+            Start-Sleep -Seconds 300
+        }
+        if (-not $best) {
+            $best = Get-StartBest
+            Say "Starting best net: $($best.Source)" Cyan
+        }
         $new = Keep-Net (Join-Path $final "quantised.bin")
         if ($new.Sha -eq $best.Sha) { $row.Verdict = "same file as the best net"; Save-Result $row; continue }
         $tag = "$($j.Id)_vs_$($best.Sha.Substring(0, 8))"

@@ -193,8 +193,8 @@ net: training minutes, check, rounding gap, games, score, Elo, verdict,
 whether it became the best).
 
 - It keeps the PC awake while it runs and lets it sleep again after.
-- It waits for any running fastchess match to end first, and never writes
-  to `coach4\pack`: its engine, nets, best net and matches are in
+- It can train while another match is playing, but its own matches wait
+  until no other fastchess is running. It never writes to `coach4\pack`: its engine, nets, best net and matches are in
   `trainer\overnight\`. It starts from the newest net that passed a pack
   in `coach4\pack`, else `pack\BEST_NET.txt`, else the first net.
 - Run it again after a stop: finished nets are skipped, training resumes
