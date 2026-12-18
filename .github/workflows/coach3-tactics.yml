@@ -1,0 +1,123 @@
+name: Coach 3 tactical diagnostic
+on:
+  push:
+    branches: [codex/coach3-tactics-bench]
+    paths:
+      - tools/coach3_tactics/**
+      - .github/workflows/coach3-tactics.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach3-ks-pack
+          run-id: 50181314430
+          github-token: ${{ github.token }}
+          path: ks-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: nonpawn-weighted-pgo-v3-pack
+          run-id: 50202750259
+          github-token: ${{ github.token }}
+          path: nph-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach3-mateguard-pack
+          run-id: 50244031557
+          github-token: ${{ github.token }}
+          path: g2-input
+      - name: Verify pinned binaries suites and protocol capabilities
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Driver installation failed' }
+          python tools/coach3_tactics/prepare.py
+          if ($LASTEXITCODE -ne 0) { throw 'Input/capability preflight failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactics-input
+          path: bench-input/*
+          if-no-files-found: error
+          retention-days: 30
+  benchmark:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        mode: [time, depth]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tactics-input
+          path: bench-input
+      - name: Two fresh-game repeats with one sequential engine search at a time
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Driver installation failed' }
+          python tools/coach3_tactics/bench.py run --mode ${{ matrix.mode }} --shard ${{ matrix.shard }} --shards 16
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark failed; preserve partial rows' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactics-${{ matrix.mode }}-${{ matrix.shard }}
+          path: bench-output/*
+          if-no-files-found: error
+          retention-days: 30
+  summarize:
+    needs: benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: tactics-input
+          path: bench-input
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tactics-time-*
+          path: all-results
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tactics-depth-*
+          path: all-results
+          merge-multiple: true
+      - name: Validate coverage repeats and summarize
+        run: python tools/coach3_tactics/bench.py aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactics-summary
+          path: final-results/*
+          if-no-files-found: error
+          retention-days: 30
