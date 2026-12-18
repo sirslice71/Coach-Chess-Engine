@@ -1,0 +1,111 @@
+{
+  "run": 50396229484,
+  "rows": [
+    {
+      "games": 20,
+      "tc": "10+0.1",
+      "concurrency": 4,
+      "hashMB": 16,
+      "candidate": "Coach3.2-ClockLead",
+      "baseline": "Coach3.1.0",
+      "candidateWDL": {
+        "wins": 10,
+        "draws": 1,
+        "losses": 9
+      },
+      "candidateScorePercent": 52.5,
+      "pairedStarts": 10,
+      "pentanomial": [
+        0,
+        1,
+        8,
+        0,
+        1
+      ],
+      "timeLosses": 0,
+      "crashes": 0,
+      "illegalMoves": 0,
+      "seconds": 109.11459339999999,
+      "fastchessSha256": "a7aa6762058e1f699809e9f3d1a35b609e90dbb2c3dde32d99099d641780eb9b",
+      "bookSha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+      "pentanomialLines": [
+        "Ptnml(0-2): [0, 0, 2, 0, 0], WL/DD Ratio: inf",
+        "Ptnml(0-2): [0, 0, 4, 0, 0], WL/DD Ratio: inf",
+        "Ptnml(0-2): [0, 0, 6, 0, 1], WL/DD Ratio: inf",
+        "Ptnml(0-2): [0, 0, 7, 0, 1], WL/DD Ratio: inf",
+        "Ptnml(0-2): [0, 1, 8, 0, 1], WL/DD Ratio: inf"
+      ],
+      "interpretation": "Startup/completion smoke only, not a 1,500-game result or strength acceptance.",
+      "lowestPgnClockSecondsEitherSide": null,
+      "clockTelemetry": {
+        "lowestObservedGoClockMsEitherSide": 3115,
+        "preMoveClockObservations": 4552,
+        "clockDefinition": "Minimum of all wtime/btime values in sent go commands, before each move; not an inferred post-move clock.",
+        "timingRows": 2228,
+        "elapsedOverInitialSoftMean": 0.7585195310012927,
+        "initialSoftDefinition": "Telemetry reports initial soft=0.55*(alloc-5); not the later stability-adjusted deadline.",
+        "classifiedRows": {
+          "candidate": 1109,
+          "baseline": 1119,
+          "unclassified": 0
+        },
+        "baselineElapsedOverInitialSoftMean": 0.7488639102172729,
+        "candidateMovesWithExtension": 25,
+        "extensionIterations": 80
+      }
+    },
+    {
+      "games": 20,
+      "tc": "60+0.6",
+      "concurrency": 4,
+      "hashMB": 16,
+      "candidate": "Coach3.2-ClockLead",
+      "baseline": "Coach3.1.0",
+      "candidateWDL": {
+        "wins": 6,
+        "draws": 8,
+        "losses": 6
+      },
+      "candidateScorePercent": 50,
+      "pairedStarts": 10,
+      "pentanomial": [
+        0,
+        2,
+        6,
+        2,
+        0
+      ],
+      "timeLosses": 0,
+      "crashes": 0,
+      "illegalMoves": 0,
+      "seconds": 758.7587753,
+      "fastchessSha256": "a7aa6762058e1f699809e9f3d1a35b609e90dbb2c3dde32d99099d641780eb9b",
+      "bookSha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+      "pentanomialLines": [
+        "Ptnml(0-2): [0, 1, 1, 0, 0], WL/DD Ratio: 0.00",
+        "Ptnml(0-2): [0, 1, 2, 1, 0], WL/DD Ratio: 1.00",
+        "Ptnml(0-2): [0, 1, 4, 1, 0], WL/DD Ratio: 3.00",
+        "Ptnml(0-2): [0, 1, 5, 2, 0], WL/DD Ratio: 4.00",
+        "Ptnml(0-2): [0, 2, 6, 2, 0], WL/DD Ratio: 2.00"
+      ],
+      "interpretation": "Startup/completion smoke only, not a 1,500-game result or strength acceptance.",
+      "lowestPgnClockSecondsEitherSide": null,
+      "clockTelemetry": {
+        "lowestObservedGoClockMsEitherSide": 16476,
+        "preMoveClockObservations": 5166,
+        "clockDefinition": "Minimum of all wtime/btime values in sent go commands, before each move; not an inferred post-move clock.",
+        "timingRows": 2551,
+        "elapsedOverInitialSoftMean": 0.8918544096788317,
+        "initialSoftDefinition": "Telemetry reports initial soft=0.55*(alloc-5); not the later stability-adjusted deadline.",
+        "classifiedRows": {
+          "candidate": 1280,
+          "baseline": 1271,
+          "unclassified": 0
+        },
+        "baselineElapsedOverInitialSoftMean": 0.8895258552424039,
+        "candidateMovesWithExtension": 11,
+        "extensionIterations": 36
+      }
+    }
+  ]
+}

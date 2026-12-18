@@ -1095,3 +1095,15 @@ Before any publication, inspect the release-prep workflow at this exact branch h
 
 Keep HOLD until KS 60+0.6 PASS AND Sir explicitly says to tag/publish. The publisher is inert without --publish plus --sir-approved; CI only self-tests/checks it with contents:read. One future command renders the actual KS60 values, creates annotated v3.1.0 at the exact tested source, and uploads the PGO exe and licence notices. No automatic goal continuation.
 
+
+
+## 2026-12-18 - Clock Lead Candidate From3.1.0 (Default OFF)
+
+Only branch codex/coach3.2-clock-lead from8be187e. Runtime42948221, pack sourcefc6e3591.
+ClockLeadExtension after move12, own>=5s, clock lead>=max(1s,20%own), depth>=3 plus recent bestmove change or20cp finite drop: soft+25% capped95%UNCHANGEDhard. No compounding, opening/low-clock extras, mate-score extension or changes to reserves/overhead. Temporary plateau deferral under the same conditions; eligible hard polling tightened.
+Verification50394765198 green:219 full cargo tests/Clippy; OFF37/RC57/815/280/327 identical except asserted new UCI option declaration;43virtual cases/86runs with30activated moves/133adjustments,0hard-budget changes or eligible virtual overshoot.
+Windows PGO/actual-release OFF57 proof and smoke50396229484 green.20games EACH10+0.1 and60+0.6,4concurrent,10paired starts, Hash16,8moves_v3. Candidate10W/1D/9L (52.5%) and6W/8D/6L (50%);0time losses/crashes/illegal moves. Lowest observed GO clock either side3.115s/16.476s (pre-move, not PGN/final). Extensions25/11moves,80/36iterations. No strength acceptance.
+55%is INITIALsoft/hard, NOT average use of soft. Measured baselineelapsed/initialsoft74.89%/88.95%; no claim about final stability-adjusted deadlines or universal Lichess average.
+Pack artifact17271497862, coach32-clocklead-pack.zip SHA3a71f32d531bd21645d21a9fda3451ceb1317405127cbfdb99c3004ac1ff6063. CandidateSHA70812a63362bde98dc4435a75577c3cacd7fb688afab44b90ba13f27df0f6206; official3.1.0 control9eb1da28...17090f5b.
+Two1500-game CMD launchers10+0.1/60+0.6,750pairs,18concurrent, sameKS check/resume/pentanomial layout. No real1500 games launched. No G2/PV-delay/tag/release/default changes. Ready for Sir's PC, stop pending evidence.
+See results/clock-lead/REPORT.md, verification.json, pack.json and off-parity.json.
