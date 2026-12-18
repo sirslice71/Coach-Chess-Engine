@@ -48,5 +48,10 @@
       "score"
     ],
     "differences": []
+  },
+  "existingCorrectnessCI": {
+    "run": 50246964590,
+    "url": "https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50246964590",
+    "conclusion": "success"
   }
 }
