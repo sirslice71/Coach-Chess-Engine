@@ -1,0 +1,564 @@
+{
+  "source": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+  "depth": 11,
+  "ids": [
+    "start-d6",
+    "hist-g11_2",
+    "hist-g11_6",
+    "hist-g11_13",
+    "hist-g11_17",
+    "end-e1",
+    "end-e2",
+    "end-e4",
+    "end-e8",
+    "end-e13"
+  ],
+  "records": [
+    {
+      "guard": "g1",
+      "repeat": 1,
+      "order": [
+        "pawn",
+        "g1"
+      ],
+      "timings": {
+        "pawn": {
+          "seconds": 10.200904479000002,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "g1": {
+          "seconds": 10.859116400000005,
+          "nodes": 8908693,
+          "leafNodes": 10869418,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9393862357898657
+    },
+    {
+      "guard": "g1",
+      "repeat": 2,
+      "order": [
+        "g1",
+        "pawn"
+      ],
+      "timings": {
+        "g1": {
+          "seconds": 10.932036444999994,
+          "nodes": 8908693,
+          "leafNodes": 10869418,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "pawn": {
+          "seconds": 10.267642929999994,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9392250914692225
+    },
+    {
+      "guard": "g1",
+      "repeat": 3,
+      "order": [
+        "pawn",
+        "g1"
+      ],
+      "timings": {
+        "pawn": {
+          "seconds": 10.25448865600002,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "g1": {
+          "seconds": 10.91461532599999,
+          "nodes": 8908693,
+          "leafNodes": 10869418,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9395190164487554
+    },
+    {
+      "guard": "g1",
+      "repeat": 4,
+      "order": [
+        "g1",
+        "pawn"
+      ],
+      "timings": {
+        "g1": {
+          "seconds": 10.969882712000015,
+          "nodes": 8908693,
+          "leafNodes": 10869418,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "pawn": {
+          "seconds": 10.312067541999994,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9400344390847103
+    },
+    {
+      "guard": "g2",
+      "repeat": 1,
+      "order": [
+        "pawn",
+        "g2"
+      ],
+      "timings": {
+        "pawn": {
+          "seconds": 10.288397741000011,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "g2": {
+          "seconds": 10.444017648999989,
+          "nodes": 8446553,
+          "leafNodes": 10329712,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9850996126940788
+    },
+    {
+      "guard": "g2",
+      "repeat": 2,
+      "order": [
+        "g2",
+        "pawn"
+      ],
+      "timings": {
+        "g2": {
+          "seconds": 10.460483138,
+          "nodes": 8446553,
+          "leafNodes": 10329712,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "pawn": {
+          "seconds": 10.36616960400002,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9909838262004013
+    },
+    {
+      "guard": "g2",
+      "repeat": 3,
+      "order": [
+        "pawn",
+        "g2"
+      ],
+      "timings": {
+        "pawn": {
+          "seconds": 10.33986231099999,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "g2": {
+          "seconds": 10.540991547000004,
+          "nodes": 8446553,
+          "leafNodes": 10329712,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9809193247994534
+    },
+    {
+      "guard": "g2",
+      "repeat": 4,
+      "order": [
+        "g2",
+        "pawn"
+      ],
+      "timings": {
+        "g2": {
+          "seconds": 10.639089654999992,
+          "nodes": 8446553,
+          "leafNodes": 10329712,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "pawn": {
+          "seconds": 10.250406467000005,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9634664994276724
+    },
+    {
+      "guard": "g3",
+      "repeat": 1,
+      "order": [
+        "pawn",
+        "g3"
+      ],
+      "timings": {
+        "pawn": {
+          "seconds": 10.137261179000006,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "g3": {
+          "seconds": 10.733341871999983,
+          "nodes": 8608822,
+          "leafNodes": 10551259,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9444645758880588
+    },
+    {
+      "guard": "g3",
+      "repeat": 2,
+      "order": [
+        "g3",
+        "pawn"
+      ],
+      "timings": {
+        "g3": {
+          "seconds": 10.710591019000049,
+          "nodes": 8608822,
+          "leafNodes": 10551259,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "pawn": {
+          "seconds": 10.39153373299996,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.9702110476038066
+    },
+    {
+      "guard": "g3",
+      "repeat": 3,
+      "order": [
+        "pawn",
+        "g3"
+      ],
+      "timings": {
+        "pawn": {
+          "seconds": 10.471040817000016,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "g3": {
+          "seconds": 10.841266786000006,
+          "nodes": 8608822,
+          "leafNodes": 10551259,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.965850303630745
+    },
+    {
+      "guard": "g3",
+      "repeat": 4,
+      "order": [
+        "g3",
+        "pawn"
+      ],
+      "timings": {
+        "g3": {
+          "seconds": 10.827718741000012,
+          "nodes": 8608822,
+          "leafNodes": 10551259,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        },
+        "pawn": {
+          "seconds": 10.442971365999995,
+          "nodes": 8154430,
+          "leafNodes": 9916946,
+          "completedDepths": {
+            "start-d6": 11,
+            "hist-g11_2": 11,
+            "hist-g11_6": 11,
+            "hist-g11_13": 11,
+            "hist-g11_17": 11,
+            "end-e1": 11,
+            "end-e2": 11,
+            "end-e4": 11,
+            "end-e8": 11,
+            "end-e13": 11
+          }
+        }
+      },
+      "pawnOverGuard": 0.964466441712866
+    }
+  ],
+  "medianPawnOverGuard": {
+    "g1": 0.9394526261193106,
+    "g2": 0.9830094687467661,
+    "g3": 0.9651583726718055
+  },
+  "warning": "Four descriptive alternating corpus repeats; not a confidence interval, NPS claim or strength result. Algorithmic node counts may differ."
+}

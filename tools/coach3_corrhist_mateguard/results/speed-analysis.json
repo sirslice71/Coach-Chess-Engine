@@ -1,0 +1,29 @@
+{
+  "g1": {
+    "medianGuardOverPawn": 1.0644496350230335,
+    "medianExtraTimePercent": 6.444963502303347,
+    "minGuardOverPawn": 1.0637908127851963,
+    "maxGuardOverPawn": 1.064707500984357,
+    "pawnNodes": 8154430,
+    "guardNodes": 8908693,
+    "mainNodeChangePercent": 9.24973296723377
+  },
+  "g2": {
+    "medianGuardOverPawn": 1.01728879816509,
+    "medianExtraTimePercent": 1.7288798165089991,
+    "minGuardOverPawn": 1.0090982047952974,
+    "maxGuardOverPawn": 1.0379188073420609,
+    "pawnNodes": 8154430,
+    "guardNodes": 8446553,
+    "mainNodeChangePercent": 3.5823840538210527
+  },
+  "g3": {
+    "medianGuardOverPawn": 1.0360999212915392,
+    "medianExtraTimePercent": 3.609992129153916,
+    "minGuardOverPawn": 1.0307035798754973,
+    "maxGuardOverPawn": 1.0588009603851183,
+    "pawnNodes": 8154430,
+    "guardNodes": 8608822,
+    "mainNodeChangePercent": 5.572333075395819
+  }
+}

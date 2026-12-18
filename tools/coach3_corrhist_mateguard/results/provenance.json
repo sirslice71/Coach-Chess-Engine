@@ -1,0 +1,24 @@
+{
+  "base": "c9578b6a66c74c3d269db01d9be2b978589b0379",
+  "preregistrationCommit": "e9cc25979cf84e0d1d7afc8f7fd12435d6548c30",
+  "testedCommit": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+  "run": 50235965554,
+  "featureDefault": false,
+  "gamesStarted": 0,
+  "protectedRefsWritten": [],
+  "fixtureSourceCommit": "f4efce2093463f1f8510a0a12f9f1ed7e0434255",
+  "fixtureSha256": "54dd3dad180fd4e955a60e3c913d12845b664285d9be04a6a077e1afe36730b8",
+  "rustTestExecutions": 436,
+  "diagnosticTests": 5,
+  "buildJob": 154936926369,
+  "diagnosticJob": 154941337782,
+  "mateAggregateJob": 154944892808,
+  "speedJob": 154942601242,
+  "artifacts": {
+    "mateReport": 17200284858,
+    "diagnostic": 17199578443,
+    "speed": 17200359885,
+    "binaries": 17199323965
+  },
+  "status": "All CI gates green; no preset satisfies the strict all-delays-cleared candidate condition."
+}

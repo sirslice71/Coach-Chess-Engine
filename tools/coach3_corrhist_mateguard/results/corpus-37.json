@@ -1,0 +1,5619 @@
+{
+  "source": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+  "rows": [
+    {
+      "id": "start-d6",
+      "variants": {
+        "off": {
+          "id": "start-d6",
+          "best": "e2e4",
+          "score": 2,
+          "depth": 6,
+          "nodes": 17001,
+          "leafNodes": 18163,
+          "cutoffs": 3850,
+          "pv": [
+            "e2e4",
+            "d7d5",
+            "e4d5",
+            "g8f6",
+            "c2c4",
+            "e7e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 135,
+            "lmr": 1061,
+            "see": 1777,
+            "lmp": 336,
+            "rfp": 33,
+            "se": 0,
+            "qtt": 5397,
+            "asp": 5
+          }
+        },
+        "pawn": {
+          "id": "start-d6",
+          "best": "e2e4",
+          "score": 4,
+          "depth": 6,
+          "nodes": 16466,
+          "leafNodes": 17317,
+          "cutoffs": 3765,
+          "pv": [
+            "e2e4",
+            "d7d5",
+            "e4e5",
+            "e7e6",
+            "d2d4",
+            "b8c6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 136,
+            "lmr": 1039,
+            "see": 1710,
+            "lmp": 360,
+            "rfp": 34,
+            "se": 0,
+            "qtt": 4905,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "start-d6",
+          "best": "e2e4",
+          "score": 4,
+          "depth": 6,
+          "nodes": 16466,
+          "leafNodes": 17317,
+          "cutoffs": 3765,
+          "pv": [
+            "e2e4",
+            "d7d5",
+            "e4e5",
+            "e7e6",
+            "d2d4",
+            "b8c6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 136,
+            "lmr": 1039,
+            "see": 1710,
+            "lmp": 360,
+            "rfp": 34,
+            "se": 0,
+            "qtt": 4905,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "start-d6",
+          "best": "e2e4",
+          "score": 4,
+          "depth": 6,
+          "nodes": 16466,
+          "leafNodes": 17317,
+          "cutoffs": 3765,
+          "pv": [
+            "e2e4",
+            "d7d5",
+            "e4e5",
+            "e7e6",
+            "d2d4",
+            "b8c6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 136,
+            "lmr": 1039,
+            "see": 1710,
+            "lmp": 360,
+            "rfp": 34,
+            "se": 0,
+            "qtt": 4905,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "start-d6",
+          "best": "e2e4",
+          "score": 4,
+          "depth": 6,
+          "nodes": 16466,
+          "leafNodes": 17317,
+          "cutoffs": 3765,
+          "pv": [
+            "e2e4",
+            "d7d5",
+            "e4e5",
+            "e7e6",
+            "d2d4",
+            "b8c6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 136,
+            "lmr": 1039,
+            "see": 1710,
+            "lmp": 360,
+            "rfp": 34,
+            "se": 0,
+            "qtt": 4905,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_0",
+      "variants": {
+        "off": {
+          "id": "hist-g11_0",
+          "best": "c1d1",
+          "score": -675,
+          "depth": 6,
+          "nodes": 4859,
+          "leafNodes": 4012,
+          "cutoffs": 1048,
+          "pv": [
+            "c1d1",
+            "e1d1",
+            "g4f2",
+            "d1e1",
+            "f2h3",
+            "g1h3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1573,
+            "see": 559,
+            "lmp": 321,
+            "rfp": 1697,
+            "se": 0,
+            "qtt": 792,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_0",
+          "best": "c1d1",
+          "score": -676,
+          "depth": 6,
+          "nodes": 4859,
+          "leafNodes": 4011,
+          "cutoffs": 1048,
+          "pv": [
+            "c1d1",
+            "e1d1",
+            "g4f2",
+            "d1e1",
+            "f2h3",
+            "g1h3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1573,
+            "see": 559,
+            "lmp": 321,
+            "rfp": 1697,
+            "se": 0,
+            "qtt": 792,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_0",
+          "best": "c1d1",
+          "score": -676,
+          "depth": 6,
+          "nodes": 4859,
+          "leafNodes": 4011,
+          "cutoffs": 1048,
+          "pv": [
+            "c1d1",
+            "e1d1",
+            "g4f2",
+            "d1e1",
+            "f2h3",
+            "g1h3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1573,
+            "see": 559,
+            "lmp": 321,
+            "rfp": 1697,
+            "se": 0,
+            "qtt": 792,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_0",
+          "best": "c1d1",
+          "score": -676,
+          "depth": 6,
+          "nodes": 4859,
+          "leafNodes": 4011,
+          "cutoffs": 1048,
+          "pv": [
+            "c1d1",
+            "e1d1",
+            "g4f2",
+            "d1e1",
+            "f2h3",
+            "g1h3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1573,
+            "see": 559,
+            "lmp": 321,
+            "rfp": 1697,
+            "se": 0,
+            "qtt": 792,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_0",
+          "best": "c1d1",
+          "score": -676,
+          "depth": 6,
+          "nodes": 4859,
+          "leafNodes": 4011,
+          "cutoffs": 1048,
+          "pv": [
+            "c1d1",
+            "e1d1",
+            "g4f2",
+            "d1e1",
+            "f2h3",
+            "g1h3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1573,
+            "see": 559,
+            "lmp": 321,
+            "rfp": 1697,
+            "se": 0,
+            "qtt": 792,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_1",
+      "variants": {
+        "off": {
+          "id": "hist-g11_1",
+          "best": "h3f2",
+          "score": 335,
+          "depth": 6,
+          "nodes": 12162,
+          "leafNodes": 19909,
+          "cutoffs": 2592,
+          "pv": [
+            "h3f2",
+            "h8h2",
+            "f4g5",
+            "e7e5",
+            "a3c4",
+            "f8c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 92,
+            "lmr": 1019,
+            "see": 1680,
+            "lmp": 2203,
+            "rfp": 865,
+            "se": 0,
+            "qtt": 5321,
+            "asp": 4
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_1",
+          "best": "h3f2",
+          "score": 335,
+          "depth": 6,
+          "nodes": 12168,
+          "leafNodes": 19919,
+          "cutoffs": 2589,
+          "pv": [
+            "h3f2",
+            "h8h2",
+            "f4g5",
+            "e7e5",
+            "a3c4",
+            "f8c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 89,
+            "lmr": 1001,
+            "see": 1677,
+            "lmp": 2188,
+            "rfp": 856,
+            "se": 0,
+            "qtt": 5321,
+            "asp": 4
+          }
+        },
+        "g1": {
+          "id": "hist-g11_1",
+          "best": "h3f2",
+          "score": 335,
+          "depth": 6,
+          "nodes": 12168,
+          "leafNodes": 19919,
+          "cutoffs": 2589,
+          "pv": [
+            "h3f2",
+            "h8h2",
+            "f4g5",
+            "e7e5",
+            "a3c4",
+            "f8c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 89,
+            "lmr": 1001,
+            "see": 1677,
+            "lmp": 2188,
+            "rfp": 856,
+            "se": 0,
+            "qtt": 5321,
+            "asp": 4
+          }
+        },
+        "g2": {
+          "id": "hist-g11_1",
+          "best": "h3f2",
+          "score": 335,
+          "depth": 6,
+          "nodes": 12168,
+          "leafNodes": 19919,
+          "cutoffs": 2589,
+          "pv": [
+            "h3f2",
+            "h8h2",
+            "f4g5",
+            "e7e5",
+            "a3c4",
+            "f8c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 89,
+            "lmr": 1001,
+            "see": 1677,
+            "lmp": 2188,
+            "rfp": 856,
+            "se": 0,
+            "qtt": 5321,
+            "asp": 4
+          }
+        },
+        "g3": {
+          "id": "hist-g11_1",
+          "best": "h3f2",
+          "score": 335,
+          "depth": 6,
+          "nodes": 12168,
+          "leafNodes": 19919,
+          "cutoffs": 2589,
+          "pv": [
+            "h3f2",
+            "h8h2",
+            "f4g5",
+            "e7e5",
+            "a3c4",
+            "f8c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 89,
+            "lmr": 1001,
+            "see": 1677,
+            "lmp": 2188,
+            "rfp": 856,
+            "se": 0,
+            "qtt": 5321,
+            "asp": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_2",
+      "variants": {
+        "off": {
+          "id": "hist-g11_2",
+          "best": "c2c3",
+          "score": -70,
+          "depth": 6,
+          "nodes": 17452,
+          "leafNodes": 23767,
+          "cutoffs": 3870,
+          "pv": [
+            "c2c3",
+            "e7e5",
+            "d2d4",
+            "e5e4",
+            "b4b5",
+            "a6b8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 151,
+            "lmr": 1404,
+            "see": 2370,
+            "lmp": 2371,
+            "rfp": 243,
+            "se": 0,
+            "qtt": 4406,
+            "asp": 5
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_2",
+          "best": "c2c3",
+          "score": -70,
+          "depth": 6,
+          "nodes": 17049,
+          "leafNodes": 23147,
+          "cutoffs": 3698,
+          "pv": [
+            "c2c3",
+            "e7e5",
+            "d2d4",
+            "e5e4",
+            "b4b5",
+            "a6b8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 153,
+            "lmr": 1416,
+            "see": 2367,
+            "lmp": 2185,
+            "rfp": 234,
+            "se": 0,
+            "qtt": 3787,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "hist-g11_2",
+          "best": "c2c3",
+          "score": -70,
+          "depth": 6,
+          "nodes": 17049,
+          "leafNodes": 23147,
+          "cutoffs": 3698,
+          "pv": [
+            "c2c3",
+            "e7e5",
+            "d2d4",
+            "e5e4",
+            "b4b5",
+            "a6b8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 153,
+            "lmr": 1416,
+            "see": 2367,
+            "lmp": 2185,
+            "rfp": 234,
+            "se": 0,
+            "qtt": 3787,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "hist-g11_2",
+          "best": "c2c3",
+          "score": -70,
+          "depth": 6,
+          "nodes": 17049,
+          "leafNodes": 23147,
+          "cutoffs": 3698,
+          "pv": [
+            "c2c3",
+            "e7e5",
+            "d2d4",
+            "e5e4",
+            "b4b5",
+            "a6b8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 153,
+            "lmr": 1416,
+            "see": 2367,
+            "lmp": 2185,
+            "rfp": 234,
+            "se": 0,
+            "qtt": 3787,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "hist-g11_2",
+          "best": "c2c3",
+          "score": -70,
+          "depth": 6,
+          "nodes": 17049,
+          "leafNodes": 23147,
+          "cutoffs": 3698,
+          "pv": [
+            "c2c3",
+            "e7e5",
+            "d2d4",
+            "e5e4",
+            "b4b5",
+            "a6b8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 153,
+            "lmr": 1416,
+            "see": 2367,
+            "lmp": 2185,
+            "rfp": 234,
+            "se": 0,
+            "qtt": 3787,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_3",
+      "variants": {
+        "off": {
+          "id": "hist-g11_3",
+          "best": "c4b5",
+          "score": 518,
+          "depth": 6,
+          "nodes": 6544,
+          "leafNodes": 7360,
+          "cutoffs": 1202,
+          "pv": [
+            "c4b5",
+            "c6b5",
+            "f2g3",
+            "b5c6",
+            "g2f4",
+            "h8d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 541,
+            "see": 492,
+            "lmp": 0,
+            "rfp": 974,
+            "se": 0,
+            "qtt": 0,
+            "asp": 0
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_3",
+          "best": "c4b5",
+          "score": 525,
+          "depth": 6,
+          "nodes": 6428,
+          "leafNodes": 7128,
+          "cutoffs": 1161,
+          "pv": [
+            "c4b5",
+            "c6b5",
+            "f2g3",
+            "c7c5",
+            "e2d2",
+            "c5c4",
+            "g2f4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 541,
+            "see": 481,
+            "lmp": 0,
+            "rfp": 974,
+            "se": 0,
+            "qtt": 0,
+            "asp": 0
+          }
+        },
+        "g1": {
+          "id": "hist-g11_3",
+          "best": "c4b5",
+          "score": 525,
+          "depth": 6,
+          "nodes": 6428,
+          "leafNodes": 7128,
+          "cutoffs": 1161,
+          "pv": [
+            "c4b5",
+            "c6b5",
+            "f2g3",
+            "c7c5",
+            "e2d2",
+            "c5c4",
+            "g2f4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 541,
+            "see": 481,
+            "lmp": 0,
+            "rfp": 974,
+            "se": 0,
+            "qtt": 0,
+            "asp": 0
+          }
+        },
+        "g2": {
+          "id": "hist-g11_3",
+          "best": "c4b5",
+          "score": 518,
+          "depth": 6,
+          "nodes": 6544,
+          "leafNodes": 7360,
+          "cutoffs": 1202,
+          "pv": [
+            "c4b5",
+            "c6b5",
+            "f2g3",
+            "b5c6",
+            "g2f4",
+            "h8d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 541,
+            "see": 492,
+            "lmp": 0,
+            "rfp": 974,
+            "se": 0,
+            "qtt": 0,
+            "asp": 0
+          }
+        },
+        "g3": {
+          "id": "hist-g11_3",
+          "best": "c4b5",
+          "score": 518,
+          "depth": 6,
+          "nodes": 6544,
+          "leafNodes": 7360,
+          "cutoffs": 1202,
+          "pv": [
+            "c4b5",
+            "c6b5",
+            "f2g3",
+            "b5c6",
+            "g2f4",
+            "h8d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 541,
+            "see": 492,
+            "lmp": 0,
+            "rfp": 974,
+            "se": 0,
+            "qtt": 0,
+            "asp": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_4",
+      "variants": {
+        "off": {
+          "id": "hist-g11_4",
+          "best": "c8b7",
+          "score": -845,
+          "depth": 6,
+          "nodes": 14526,
+          "leafNodes": 24494,
+          "cutoffs": 2693,
+          "pv": [
+            "c8b7",
+            "b5d4",
+            "e2g1",
+            "e1f1",
+            "d7c8",
+            "d4b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 947,
+            "see": 3071,
+            "lmp": 3029,
+            "rfp": 4389,
+            "se": 0,
+            "qtt": 5851,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_4",
+          "best": "c8b7",
+          "score": -858,
+          "depth": 6,
+          "nodes": 14408,
+          "leafNodes": 24270,
+          "cutoffs": 2687,
+          "pv": [
+            "c8b7",
+            "b5d4",
+            "e2g1",
+            "e1f1",
+            "d7c8",
+            "d4b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 947,
+            "see": 3064,
+            "lmp": 3050,
+            "rfp": 4270,
+            "se": 0,
+            "qtt": 5805,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_4",
+          "best": "c8b7",
+          "score": -858,
+          "depth": 6,
+          "nodes": 14408,
+          "leafNodes": 24270,
+          "cutoffs": 2687,
+          "pv": [
+            "c8b7",
+            "b5d4",
+            "e2g1",
+            "e1f1",
+            "d7c8",
+            "d4b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 947,
+            "see": 3064,
+            "lmp": 3050,
+            "rfp": 4270,
+            "se": 0,
+            "qtt": 5805,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_4",
+          "best": "c8b7",
+          "score": -858,
+          "depth": 6,
+          "nodes": 14408,
+          "leafNodes": 24270,
+          "cutoffs": 2687,
+          "pv": [
+            "c8b7",
+            "b5d4",
+            "e2g1",
+            "e1f1",
+            "d7c8",
+            "d4b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 947,
+            "see": 3064,
+            "lmp": 3050,
+            "rfp": 4270,
+            "se": 0,
+            "qtt": 5805,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_4",
+          "best": "c8b7",
+          "score": -858,
+          "depth": 6,
+          "nodes": 14414,
+          "leafNodes": 24313,
+          "cutoffs": 2693,
+          "pv": [
+            "c8b7",
+            "b5d4",
+            "e2g1",
+            "e1f1",
+            "d7c8",
+            "d4b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 947,
+            "see": 3064,
+            "lmp": 3050,
+            "rfp": 4264,
+            "se": 0,
+            "qtt": 5809,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_5",
+      "variants": {
+        "off": {
+          "id": "hist-g11_5",
+          "best": "g2g3",
+          "score": -696,
+          "depth": 6,
+          "nodes": 19162,
+          "leafNodes": 31303,
+          "cutoffs": 4237,
+          "pv": [
+            "g2g3",
+            "d7d6",
+            "f1g2",
+            "c8f5",
+            "f3f4",
+            "g5g6",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 25,
+            "lmr": 1019,
+            "see": 2067,
+            "lmp": 1769,
+            "rfp": 288,
+            "se": 0,
+            "qtt": 8121,
+            "asp": 2
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_5",
+          "best": "g2g3",
+          "score": -701,
+          "depth": 6,
+          "nodes": 20284,
+          "leafNodes": 32961,
+          "cutoffs": 4577,
+          "pv": [
+            "g2g3",
+            "d7d6",
+            "f1g2",
+            "c8f5",
+            "f3f4",
+            "g5g6",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 25,
+            "lmr": 1088,
+            "see": 2201,
+            "lmp": 1964,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 9534,
+            "asp": 2
+          }
+        },
+        "g1": {
+          "id": "hist-g11_5",
+          "best": "g2g3",
+          "score": -701,
+          "depth": 6,
+          "nodes": 20284,
+          "leafNodes": 32961,
+          "cutoffs": 4577,
+          "pv": [
+            "g2g3",
+            "d7d6",
+            "f1g2",
+            "c8f5",
+            "f3f4",
+            "g5g6",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 25,
+            "lmr": 1088,
+            "see": 2201,
+            "lmp": 1964,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 9534,
+            "asp": 2
+          }
+        },
+        "g2": {
+          "id": "hist-g11_5",
+          "best": "g2g3",
+          "score": -701,
+          "depth": 6,
+          "nodes": 20284,
+          "leafNodes": 32961,
+          "cutoffs": 4577,
+          "pv": [
+            "g2g3",
+            "d7d6",
+            "f1g2",
+            "c8f5",
+            "f3f4",
+            "g5g6",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 25,
+            "lmr": 1088,
+            "see": 2201,
+            "lmp": 1964,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 9534,
+            "asp": 2
+          }
+        },
+        "g3": {
+          "id": "hist-g11_5",
+          "best": "g2g3",
+          "score": -701,
+          "depth": 6,
+          "nodes": 20284,
+          "leafNodes": 32961,
+          "cutoffs": 4577,
+          "pv": [
+            "g2g3",
+            "d7d6",
+            "f1g2",
+            "c8f5",
+            "f3f4",
+            "g5g6",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 25,
+            "lmr": 1088,
+            "see": 2201,
+            "lmp": 1964,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 9534,
+            "asp": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_6",
+      "variants": {
+        "off": {
+          "id": "hist-g11_6",
+          "best": "b8d7",
+          "score": -292,
+          "depth": 6,
+          "nodes": 14659,
+          "leafNodes": 20201,
+          "cutoffs": 3604,
+          "pv": [
+            "b8d7",
+            "c2c3",
+            "c6c5",
+            "c3d4",
+            "c5d4",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 915,
+            "see": 1043,
+            "lmp": 1982,
+            "rfp": 840,
+            "se": 0,
+            "qtt": 3417,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_6",
+          "best": "b8d7",
+          "score": -292,
+          "depth": 6,
+          "nodes": 14584,
+          "leafNodes": 20205,
+          "cutoffs": 3543,
+          "pv": [
+            "b8d7",
+            "c2c3",
+            "c6c5",
+            "c3d4",
+            "c5d4",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 895,
+            "see": 1039,
+            "lmp": 1941,
+            "rfp": 821,
+            "se": 0,
+            "qtt": 3420,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_6",
+          "best": "b8d7",
+          "score": -292,
+          "depth": 6,
+          "nodes": 14584,
+          "leafNodes": 20205,
+          "cutoffs": 3543,
+          "pv": [
+            "b8d7",
+            "c2c3",
+            "c6c5",
+            "c3d4",
+            "c5d4",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 895,
+            "see": 1039,
+            "lmp": 1941,
+            "rfp": 821,
+            "se": 0,
+            "qtt": 3420,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_6",
+          "best": "b8d7",
+          "score": -292,
+          "depth": 6,
+          "nodes": 14584,
+          "leafNodes": 20205,
+          "cutoffs": 3543,
+          "pv": [
+            "b8d7",
+            "c2c3",
+            "c6c5",
+            "c3d4",
+            "c5d4",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 895,
+            "see": 1039,
+            "lmp": 1941,
+            "rfp": 821,
+            "se": 0,
+            "qtt": 3420,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_6",
+          "best": "b8d7",
+          "score": -292,
+          "depth": 6,
+          "nodes": 14584,
+          "leafNodes": 20205,
+          "cutoffs": 3543,
+          "pv": [
+            "b8d7",
+            "c2c3",
+            "c6c5",
+            "c3d4",
+            "c5d4",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 895,
+            "see": 1039,
+            "lmp": 1941,
+            "rfp": 821,
+            "se": 0,
+            "qtt": 3420,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_7",
+      "variants": {
+        "off": {
+          "id": "hist-g11_7",
+          "best": "d6d5",
+          "score": 99990,
+          "depth": 6,
+          "nodes": 9391,
+          "leafNodes": 17352,
+          "cutoffs": 1960,
+          "pv": [
+            "d6d5",
+            "e6d5",
+            "c7d7",
+            "h1h7",
+            "d7d6",
+            "h7h6",
+            "d6d5",
+            "b3c3",
+            "d5e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 340,
+            "see": 107,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 9
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_7",
+          "best": "d6d5",
+          "score": 99990,
+          "depth": 6,
+          "nodes": 9498,
+          "leafNodes": 17281,
+          "cutoffs": 1949,
+          "pv": [
+            "d6d5",
+            "e6d5",
+            "c7d7",
+            "h1h7",
+            "d7d6",
+            "h7h6",
+            "d6d5",
+            "b3c3",
+            "d5e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 339,
+            "see": 107,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 9
+          }
+        },
+        "g1": {
+          "id": "hist-g11_7",
+          "best": "d6d5",
+          "score": 99990,
+          "depth": 6,
+          "nodes": 9498,
+          "leafNodes": 17281,
+          "cutoffs": 1949,
+          "pv": [
+            "d6d5",
+            "e6d5",
+            "c7d7",
+            "h1h7",
+            "d7d6",
+            "h7h6",
+            "d6d5",
+            "b3c3",
+            "d5e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 339,
+            "see": 107,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 9
+          }
+        },
+        "g2": {
+          "id": "hist-g11_7",
+          "best": "d6d5",
+          "score": 99990,
+          "depth": 6,
+          "nodes": 9391,
+          "leafNodes": 17352,
+          "cutoffs": 1960,
+          "pv": [
+            "d6d5",
+            "e6d5",
+            "c7d7",
+            "h1h7",
+            "d7d6",
+            "h7h6",
+            "d6d5",
+            "b3c3",
+            "d5e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 340,
+            "see": 107,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 9
+          }
+        },
+        "g3": {
+          "id": "hist-g11_7",
+          "best": "d6d5",
+          "score": 99990,
+          "depth": 6,
+          "nodes": 9391,
+          "leafNodes": 17352,
+          "cutoffs": 1960,
+          "pv": [
+            "d6d5",
+            "e6d5",
+            "c7d7",
+            "h1h7",
+            "d7d6",
+            "h7h6",
+            "d6d5",
+            "b3c3",
+            "d5e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 340,
+            "see": 107,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 9
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_8",
+      "variants": {
+        "off": {
+          "id": "hist-g11_8",
+          "best": "e6f7",
+          "score": 1053,
+          "depth": 6,
+          "nodes": 3740,
+          "leafNodes": 5692,
+          "cutoffs": 690,
+          "pv": [
+            "e6f7",
+            "c1g5",
+            "c7b7",
+            "d1e1",
+            "b7a7",
+            "d6f6",
+            "f7g7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 6,
+            "lmr": 224,
+            "see": 626,
+            "lmp": 524,
+            "rfp": 678,
+            "se": 0,
+            "qtt": 130,
+            "asp": 1
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_8",
+          "best": "e6f7",
+          "score": 1069,
+          "depth": 6,
+          "nodes": 3581,
+          "leafNodes": 5189,
+          "cutoffs": 635,
+          "pv": [
+            "e6f7",
+            "c1g5",
+            "c7b7",
+            "d1e1",
+            "g4g3",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 6,
+            "lmr": 224,
+            "see": 579,
+            "lmp": 446,
+            "rfp": 729,
+            "se": 0,
+            "qtt": 53,
+            "asp": 1
+          }
+        },
+        "g1": {
+          "id": "hist-g11_8",
+          "best": "e6f7",
+          "score": 1069,
+          "depth": 6,
+          "nodes": 3581,
+          "leafNodes": 5189,
+          "cutoffs": 635,
+          "pv": [
+            "e6f7",
+            "c1g5",
+            "c7b7",
+            "d1e1",
+            "g4g3",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 6,
+            "lmr": 224,
+            "see": 579,
+            "lmp": 446,
+            "rfp": 729,
+            "se": 0,
+            "qtt": 53,
+            "asp": 1
+          }
+        },
+        "g2": {
+          "id": "hist-g11_8",
+          "best": "e6f7",
+          "score": 1069,
+          "depth": 6,
+          "nodes": 3581,
+          "leafNodes": 5189,
+          "cutoffs": 635,
+          "pv": [
+            "e6f7",
+            "c1g5",
+            "c7b7",
+            "d1e1",
+            "g4g3",
+            "f1g2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 6,
+            "lmr": 224,
+            "see": 579,
+            "lmp": 446,
+            "rfp": 729,
+            "se": 0,
+            "qtt": 53,
+            "asp": 1
+          }
+        },
+        "g3": {
+          "id": "hist-g11_8",
+          "best": "e6f7",
+          "score": 1053,
+          "depth": 6,
+          "nodes": 3740,
+          "leafNodes": 5692,
+          "cutoffs": 690,
+          "pv": [
+            "e6f7",
+            "c1g5",
+            "c7b7",
+            "d1e1",
+            "b7a7",
+            "d6f6",
+            "f7g7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 6,
+            "lmr": 224,
+            "see": 626,
+            "lmp": 524,
+            "rfp": 678,
+            "se": 0,
+            "qtt": 130,
+            "asp": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_9",
+      "variants": {
+        "off": {
+          "id": "hist-g11_9",
+          "best": "c2b2",
+          "score": -2293,
+          "depth": 6,
+          "nodes": 25675,
+          "leafNodes": 81064,
+          "cutoffs": 6736,
+          "pv": [
+            "c2b2",
+            "f8d8",
+            "b2a2",
+            "d8d2",
+            "c3d2",
+            "f3d5",
+            "a2b1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 38,
+            "lmr": 1241,
+            "see": 1919,
+            "lmp": 2,
+            "rfp": 48,
+            "se": 0,
+            "qtt": 2765,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_9",
+          "best": "c2b2",
+          "score": -2297,
+          "depth": 6,
+          "nodes": 23396,
+          "leafNodes": 71782,
+          "cutoffs": 5972,
+          "pv": [
+            "c2b2",
+            "f7f6",
+            "b2c2",
+            "f3f5",
+            "c2c1",
+            "b8d7",
+            "c3b2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 38,
+            "lmr": 1038,
+            "see": 1776,
+            "lmp": 2,
+            "rfp": 55,
+            "se": 0,
+            "qtt": 2397,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_9",
+          "best": "c2b2",
+          "score": -2293,
+          "depth": 6,
+          "nodes": 25713,
+          "leafNodes": 81090,
+          "cutoffs": 6736,
+          "pv": [
+            "c2b2",
+            "f8d8",
+            "b2a2",
+            "d8d2",
+            "c3d2",
+            "f3d5",
+            "a2b1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 38,
+            "lmr": 1241,
+            "see": 1922,
+            "lmp": 2,
+            "rfp": 48,
+            "se": 0,
+            "qtt": 2765,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_9",
+          "best": "c2b2",
+          "score": -2293,
+          "depth": 6,
+          "nodes": 25675,
+          "leafNodes": 81064,
+          "cutoffs": 6736,
+          "pv": [
+            "c2b2",
+            "f8d8",
+            "b2a2",
+            "d8d2",
+            "c3d2",
+            "f3d5",
+            "a2b1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 38,
+            "lmr": 1241,
+            "see": 1919,
+            "lmp": 2,
+            "rfp": 48,
+            "se": 0,
+            "qtt": 2765,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_9",
+          "best": "c2b2",
+          "score": -2293,
+          "depth": 6,
+          "nodes": 25675,
+          "leafNodes": 81064,
+          "cutoffs": 6736,
+          "pv": [
+            "c2b2",
+            "f8d8",
+            "b2a2",
+            "d8d2",
+            "c3d2",
+            "f3d5",
+            "a2b1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 38,
+            "lmr": 1241,
+            "see": 1919,
+            "lmp": 2,
+            "rfp": 48,
+            "se": 0,
+            "qtt": 2765,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_10",
+      "variants": {
+        "off": {
+          "id": "hist-g11_10",
+          "best": "a4a2",
+          "score": -732,
+          "depth": 6,
+          "nodes": 22230,
+          "leafNodes": 37945,
+          "cutoffs": 4700,
+          "pv": [
+            "a4a2",
+            "h3f3",
+            "h8c8",
+            "f1g1",
+            "c8g8",
+            "g1f1",
+            "e4d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1927,
+            "see": 3172,
+            "lmp": 2222,
+            "rfp": 1757,
+            "se": 0,
+            "qtt": 3986,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_10",
+          "best": "a4a2",
+          "score": -796,
+          "depth": 6,
+          "nodes": 23475,
+          "leafNodes": 39256,
+          "cutoffs": 4950,
+          "pv": [
+            "a4a2",
+            "h3f3",
+            "h8c8",
+            "f1g1",
+            "c8g8",
+            "g1f1",
+            "e4d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2048,
+            "see": 3190,
+            "lmp": 2466,
+            "rfp": 2004,
+            "se": 0,
+            "qtt": 4552,
+            "asp": 4
+          }
+        },
+        "g1": {
+          "id": "hist-g11_10",
+          "best": "a4a2",
+          "score": -796,
+          "depth": 6,
+          "nodes": 23475,
+          "leafNodes": 39256,
+          "cutoffs": 4950,
+          "pv": [
+            "a4a2",
+            "h3f3",
+            "h8c8",
+            "f1g1",
+            "c8g8",
+            "g1f1",
+            "e4d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2048,
+            "see": 3190,
+            "lmp": 2466,
+            "rfp": 2004,
+            "se": 0,
+            "qtt": 4552,
+            "asp": 4
+          }
+        },
+        "g2": {
+          "id": "hist-g11_10",
+          "best": "a4a2",
+          "score": -732,
+          "depth": 6,
+          "nodes": 24802,
+          "leafNodes": 42808,
+          "cutoffs": 5184,
+          "pv": [
+            "a4a2",
+            "h3f3",
+            "h8c8",
+            "f1g1",
+            "c8g8",
+            "g1f1",
+            "e4d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1908,
+            "see": 3597,
+            "lmp": 2629,
+            "rfp": 1835,
+            "se": 0,
+            "qtt": 4588,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_10",
+          "best": "a4a2",
+          "score": -732,
+          "depth": 6,
+          "nodes": 24703,
+          "leafNodes": 42710,
+          "cutoffs": 5186,
+          "pv": [
+            "a4a2",
+            "h3f3",
+            "h8c8",
+            "f1g1",
+            "c8g8",
+            "g1f1",
+            "e4d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 1908,
+            "see": 3535,
+            "lmp": 2466,
+            "rfp": 1872,
+            "se": 0,
+            "qtt": 4588,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_11",
+      "variants": {
+        "off": {
+          "id": "hist-g11_11",
+          "best": "b4e4",
+          "score": -1372,
+          "depth": 6,
+          "nodes": 2341,
+          "leafNodes": 3080,
+          "cutoffs": 410,
+          "pv": [
+            "b4e4",
+            "e7d8",
+            "e4e8",
+            "d8e8",
+            "g1e2",
+            "c1c2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 54,
+            "lmr": 133,
+            "see": 252,
+            "lmp": 489,
+            "rfp": 371,
+            "se": 0,
+            "qtt": 590,
+            "asp": 2
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_11",
+          "best": "b4e4",
+          "score": -1363,
+          "depth": 6,
+          "nodes": 2335,
+          "leafNodes": 3074,
+          "cutoffs": 409,
+          "pv": [
+            "b4e4",
+            "e7d8",
+            "e4e8",
+            "d8e8",
+            "g1e2",
+            "c1c2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 54,
+            "lmr": 133,
+            "see": 252,
+            "lmp": 489,
+            "rfp": 373,
+            "se": 0,
+            "qtt": 587,
+            "asp": 2
+          }
+        },
+        "g1": {
+          "id": "hist-g11_11",
+          "best": "b4e4",
+          "score": -1363,
+          "depth": 6,
+          "nodes": 2335,
+          "leafNodes": 3074,
+          "cutoffs": 409,
+          "pv": [
+            "b4e4",
+            "e7d8",
+            "e4e8",
+            "d8e8",
+            "g1e2",
+            "c1c2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 54,
+            "lmr": 133,
+            "see": 252,
+            "lmp": 489,
+            "rfp": 373,
+            "se": 0,
+            "qtt": 587,
+            "asp": 2
+          }
+        },
+        "g2": {
+          "id": "hist-g11_11",
+          "best": "b4e4",
+          "score": -1363,
+          "depth": 6,
+          "nodes": 2335,
+          "leafNodes": 3077,
+          "cutoffs": 409,
+          "pv": [
+            "b4e4",
+            "e7d8",
+            "e4e8",
+            "d8e8",
+            "g1e2",
+            "c1c2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 54,
+            "lmr": 133,
+            "see": 252,
+            "lmp": 489,
+            "rfp": 373,
+            "se": 0,
+            "qtt": 587,
+            "asp": 2
+          }
+        },
+        "g3": {
+          "id": "hist-g11_11",
+          "best": "b4e4",
+          "score": -1372,
+          "depth": 6,
+          "nodes": 2341,
+          "leafNodes": 3080,
+          "cutoffs": 410,
+          "pv": [
+            "b4e4",
+            "e7d8",
+            "e4e8",
+            "d8e8",
+            "g1e2",
+            "c1c2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 54,
+            "lmr": 133,
+            "see": 252,
+            "lmp": 489,
+            "rfp": 371,
+            "se": 0,
+            "qtt": 590,
+            "asp": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_12",
+      "variants": {
+        "off": {
+          "id": "hist-g11_12",
+          "best": "a1f1",
+          "score": 36,
+          "depth": 6,
+          "nodes": 20715,
+          "leafNodes": 27345,
+          "cutoffs": 4397,
+          "pv": [
+            "a1f1",
+            "d7e7",
+            "f5f6",
+            "e7f7",
+            "a4b5",
+            "h7h5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 173,
+            "lmr": 38,
+            "see": 1620,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_12",
+          "best": "a1f1",
+          "score": 36,
+          "depth": 6,
+          "nodes": 21974,
+          "leafNodes": 28039,
+          "cutoffs": 4480,
+          "pv": [
+            "a1f1",
+            "d7e7",
+            "f5f6",
+            "e7f7",
+            "a4b5",
+            "h7h5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 157,
+            "lmr": 38,
+            "see": 1703,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_12",
+          "best": "a1f1",
+          "score": 36,
+          "depth": 6,
+          "nodes": 20715,
+          "leafNodes": 27345,
+          "cutoffs": 4397,
+          "pv": [
+            "a1f1",
+            "d7e7",
+            "f5f6",
+            "e7f7",
+            "a4b5",
+            "h7h5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 173,
+            "lmr": 38,
+            "see": 1620,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_12",
+          "best": "a1f1",
+          "score": 36,
+          "depth": 6,
+          "nodes": 20715,
+          "leafNodes": 27345,
+          "cutoffs": 4397,
+          "pv": [
+            "a1f1",
+            "d7e7",
+            "f5f6",
+            "e7f7",
+            "a4b5",
+            "h7h5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 173,
+            "lmr": 38,
+            "see": 1620,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_12",
+          "best": "a1f1",
+          "score": 36,
+          "depth": 6,
+          "nodes": 20715,
+          "leafNodes": 27345,
+          "cutoffs": 4397,
+          "pv": [
+            "a1f1",
+            "d7e7",
+            "f5f6",
+            "e7f7",
+            "a4b5",
+            "h7h5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 173,
+            "lmr": 38,
+            "see": 1620,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_13",
+      "variants": {
+        "off": {
+          "id": "hist-g11_13",
+          "best": "d2d3",
+          "score": 3,
+          "depth": 6,
+          "nodes": 20603,
+          "leafNodes": 57104,
+          "cutoffs": 4324,
+          "pv": [
+            "d2d3",
+            "f6g7",
+            "a1a7",
+            "d7d5",
+            "e1g3",
+            "f8d6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 119,
+            "lmr": 1163,
+            "see": 2361,
+            "lmp": 3896,
+            "rfp": 1080,
+            "se": 0,
+            "qtt": 10110,
+            "asp": 5
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_13",
+          "best": "d2d3",
+          "score": 16,
+          "depth": 6,
+          "nodes": 16512,
+          "leafNodes": 40594,
+          "cutoffs": 3271,
+          "pv": [
+            "d2d3",
+            "f6g7",
+            "e1d2",
+            "g7g8",
+            "a1a7",
+            "b8a8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 118,
+            "lmr": 944,
+            "see": 1876,
+            "lmp": 3177,
+            "rfp": 1101,
+            "se": 0,
+            "qtt": 8995,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "hist-g11_13",
+          "best": "d2d3",
+          "score": 16,
+          "depth": 6,
+          "nodes": 16512,
+          "leafNodes": 40594,
+          "cutoffs": 3271,
+          "pv": [
+            "d2d3",
+            "f6g7",
+            "e1d2",
+            "g7g8",
+            "a1a7",
+            "b8a8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 118,
+            "lmr": 944,
+            "see": 1876,
+            "lmp": 3177,
+            "rfp": 1101,
+            "se": 0,
+            "qtt": 8995,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "hist-g11_13",
+          "best": "d2d3",
+          "score": 16,
+          "depth": 6,
+          "nodes": 16512,
+          "leafNodes": 40594,
+          "cutoffs": 3271,
+          "pv": [
+            "d2d3",
+            "f6g7",
+            "e1d2",
+            "g7g8",
+            "a1a7",
+            "b8a8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 118,
+            "lmr": 944,
+            "see": 1876,
+            "lmp": 3177,
+            "rfp": 1101,
+            "se": 0,
+            "qtt": 8995,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "hist-g11_13",
+          "best": "d2d3",
+          "score": 16,
+          "depth": 6,
+          "nodes": 16512,
+          "leafNodes": 40594,
+          "cutoffs": 3271,
+          "pv": [
+            "d2d3",
+            "f6g7",
+            "e1d2",
+            "g7g8",
+            "a1a7",
+            "b8a8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 118,
+            "lmr": 944,
+            "see": 1876,
+            "lmp": 3177,
+            "rfp": 1101,
+            "se": 0,
+            "qtt": 8995,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_14",
+      "variants": {
+        "off": {
+          "id": "hist-g11_14",
+          "best": "a1e1",
+          "score": 99993,
+          "depth": 6,
+          "nodes": 87414,
+          "leafNodes": 131896,
+          "cutoffs": 19380,
+          "pv": [
+            "a1e1",
+            "e7f6",
+            "a8c6",
+            "f6g5",
+            "c6g6",
+            "g5h4",
+            "g6h6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 61,
+            "lmr": 3722,
+            "see": 2203,
+            "lmp": 0,
+            "rfp": 110,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_14",
+          "best": "a1e1",
+          "score": 99993,
+          "depth": 6,
+          "nodes": 93161,
+          "leafNodes": 137838,
+          "cutoffs": 20017,
+          "pv": [
+            "a1e1",
+            "e7f6",
+            "a8c6",
+            "f6g5",
+            "c6g6",
+            "g5h4",
+            "g6h6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 39,
+            "lmr": 3833,
+            "see": 2426,
+            "lmp": 0,
+            "rfp": 134,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "hist-g11_14",
+          "best": "a1e1",
+          "score": 99993,
+          "depth": 6,
+          "nodes": 93055,
+          "leafNodes": 137970,
+          "cutoffs": 20026,
+          "pv": [
+            "a1e1",
+            "e7f6",
+            "a8c6",
+            "f6g5",
+            "c6g6",
+            "g5h4",
+            "g6h6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 40,
+            "lmr": 3834,
+            "see": 2455,
+            "lmp": 0,
+            "rfp": 129,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "hist-g11_14",
+          "best": "a1e1",
+          "score": 99993,
+          "depth": 6,
+          "nodes": 87888,
+          "leafNodes": 132404,
+          "cutoffs": 19052,
+          "pv": [
+            "a1e1",
+            "e7f6",
+            "a8c6",
+            "f6g5",
+            "c6g6",
+            "g5h4",
+            "g6h6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 61,
+            "lmr": 3636,
+            "see": 2105,
+            "lmp": 0,
+            "rfp": 128,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "hist-g11_14",
+          "best": "a1e1",
+          "score": 99993,
+          "depth": 6,
+          "nodes": 87414,
+          "leafNodes": 131896,
+          "cutoffs": 19380,
+          "pv": [
+            "a1e1",
+            "e7f6",
+            "a8c6",
+            "f6g5",
+            "c6g6",
+            "g5h4",
+            "g6h6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 61,
+            "lmr": 3722,
+            "see": 2203,
+            "lmp": 0,
+            "rfp": 110,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_15",
+      "variants": {
+        "off": {
+          "id": "hist-g11_15",
+          "best": "e1d1",
+          "score": -1007,
+          "depth": 6,
+          "nodes": 2064,
+          "leafNodes": 7822,
+          "cutoffs": 446,
+          "pv": [
+            "e1d1",
+            "h2h1",
+            "h4h1",
+            "g3f3",
+            "d1d2",
+            "f8b4",
+            "c2c3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 478,
+            "see": 254,
+            "lmp": 60,
+            "rfp": 606,
+            "se": 0,
+            "qtt": 523,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_15",
+          "best": "e1d1",
+          "score": -1007,
+          "depth": 6,
+          "nodes": 2079,
+          "leafNodes": 7850,
+          "cutoffs": 445,
+          "pv": [
+            "e1d1",
+            "h2h1",
+            "h4h1",
+            "g3f3",
+            "d1d2",
+            "f8b4",
+            "c2c3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 478,
+            "see": 254,
+            "lmp": 60,
+            "rfp": 606,
+            "se": 0,
+            "qtt": 523,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_15",
+          "best": "e1d1",
+          "score": -1007,
+          "depth": 6,
+          "nodes": 2079,
+          "leafNodes": 7850,
+          "cutoffs": 445,
+          "pv": [
+            "e1d1",
+            "h2h1",
+            "h4h1",
+            "g3f3",
+            "d1d2",
+            "f8b4",
+            "c2c3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 478,
+            "see": 254,
+            "lmp": 60,
+            "rfp": 606,
+            "se": 0,
+            "qtt": 523,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_15",
+          "best": "e1d1",
+          "score": -1007,
+          "depth": 6,
+          "nodes": 2079,
+          "leafNodes": 7850,
+          "cutoffs": 445,
+          "pv": [
+            "e1d1",
+            "h2h1",
+            "h4h1",
+            "g3f3",
+            "d1d2",
+            "f8b4",
+            "c2c3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 478,
+            "see": 254,
+            "lmp": 60,
+            "rfp": 606,
+            "se": 0,
+            "qtt": 523,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_15",
+          "best": "e1d1",
+          "score": -1007,
+          "depth": 6,
+          "nodes": 2079,
+          "leafNodes": 7860,
+          "cutoffs": 445,
+          "pv": [
+            "e1d1",
+            "h2h1",
+            "h4h1",
+            "g3f3",
+            "d1d2",
+            "f8b4",
+            "c2c3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 478,
+            "see": 254,
+            "lmp": 60,
+            "rfp": 606,
+            "se": 0,
+            "qtt": 523,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_16",
+      "variants": {
+        "off": {
+          "id": "hist-g11_16",
+          "best": "a3b4",
+          "score": 269,
+          "depth": 6,
+          "nodes": 6508,
+          "leafNodes": 17637,
+          "cutoffs": 1376,
+          "pv": [
+            "a3b4",
+            "e7e5",
+            "f1g2",
+            "c7c6",
+            "d2e3",
+            "f8e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 345,
+            "see": 466,
+            "lmp": 453,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 3585,
+            "asp": 2
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_16",
+          "best": "a3b4",
+          "score": 269,
+          "depth": 6,
+          "nodes": 6508,
+          "leafNodes": 17637,
+          "cutoffs": 1376,
+          "pv": [
+            "a3b4",
+            "e7e5",
+            "f1g2",
+            "c7c6",
+            "d2e3",
+            "f8e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 345,
+            "see": 466,
+            "lmp": 453,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 3585,
+            "asp": 2
+          }
+        },
+        "g1": {
+          "id": "hist-g11_16",
+          "best": "a3b4",
+          "score": 269,
+          "depth": 6,
+          "nodes": 6508,
+          "leafNodes": 17637,
+          "cutoffs": 1376,
+          "pv": [
+            "a3b4",
+            "e7e5",
+            "f1g2",
+            "c7c6",
+            "d2e3",
+            "f8e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 345,
+            "see": 466,
+            "lmp": 453,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 3585,
+            "asp": 2
+          }
+        },
+        "g2": {
+          "id": "hist-g11_16",
+          "best": "a3b4",
+          "score": 269,
+          "depth": 6,
+          "nodes": 6508,
+          "leafNodes": 17637,
+          "cutoffs": 1376,
+          "pv": [
+            "a3b4",
+            "e7e5",
+            "f1g2",
+            "c7c6",
+            "d2e3",
+            "f8e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 345,
+            "see": 466,
+            "lmp": 453,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 3585,
+            "asp": 2
+          }
+        },
+        "g3": {
+          "id": "hist-g11_16",
+          "best": "a3b4",
+          "score": 269,
+          "depth": 6,
+          "nodes": 6508,
+          "leafNodes": 17637,
+          "cutoffs": 1376,
+          "pv": [
+            "a3b4",
+            "e7e5",
+            "f1g2",
+            "c7c6",
+            "d2e3",
+            "f8e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 345,
+            "see": 466,
+            "lmp": 453,
+            "rfp": 309,
+            "se": 0,
+            "qtt": 3585,
+            "asp": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_17",
+      "variants": {
+        "off": {
+          "id": "hist-g11_17",
+          "best": "d1f3",
+          "score": -367,
+          "depth": 6,
+          "nodes": 9434,
+          "leafNodes": 17304,
+          "cutoffs": 1752,
+          "pv": [
+            "d1f3",
+            "e7f6",
+            "b2f6",
+            "g7f6",
+            "e1g1",
+            "a8b6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 93,
+            "lmr": 437,
+            "see": 1257,
+            "lmp": 810,
+            "rfp": 734,
+            "se": 0,
+            "qtt": 3307,
+            "asp": 1
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_17",
+          "best": "d1f3",
+          "score": -367,
+          "depth": 6,
+          "nodes": 10519,
+          "leafNodes": 19251,
+          "cutoffs": 2029,
+          "pv": [
+            "d1f3",
+            "e7f6",
+            "b2f6",
+            "g7f6",
+            "e1g1",
+            "a8b6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 85,
+            "lmr": 663,
+            "see": 1345,
+            "lmp": 1138,
+            "rfp": 882,
+            "se": 0,
+            "qtt": 3361,
+            "asp": 1
+          }
+        },
+        "g1": {
+          "id": "hist-g11_17",
+          "best": "d1f3",
+          "score": -367,
+          "depth": 6,
+          "nodes": 10519,
+          "leafNodes": 19251,
+          "cutoffs": 2029,
+          "pv": [
+            "d1f3",
+            "e7f6",
+            "b2f6",
+            "g7f6",
+            "e1g1",
+            "a8b6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 85,
+            "lmr": 663,
+            "see": 1345,
+            "lmp": 1138,
+            "rfp": 882,
+            "se": 0,
+            "qtt": 3361,
+            "asp": 1
+          }
+        },
+        "g2": {
+          "id": "hist-g11_17",
+          "best": "d1f3",
+          "score": -367,
+          "depth": 6,
+          "nodes": 10519,
+          "leafNodes": 19251,
+          "cutoffs": 2029,
+          "pv": [
+            "d1f3",
+            "e7f6",
+            "b2f6",
+            "g7f6",
+            "e1g1",
+            "a8b6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 85,
+            "lmr": 663,
+            "see": 1345,
+            "lmp": 1138,
+            "rfp": 882,
+            "se": 0,
+            "qtt": 3361,
+            "asp": 1
+          }
+        },
+        "g3": {
+          "id": "hist-g11_17",
+          "best": "d1f3",
+          "score": -367,
+          "depth": 6,
+          "nodes": 10493,
+          "leafNodes": 19254,
+          "cutoffs": 2029,
+          "pv": [
+            "d1f3",
+            "e7f6",
+            "b2f6",
+            "g7f6",
+            "e1g1",
+            "a8b6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 85,
+            "lmr": 663,
+            "see": 1341,
+            "lmp": 1138,
+            "rfp": 856,
+            "se": 0,
+            "qtt": 3364,
+            "asp": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_18",
+      "variants": {
+        "off": {
+          "id": "hist-g11_18",
+          "best": "g2g5",
+          "score": 367,
+          "depth": 6,
+          "nodes": 8936,
+          "leafNodes": 7454,
+          "cutoffs": 1855,
+          "pv": [
+            "g2g5",
+            "f8g7",
+            "g8f6",
+            "g7h8",
+            "g5a5",
+            "d1d2",
+            "a5d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 242,
+            "lmr": 2368,
+            "see": 1920,
+            "lmp": 2544,
+            "rfp": 2864,
+            "se": 0,
+            "qtt": 2781,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_18",
+          "best": "g2g5",
+          "score": 323,
+          "depth": 6,
+          "nodes": 5408,
+          "leafNodes": 4117,
+          "cutoffs": 1064,
+          "pv": [
+            "g2g5",
+            "f8g7",
+            "g5a5",
+            "d1d2",
+            "a5d2",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 139,
+            "lmr": 1522,
+            "see": 1122,
+            "lmp": 1421,
+            "rfp": 1901,
+            "se": 0,
+            "qtt": 1127,
+            "asp": 2
+          }
+        },
+        "g1": {
+          "id": "hist-g11_18",
+          "best": "g2g5",
+          "score": 323,
+          "depth": 6,
+          "nodes": 5408,
+          "leafNodes": 4117,
+          "cutoffs": 1064,
+          "pv": [
+            "g2g5",
+            "f8g7",
+            "g5a5",
+            "d1d2",
+            "a5d2",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 139,
+            "lmr": 1522,
+            "see": 1122,
+            "lmp": 1421,
+            "rfp": 1901,
+            "se": 0,
+            "qtt": 1127,
+            "asp": 2
+          }
+        },
+        "g2": {
+          "id": "hist-g11_18",
+          "best": "g2g5",
+          "score": 323,
+          "depth": 6,
+          "nodes": 5408,
+          "leafNodes": 4117,
+          "cutoffs": 1064,
+          "pv": [
+            "g2g5",
+            "f8g7",
+            "g5a5",
+            "d1d2",
+            "a5d2",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 139,
+            "lmr": 1522,
+            "see": 1122,
+            "lmp": 1421,
+            "rfp": 1901,
+            "se": 0,
+            "qtt": 1127,
+            "asp": 2
+          }
+        },
+        "g3": {
+          "id": "hist-g11_18",
+          "best": "g2g5",
+          "score": 323,
+          "depth": 6,
+          "nodes": 5408,
+          "leafNodes": 4117,
+          "cutoffs": 1064,
+          "pv": [
+            "g2g5",
+            "f8g7",
+            "g5a5",
+            "d1d2",
+            "a5d2",
+            "e1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 139,
+            "lmr": 1522,
+            "see": 1122,
+            "lmp": 1421,
+            "rfp": 1901,
+            "se": 0,
+            "qtt": 1127,
+            "asp": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_19",
+      "variants": {
+        "off": {
+          "id": "hist-g11_19",
+          "best": "g4h4",
+          "score": 1551,
+          "depth": 6,
+          "nodes": 17450,
+          "leafNodes": 21855,
+          "cutoffs": 3215,
+          "pv": [
+            "g4h4",
+            "e8e7",
+            "h4h7",
+            "e7d6",
+            "f1f7",
+            "c7c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2362,
+            "see": 1707,
+            "lmp": 3282,
+            "rfp": 1361,
+            "se": 0,
+            "qtt": 4685,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_19",
+          "best": "g4h4",
+          "score": 1551,
+          "depth": 6,
+          "nodes": 17999,
+          "leafNodes": 23304,
+          "cutoffs": 3313,
+          "pv": [
+            "g4h4",
+            "e8e7",
+            "h4h7",
+            "e7d6",
+            "f1f7",
+            "c7c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2334,
+            "see": 1684,
+            "lmp": 3008,
+            "rfp": 1302,
+            "se": 0,
+            "qtt": 4450,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "hist-g11_19",
+          "best": "g4h4",
+          "score": 1551,
+          "depth": 6,
+          "nodes": 17999,
+          "leafNodes": 23304,
+          "cutoffs": 3313,
+          "pv": [
+            "g4h4",
+            "e8e7",
+            "h4h7",
+            "e7d6",
+            "f1f7",
+            "c7c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2334,
+            "see": 1684,
+            "lmp": 3008,
+            "rfp": 1302,
+            "se": 0,
+            "qtt": 4450,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "hist-g11_19",
+          "best": "g4h4",
+          "score": 1551,
+          "depth": 6,
+          "nodes": 18004,
+          "leafNodes": 23318,
+          "cutoffs": 3314,
+          "pv": [
+            "g4h4",
+            "e8e7",
+            "h4h7",
+            "e7d6",
+            "f1f7",
+            "c7c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2334,
+            "see": 1685,
+            "lmp": 3008,
+            "rfp": 1302,
+            "se": 0,
+            "qtt": 4448,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "hist-g11_19",
+          "best": "g4h4",
+          "score": 1551,
+          "depth": 6,
+          "nodes": 17497,
+          "leafNodes": 21897,
+          "cutoffs": 3223,
+          "pv": [
+            "g4h4",
+            "e8e7",
+            "h4h7",
+            "e7d6",
+            "f1f7",
+            "c7c5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2362,
+            "see": 1719,
+            "lmp": 3310,
+            "rfp": 1383,
+            "se": 0,
+            "qtt": 4680,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_20",
+      "variants": {
+        "off": {
+          "id": "hist-g11_20",
+          "best": "f5f6",
+          "score": -99992,
+          "depth": 6,
+          "nodes": 61011,
+          "leafNodes": 76654,
+          "cutoffs": 9801,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1g1",
+            "a4a3",
+            "g1f1",
+            "a3a2",
+            "f1e1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 77,
+            "see": 664,
+            "lmp": 0,
+            "rfp": 245,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_20",
+          "best": "f5f6",
+          "score": -99992,
+          "depth": 6,
+          "nodes": 61028,
+          "leafNodes": 76667,
+          "cutoffs": 9801,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1g1",
+            "a4a3",
+            "g1f1",
+            "a3a2",
+            "f1e1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 77,
+            "see": 664,
+            "lmp": 0,
+            "rfp": 245,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g1": {
+          "id": "hist-g11_20",
+          "best": "f5f6",
+          "score": -99992,
+          "depth": 6,
+          "nodes": 61011,
+          "leafNodes": 76654,
+          "cutoffs": 9801,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1g1",
+            "a4a3",
+            "g1f1",
+            "a3a2",
+            "f1e1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 77,
+            "see": 664,
+            "lmp": 0,
+            "rfp": 245,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g2": {
+          "id": "hist-g11_20",
+          "best": "f5f6",
+          "score": -99992,
+          "depth": 6,
+          "nodes": 61011,
+          "leafNodes": 76654,
+          "cutoffs": 9801,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1g1",
+            "a4a3",
+            "g1f1",
+            "a3a2",
+            "f1e1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 77,
+            "see": 664,
+            "lmp": 0,
+            "rfp": 245,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g3": {
+          "id": "hist-g11_20",
+          "best": "f5f6",
+          "score": -99992,
+          "depth": 6,
+          "nodes": 61011,
+          "leafNodes": 76654,
+          "cutoffs": 9801,
+          "pv": [
+            "f5f6",
+            "d5f6",
+            "f1g1",
+            "a4a3",
+            "g1f1",
+            "a3a2",
+            "f1e1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 77,
+            "see": 664,
+            "lmp": 0,
+            "rfp": 245,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_21",
+      "variants": {
+        "off": {
+          "id": "hist-g11_21",
+          "best": "c6c7",
+          "score": 99994,
+          "depth": 6,
+          "nodes": 7168,
+          "leafNodes": 18533,
+          "cutoffs": 1499,
+          "pv": [
+            "c6c7",
+            "e2c4",
+            "c7d7",
+            "c4d5",
+            "d7c7",
+            "d5d6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 187,
+            "see": 0,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 2009,
+            "asp": 7
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_21",
+          "best": "c6c7",
+          "score": 99994,
+          "depth": 6,
+          "nodes": 7168,
+          "leafNodes": 18533,
+          "cutoffs": 1499,
+          "pv": [
+            "c6c7",
+            "e2c4",
+            "c7d7",
+            "c4d5",
+            "d7c7",
+            "d5d6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 187,
+            "see": 0,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 2009,
+            "asp": 7
+          }
+        },
+        "g1": {
+          "id": "hist-g11_21",
+          "best": "c6c7",
+          "score": 99994,
+          "depth": 6,
+          "nodes": 7168,
+          "leafNodes": 18533,
+          "cutoffs": 1499,
+          "pv": [
+            "c6c7",
+            "e2c4",
+            "c7d7",
+            "c4d5",
+            "d7c7",
+            "d5d6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 187,
+            "see": 0,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 2009,
+            "asp": 7
+          }
+        },
+        "g2": {
+          "id": "hist-g11_21",
+          "best": "c6c7",
+          "score": 99994,
+          "depth": 6,
+          "nodes": 7168,
+          "leafNodes": 18533,
+          "cutoffs": 1499,
+          "pv": [
+            "c6c7",
+            "e2c4",
+            "c7d7",
+            "c4d5",
+            "d7c7",
+            "d5d6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 187,
+            "see": 0,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 2009,
+            "asp": 7
+          }
+        },
+        "g3": {
+          "id": "hist-g11_21",
+          "best": "c6c7",
+          "score": 99994,
+          "depth": 6,
+          "nodes": 7168,
+          "leafNodes": 18533,
+          "cutoffs": 1499,
+          "pv": [
+            "c6c7",
+            "e2c4",
+            "c7d7",
+            "c4d5",
+            "d7c7",
+            "d5d6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 187,
+            "see": 0,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 2009,
+            "asp": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_22",
+      "variants": {
+        "off": {
+          "id": "hist-g11_22",
+          "best": "f8b4",
+          "score": -238,
+          "depth": 6,
+          "nodes": 9544,
+          "leafNodes": 30965,
+          "cutoffs": 1870,
+          "pv": [
+            "f8b4",
+            "e1f2",
+            "d5c4",
+            "f1g2",
+            "e5d4",
+            "h1d1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 626,
+            "see": 1842,
+            "lmp": 1930,
+            "rfp": 866,
+            "se": 0,
+            "qtt": 3417,
+            "asp": 1
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_22",
+          "best": "f8b4",
+          "score": -238,
+          "depth": 6,
+          "nodes": 9544,
+          "leafNodes": 30965,
+          "cutoffs": 1870,
+          "pv": [
+            "f8b4",
+            "e1f2",
+            "d5c4",
+            "f1g2",
+            "e5d4",
+            "h1d1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 626,
+            "see": 1842,
+            "lmp": 1930,
+            "rfp": 866,
+            "se": 0,
+            "qtt": 3417,
+            "asp": 1
+          }
+        },
+        "g1": {
+          "id": "hist-g11_22",
+          "best": "f8b4",
+          "score": -238,
+          "depth": 6,
+          "nodes": 9544,
+          "leafNodes": 30965,
+          "cutoffs": 1870,
+          "pv": [
+            "f8b4",
+            "e1f2",
+            "d5c4",
+            "f1g2",
+            "e5d4",
+            "h1d1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 626,
+            "see": 1842,
+            "lmp": 1930,
+            "rfp": 866,
+            "se": 0,
+            "qtt": 3417,
+            "asp": 1
+          }
+        },
+        "g2": {
+          "id": "hist-g11_22",
+          "best": "f8b4",
+          "score": -238,
+          "depth": 6,
+          "nodes": 9544,
+          "leafNodes": 30965,
+          "cutoffs": 1870,
+          "pv": [
+            "f8b4",
+            "e1f2",
+            "d5c4",
+            "f1g2",
+            "e5d4",
+            "h1d1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 626,
+            "see": 1842,
+            "lmp": 1930,
+            "rfp": 866,
+            "se": 0,
+            "qtt": 3417,
+            "asp": 1
+          }
+        },
+        "g3": {
+          "id": "hist-g11_22",
+          "best": "f8b4",
+          "score": -238,
+          "depth": 6,
+          "nodes": 9544,
+          "leafNodes": 30965,
+          "cutoffs": 1870,
+          "pv": [
+            "f8b4",
+            "e1f2",
+            "d5c4",
+            "f1g2",
+            "e5d4",
+            "h1d1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 77,
+            "lmr": 626,
+            "see": 1842,
+            "lmp": 1930,
+            "rfp": 866,
+            "se": 0,
+            "qtt": 3417,
+            "asp": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "hist-g11_23",
+      "variants": {
+        "off": {
+          "id": "hist-g11_23",
+          "best": "a6c4",
+          "score": -788,
+          "depth": 6,
+          "nodes": 10211,
+          "leafNodes": 8736,
+          "cutoffs": 1929,
+          "pv": [
+            "a6c4",
+            "h1h7",
+            "g7e5",
+            "d1e1",
+            "f8h8",
+            "h7h8",
+            "e5h8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 24,
+            "lmr": 1090,
+            "see": 1972,
+            "lmp": 2369,
+            "rfp": 2837,
+            "se": 0,
+            "qtt": 2156,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "hist-g11_23",
+          "best": "a6c4",
+          "score": -777,
+          "depth": 6,
+          "nodes": 15426,
+          "leafNodes": 12947,
+          "cutoffs": 2918,
+          "pv": [
+            "a6c4",
+            "h1h7",
+            "g7e5",
+            "d1e1",
+            "b8c6",
+            "c1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 30,
+            "lmr": 1626,
+            "see": 3166,
+            "lmp": 3897,
+            "rfp": 4372,
+            "se": 0,
+            "qtt": 4893,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "hist-g11_23",
+          "best": "a6c4",
+          "score": -777,
+          "depth": 6,
+          "nodes": 15426,
+          "leafNodes": 12947,
+          "cutoffs": 2918,
+          "pv": [
+            "a6c4",
+            "h1h7",
+            "g7e5",
+            "d1e1",
+            "b8c6",
+            "c1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 30,
+            "lmr": 1626,
+            "see": 3166,
+            "lmp": 3897,
+            "rfp": 4372,
+            "se": 0,
+            "qtt": 4893,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "hist-g11_23",
+          "best": "a6c4",
+          "score": -777,
+          "depth": 6,
+          "nodes": 15426,
+          "leafNodes": 12947,
+          "cutoffs": 2918,
+          "pv": [
+            "a6c4",
+            "h1h7",
+            "g7e5",
+            "d1e1",
+            "b8c6",
+            "c1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 30,
+            "lmr": 1626,
+            "see": 3166,
+            "lmp": 3897,
+            "rfp": 4372,
+            "se": 0,
+            "qtt": 4893,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "hist-g11_23",
+          "best": "a6c4",
+          "score": -777,
+          "depth": 6,
+          "nodes": 15426,
+          "leafNodes": 12947,
+          "cutoffs": 2918,
+          "pv": [
+            "a6c4",
+            "h1h7",
+            "g7e5",
+            "d1e1",
+            "b8c6",
+            "c1d2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 30,
+            "lmr": 1626,
+            "see": 3166,
+            "lmp": 3897,
+            "rfp": 4372,
+            "se": 0,
+            "qtt": 4893,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e1",
+      "variants": {
+        "off": {
+          "id": "end-e1",
+          "best": "c6c7",
+          "score": 646,
+          "depth": 8,
+          "nodes": 52177,
+          "leafNodes": 50273,
+          "cutoffs": 11168,
+          "pv": [
+            "c6c7",
+            "d3a6",
+            "b3b4",
+            "f6e6",
+            "b4b5",
+            "a6b7",
+            "b1c3",
+            "e6d7",
+            "b5b6",
+            "b7a8",
+            "g1f2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 114,
+            "lmr": 2917,
+            "see": 3108,
+            "lmp": 0,
+            "rfp": 526,
+            "se": 45,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "pawn": {
+          "id": "end-e1",
+          "best": "b1d2",
+          "score": 616,
+          "depth": 8,
+          "nodes": 97205,
+          "leafNodes": 95156,
+          "cutoffs": 22258,
+          "pv": [
+            "b1d2",
+            "d3b5",
+            "c6c7",
+            "b5a6",
+            "g1f2",
+            "f6e6",
+            "d2f3",
+            "e6d5",
+            "f2e3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 162,
+            "lmr": 6104,
+            "see": 6726,
+            "lmp": 0,
+            "rfp": 1001,
+            "se": 59,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "end-e1",
+          "best": "c6c7",
+          "score": 646,
+          "depth": 8,
+          "nodes": 52179,
+          "leafNodes": 50272,
+          "cutoffs": 11168,
+          "pv": [
+            "c6c7",
+            "d3a6",
+            "b3b4",
+            "f6e6",
+            "b4b5",
+            "a6b7",
+            "b1c3",
+            "e6d7",
+            "b5b6",
+            "b7a8",
+            "g1f2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 114,
+            "lmr": 2917,
+            "see": 3109,
+            "lmp": 0,
+            "rfp": 526,
+            "se": 45,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "end-e1",
+          "best": "c6c7",
+          "score": 646,
+          "depth": 8,
+          "nodes": 52179,
+          "leafNodes": 50272,
+          "cutoffs": 11168,
+          "pv": [
+            "c6c7",
+            "d3a6",
+            "b3b4",
+            "f6e6",
+            "b4b5",
+            "a6b7",
+            "b1c3",
+            "e6d7",
+            "b5b6",
+            "b7a8",
+            "g1f2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 114,
+            "lmr": 2917,
+            "see": 3109,
+            "lmp": 0,
+            "rfp": 526,
+            "se": 45,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "end-e1",
+          "best": "c6c7",
+          "score": 646,
+          "depth": 8,
+          "nodes": 52177,
+          "leafNodes": 50273,
+          "cutoffs": 11168,
+          "pv": [
+            "c6c7",
+            "d3a6",
+            "b3b4",
+            "f6e6",
+            "b4b5",
+            "a6b7",
+            "b1c3",
+            "e6d7",
+            "b5b6",
+            "b7a8",
+            "g1f2"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 114,
+            "lmr": 2917,
+            "see": 3108,
+            "lmp": 0,
+            "rfp": 526,
+            "se": 45,
+            "qtt": 0,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e2",
+      "variants": {
+        "off": {
+          "id": "end-e2",
+          "best": "b5b8",
+          "score": 578,
+          "depth": 8,
+          "nodes": 53948,
+          "leafNodes": 67832,
+          "cutoffs": 13054,
+          "pv": [
+            "b5b8",
+            "c8a6",
+            "b8b6",
+            "d7d6",
+            "b6a6",
+            "h8g6",
+            "a6a7",
+            "g6e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 158,
+            "lmr": 2614,
+            "see": 4669,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 39,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "pawn": {
+          "id": "end-e2",
+          "best": "b5b8",
+          "score": 594,
+          "depth": 8,
+          "nodes": 62481,
+          "leafNodes": 77171,
+          "cutoffs": 15141,
+          "pv": [
+            "b5b8",
+            "h8g6",
+            "b8c8",
+            "g6e7",
+            "c8h8",
+            "e7c6",
+            "h8h6",
+            "e6d5",
+            "h6h5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 202,
+            "lmr": 3089,
+            "see": 5278,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 42,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "end-e2",
+          "best": "b5b8",
+          "score": 578,
+          "depth": 8,
+          "nodes": 53948,
+          "leafNodes": 67832,
+          "cutoffs": 13054,
+          "pv": [
+            "b5b8",
+            "c8a6",
+            "b8b6",
+            "d7d6",
+            "b6a6",
+            "h8g6",
+            "a6a7",
+            "g6e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 158,
+            "lmr": 2614,
+            "see": 4669,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 39,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "g2": {
+          "id": "end-e2",
+          "best": "b5b8",
+          "score": 578,
+          "depth": 8,
+          "nodes": 53948,
+          "leafNodes": 67832,
+          "cutoffs": 13054,
+          "pv": [
+            "b5b8",
+            "c8a6",
+            "b8b6",
+            "d7d6",
+            "b6a6",
+            "h8g6",
+            "a6a7",
+            "g6e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 158,
+            "lmr": 2614,
+            "see": 4669,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 39,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "g3": {
+          "id": "end-e2",
+          "best": "b5b8",
+          "score": 578,
+          "depth": 8,
+          "nodes": 53948,
+          "leafNodes": 67832,
+          "cutoffs": 13054,
+          "pv": [
+            "b5b8",
+            "c8a6",
+            "b8b6",
+            "d7d6",
+            "b6a6",
+            "h8g6",
+            "a6a7",
+            "g6e7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 158,
+            "lmr": 2614,
+            "see": 4669,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 39,
+            "qtt": 0,
+            "asp": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e3",
+      "variants": {
+        "off": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1900,
+          "depth": 8,
+          "nodes": 112586,
+          "leafNodes": 125153,
+          "cutoffs": 35197,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2882,
+            "see": 2468,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "pawn": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1901,
+          "depth": 8,
+          "nodes": 116052,
+          "leafNodes": 126992,
+          "cutoffs": 34743,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2860,
+            "see": 2674,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g1": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1901,
+          "depth": 8,
+          "nodes": 112505,
+          "leafNodes": 125138,
+          "cutoffs": 35196,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2882,
+            "see": 2464,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g2": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1900,
+          "depth": 8,
+          "nodes": 112586,
+          "leafNodes": 125153,
+          "cutoffs": 35197,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2882,
+            "see": 2468,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g3": {
+          "id": "end-e3",
+          "best": "f1g2",
+          "score": -1900,
+          "depth": 8,
+          "nodes": 112586,
+          "leafNodes": 125153,
+          "cutoffs": 35197,
+          "pv": [
+            "f1g2",
+            "g6e4",
+            "g2h3",
+            "c4c3",
+            "h3g4",
+            "f4e5",
+            "g4h4",
+            "c3c2",
+            "h4g5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 2882,
+            "see": 2468,
+            "lmp": 0,
+            "rfp": 16,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e4",
+      "variants": {
+        "off": {
+          "id": "end-e4",
+          "best": "f3f2",
+          "score": -546,
+          "depth": 8,
+          "nodes": 278897,
+          "leafNodes": 317330,
+          "cutoffs": 56545,
+          "pv": [
+            "f3f2",
+            "a5a8",
+            "f8f7",
+            "a8a7",
+            "f7g6",
+            "a7a1",
+            "g2g1",
+            "c3b2",
+            "f2f1q"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 2902,
+            "lmr": 4003,
+            "see": 19921,
+            "lmp": 0,
+            "rfp": 6400,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "pawn": {
+          "id": "end-e4",
+          "best": "f3f2",
+          "score": -538,
+          "depth": 8,
+          "nodes": 297622,
+          "leafNodes": 329869,
+          "cutoffs": 59462,
+          "pv": [
+            "f3f2",
+            "a5a8",
+            "f8f7",
+            "a8a7",
+            "f7g6",
+            "a7a1",
+            "g2g1",
+            "c3b2",
+            "f2f1q"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 2760,
+            "lmr": 4450,
+            "see": 22075,
+            "lmp": 0,
+            "rfp": 7625,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g1": {
+          "id": "end-e4",
+          "best": "f3f2",
+          "score": -546,
+          "depth": 8,
+          "nodes": 279599,
+          "leafNodes": 317373,
+          "cutoffs": 56606,
+          "pv": [
+            "f3f2",
+            "a5a8",
+            "f8f7",
+            "a8a7",
+            "f7g6",
+            "a7a1",
+            "g2g1",
+            "c3b2",
+            "f2f1q"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 2902,
+            "lmr": 4003,
+            "see": 19975,
+            "lmp": 0,
+            "rfp": 6425,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g2": {
+          "id": "end-e4",
+          "best": "f3f2",
+          "score": -546,
+          "depth": 8,
+          "nodes": 279624,
+          "leafNodes": 317767,
+          "cutoffs": 56628,
+          "pv": [
+            "f3f2",
+            "a5a8",
+            "f8f7",
+            "a8a7",
+            "f7g6",
+            "a7a1",
+            "g2g1",
+            "c3b2",
+            "f2f1q"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 2902,
+            "lmr": 4003,
+            "see": 19979,
+            "lmp": 0,
+            "rfp": 6410,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        },
+        "g3": {
+          "id": "end-e4",
+          "best": "f3f2",
+          "score": -546,
+          "depth": 8,
+          "nodes": 278897,
+          "leafNodes": 317330,
+          "cutoffs": 56545,
+          "pv": [
+            "f3f2",
+            "a5a8",
+            "f8f7",
+            "a8a7",
+            "f7g6",
+            "a7a1",
+            "g2g1",
+            "c3b2",
+            "f2f1q"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 2902,
+            "lmr": 4003,
+            "see": 19921,
+            "lmp": 0,
+            "rfp": 6400,
+            "se": 0,
+            "qtt": 0,
+            "asp": 5
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e5",
+      "variants": {
+        "off": {
+          "id": "end-e5",
+          "best": "e7h4",
+          "score": 553,
+          "depth": 8,
+          "nodes": 57718,
+          "leafNodes": 52629,
+          "cutoffs": 11577,
+          "pv": [
+            "e7h4",
+            "g8g7",
+            "b1d2",
+            "f7c7",
+            "c3c4",
+            "c7c6",
+            "c4c5",
+            "c6e6",
+            "d3e5",
+            "e6e8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 127,
+            "lmr": 4396,
+            "see": 4625,
+            "lmp": 0,
+            "rfp": 4870,
+            "se": 54,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "pawn": {
+          "id": "end-e5",
+          "best": "e7d6",
+          "score": 587,
+          "depth": 8,
+          "nodes": 63981,
+          "leafNodes": 56907,
+          "cutoffs": 12653,
+          "pv": [
+            "e7d6",
+            "f7f6",
+            "d6e5",
+            "f6h6",
+            "d3f4",
+            "g8f7",
+            "b1d2",
+            "b7b5",
+            "e5d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 118,
+            "lmr": 4739,
+            "see": 5480,
+            "lmp": 0,
+            "rfp": 4889,
+            "se": 66,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "g1": {
+          "id": "end-e5",
+          "best": "e7d6",
+          "score": 595,
+          "depth": 8,
+          "nodes": 49212,
+          "leafNodes": 41446,
+          "cutoffs": 9852,
+          "pv": [
+            "e7d6",
+            "f7f6",
+            "d6e5",
+            "f6a6",
+            "d3b4",
+            "a6a1",
+            "b1d2",
+            "g8f7",
+            "d2c4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 85,
+            "lmr": 3861,
+            "see": 3877,
+            "lmp": 0,
+            "rfp": 4532,
+            "se": 65,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "g2": {
+          "id": "end-e5",
+          "best": "e7h4",
+          "score": 553,
+          "depth": 8,
+          "nodes": 57718,
+          "leafNodes": 52629,
+          "cutoffs": 11577,
+          "pv": [
+            "e7h4",
+            "g8g7",
+            "b1d2",
+            "f7c7",
+            "c3c4",
+            "c7c6",
+            "c4c5",
+            "c6e6",
+            "d3e5",
+            "e6e8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 127,
+            "lmr": 4396,
+            "see": 4625,
+            "lmp": 0,
+            "rfp": 4870,
+            "se": 54,
+            "qtt": 0,
+            "asp": 4
+          }
+        },
+        "g3": {
+          "id": "end-e5",
+          "best": "e7h4",
+          "score": 553,
+          "depth": 8,
+          "nodes": 57718,
+          "leafNodes": 52629,
+          "cutoffs": 11577,
+          "pv": [
+            "e7h4",
+            "g8g7",
+            "b1d2",
+            "f7c7",
+            "c3c4",
+            "c7c6",
+            "c4c5",
+            "c6e6",
+            "d3e5",
+            "e6e8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 127,
+            "lmr": 4396,
+            "see": 4625,
+            "lmp": 0,
+            "rfp": 4870,
+            "se": 54,
+            "qtt": 0,
+            "asp": 4
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e6",
+      "variants": {
+        "off": {
+          "id": "end-e6",
+          "best": "h7g6",
+          "score": 99992,
+          "depth": 8,
+          "nodes": 137812,
+          "leafNodes": 265720,
+          "cutoffs": 28441,
+          "pv": [
+            "h7g6",
+            "f7f8q",
+            "g6g5",
+            "g1f3",
+            "g5g6",
+            "a6d3",
+            "g6h5",
+            "f8h8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 7555,
+            "see": 5,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "pawn": {
+          "id": "end-e6",
+          "best": "h7g6",
+          "score": 99992,
+          "depth": 8,
+          "nodes": 137450,
+          "leafNodes": 265175,
+          "cutoffs": 28347,
+          "pv": [
+            "h7g6",
+            "f7f8q",
+            "g6g5",
+            "g1f3",
+            "g5g6",
+            "a6d3",
+            "g6h5",
+            "f8h8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 7555,
+            "see": 8,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g1": {
+          "id": "end-e6",
+          "best": "h7g6",
+          "score": 99992,
+          "depth": 8,
+          "nodes": 137413,
+          "leafNodes": 265435,
+          "cutoffs": 28348,
+          "pv": [
+            "h7g6",
+            "f7f8q",
+            "g6g5",
+            "g1f3",
+            "g5g6",
+            "a6d3",
+            "g6h5",
+            "f8h8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 7555,
+            "see": 8,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g2": {
+          "id": "end-e6",
+          "best": "h7g6",
+          "score": 99992,
+          "depth": 8,
+          "nodes": 137812,
+          "leafNodes": 265720,
+          "cutoffs": 28441,
+          "pv": [
+            "h7g6",
+            "f7f8q",
+            "g6g5",
+            "g1f3",
+            "g5g6",
+            "a6d3",
+            "g6h5",
+            "f8h8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 7555,
+            "see": 5,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g3": {
+          "id": "end-e6",
+          "best": "h7g6",
+          "score": 99992,
+          "depth": 8,
+          "nodes": 137812,
+          "leafNodes": 265720,
+          "cutoffs": 28441,
+          "pv": [
+            "h7g6",
+            "f7f8q",
+            "g6g5",
+            "g1f3",
+            "g5g6",
+            "a6d3",
+            "g6h5",
+            "f8h8"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 0,
+            "lmr": 7555,
+            "see": 5,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e8",
+      "variants": {
+        "off": {
+          "id": "end-e8",
+          "best": "d1e3",
+          "score": 1169,
+          "depth": 8,
+          "nodes": 80295,
+          "leafNodes": 59300,
+          "cutoffs": 16861,
+          "pv": [
+            "d1e3",
+            "b6c7",
+            "f4f5",
+            "c7c6",
+            "f5f6",
+            "c6d7",
+            "e3d5",
+            "d7e6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 70,
+            "lmr": 769,
+            "see": 1954,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "pawn": {
+          "id": "end-e8",
+          "best": "d1e3",
+          "score": 1169,
+          "depth": 8,
+          "nodes": 77156,
+          "leafNodes": 55398,
+          "cutoffs": 16251,
+          "pv": [
+            "d1e3",
+            "b6c7",
+            "e3d5",
+            "c7c6",
+            "d5f6",
+            "c6c7",
+            "f4f5",
+            "c7d8",
+            "d4d5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 62,
+            "lmr": 779,
+            "see": 1853,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g1": {
+          "id": "end-e8",
+          "best": "d1e3",
+          "score": 1169,
+          "depth": 8,
+          "nodes": 80295,
+          "leafNodes": 59300,
+          "cutoffs": 16861,
+          "pv": [
+            "d1e3",
+            "b6c7",
+            "f4f5",
+            "c7c6",
+            "f5f6",
+            "c6d7",
+            "e3d5",
+            "d7e6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 70,
+            "lmr": 769,
+            "see": 1954,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g2": {
+          "id": "end-e8",
+          "best": "d1e3",
+          "score": 1169,
+          "depth": 8,
+          "nodes": 80295,
+          "leafNodes": 59300,
+          "cutoffs": 16861,
+          "pv": [
+            "d1e3",
+            "b6c7",
+            "f4f5",
+            "c7c6",
+            "f5f6",
+            "c6d7",
+            "e3d5",
+            "d7e6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 70,
+            "lmr": 769,
+            "see": 1954,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g3": {
+          "id": "end-e8",
+          "best": "d1e3",
+          "score": 1169,
+          "depth": 8,
+          "nodes": 80295,
+          "leafNodes": 59300,
+          "cutoffs": 16861,
+          "pv": [
+            "d1e3",
+            "b6c7",
+            "f4f5",
+            "c7c6",
+            "f5f6",
+            "c6d7",
+            "e3d5",
+            "d7e6"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 70,
+            "lmr": 769,
+            "see": 1954,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e9",
+      "variants": {
+        "off": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 42318,
+          "leafNodes": 44395,
+          "cutoffs": 8682,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 781,
+            "lmr": 4677,
+            "see": 5377,
+            "lmp": 0,
+            "rfp": 2358,
+            "se": 52,
+            "qtt": 0,
+            "asp": 2
+          }
+        },
+        "pawn": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 39024,
+          "leafNodes": 39709,
+          "cutoffs": 7847,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 659,
+            "lmr": 4267,
+            "see": 4831,
+            "lmp": 0,
+            "rfp": 2341,
+            "se": 44,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 39200,
+          "leafNodes": 39816,
+          "cutoffs": 7851,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 658,
+            "lmr": 4271,
+            "see": 4875,
+            "lmp": 0,
+            "rfp": 2341,
+            "se": 44,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 40856,
+          "leafNodes": 42526,
+          "cutoffs": 8384,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 779,
+            "lmr": 4594,
+            "see": 5199,
+            "lmp": 0,
+            "rfp": 2402,
+            "se": 51,
+            "qtt": 0,
+            "asp": 2
+          }
+        },
+        "g3": {
+          "id": "end-e9",
+          "best": "d5c6",
+          "score": -412,
+          "depth": 8,
+          "nodes": 42318,
+          "leafNodes": 44395,
+          "cutoffs": 8682,
+          "pv": [
+            "d5c6",
+            "a8a2",
+            "b2f6",
+            "d8e8",
+            "c6c5",
+            "a2g2",
+            "c5b4",
+            "e8f7",
+            "f6e5"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 781,
+            "lmr": 4677,
+            "see": 5377,
+            "lmp": 0,
+            "rfp": 2358,
+            "se": 52,
+            "qtt": 0,
+            "asp": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e10",
+      "variants": {
+        "off": {
+          "id": "end-e10",
+          "best": "b2c3",
+          "score": -2716,
+          "depth": 8,
+          "nodes": 224517,
+          "leafNodes": 372400,
+          "cutoffs": 56914,
+          "pv": [
+            "b2c3",
+            "a5a3",
+            "c3c2",
+            "d5d4",
+            "c2d2",
+            "f8b4",
+            "d2c1",
+            "b4c3",
+            "c1c2",
+            "g4f5",
+            "c2d1",
+            "d4d3",
+            "d1c1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 4,
+            "lmr": 14795,
+            "see": 3072,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 54,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "end-e10",
+          "best": "b2c3",
+          "score": -2129,
+          "depth": 8,
+          "nodes": 376799,
+          "leafNodes": 577402,
+          "cutoffs": 84819,
+          "pv": [
+            "b2c3",
+            "f8c5",
+            "c3c2",
+            "d5d4",
+            "c2d3",
+            "a5a3",
+            "d3c2",
+            "d4d3",
+            "c2c1",
+            "a3a2",
+            "c1b1",
+            "a2h2",
+            "b1c1",
+            "d3d2",
+            "c1b1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 10,
+            "lmr": 19218,
+            "see": 13317,
+            "lmp": 0,
+            "rfp": 9,
+            "se": 63,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "end-e10",
+          "best": "b2c3",
+          "score": -2117,
+          "depth": 8,
+          "nodes": 277119,
+          "leafNodes": 417551,
+          "cutoffs": 62611,
+          "pv": [
+            "b2c3",
+            "f8c5",
+            "c3c2",
+            "d5d4",
+            "c2d3",
+            "g4f5",
+            "d3d2",
+            "a5a2",
+            "d2e1",
+            "d4d3",
+            "e1d1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 13,
+            "lmr": 13119,
+            "see": 9637,
+            "lmp": 0,
+            "rfp": 5,
+            "se": 46,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "end-e10",
+          "best": "b2c3",
+          "score": -2716,
+          "depth": 8,
+          "nodes": 224517,
+          "leafNodes": 372400,
+          "cutoffs": 56914,
+          "pv": [
+            "b2c3",
+            "a5a3",
+            "c3c2",
+            "d5d4",
+            "c2d2",
+            "f8b4",
+            "d2c1",
+            "b4c3",
+            "c1c2",
+            "g4f5",
+            "c2d1",
+            "d4d3",
+            "d1c1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 4,
+            "lmr": 14795,
+            "see": 3072,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 54,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "end-e10",
+          "best": "b2c3",
+          "score": -2716,
+          "depth": 8,
+          "nodes": 224517,
+          "leafNodes": 372400,
+          "cutoffs": 56914,
+          "pv": [
+            "b2c3",
+            "a5a3",
+            "c3c2",
+            "d5d4",
+            "c2d2",
+            "f8b4",
+            "d2c1",
+            "b4c3",
+            "c1c2",
+            "g4f5",
+            "c2d1",
+            "d4d3",
+            "d1c1"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 4,
+            "lmr": 14795,
+            "see": 3072,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 54,
+            "qtt": 0,
+            "asp": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e11",
+      "variants": {
+        "off": {
+          "id": "end-e11",
+          "best": "h5h4",
+          "score": -2154,
+          "depth": 8,
+          "nodes": 308617,
+          "leafNodes": 357798,
+          "cutoffs": 75235,
+          "pv": [
+            "h5h4",
+            "b1c2",
+            "h4h3",
+            "c2b3",
+            "h3h2",
+            "b3b4",
+            "h2h1q",
+            "b4c3",
+            "h1c1",
+            "c3b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 2041,
+            "see": 9949,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "pawn": {
+          "id": "end-e11",
+          "best": "h5h4",
+          "score": -2155,
+          "depth": 8,
+          "nodes": 389920,
+          "leafNodes": 441004,
+          "cutoffs": 86267,
+          "pv": [
+            "h5h4",
+            "b1c2",
+            "h4h3",
+            "c2b3",
+            "h3h2",
+            "b3b4",
+            "h2h1q",
+            "b4c3",
+            "h1c1",
+            "c3b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 80,
+            "lmr": 2276,
+            "see": 14354,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g1": {
+          "id": "end-e11",
+          "best": "h5h4",
+          "score": -2154,
+          "depth": 8,
+          "nodes": 317887,
+          "leafNodes": 369227,
+          "cutoffs": 77029,
+          "pv": [
+            "h5h4",
+            "b1c2",
+            "h4h3",
+            "c2b3",
+            "h3h2",
+            "b3b4",
+            "h2h1q",
+            "b4c3",
+            "h1c1",
+            "c3b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 60,
+            "lmr": 2077,
+            "see": 10335,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g2": {
+          "id": "end-e11",
+          "best": "h5h4",
+          "score": -2154,
+          "depth": 8,
+          "nodes": 308617,
+          "leafNodes": 357798,
+          "cutoffs": 75235,
+          "pv": [
+            "h5h4",
+            "b1c2",
+            "h4h3",
+            "c2b3",
+            "h3h2",
+            "b3b4",
+            "h2h1q",
+            "b4c3",
+            "h1c1",
+            "c3b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 2041,
+            "see": 9949,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        },
+        "g3": {
+          "id": "end-e11",
+          "best": "h5h4",
+          "score": -2154,
+          "depth": 8,
+          "nodes": 308617,
+          "leafNodes": 357798,
+          "cutoffs": 75235,
+          "pv": [
+            "h5h4",
+            "b1c2",
+            "h4h3",
+            "c2b3",
+            "h3h2",
+            "b3b4",
+            "h2h1q",
+            "b4c3",
+            "h1c1",
+            "c3b3"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 72,
+            "lmr": 2041,
+            "see": 9949,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 8
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e12",
+      "variants": {
+        "off": {
+          "id": "end-e12",
+          "best": "h1e4",
+          "score": 1221,
+          "depth": 8,
+          "nodes": 146777,
+          "leafNodes": 105726,
+          "cutoffs": 27060,
+          "pv": [
+            "h1e4",
+            "e6f7",
+            "h5h6",
+            "f7g8",
+            "h6h7",
+            "g8h8",
+            "a3b5",
+            "h8g7",
+            "b5d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 207,
+            "lmr": 1259,
+            "see": 5830,
+            "lmp": 0,
+            "rfp": 278,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "pawn": {
+          "id": "end-e12",
+          "best": "h1e4",
+          "score": 1221,
+          "depth": 8,
+          "nodes": 150187,
+          "leafNodes": 101729,
+          "cutoffs": 26294,
+          "pv": [
+            "h1e4",
+            "e6f7",
+            "h5h6",
+            "f7g8",
+            "h6h7",
+            "g8h8",
+            "a3b5",
+            "h8g7",
+            "b5d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 147,
+            "lmr": 1343,
+            "see": 5684,
+            "lmp": 0,
+            "rfp": 240,
+            "se": 0,
+            "qtt": 0,
+            "asp": 6
+          }
+        },
+        "g1": {
+          "id": "end-e12",
+          "best": "h1e4",
+          "score": 1221,
+          "depth": 8,
+          "nodes": 146778,
+          "leafNodes": 105740,
+          "cutoffs": 27060,
+          "pv": [
+            "h1e4",
+            "e6f7",
+            "h5h6",
+            "f7g8",
+            "h6h7",
+            "g8h8",
+            "a3b5",
+            "h8g7",
+            "b5d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 207,
+            "lmr": 1259,
+            "see": 5830,
+            "lmp": 0,
+            "rfp": 278,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g2": {
+          "id": "end-e12",
+          "best": "h1e4",
+          "score": 1221,
+          "depth": 8,
+          "nodes": 146777,
+          "leafNodes": 105726,
+          "cutoffs": 27060,
+          "pv": [
+            "h1e4",
+            "e6f7",
+            "h5h6",
+            "f7g8",
+            "h6h7",
+            "g8h8",
+            "a3b5",
+            "h8g7",
+            "b5d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 207,
+            "lmr": 1259,
+            "see": 5830,
+            "lmp": 0,
+            "rfp": 278,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        },
+        "g3": {
+          "id": "end-e12",
+          "best": "h1e4",
+          "score": 1221,
+          "depth": 8,
+          "nodes": 146777,
+          "leafNodes": 105726,
+          "cutoffs": 27060,
+          "pv": [
+            "h1e4",
+            "e6f7",
+            "h5h6",
+            "f7g8",
+            "h6h7",
+            "g8h8",
+            "a3b5",
+            "h8g7",
+            "b5d4"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 207,
+            "lmr": 1259,
+            "see": 5830,
+            "lmp": 0,
+            "rfp": 278,
+            "se": 0,
+            "qtt": 0,
+            "asp": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "end-e13",
+      "variants": {
+        "off": {
+          "id": "end-e13",
+          "best": "b6a5",
+          "score": 412,
+          "depth": 8,
+          "nodes": 143896,
+          "leafNodes": 100494,
+          "cutoffs": 34162,
+          "pv": [
+            "b6a5",
+            "g1f3",
+            "a5a4",
+            "f3e5",
+            "a4b3",
+            "d2d3",
+            "b3a3",
+            "e5f7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 321,
+            "lmr": 1594,
+            "see": 5442,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "pawn": {
+          "id": "end-e13",
+          "best": "b6a5",
+          "score": 412,
+          "depth": 8,
+          "nodes": 172001,
+          "leafNodes": 129976,
+          "cutoffs": 40719,
+          "pv": [
+            "b6a5",
+            "g1f3",
+            "a5a4",
+            "f3e5",
+            "a4b3",
+            "d2d3",
+            "b3a3",
+            "e5f7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 574,
+            "lmr": 1858,
+            "see": 6004,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g1": {
+          "id": "end-e13",
+          "best": "b6a5",
+          "score": 412,
+          "depth": 8,
+          "nodes": 143596,
+          "leafNodes": 100392,
+          "cutoffs": 33806,
+          "pv": [
+            "b6a5",
+            "g1f3",
+            "a5a4",
+            "f3e5",
+            "a4b3",
+            "d2d3",
+            "b3a3",
+            "e5f7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 321,
+            "lmr": 1594,
+            "see": 5476,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g2": {
+          "id": "end-e13",
+          "best": "b6a5",
+          "score": 412,
+          "depth": 8,
+          "nodes": 143896,
+          "leafNodes": 100494,
+          "cutoffs": 34162,
+          "pv": [
+            "b6a5",
+            "g1f3",
+            "a5a4",
+            "f3e5",
+            "a4b3",
+            "d2d3",
+            "b3a3",
+            "e5f7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 321,
+            "lmr": 1594,
+            "see": 5442,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        },
+        "g3": {
+          "id": "end-e13",
+          "best": "b6a5",
+          "score": 412,
+          "depth": 8,
+          "nodes": 143896,
+          "leafNodes": 100494,
+          "cutoffs": 34162,
+          "pv": [
+            "b6a5",
+            "g1f3",
+            "a5a4",
+            "f3e5",
+            "a4b3",
+            "d2d3",
+            "b3a3",
+            "e5f7"
+          ],
+          "stop": "depth",
+          "stats": {
+            "nullCutoffs": 321,
+            "lmr": 1594,
+            "see": 5442,
+            "lmp": 0,
+            "rfp": 0,
+            "se": 0,
+            "qtt": 0,
+            "asp": 3
+          }
+        }
+      }
+    }
+  ]
+}
