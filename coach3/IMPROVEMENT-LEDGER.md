@@ -1055,3 +1055,11 @@ Received 2026-12-18 in checkpoint 14 (reference only; nothing from it was run he
 - Option on: 0 time forfeits in 320 low-clock probes and 7,637 moves over 114 games (10+0.1, 60+0.6, 60+2, 120+1); fixed depth, movetime and movestogo plans unchanged; V2's extra polling makes hard-limit overshoots rarer (14 vs 536 moves at 10+0.1). A cold K+P race overshoots a 5 to 7 ms plan by up to 47 ms with V2 on or off, inside the 50 ms Move Overhead.
 - Clock: at 60+2 every game side ends with at least 40% of the base left, with or without V2 (median 45 s on, 41 s off, of 60); about 62% of moves stop at the plateau gate. This agrees with Claude's own 1+1 and 3+2 measurements on claude/coach3-king-safety: the allocation and the plateau gate, not V2, decide how much clock goes unused.
 - The PC pack at 10+0.1 gave 49.50% (near miss); the 60+0.6 retest decides whether V2 joins 3.0.
+
+## Non-Pawn Correction History Merged As An Option (Branch claude/coach3-nonpawn)
+
+Codex's codex/coach3-corrhist-nonpawn (b6b7797 plus report commit a056b77, base a8e16d7) is merged onto the 3.0 head on its own branch, so codex/coach-3.0 stays as it is until the 3.0 release is settled.
+- Feature `corrhist-nonpawn` (implies `coach3-corrhist`) now also adds UCI option `NonPawnCorrHist` (check, default false). Off, the non-pawn tables are neither read nor updated: the 37-job search corpus output is byte-identical to the pawn-only build, and a UCI test confirms explicit off gives the same search. On reproduces Codex's results (for example hist-g11_20 at depth 6: cp -1814 in 12,400 nodes; pawn-only mate -4 in 61,008). Changing the option clears the correction tables and the hash.
+- Codex's sentinel hist-g11_20: with non-pawn on, the forced mate against the engine is missed at depth 6 only; from depth 7 to 12 both builds report mate -4, and both play f5f6 at every depth. Keep it as a sentinel.
+- `build_pgo.py`: default and `--parity` unchanged; `--corrhist-nonpawn` builds the non-pawn match engine and alternates the option in PGO training. Codex's build-switch tests pass. Codex's nonpawn-diagnostic job still runs only on his branch.
+- Pack: coach3-np (NonPawnCorrHist=true) vs coach3 (false), both with pawn correction, 10+0.1 then 60+0.6, artifact coach3-np-pack. Same verdict rule.

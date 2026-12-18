@@ -212,6 +212,8 @@ impl UciSession {
                         s.plateau_gate_floor_sec
                     ),
                     "option name TimeManagerV2 type check default false".to_string(),
+                    #[cfg(feature = "corrhist-nonpawn")]
+                    "option name NonPawnCorrHist type check default false".to_string(),
                     "uciok".to_string(),
                 ]
             }
@@ -379,6 +381,12 @@ impl UciSession {
                 "true" => s.time_manager_v2 = true,
                 "false" => s.time_manager_v2 = false,
                 _ => return rejected("TimeManagerV2"),
+            },
+            #[cfg(feature = "corrhist-nonpawn")]
+            "NonPawnCorrHist" => match value.to_lowercase().as_str() {
+                "true" => self.search.set_nonpawn_corrhist(true),
+                "false" => self.search.set_nonpawn_corrhist(false),
+                _ => return rejected("NonPawnCorrHist"),
             },
             "Clear Hash" => self.search.clear_hash(),
             "Telemetry" => self.telemetry = value.to_lowercase() == "true",
@@ -826,10 +834,10 @@ mod time_manager_v2_tests {
     fn option_is_default_off_validated_and_persistent() {
         let mut session = UciSession::new(1);
         let options = session.handle_line("uci");
-        assert_eq!(
-            options[options.len() - 2],
-            "option name TimeManagerV2 type check default false"
-        );
+        assert!(options
+            .iter()
+            .any(|line| line == "option name TimeManagerV2 type check default false"));
+        assert_eq!(options.last().map(String::as_str), Some("uciok"));
         assert!(!session.settings().time_manager_v2);
         assert!(session
             .handle_line("setoption name TimeManagerV2 value TRUE")
@@ -864,6 +872,51 @@ mod time_manager_v2_tests {
             }
             assert_eq!(answers[0], answers[1], "{command}");
         }
+    }
+}
+
+#[cfg(all(test, feature = "corrhist-nonpawn"))]
+mod nonpawn_option_tests {
+    use super::*;
+
+    #[test]
+    fn option_is_offered_default_off_validated_and_kept_across_positions() {
+        let mut session = UciSession::new(1);
+        let options = session.handle_line("uci");
+        assert!(options
+            .iter()
+            .any(|line| line == "option name NonPawnCorrHist type check default false"));
+        assert!(!session.search.nonpawn_corrhist());
+        assert!(session
+            .handle_line("setoption name NonPawnCorrHist value TRUE")
+            .is_empty());
+        assert!(session.search.nonpawn_corrhist());
+        assert_eq!(
+            session.handle_line("setoption name NonPawnCorrHist value maybe"),
+            vec!["info string NonPawnCorrHist rejected: maybe"]
+        );
+        session.handle_line("ucinewgame");
+        session.handle_line("position startpos moves e2e4");
+        assert!(session.search.nonpawn_corrhist());
+        session.handle_line("setoption name NonPawnCorrHist value false");
+        assert!(!session.search.nonpawn_corrhist());
+    }
+
+    #[test]
+    fn explicit_off_keeps_the_pawn_only_search() {
+        let mut answers = Vec::new();
+        for setting in [None, Some("false")] {
+            let mut session = UciSession::new(1);
+            session.handle_line("setoption name OpeningVariety value false");
+            if let Some(value) = setting {
+                session.handle_line(&format!("setoption name NonPawnCorrHist value {value}"));
+            }
+            for moves in ["e2e4 e7e5 g1f3 b8c6", "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6"] {
+                session.handle_line(&format!("position startpos moves {moves}"));
+                answers.push(session.handle_line("go depth 6"));
+            }
+        }
+        assert_eq!(answers[..2], answers[2..]);
     }
 }
 

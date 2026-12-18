@@ -297,6 +297,21 @@ impl Search {
         self.corrhist.clear();
     }
 
+    /// `setoption NonPawnCorrHist`: switch the non-pawn correction tables.
+    /// A change clears what correction history and the hash have learned.
+    #[cfg(feature = "corrhist-nonpawn")]
+    pub fn set_nonpawn_corrhist(&mut self, on: bool) {
+        if self.corrhist.nonpawn() != on {
+            self.corrhist.set_nonpawn(on);
+            self.clear_hash();
+        }
+    }
+
+    #[cfg(feature = "corrhist-nonpawn")]
+    pub fn nonpawn_corrhist(&self) -> bool {
+        self.corrhist.nonpawn()
+    }
+
     /// `setoption Hash`: new main and qsearch tables of the given size.
     pub fn resize_hash(&mut self, hash_mb: usize) {
         self.tt = Table::new(hash_mb);

@@ -16,6 +16,10 @@ Author identity: Sir Slice (USA). Development version:3.0.0-dev.1; not a release
 
 Coach 3.0 = the hand-written engine, finished after the time-management pack, then tagged and frozen (tag name and contents need the user's go-ahead first). Coach 4.0 = NNUE on its own branch from 3.0, tested against 3.0. See [NNUE-ROADMAP.md](NNUE-ROADMAP.md).
 
+## Non-Pawn Correction History (branch claude/coach3-nonpawn)
+
+Codex's non-pawn work merged onto the 3.0 head on its own branch, behind option NonPawnCorrHist (off = pawn-only exactly). Pack artifact coach3-np-pack. Merge into 3.0 or 3.x only if the pack passes and the user agrees. See the ledger entry of the same name.
+
 ## Current Verified Checkpoint
 
 Last fully verified source:54fd41c (opt-in coach2-uci front end plus the preregistered comparison harness; parent 46e3d01 adds the UCI front end).
