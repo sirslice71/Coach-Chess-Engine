@@ -5,9 +5,9 @@ hand-written release; every net is tested against it.
 
 | Folder | What it is |
 | --- | --- |
-| `trainer/` | bullet training program for the first net (needs an NVIDIA GPU) |
+| `trainer/` | bullet training program (needs an NVIDIA GPU); the width and output rounding are set in `windows/settings.cmd` |
 | `trainer/windows/` | `.cmd` scripts for Sir's PC, numbered in run order |
-| `pack/` | the 1,500-game pack, NNUE vs v3.0.0: drag a `quantised.bin` onto `RUN_NNUE_PACK_10s.cmd` |
+| `pack/` | packs: a net against v3.0.0 (`RUN_NNUE_PACK_*.cmd`) and a new net against the best net so far (`RUN_NET_VS_BEST_*.cmd`) |
 | `tools/make_test_net.py` | writes a hand-made material-only net for speed and build tests |
 | `bullet-check/` | test tool: makes a net with bullet's own exporter and prints bullet's own integer score, so Coach can be checked against it (no GPU) |
 | `../coach3/src/nnue.rs` | Coach's NNUE inference (feature `coach4-nnue`, off by default) |
@@ -149,6 +149,73 @@ project decision and would only be worth it for much wider nets.
    the 3.x packs. Over 50% passes, 48-50% is a near miss (run
    `RUN_NNUE_PACK_60s.cmd` the same way), under 48% is rejected. A stopped
    run resumes when you run it again with the same net.
+
+## First result
+
+The first net (`coach4-768x256-40`, 40 superbatches, 11.5 minutes on the
+RTX 3080) scored 277 wins, 4 losses and 21 draws against v3.0.0 at 10+0.1
+(95.2% over 302 games, stopped early). Its bullet float score and Coach's
+integer score differ by 11.4 cp on average, all of it rounding (Coach is
+within 0.91 cp of the rounded float net).
+
+## The next net
+
+`settings.cmd` now trains a 512-wide net whose output layer is rounded twice
+as finely: `HIDDEN=512`, `QB=128`, `L1CLIP=0.99` (net name
+`coach4-768x512-q128`). The 0.99 clip keeps every rounded output weight at
+127 or less, so Coach keeps its fast output code. The trainer writes the
+tag `CoachQB=` and QB into the file, and Coach reads it; a file without the
+tag (the first net) is read with QB 64. Set `HIDDEN=256` to test the finer
+rounding alone. A resumed run must keep the values it started with.
+
+On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
+
+1. `git pull`
+2. In `coach4\trainer\windows`: `1-build.cmd`, then `4-train.cmd`
+   (about twice the first net's time).
+3. `6-check-net.cmd checkpoints\coach4-768x512-q128-40` and
+   `8-quant-report.cmd checkpoints\coach4-768x512-q128-40`: Coach should be
+   within 2 cp of the rounded net, and the output-layer gap about half the
+   first net's.
+4. Drag `checkpoints\coach4-768x512-q128-40\quantised.bin` onto
+   `coach4\pack\RUN_NET_VS_BEST_10s.cmd`. The first time it asks for the
+   best net: give `checkpoints\coach4-768x256-40\quantised.bin`.
+
+### Net against net
+
+`RUN_NET_VS_BEST_10s.cmd` and `RUN_NET_VS_BEST_60s.cmd` play a new net
+against the best net so far, both inside the same Coach engine, with the
+3.x pack rules (fastchess, 8moves_v3, Hash 16, 4 games at once). An SPRT
+(elo0 0, elo1 10, 5% error each way) stops the match as soon as it
+decides, at most 1,500 games. The best net is kept in `pack\nets\` and
+named in `pack\BEST_NET.txt`; after a pass the script offers to make the
+new net the best.
+
+## What a 4.0 release needs
+
+Coach 3.1.0 is the current release, so 4.0 is measured against it.
+
+1. **The release net.** The best net after the net-against-net packs.
+2. **3.1.0's changes in this branch.** `coach4/nnue` started from v3.0.0, so
+   its hand-written evaluation (used when no net is loaded) lacks 3.1.0's
+   king safety. Merge tag `v3.1.0` into the branch and rerun the checks.
+3. **Strength against 3.1.0.** Drag the release net onto
+   `pack\RUN_NNUE_VS_310_10s.cmd`, then `RUN_NNUE_VS_310_60s.cmd`: 1,500
+   games each, over 50% to pass.
+4. **The release build.** `python coach3\scripts\build_pgo.py --cpu x86-64-v3
+   --nnue <net>` builds the exe with the net inside and on by default
+   (`EvalFile none` switches to the hand-written evaluation), and records
+   the net's SHA-256. The version becomes 4.0.0. x86-64-v3 needs a CPU with
+   AVX2, as the 3.x release builds do.
+5. **Credits.** `THIRD_PARTY_NOTICES.md` gets the training data: Leela Chess
+   Zero test80 data, ODbL 1.0, file
+   `test80-2024-01-jan-2tb7p.min-v2.v6.binpack`, SHA-256
+   `8278a51bfb9de55d64b59b025fae99f75cc4aa311fe7e1fd17a6c5bf66c1d7d3`, plus
+   every later data file. bullet (MIT) trained the net.
+6. **Release notes, tag and publish** as for 3.1.0, with Sir's OK before the
+   tag.
+
+Retuning search margins for the net is not needed for 4.0; it can be 4.1.
 
 ## After the first net
 

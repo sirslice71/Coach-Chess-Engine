@@ -50,9 +50,10 @@ pub fn set_eval_file(search: &mut Search, value: &str) -> Vec<String> {
     match loaded {
         Ok(net) => {
             let line = format!(
-                "info string EvalFile {} loaded: (768 -> {})x2 -> 1",
+                "info string EvalFile {} loaded: (768 -> {})x2 -> 1, QB {}",
                 net.label,
-                net.hidden()
+                net.hidden(),
+                net.qb()
             );
             search.set_network(Some(net));
             vec![line]

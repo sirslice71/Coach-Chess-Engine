@@ -1,18 +1,24 @@
-//! Coach 4.0 first network: `(768 -> 256)x2 -> 1`, SCReLU, no buckets.
+//! Coach 4.0 networks: `(768 -> H)x2 -> 1`, SCReLU, no buckets.
 //!
 //! Built on bullet's `simple` example at the pinned commit. The quantised file
 //! (`quantised.bin` in each checkpoint) is exactly what Coach's `nnue.rs`
 //! reads: l0w [768][H] i16 at QA, l0b [H] i16 at QA, l1w [2H] i16 at QB
-//! (side to move first), l1b i16 at QA*QB, padded to 64 bytes.
+//! (side to move first), l1b i16 at QA*QB, the tag `CoachQB=` + QB as u16,
+//! padded to 64 bytes.
+//!
+//! The first net used H 256, QB 64 and bullet's default clip of 1.98. Finer
+//! output rounding: QB 128 with the output layer clipped to 0.99, which keeps
+//! every rounded output weight at 127 or less (Coach's fast path).
 //!
 //! Usage (from this folder, after `cargo build --release --features cuda`):
 //!   coach4-trainer train  <binpack> [--id NAME] [--superbatches N] [--wdl X]
 //!                         [--lr X] [--threads N] [--out DIR] [--resume DIR --start N]
-//!   coach4-trainer eval   <checkpoint dir> <fens.txt>
+//!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
+//!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
 //!   coach4-trainer count  <binpack> [--limit N]
 use bullet::{
     game::inputs::Chess768,
-    nn::optimiser::AdamW,
+    nn::optimiser::{AdamW, AdamWParams},
     trainer::{
         save::SavedFormat,
         schedule::{TrainingSchedule, TrainingSteps, lr, wdl},
@@ -21,12 +27,60 @@ use bullet::{
     value::{ValueTrainerBuilder, loader},
 };
 
-/// Hidden layer width. Coach reads the width from the file size, so a
-/// different width needs no Coach change (keep it a multiple of 32).
-const HIDDEN_SIZE: usize = 256;
 const SCALE: f32 = 400.0;
 const QA: i16 = 255;
-const QB: i16 = 64;
+
+/// The net's width and output rounding, chosen per run (`settings.cmd`).
+/// A resumed run must use the same values as the run it continues.
+#[derive(Clone, Copy)]
+struct Shape {
+    /// Hidden layer width. Coach reads it from the file size.
+    hidden: usize,
+    /// Output-layer scale. Written into the file's tag for Coach.
+    qb: i16,
+    /// Clip for the output weights and bias (bullet's default is 1.98).
+    l1_clip: f32,
+}
+
+impl Shape {
+    fn from_args(args: &Args) -> Self {
+        let shape = Shape {
+            hidden: args.num("--hidden", 256),
+            qb: args.num("--qb", 64),
+            l1_clip: args.num("--l1-clip", 1.98),
+        };
+        assert!(
+            shape.hidden.is_multiple_of(16) && (16..=4096).contains(&shape.hidden),
+            "--hidden must be a multiple of 16 from 16 to 4096"
+        );
+        assert!((16..=1024).contains(&shape.qb), "--qb must be 16 to 1024");
+        assert!(
+            shape.l1_clip > 0.0 && shape.l1_clip <= 1.98,
+            "--l1-clip must be above 0 and at most 1.98"
+        );
+        // The output bias is stored as i16 at QA * QB.
+        assert!(
+            f32::from(QA) * f32::from(shape.qb) * shape.l1_clip <= 32767.0,
+            "--qb {} with --l1-clip {} overflows the output bias; lower the clip to {:.3}",
+            shape.qb,
+            shape.l1_clip,
+            32767.0 / (f32::from(QA) * f32::from(shape.qb))
+        );
+        if (f32::from(shape.qb) * shape.l1_clip).round() > 127.0 {
+            eprintln!(
+                "note: output weights can round above 127, so Coach uses its slower exact output code"
+            );
+        }
+        shape
+    }
+
+    /// `CoachQB=` then QB as a little-endian u16 (see Coach's nnue.rs).
+    fn tag(self) -> Vec<u8> {
+        let mut tag = b"CoachQB=".to_vec();
+        tag.extend_from_slice(&(self.qb as u16).to_le_bytes());
+        tag
+    }
+}
 
 /// One superbatch = 6104 x 16384 = about 100 million positions.
 const BATCH_SIZE: usize = 16_384;
@@ -65,26 +119,39 @@ fn filter(entry: &loader::sfbinpack::TrainingDataEntry) -> bool {
 /// The network and its save format (a macro so the trainer's long generic
 /// type never has to be written out).
 macro_rules! build_trainer {
-    () => {
-        ValueTrainerBuilder::default()
+    ($shape:expr) => {{
+        let shape: Shape = $shape;
+        let hidden = shape.hidden;
+        let mut trainer = ValueTrainerBuilder::default()
             .dual_perspective()
             .optimiser(AdamW)
             .inputs(Chess768)
             .save_format(&[
                 SavedFormat::id("l0w").round().quantise::<i16>(QA),
                 SavedFormat::id("l0b").round().quantise::<i16>(QA),
-                SavedFormat::id("l1w").round().quantise::<i16>(QB),
-                SavedFormat::id("l1b").round().quantise::<i16>(QA * QB),
+                SavedFormat::id("l1w").round().quantise::<i16>(shape.qb),
+                SavedFormat::id("l1b")
+                    .round()
+                    .quantise::<i16>(QA * shape.qb),
+                SavedFormat::custom(shape.tag()),
             ])
             .loss_fn(|output, target| output.sigmoid().squared_error(target))
-            .build(|builder, stm_inputs, ntm_inputs| {
-                let l0 = builder.new_affine("l0", 768, HIDDEN_SIZE);
-                let l1 = builder.new_affine("l1", 2 * HIDDEN_SIZE, 1);
+            .build(move |builder, stm_inputs, ntm_inputs| {
+                let l0 = builder.new_affine("l0", 768, hidden);
+                let l1 = builder.new_affine("l1", 2 * hidden, 1);
                 let stm_hidden = l0.forward(stm_inputs).screlu();
                 let ntm_hidden = l0.forward(ntm_inputs).screlu();
                 l1.forward(stm_hidden.concat(ntm_hidden))
-            })
-    };
+            });
+        let l1_params = AdamWParams {
+            min_weight: -shape.l1_clip,
+            max_weight: shape.l1_clip,
+            ..AdamWParams::default()
+        };
+        trainer.optimiser.set_params_for_weight("l1w", l1_params);
+        trainer.optimiser.set_params_for_weight("l1b", l1_params);
+        trainer
+    }};
 }
 
 fn train(args: &Args) {
@@ -105,7 +172,12 @@ fn train(args: &Args) {
         .value("--out")
         .unwrap_or_else(|| "checkpoints".to_string());
 
-    let mut trainer = build_trainer!();
+    let shape = Shape::from_args(args);
+    println!(
+        "net: (768 -> {})x2 -> 1, QB {}, output clip {}",
+        shape.hidden, shape.qb, shape.l1_clip
+    );
+    let mut trainer = build_trainer!(shape);
     if let Some(dir) = args.value("--resume") {
         trainer.load_from_checkpoint(&dir);
     }
@@ -146,7 +218,21 @@ fn train(args: &Args) {
 fn eval(args: &Args) {
     let checkpoint = args.rest.first().expect("give a checkpoint folder");
     let fens = args.rest.get(1).expect("give a file with one FEN per line");
-    let mut trainer = build_trainer!();
+    // The float score needs only the width, read from raw.bin:
+    // (768 H + H + 2 H + 1) floats.
+    let raw = std::fs::metadata(format!("{checkpoint}/raw.bin"))
+        .expect("the checkpoint folder has no raw.bin")
+        .len() as usize;
+    assert!(
+        raw.is_multiple_of(4) && (raw / 4 - 1).is_multiple_of(771),
+        "raw.bin has an unexpected size"
+    );
+    let shape = Shape {
+        hidden: (raw / 4 - 1) / 771,
+        qb: 64,
+        l1_clip: 1.98,
+    };
+    let mut trainer = build_trainer!(shape);
     trainer.load_from_checkpoint(checkpoint);
     for fen in std::fs::read_to_string(fens)
         .expect("read FEN file")

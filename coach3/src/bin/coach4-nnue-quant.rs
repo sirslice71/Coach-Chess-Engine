@@ -6,7 +6,7 @@
 //!
 //! - `float`: the float net, as bullet's trainer scores it;
 //! - `l0q`: only the first layer rounded to Coach's grid (QA = 255);
-//! - `l1q`: only the output layer rounded (QB = 64);
+//! - `l1q`: only the output layer rounded (at the file's QB);
 //! - `coach`: Coach's integer score from `quantised.bin`.
 //!
 //! It also prints how many weights sit at bullet's clip of 1.98 and a summary
@@ -18,7 +18,6 @@ use cozy_chess::{Board, Color};
 use coach_engine::nnue::{features, Network};
 
 const QA: f32 = 255.0;
-const QB: f32 = 64.0;
 const SCALE: f32 = 400.0;
 
 struct FloatNet {
@@ -30,7 +29,7 @@ struct FloatNet {
 }
 
 impl FloatNet {
-    fn rounded(&self, l0: bool, l1: bool) -> FloatNet {
+    fn rounded(&self, l0: bool, l1: bool, qb: f32) -> FloatNet {
         let grid = |v: &[f32], q: f32| v.iter().map(|x| (x * q).round() / q).collect();
         FloatNet {
             hidden: self.hidden,
@@ -45,12 +44,12 @@ impl FloatNet {
                 self.l0b.clone()
             },
             l1w: if l1 {
-                grid(&self.l1w, QB)
+                grid(&self.l1w, qb)
             } else {
                 self.l1w.clone()
             },
             l1b: if l1 {
-                (self.l1b * QA * QB).round() / (QA * QB)
+                (self.l1b * QA * qb).round() / (QA * qb)
             } else {
                 self.l1b
             },
@@ -114,10 +113,11 @@ fn read_raw(path: &str) -> FloatNet {
 
 fn stats(name: &str, v: &[f32]) {
     let at_clip = v.iter().filter(|x| x.abs() >= 1.97).count();
+    let over_099 = v.iter().filter(|x| x.abs() > 0.99).count();
     let max = v.iter().fold(0f32, |m, x| m.max(x.abs()));
     let mean = v.iter().map(|x| x.abs()).sum::<f32>() / v.len() as f32;
     println!(
-        "# {name}: {} weights, mean |w| {mean:.4}, max |w| {max:.3}, at the 1.98 clip {at_clip}",
+        "# {name}: {} weights, mean |w| {mean:.4}, max |w| {max:.3}, at the 1.98 clip {at_clip}, above 0.99 {over_099}",
         v.len()
     );
 }
@@ -137,15 +137,16 @@ fn main() {
         float.hidden,
         "raw.bin and quantised.bin differ in width"
     );
-    println!("# hidden {}", float.hidden);
+    println!("# hidden {}, QB {}", float.hidden, coach.qb());
+    let qb = coach.qb() as f32;
     stats("l0w", &float.l0w);
     stats("l0b", &float.l0b);
     stats("l1w", &float.l1w);
     println!("# l1b {:.4}", float.l1b);
 
-    let l0q = float.rounded(true, false);
-    let l1q = float.rounded(false, true);
-    let both = float.rounded(true, true);
+    let l0q = float.rounded(true, false, qb);
+    let l1q = float.rounded(false, true, qb);
+    let both = float.rounded(true, true, qb);
     let fens = std::fs::read_to_string(&args[1]).expect("FEN file");
     println!("float\tl0q\tl1q\tcoach\tFEN");
     let (mut n, mut sum_l0, mut sum_l1, mut sum_all, mut sum_both) = (0f32, 0f32, 0f32, 0f32, 0f32);

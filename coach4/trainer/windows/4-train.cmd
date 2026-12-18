@@ -5,5 +5,5 @@ rem 5-resume.cmd carries on from the last checkpoint.
 setlocal
 call "%~dp0settings.cmd"
 cd /d "%~dp0.."
-target\release\coach4-trainer.exe train "%DATA%" --id %NET_ID% --superbatches %SUPERBATCHES% --threads %THREADS% --out checkpoints
+target\release\coach4-trainer.exe train "%DATA%" --id %NET_ID% --superbatches %SUPERBATCHES% --threads %THREADS% --hidden %HIDDEN% --qb %QB% --l1-clip %L1CLIP% --out checkpoints
 endlocal

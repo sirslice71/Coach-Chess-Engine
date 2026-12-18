@@ -11,6 +11,7 @@
 //!    would give before quantisation.
 //!
 //! Usage: coach4-bullet-check <out dir> <fens.txt> [--seed N] [--spread X]
+//!        [--qb 64] [--l1-clip 1.98]   (as Coach's trainer: QB tag, output clip)
 use bullet::{
     game::{
         formats::bulletformat::ChessBoard,
@@ -24,7 +25,6 @@ use bullet::{
 const HIDDEN_SIZE: usize = 256;
 const SCALE: i32 = 400;
 const QA: i16 = 255;
-const QB: i16 = 64;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -40,6 +40,10 @@ fn main() {
     // Multiplies every weight; larger values push more neurons into the
     // SCReLU clip at both ends.
     let spread: f32 = flag("--spread").map_or(1.0, |s| s.parse().unwrap());
+    let qb: i16 = flag("--qb").map_or(64, |s| s.parse().unwrap());
+    let l1_clip: f32 = flag("--l1-clip").map_or(1.98, |s| s.parse().unwrap());
+    let mut tag = b"CoachQB=".to_vec();
+    tag.extend_from_slice(&(qb as u16).to_le_bytes());
 
     let mut trainer = ValueTrainerBuilder::default()
         .dual_perspective()
@@ -48,8 +52,9 @@ fn main() {
         .save_format(&[
             SavedFormat::id("l0w").round().quantise::<i16>(QA),
             SavedFormat::id("l0b").round().quantise::<i16>(QA),
-            SavedFormat::id("l1w").round().quantise::<i16>(QB),
-            SavedFormat::id("l1b").round().quantise::<i16>(QA * QB),
+            SavedFormat::id("l1w").round().quantise::<i16>(qb),
+            SavedFormat::id("l1b").round().quantise::<i16>(QA * qb),
+            SavedFormat::custom(tag),
         ])
         .loss_fn(|output, target| output.sigmoid().squared_error(target))
         .build(|builder, stm_inputs, ntm_inputs| {
@@ -85,7 +90,10 @@ fn main() {
             other => panic!("unexpected weight {other}"),
         };
         let values: Vec<f32> = (0..len)
-            .map(|_| (bias + scale * spread * rng.normal()).clamp(-1.98, 1.98))
+            .map(|_| {
+                let clip = if id.starts_with("l1") { l1_clip } else { 1.98 };
+                (bias + scale * spread * rng.normal()).clamp(-clip, clip)
+            })
             .collect();
         rewritten.extend_from_slice(&bytes[offset..len_at + 8]);
         for v in &values {
@@ -107,7 +115,8 @@ fn main() {
         .expect("bullet float export");
     let qbytes = std::fs::read(&qpath).unwrap();
     eprintln!("bullet wrote {qpath} ({} bytes)", qbytes.len());
-    let net = Network::from_bytes(&qbytes);
+    let mut net = Network::from_bytes(&qbytes);
+    net.qb = qb;
 
     // 3. References.
     for line in std::fs::read_to_string(&fens).unwrap().lines() {
@@ -188,6 +197,8 @@ pub struct Network {
     feature_bias: Accumulator,
     output_weights: [i16; 2 * HIDDEN_SIZE],
     output_bias: i16,
+    /// Output scale (bullet's example has the constant QB = 64).
+    qb: i16,
 }
 
 impl Network {
@@ -211,6 +222,7 @@ impl Network {
             feature_bias,
             output_weights,
             output_bias,
+            qb: 64,
         }
     }
 
@@ -225,7 +237,7 @@ impl Network {
         output /= i32::from(QA);
         output += i32::from(self.output_bias);
         output *= SCALE;
-        output /= i32::from(QA) * i32::from(QB);
+        output /= i32::from(QA) * i32::from(self.qb);
         output
     }
 }

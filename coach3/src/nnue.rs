@@ -9,7 +9,9 @@
 //! 2. `l0b`: H values at QA.
 //! 3. `l1w`: 2H values at QB; the first H read the side to move's half.
 //! 4. `l1b`: one value at QA * QB.
-//! 5. Padding to a multiple of 64 bytes (bullet writes the bytes "bullet").
+//! 5. Optional tag: the 8 bytes `CoachQB=` and QB as a little-endian u16.
+//!    Coach's trainer writes it; a file without it has QB = 64.
+//! 6. Padding to a multiple of 64 bytes (bullet writes the bytes "bullet").
 //!
 //! Inputs (bullet `Chess768`): for perspective P, a piece of colour C and
 //! type T (pawn 0 .. king 5) on square S (a1 = 0) is feature
@@ -25,7 +27,10 @@ use std::sync::Arc;
 
 pub const INPUTS: usize = 768;
 pub const QA: i32 = 255;
-pub const QB: i32 = 64;
+/// Output-layer scale of a net file without a `CoachQB=` tag.
+pub const DEFAULT_QB: i32 = 64;
+/// Marks the optional QB tag after the weights.
+pub const QB_TAG: &[u8; 8] = b"CoachQB=";
 pub const SCALE: i64 = 400;
 
 /// Largest width accepted (keeps a bad file from allocating gigabytes).
@@ -46,6 +51,8 @@ pub struct Network {
     /// `[2 * hidden]`: side to move's half first.
     output_weights: Vec<i16>,
     output_bias: i16,
+    /// Output-layer scale (64 unless the file's tag says otherwise).
+    qb: i32,
     /// Every output weight fits `|w| <= 127` (always true for bullet's
     /// default clipping), so the faster dot product is exact.
     small_output_weights: bool,
@@ -67,6 +74,11 @@ pub const fn unpadded_len(hidden: usize) -> usize {
 impl Network {
     pub fn hidden(&self) -> usize {
         self.hidden
+    }
+
+    /// The output-layer scale QB this net was saved with.
+    pub fn qb(&self) -> i32 {
+        self.qb
     }
 
     /// Parses a bullet `quantised.bin` (padded or not).
@@ -106,12 +118,23 @@ impl Network {
             )));
         }
         let small_output_weights = output_weights.iter().all(|&w| (-127..=127).contains(&w));
+        let tail = &bytes[used..];
+        let qb = if tail.len() >= 10 && &tail[..8] == QB_TAG {
+            let qb = i32::from(u16::from_le_bytes([tail[8], tail[9]]));
+            if !(16..=1024).contains(&qb) {
+                return Err(NetError(format!("QB {qb} in the file is not supported")));
+            }
+            qb
+        } else {
+            DEFAULT_QB
+        };
         Ok(Self {
             hidden,
             feature_weights,
             feature_bias,
             output_weights,
             output_bias,
+            qb,
             small_output_weights,
             label: label.to_string(),
         })
@@ -190,7 +213,7 @@ impl Network {
         let mut output = sum / i64::from(QA);
         output += i64::from(self.output_bias);
         output *= SCALE;
-        output /= i64::from(QA) * i64::from(QB);
+        output /= i64::from(QA) * i64::from(self.qb);
         output as i32
     }
 
@@ -279,7 +302,8 @@ fn sub_add_into(acc: &mut [i16], sub: &[i16], add: &[i16]) {
 /// refuses output weights above `MAX_OUTPUT_WEIGHT`, so a block is at most
 /// 8 * 255^2 * 4096 < 2^31 and fits an i32; blocks are widened to i64 before
 /// they are added, so no width can overflow. (bullet clips weights to
-/// +-1.98, which is |w| <= 127 at QB = 64.)
+/// +-1.98, which is |w| <= 127 at QB = 64; Coach's trainer clips at 0.99
+/// for QB = 128, which is also |w| <= 127.)
 #[inline]
 fn screlu_dot(acc: &[i16], weights: &[i16]) -> i64 {
     let mut total: i64 = 0;
@@ -518,6 +542,34 @@ mod tests {
         assert!(Network::from_bytes(&bytes[..bytes.len() - 2], "t").is_err());
         assert!(Network::from_bytes(&[0u8; 100], "t").is_err());
         assert!(Network::from_bytes(&[], "t").is_err());
+    }
+
+    #[test]
+    fn reads_the_qb_tag() {
+        let plain = random_net_bytes(32, 7);
+        let used = unpadded_len(32);
+        let tagged = |qb: u16| {
+            let mut bytes = plain[..used].to_vec();
+            bytes.extend_from_slice(QB_TAG);
+            bytes.extend_from_slice(&qb.to_le_bytes());
+            while bytes.len() % 64 != 0 {
+                bytes.push(b'x');
+            }
+            bytes
+        };
+        let base = Network::from_bytes(&plain, "t").unwrap();
+        assert_eq!(base.qb(), DEFAULT_QB);
+        let fine = Network::from_bytes(&tagged(128), "t").unwrap();
+        assert_eq!(fine.qb(), 128);
+        for fen in FENS {
+            let board = Board::from_fen(fen, false).unwrap();
+            let (a, b) = (base.evaluate_board(&board), fine.evaluate_board(&board));
+            // Same weights read at twice the scale: half the score, give or
+            // take the truncating division.
+            assert!((a - 2 * b).abs() <= 1, "{fen}: {a} vs {b}");
+        }
+        assert!(Network::from_bytes(&tagged(0), "t").is_err());
+        assert!(Network::from_bytes(&tagged(4096), "t").is_err());
     }
 
     #[test]

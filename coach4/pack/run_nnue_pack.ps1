@@ -1,11 +1,12 @@
 <#
-Coach 4.0 NNUE pack: Coach with a net (EvalFile) against Coach v3.0.0.
+Coach 4.0 NNUE pack: Coach with a net (EvalFile) against a released Coach:
+v3.0.0 by default, or v3.1.0 with -BaseTag v3.1.0 (RUN_NNUE_VS_310_*.cmd).
 
 Builds both engines on this PC the same way (cargo release, x86-64-v3, pawn
 correction history, no PGO) so the only difference is the net: the
-candidate from this branch (feature coach4-nnue), the baseline from tag
-v3.0.0 (a git worktree in build\v300-src). Then plays the standard pack with
-run_pack.ps1: fastchess, 750 opening pairs (1,500 games), 8moves_v3 in
+candidate from this branch (feature coach4-nnue), the baseline from its tag
+(a git worktree in build\v300-src or build\v310-src; 3.1.0 with king
+safety on, as released). Then plays the standard pack with run_pack.ps1: fastchess, 750 opening pairs (1,500 games), 8moves_v3 in
 random order, Hash 16, OpeningVariety off, 4 games at once.
 
 Run: drag the net's quantised.bin onto RUN_NNUE_PACK_10s.cmd (10+0.1) or
@@ -23,7 +24,9 @@ param(
     [string]$FastChess = "",
     [string]$Book = "",
     [switch]$SkipCheck,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [ValidateSet("v3.0.0", "v3.1.0")]
+    [string]$BaseTag = "v3.0.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,7 +45,10 @@ Write-Host "Net: $Net" -ForegroundColor Cyan
 Write-Host "SHA-256: $hash"
 
 $cand = Join-Path $here "coach4-nnue.exe"
-$base = Join-Path $here "coach3-v300.exe"
+$baseShort = $BaseTag.Replace(".", "").TrimStart("v")
+$base = Join-Path $here "coach3-v$baseShort.exe"
+# Each release's own playing features (3.1.0 added king safety).
+$baseFeatures = if ($BaseTag -eq "v3.1.0") { "coach3-corrhist,coach3-king-safety" } else { "coach3-corrhist" }
 
 function Build-Engine([string]$crate, [string]$features, [string]$targetDir, [string]$copyTo) {
     $old = $env:RUSTFLAGS
@@ -62,15 +68,15 @@ if (-not $SkipBuild -or -not (Test-Path $cand) -or -not (Test-Path $base)) {
     Write-Host "Building the NNUE engine from this branch ..." -ForegroundColor Cyan
     Build-Engine (Join-Path $repo "coach3") "coach3-corrhist,coach4-nnue" (Join-Path $build "target-nnue") $cand
 
-    $v300 = Join-Path $build "v300-src"
-    if (-not (Test-Path (Join-Path $v300 "coach3\Cargo.toml"))) {
-        Write-Host "Checking out tag v3.0.0 into $v300 ..." -ForegroundColor Cyan
+    $baseSrc = Join-Path $build "v$baseShort-src"
+    if (-not (Test-Path (Join-Path $baseSrc "coach3\Cargo.toml"))) {
+        Write-Host "Checking out tag $BaseTag into $baseSrc ..." -ForegroundColor Cyan
         & git -C $repo fetch --tags --quiet
-        & git -C $repo worktree add --detach $v300 v3.0.0
-        if ($LASTEXITCODE -ne 0) { throw "could not check out v3.0.0" }
+        & git -C $repo worktree add --detach $baseSrc $BaseTag
+        if ($LASTEXITCODE -ne 0) { throw "could not check out $BaseTag" }
     }
-    Write-Host "Building Coach v3.0.0 the same way ..." -ForegroundColor Cyan
-    Build-Engine (Join-Path $v300 "coach3") "coach3-corrhist" (Join-Path $build "target-v300") $base
+    Write-Host "Building Coach $BaseTag the same way ..." -ForegroundColor Cyan
+    Build-Engine (Join-Path $baseSrc "coach3") $baseFeatures (Join-Path $build "target-v$baseShort") $base
 }
 
 # The candidate must load the net before any game is played.
@@ -86,7 +92,7 @@ Set-Content -Path (Join-Path $here "LAST_NET.txt") -Value @("Net: $Net", "SHA-25
 
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "coach4-nnue" -CandidateOption "EvalFile=$Net" `
-    -BaselineExe "coach3-v300.exe" -BaselineName "coach3-v3.0.0" -BaselineOption "" `
-    -Tag "nnue_vs_v300_$($hash.Substring(0, 8))" -Concurrency $Concurrency -Pairs $Pairs `
+    -BaselineExe "coach3-v$baseShort.exe" -BaselineName "coach3-$BaseTag" -BaselineOption "" `
+    -Tag "nnue_vs_v$($baseShort)_$($hash.Substring(0, 8))" -Concurrency $Concurrency -Pairs $Pairs `
     -FastChess $FastChess -Book $Book -SkipCheck:$SkipCheck
 Write-Host "($label)"

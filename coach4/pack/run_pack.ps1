@@ -11,6 +11,8 @@ Run: double-click RUN_TM2_PACK_10s.cmd (10+0.1) or RUN_TM2_PACK_60s.cmd
 (60+0.6), or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_pack.ps1 -TC 10+0.1
 Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path>  -SkipCheck
+         -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"  (stop early once fastchess's
+         SPRT decides; Pairs is then the most games it plays)
 
 If fastchess.exe or 8moves_v3.pgn is not found next to this folder or in your
 Desktop, Downloads or Documents folders, the script asks for the path.
@@ -29,7 +31,8 @@ param(
     [int]$Pairs = 750,
     [string]$FastChess = "",
     [string]$Book = "",
-    [switch]$SkipCheck
+    [switch]$SkipCheck,
+    [string]$Sprt = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -97,6 +100,8 @@ function Resolve-PackFile([string]$given, [string]$name, [string]$what) {
 }
 
 function Get-MatchArgs([int]$rounds, [int]$threads, [string]$pgn) {
+    $sprtArgs = @()
+    if ($Sprt) { $sprtArgs = @("-sprt") + @($Sprt -split '\s+' | Where-Object { $_ }) }
     return @(
         (Get-EngineArgs $cand $CandidateName $CandidateOption) +
         (Get-EngineArgs $base $BaselineName $BaselineOption) + @(
@@ -107,7 +112,7 @@ function Get-MatchArgs([int]$rounds, [int]$threads, [string]$pgn) {
         "-concurrency", "$threads",
         "-ratinginterval", "10",
         "-pgnout", "file=$pgn"
-    ))
+    ) + $sprtArgs)
 }
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
@@ -198,13 +203,29 @@ if (-not $points) {
 $n = [int]$points.Matches[0].Groups[1].Value
 $pct = [double]::Parse($points.Matches[0].Groups[3].Value, [Globalization.CultureInfo]::InvariantCulture)
 $elo = Select-String -Path $log -Pattern "^\s*Elo:.*" | Select-Object -Last 1
+$sprtResult = ""
+if ($Sprt) {
+    # fastchess prints "LLR: 2.97 (100.9%) (-2.94, 2.94) [0.00, 10.00]".
+    $llr = Select-String -Path $log -Pattern "LLR:\s*(-?[\d.]+)\s*\([\d.]+%\)\s*\((-?[\d.]+),\s*(-?[\d.]+)\)" | Select-Object -Last 1
+    $said = Select-String -Path $log -Pattern "(H[01]) was accepted" | Select-Object -Last 1
+    if ($said) { $sprtResult = $said.Matches[0].Groups[1].Value }
+    elseif ($llr) {
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $v = [double]::Parse($llr.Matches[0].Groups[1].Value, $inv)
+        $lo = [double]::Parse($llr.Matches[0].Groups[2].Value, $inv)
+        $hi = [double]::Parse($llr.Matches[0].Groups[3].Value, $inv)
+        if ($v -ge $hi) { $sprtResult = "H1" } elseif ($v -le $lo) { $sprtResult = "H0" }
+    }
+}
 $verdict =
-    if ($n -lt 2 * $Pairs) { "Not finished: $n of $(2 * $Pairs) games. Run the script again to resume." }
+    if ($sprtResult -eq "H1") { "PASS: SPRT accepted H1 ($Sprt) after $n games: $CandidateName is stronger." }
+    elseif ($sprtResult -eq "H0") { "REJECT: SPRT accepted H0 ($Sprt) after $n games: $CandidateName is not stronger." }
+    elseif ($n -lt 2 * $Pairs) { "Not finished: $n of $(2 * $Pairs) games. Run the script again to resume." }
     elseif ($pct -gt 50) { "PASS: $CandidateName scored above 50%." }
     elseif ($pct -ge 48) { "NEAR MISS: 48 to 50%, retest once." }
     else { "REJECT: below 48%." }
 $summary = @(
-    "Coach 3 pack: $CandidateName ($CandidateOption) vs $BaselineName ($BaselineOption) at $TC",
+    "Coach pack: $CandidateName ($CandidateOption) vs $BaselineName ($BaselineOption) at $TC",
     ("Games: {0}, {1} score {2}%" -f $n, $CandidateName, $pct),
     $(if ($elo) { $elo.Line.Trim() } else { "" }),
     $verdict
