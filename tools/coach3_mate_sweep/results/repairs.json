@@ -1,0 +1,554 @@
+[
+  {
+    "id": "mixed-008",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-008",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-014",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-014",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-016",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-016",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-017",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-017",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-018",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-018",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-024",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-024",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-026",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-026",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-027",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-027",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-028",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-028",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-034",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-034",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-036",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-036",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-037",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-037",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-038",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-038",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-044",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-044",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-046",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-046",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-047",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-047",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-048",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-048",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-054",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-054",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-056",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-056",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-057",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-057",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-058",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-058",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-064",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-064",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-066",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-066",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-067",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-067",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-068",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-068",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-072",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-072",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-073",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-073",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-074",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-074",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-075",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-075",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-076",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-076",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-077",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-077",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-078",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-078",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-082",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-082",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-083",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-083",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-084",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-084",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-085",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-085",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-086",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-086",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-087",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-087",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-088",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-088",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-092",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-092",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-093",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-093",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-094",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-094",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-095",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-095",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-096",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-096",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-097",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-097",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-098",
+    "variant": "off",
+    "complete": true,
+    "timeoutSeconds": 1200
+  },
+  {
+    "id": "mixed-098",
+    "variant": "pawn",
+    "complete": true,
+    "timeoutSeconds": 1200
+  }
+]

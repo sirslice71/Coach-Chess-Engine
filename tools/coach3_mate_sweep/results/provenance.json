@@ -1,0 +1,44 @@
+{
+  "baseCommit": "293b65772ad1dd432a12aa3b2c05b0e0b6242d48",
+  "fixtureFreezeCommit": "96e614661beab19187b3297a54c7c2faac84ab4d",
+  "engineBuildCommit": "96e614661beab19187b3297a54c7c2faac84ab4d",
+  "analysisTestedCommit": "28a6e2812154050f04f9758e6acaf554aac6f7d9",
+  "referenceOnlyRun": 50212102849,
+  "engineBuildAndOriginalMeasurementRun": 50212806940,
+  "finalGreenRun": 50222472467,
+  "finalArtifactId": 17193612294,
+  "fixtureSha256": "54dd3dad180fd4e955a60e3c913d12845b664285d9be04a6a077e1afe36730b8",
+  "originalExportSha256": "9304505bd3149289aefbbd0a302a96ac2e222b9875325b5c4f2f0871fea082ef",
+  "fixtureSerializationNote": "Git fixture JSON is a reserialization of the reference-only export; parsed records were verified identical. The committed fixture bytes were fixed before all Coach execution.",
+  "features": {
+    "off": "coach2-search",
+    "pawn": "coach3-corrhist"
+  },
+  "hashMB": 32,
+  "rustTestExecutions": 418,
+  "diagnosticUnitTests": 5,
+  "freshSearchPerRequestedDepth": true,
+  "scoreConvention": "Raw lab score is White-relative. scoreSideToMove is normalized using the root FEN active colour.",
+  "measurementPolicy": "Requested depths 1..16, stop when both first reference-sign mate score and complete legal reference-winner mating PV have been observed.",
+  "metrics": {
+    "off": {
+      "maxMateDepth": 13,
+      "maxCompletePvDepth": 13,
+      "sumMateDepth": 588,
+      "sumPvDepth": 698,
+      "observations": 698
+    },
+    "pawn": {
+      "maxMateDepth": 14,
+      "maxCompletePvDepth": 14,
+      "sumMateDepth": 590,
+      "sumPvDepth": 702,
+      "observations": 702
+    }
+  },
+  "unresolvedMeasurements": 0,
+  "engineCodeChanged": false,
+  "defaultsChanged": false,
+  "gamesStarted": 0,
+  "artifactExpiry": "2027-01-17"
+}
