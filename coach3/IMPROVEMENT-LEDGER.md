@@ -1107,3 +1107,9 @@ Windows PGO/actual-release OFF57 proof and smoke50396229484 green.20games EACH10
 Pack artifact17271497862, coach32-clocklead-pack.zip SHA3a71f32d531bd21645d21a9fda3451ceb1317405127cbfdb99c3004ac1ff6063. CandidateSHA70812a63362bde98dc4435a75577c3cacd7fb688afab44b90ba13f27df0f6206; official3.1.0 control9eb1da28...17090f5b.
 Two1500-game CMD launchers10+0.1/60+0.6,750pairs,18concurrent, sameKS check/resume/pentanomial layout. No real1500 games launched. No G2/PV-delay/tag/release/default changes. Ready for Sir's PC, stop pending evidence.
 See results/clock-lead/REPORT.md, verification.json, pack.json and off-parity.json.
+
+
+## 2026-12-18 Shared SPRT Template (Metadata Only)
+
+Codeff0db817; CI50402249526 SUCCESS. Nine publisher and five policy tests, native forced H1/H0 after4games each, completedcap correctly inconclusive. All12 games legal,0time/crash flags; artificial identical-engine tests, not strength evidence.
+Frozen-byte clock-lead and G2-60s overlays published as CI artifact17273571016. New pack template is tools/coach_pack_template; clock-lead builder integrated. Exact full1500 computed point gate hardened; frozen release kits untouched. See results/pack-sprt-20261218/REPORT.md and checks.json. No production matches run.

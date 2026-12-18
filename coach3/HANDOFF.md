@@ -1,3 +1,14 @@
+# Latest Checkpoint: SPRT Pack Overlays
+
+See [SPRT results](results/pack-sprt-20261218/REPORT.md). CI50402249526 SUCCESS; no pending jobs.
+New artifact17273571016 contains clocklead-sprt-pack.zip and fresh g2-sprt-pack.zip (60s retest only).
+All future packs use tools/coach_pack_template; old pack notes below are historical, not current stopping policy.
+Native pentanomial SPRT [0,5]10s/[0,3]60s, alpha/beta.05,1500cap. H1PASS/H0REJECT/capINCONCLUSIVE.
+SPRT PASS is not release approval: full1500 and computed2W+D>1500 still required by publisher.
+No engine/default/tag/release-kit/G2-branch changes. No real1500 started. Stop until Sir runs packs.
+
+---
+
 # Clock-Lead Candidate: Ready For Sir's PC
 
 Only branch codex/coach3.2-clock-lead from v3.1.0/8be187e.

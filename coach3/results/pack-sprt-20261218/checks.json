@@ -1,0 +1,114 @@
+{
+  "source": "ff0db817b6f7e703f05bff54b34d7acc547b3d04",
+  "run": 50402249526,
+  "job": 155507430467,
+  "artifact": 17273571016,
+  "publisherTests": 9,
+  "policyTests": 5,
+  "overlays": [
+    {
+      "label": "clocklead",
+      "file": "clocklead-sprt-pack.zip",
+      "sha256": "49c215bff05a10684c3cb94647f37db68d9a15fa85c3615e51df011f5b116cbd",
+      "candidateSha256": "70812a63362bde98dc4435a75577c3cacd7fb688afab44b90ba13f27df0f6206",
+      "controlSha256": "9eb1da2811f8ffdd76062dda9cc55898f1ffb4628049fe404623525b17090f5b"
+    },
+    {
+      "label": "g2",
+      "file": "g2-sprt-pack.zip",
+      "sha256": "a60adf3ed800a6156106d44daefce9beae229adfab33096dfff6e57f11ce6bb7",
+      "candidateSha256": "56a0e28cd489d217c0b84165fad020acb477ae4877f1e9b4542ae04e9ba28342",
+      "controlSha256": "146313de7adb99037c2e81c3d2b5404f87e450512c1f3f5c6615f59ba2d2f724"
+    }
+  ],
+  "rebuiltEngines": 0,
+  "productionGamesStarted": 0,
+  "smoke": {
+    "tests": [
+      {
+        "case": "forced-h1",
+        "verdict": "PASS",
+        "games": 4,
+        "cap": 1500,
+        "finishReason": "sprt_h1",
+        "eloBounds": [
+          -1000,
+          -500
+        ],
+        "timeLosses": 0,
+        "crashes": 0,
+        "illegalMoves": 0,
+        "summary": {
+          "Verdict": "PASS",
+          "Detail": "SPRT H1 accepted.",
+          "Games": 4,
+          "Points": 2,
+          "ScorePercent": 50,
+          "FinishReason": "sprt_h1",
+          "Elo": "Elo: -0.00 +/- 0.00, nElo: -nan +/- -nan",
+          "Pentanomial": "Ptnml(0-2): [0, 0, 2, 0, 0], WL/DD Ratio: 1.00",
+          "LLR": "LLR: 5.66 (192.3%) (-2.94, 2.94) [-1000.00, -500.00]\r",
+          "ReleaseScoreGate": false,
+          "ReleaseNote": "SPRT PASS alone cannot authorize release; publisher requires full1500 W-D-L and computed points>750."
+        }
+      },
+      {
+        "case": "forced-h0",
+        "verdict": "REJECT",
+        "games": 4,
+        "cap": 1500,
+        "finishReason": "sprt_h0",
+        "eloBounds": [
+          500,
+          1000
+        ],
+        "timeLosses": 0,
+        "crashes": 0,
+        "illegalMoves": 0,
+        "summary": {
+          "Verdict": "REJECT",
+          "Detail": "SPRT H0 accepted.",
+          "Games": 4,
+          "Points": 2,
+          "ScorePercent": 50,
+          "FinishReason": "sprt_h0",
+          "Elo": "Elo: -0.00 +/- 0.00, nElo: -nan +/- -nan",
+          "Pentanomial": "Ptnml(0-2): [0, 0, 2, 0, 0], WL/DD Ratio: inf",
+          "LLR": "LLR: -5.66 (-192.3%) (-2.94, 2.94) [500.00, 1000.00]\r",
+          "ReleaseScoreGate": false,
+          "ReleaseNote": "SPRT PASS alone cannot authorize release; publisher requires full1500 W-D-L and computed points>750."
+        }
+      },
+      {
+        "case": "cap",
+        "verdict": "INCONCLUSIVE",
+        "games": 4,
+        "cap": 4,
+        "finishReason": "completed",
+        "eloBounds": [
+          0,
+          0.000001
+        ],
+        "timeLosses": 0,
+        "crashes": 0,
+        "illegalMoves": 0,
+        "summary": {
+          "Verdict": "INCONCLUSIVE",
+          "Detail": "Game cap reached without SPRT boundary crossing.",
+          "Games": 4,
+          "Points": 2,
+          "ScorePercent": 50,
+          "FinishReason": "completed",
+          "Elo": "Elo: -0.00 +/- 0.00, nElo: -nan +/- -nan",
+          "Pentanomial": "Ptnml(0-2): [0, 0, 2, 0, 0], WL/DD Ratio: inf",
+          "LLR": "LLR: -0.00 (-0.0%) (-2.94, 2.94) [0.00, 0.00]\r",
+          "ReleaseScoreGate": false,
+          "ReleaseNote": "SPRT PASS alone cannot authorize release; publisher requires full1500 W-D-L and computed points>750."
+        }
+      }
+    ],
+    "seconds": 105.82684739999999,
+    "productionGamesStarted": 0,
+    "meaning": "Artificial SPRT plumbing tests with identical released engine, not candidate strength or acceptance."
+  }
+}
