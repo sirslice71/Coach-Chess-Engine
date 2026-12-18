@@ -1,0 +1,22 @@
+{
+  "packSource": "50aea558c74560b6fa96ae2e71fc62adb20cc5dc",
+  "releaseCommit": "8be187e301062810d0acd5d743971f54d37ff70b",
+  "releaseExeSha256": "9eb1da2811f8ffdd76062dda9cc55898f1ffb4628049fe404623525b17090f5b",
+  "actualControlSha256": "146313de7adb99037c2e81c3d2b5404f87e450512c1f3f5c6615f59ba2d2f724",
+  "proof": [
+    {
+      "pack": "search37",
+      "rows": 37,
+      "allOutputExceptVersionIdentityIdentical": true,
+      "outputSha256WithoutIdentity": "39764667d1285012a532ec98439afc66f9dd4197a30a84dba781176f454f1945"
+    },
+    {
+      "pack": "RC57",
+      "rows": 57,
+      "allOutputExceptVersionIdentityIdentical": true,
+      "outputSha256WithoutIdentity": "acec5c145bd630a1cb4217b819b5d42d9cba47e615d9a0cbbe0eb1a15760b8d4"
+    }
+  ],
+  "note": "Playing-engine equality, not literal ancestry or binary-hash identity. Only UCI id name version line excluded; search/option/score/node/PV lines untouched.",
+  "run": 50382941822
+}

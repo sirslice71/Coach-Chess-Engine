@@ -1,0 +1,27 @@
+{
+  "rcBase": "dca6839392a6521b7975cacc4c9b3629dd5a624d",
+  "source": "07c8bf4a0f148470a8b9d837bd5e786bd66f69a8",
+  "buildFeatures": {
+    "rc": [
+      "coach2-eval",
+      "coach2-search",
+      "coach3-corrhist",
+      "coach3-king-safety",
+      "default"
+    ],
+    "disabled": [
+      "coach2-eval",
+      "coach2-search",
+      "coach3-corrhist",
+      "coach3-king-safety",
+      "default"
+    ]
+  },
+  "search37": 37,
+  "rc57": 57,
+  "differentRows": 0,
+  "wholeOutputByteIdentical": true,
+  "g2Off": true,
+  "kingSafetyOn": true,
+  "run": 50382941822
+}
