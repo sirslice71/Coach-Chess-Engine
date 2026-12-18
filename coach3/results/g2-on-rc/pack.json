@@ -1,0 +1,65 @@
+{
+  "source": "47bb4b36deeb0a382cafaa6350153475534ce08c",
+  "run": 50341651910,
+  "artifactId": 17247532835,
+  "file": "coach32-g2-pack.zip",
+  "sha256": "8ec28be8fe8c27ad3e8b08a0984527c6955f676b629db3d20a173e5d0176aa1b",
+  "candidateSha256": "56a0e28cd489d217c0b84165fad020acb477ae4877f1e9b4542ae04e9ba28342",
+  "controlSha256": "146313de7adb99037c2e81c3d2b5404f87e450512c1f3f5c6615f59ba2d2f724",
+  "disabledPgoParity": [
+    {
+      "pack": "coach2-search-jobs.tsv",
+      "rows": 37,
+      "byteIdentical": true,
+      "outputSha256": "ff524b44a0ef7a3a72fc71abc697eaf85fe1814e88d9680439671d602f8297ff"
+    },
+    {
+      "pack": "coach2-clock-jobs.tsv",
+      "rows": 815,
+      "byteIdentical": true,
+      "outputSha256": "d27e30b3f9858e91cc5002bda83de2b2643bc58ac3685a0fd47494826f84ad13"
+    },
+    {
+      "pack": "coach2-vclock-jobs.tsv",
+      "rows": 280,
+      "byteIdentical": true,
+      "outputSha256": "b4faa503fa19ea786a1384ca5dd0384ec092308c6d2b512175701aa652e540e1"
+    }
+  ],
+  "smoke": {
+    "games": 20,
+    "tc": "10+0.1",
+    "concurrency": 4,
+    "hashMB": 16,
+    "candidate": "Coach3.2-G2-on-RC",
+    "baseline": "Coach3.1-RC",
+    "candidateWDL": {
+      "wins": 7,
+      "draws": 3,
+      "losses": 10
+    },
+    "candidateScorePercent": 42.5,
+    "pairedStarts": 10,
+    "pentanomial": [
+      1,
+      3,
+      5,
+      0,
+      1
+    ],
+    "timeLosses": 0,
+    "crashes": 0,
+    "illegalMoves": 0,
+    "seconds": 124.312229,
+    "fastchessSha256": "a7aa6762058e1f699809e9f3d1a35b609e90dbb2c3dde32d99099d641780eb9b",
+    "bookSha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+    "pentanomialLines": [
+      "Ptnml(0-2): [0, 0, 1, 0, 1], WL/DD Ratio: inf",
+      "Ptnml(0-2): [0, 1, 2, 0, 1], WL/DD Ratio: inf",
+      "Ptnml(0-2): [0, 2, 2, 0, 1], WL/DD Ratio: inf",
+      "Ptnml(0-2): [1, 3, 3, 0, 1], WL/DD Ratio: inf",
+      "Ptnml(0-2): [1, 3, 5, 0, 1], WL/DD Ratio: inf"
+    ],
+    "interpretation": "Startup/completion smoke only, not a 1,500-game result or strength acceptance."
+  }
+}
