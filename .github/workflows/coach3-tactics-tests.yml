@@ -1,0 +1,24 @@
+name: Tactical benchmark parser tests
+on:
+  push:
+    branches: [codex/coach3-tactics-bench]
+    paths:
+      - tools/coach3_tactics_test.py
+      - .github/workflows/coach3-tactics-tests.yml
+permissions:
+  contents: read
+jobs:
+  parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python -m compileall -q tools/coach3_tactics
+          python tools/coach3_tactics_test.py
