@@ -11,3 +11,4 @@ trainer/overnight/
 trainer/windows/OVERNIGHT-RESULTS.txt
 engines/
 pack/calibration/
+ks-merge/__pycache__/
