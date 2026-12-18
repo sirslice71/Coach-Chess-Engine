@@ -104,7 +104,7 @@ fn handshake_options_and_ready_are_standard_uci() {
     let mut engine = Engine::new();
     engine.send("uci");
     let lines = engine.until("uciok");
-    assert!(lines.iter().any(|l| l == "id name Coach 3.0.0"));
+    assert!(lines.iter().any(|l| l == "id name Coach 3.1.0"));
     assert!(lines.iter().any(|l| l == "id author Sir Slice"));
     assert!(lines
         .iter()
