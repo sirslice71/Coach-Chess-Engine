@@ -1065,3 +1065,7 @@ Received 2026-12-18 in checkpoint 15 (reference only; nothing from it was run he
 - KingSafety on, 20 king-attack positions at depths 1 to 12: largest eval swing 186 cp, best move differs at depth 12 in 6 of 20, term colour-symmetric in all 29,046 flipped pairs. Judged by Stockfish: a large gain in ks02 (finds the Bxh7+ sacrifice, +560 cp), two losses to keep as tuning targets, ks06 (Nxd5 for Bxd5, -130 cp) and ks13 (castles for Nc3, -80 cp).
 - Speed: about 10% fewer nodes per second with KS on.
 - 100-game 10+0.1 smoke (KS build without corrhist, not PGO): 0 time losses, illegal moves, crashes or stalls; 56.5%, not strength evidence. Not done by Muse: the PGO v3 build and a corrhist plus KS smoke; the user's KS pack covers both.
+
+## King Safety Pack At 10+0.1 (User's PC): PASS
+
+The user ran the coach3-ks-pack (CI run 50181314430) on 2026-12-18: coach3-ks (KingSafety=true) vs coach3 (KingSafety=false), 10+0.1, 1,500 games, Hash 16, 8moves_v3.pgn. Result 592 wins, 495 losses, 413 draws, **53.23%**, Elo +22.50 +/- 14.90, nElo +26.65 +/- 17.58, LOS 99.85%, pentanomial [83, 127, 265, 160, 115]. This passes the >50% rule and is the first 3.1 candidate to pass. KingSafety stays off by default and outside codex/coach-3.0 and v3.0.0 until the user approves 3.1 integration. Recommended before integration: the 60+0.6 confirmation already in the same pack (RUN_KS_PACK_60s.cmd), because TimeManagerV2 passed nothing at long clocks after a near miss at short ones and KingSafety costs about 10% speed.
