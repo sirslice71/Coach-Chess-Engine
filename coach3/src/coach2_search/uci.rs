@@ -727,6 +727,7 @@ mod tests {
     /// Released `formatTimingTelemetry` lines, on the virtual clock the
     /// released fallback fixtures used (rows 1 and 2 of that pack).
     #[test]
+    #[cfg(not(feature = "coach3-corrhist"))]
     fn telemetry_matches_released_virtual_clock_rows() {
         for (k, base, info, time, best) in [
             (

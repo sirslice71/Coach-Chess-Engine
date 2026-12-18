@@ -1,6 +1,6 @@
 {
   "baseCommit": "a8e16d72ffd8b10d40270cbf922f989484aa385e",
-  "testedCommit": "b6b7797a167aa5738e2e2306f2efa4720a4fd265",
+  "testedCommit": "655af3c98719c7b10204dfb2095442bec8ce197e",
   "workflowRun": 50185079878,
   "rows": [
     {
@@ -575,5 +575,6 @@
     "on": "8904c312551c12a97314f1dc92b51bca9a9865778dd56b33a00530acf1e94bed",
     "pgoOff": "a9782a603c08d858af31907b1020d0a92a7b8ccbd15d47c7d2589d3d5304833d",
     "pgoOn": "dc9f1da54a690cc4630f0090d827fde7c2a375ed33a371305785373f85036e8c"
-  }
+  },
+  "provenanceNote": "Candidate source is 655af3c; workflowRun 50185079878 is the original full-weight diagnostic, not a new execution at that commit."
 }
