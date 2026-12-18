@@ -32,6 +32,11 @@ path = "src/bin/coach4-nnue-check.rs"
 required-features = ["coach4-nnue"]
 
 [[bin]]
+name = "coach4-nnue-bench"
+path = "src/bin/coach4-nnue-bench.rs"
+required-features = ["coach4-nnue"]
+
+[[bin]]
 name = "coach2-uci"
 path = "src/bin/coach2-uci.rs"
 required-features = ["coach2-search"]

@@ -26,10 +26,17 @@ references. --parity builds the plain Coach 2 port instead (target/pgo-*),
 which CI checks against every strict parity gate. --corrhist is still accepted
 and means the default.
 
+--nnue PATH builds the Coach 4.0 NNUE match engine instead: the net file
+(bullet's quantised.bin) is built into coach2-uci (feature
+coach4-nnue-embed, EvalFile default <embedded>), so the UCI training run
+profiles the net's code too. Stages use target/pgo-nnue-*, and the record
+keeps the net's SHA-256. `setoption name EvalFile value none` in the built
+engine goes back to the hand-written evaluation.
+
 Needs the llvm-profdata that matches rustc: `rustup component add llvm-tools-preview`
 (or set LLVM_PROFDATA).
 
-Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--parity] [--depth N]
+Usage: python scripts/build_pgo.py [--cpu x86-64-v2|x86-64-v3|native] [--pext] [--parity] [--nnue PATH] [--depth N]
 """
 from __future__ import annotations
 
@@ -73,8 +80,8 @@ def target_root() -> Path:
     return Path(base) if Path(base).is_absolute() else ROOT / base
 
 
-def build(target_dir: Path, rustflags: str, features: str) -> dict[str, Path]:
-    env = {**os.environ, "RUSTFLAGS": (os.environ.get("RUSTFLAGS", "") + " " + rustflags).strip()}
+def build(target_dir: Path, rustflags: str, features: str, extra_env: dict[str, str] | None = None) -> dict[str, Path]:
+    env = {**os.environ, "RUSTFLAGS": (os.environ.get("RUSTFLAGS", "") + " " + rustflags).strip(), **(extra_env or {})}
     command = ["cargo", "build", "--release", "--locked", "--features", features, "--target-dir", str(target_dir)]
     for name in BINS:
         command += ["--bin", name]
@@ -110,6 +117,8 @@ def main() -> int:
                         help="build the plain Coach 2 port for the parity gates (no correction history)")
     parser.add_argument("--corrhist", action="store_true",
                         help="the match engine with correction history (the default)")
+    parser.add_argument("--nnue", metavar="PATH",
+                        help="build the Coach 4.0 NNUE engine with this quantised.bin built in")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
@@ -119,25 +128,37 @@ def main() -> int:
     corrhist = not args.parity
     if args.parity and args.corrhist:
         parser.error("--parity and --corrhist cannot be combined")
+    if args.parity and args.nnue:
+        parser.error("--parity and --nnue cannot be combined")
     features = ("coach3-corrhist" if corrhist else "coach2-search") + (",pext" if args.pext else "")
     stem = "pgo-corrhist" if corrhist else "pgo"
+    extra_env: dict[str, str] = {}
+    net_record = None
+    if args.nnue:
+        net = Path(args.nnue).resolve()
+        if not net.is_file():
+            parser.error(f"--nnue: {net} not found")
+        features += ",coach4-nnue-embed"
+        stem = "pgo-nnue"
+        extra_env["COACH4_EVALFILE"] = str(net)
+        net_record = {"path": str(net), "sha256": hashlib.sha256(net.read_bytes()).hexdigest()}
     tool = profdata_tool()
     base = target_root()
     raw_dir = base / f"{stem}-profiles"
     shutil.rmtree(raw_dir, ignore_errors=True)
     raw_dir.mkdir(parents=True)
     cpu = f"-C target-cpu={args.cpu}"
-    instrumented = build(base / f"{stem}-generate", f"-C profile-generate={raw_dir} {cpu}", features)
+    instrumented = build(base / f"{stem}-generate", f"-C profile-generate={raw_dir} {cpu}", features, extra_env)
     train(instrumented, args.depth)
     raw = sorted(raw_dir.glob("*.profraw"))
     if not raw:
         sys.exit("training wrote no profiles")
     merged = base / f"{stem}-merged.profdata"
     run([tool, "merge", "-o", str(merged), *map(str, raw)])
-    final = build(base / f"{stem}-use", f"-C profile-use={merged} {cpu}", features)
+    final = build(base / f"{stem}-use", f"-C profile-use={merged} {cpu}", features, extra_env)
     record = {
         "cpu": args.cpu, "pext": args.pext, "features": features, "trainingDepth": args.depth,
-        "profiles": len(raw),
+        "profiles": len(raw), "net": net_record,
         "binaries": {name: {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
                      for name, path in final.items()},
     }

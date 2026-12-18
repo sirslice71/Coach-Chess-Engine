@@ -46,6 +46,9 @@ pub struct Network {
     /// `[2 * hidden]`: side to move's half first.
     output_weights: Vec<i16>,
     output_bias: i16,
+    /// Every output weight fits `|w| <= 127` (always true for bullet's
+    /// default clipping), so the faster dot product is exact.
+    small_output_weights: bool,
     /// Short label for `info string` lines.
     pub label: String,
 }
@@ -102,12 +105,14 @@ impl Network {
                 "output weights above {MAX_OUTPUT_WEIGHT} are not supported"
             )));
         }
+        let small_output_weights = output_weights.iter().all(|&w| (-127..=127).contains(&w));
         Ok(Self {
             hidden,
             feature_weights,
             feature_bias,
             output_weights,
             output_bias,
+            small_output_weights,
             label: label.to_string(),
         })
     }
@@ -176,8 +181,12 @@ impl Network {
         } else {
             (black, white)
         };
-        let sum =
-            screlu_dot(us, &self.output_weights[..h]) + screlu_dot(them, &self.output_weights[h..]);
+        let dot = if self.small_output_weights {
+            screlu_dot_small
+        } else {
+            screlu_dot
+        };
+        let sum = dot(us, &self.output_weights[..h]) + dot(them, &self.output_weights[h..]);
         let mut output = sum / i64::from(QA);
         output += i64::from(self.output_bias);
         output *= SCALE;
@@ -193,6 +202,9 @@ impl Network {
     }
 }
 
+/// One piece on one square (a1 = 0), as `push_update` takes it.
+pub type Feature = (Color, Piece, usize);
+
 /// `[White's view, Black's view]` feature indices of one piece.
 #[inline]
 pub fn features(color: Color, piece: Piece, square: usize) -> [usize; 2] {
@@ -203,6 +215,43 @@ pub fn features(color: Color, piece: Piece, square: usize) -> [usize; 2] {
         (384, 0)
     };
     [own_white + pt + square, own_black + pt + (square ^ 56)]
+}
+
+// The fused updates take each slice as its own argument, so the compiler
+// knows they do not overlap and vectorises the loop (16 lanes with AVX2).
+#[inline]
+fn update_1_1(out: &mut [i16], prev: &[i16], s0: &[i16], a0: &[i16]) {
+    let n = out.len();
+    let (prev, s0, a0) = (&prev[..n], &s0[..n], &a0[..n]);
+    for i in 0..n {
+        out[i] = prev[i].wrapping_sub(s0[i]).wrapping_add(a0[i]);
+    }
+}
+
+#[inline]
+fn update_2_1(out: &mut [i16], prev: &[i16], s0: &[i16], s1: &[i16], a0: &[i16]) {
+    let n = out.len();
+    let (prev, s0, s1, a0) = (&prev[..n], &s0[..n], &s1[..n], &a0[..n]);
+    for i in 0..n {
+        out[i] = prev[i]
+            .wrapping_sub(s0[i])
+            .wrapping_sub(s1[i])
+            .wrapping_add(a0[i]);
+    }
+}
+
+#[inline]
+fn update_2_2(out: &mut [i16], prev: &[i16], subs: [&[i16]; 2], adds: [&[i16]; 2]) {
+    let n = out.len();
+    let (prev, s0, s1) = (&prev[..n], &subs[0][..n], &subs[1][..n]);
+    let (a0, a1) = (&adds[0][..n], &adds[1][..n]);
+    for i in 0..n {
+        out[i] = prev[i]
+            .wrapping_sub(s0[i])
+            .wrapping_sub(s1[i])
+            .wrapping_add(a0[i])
+            .wrapping_add(a1[i]);
+    }
 }
 
 #[inline]
@@ -245,12 +294,35 @@ fn screlu_dot(acc: &[i16], weights: &[i16]) -> i64 {
     total
 }
 
+/// Same value as `screlu_dot` when every `|w| <= 127`, written so the
+/// compiler can use 16-bit multiplies with 32-bit pair sums (`pmaddwd` on
+/// x86, 16 lanes with AVX2) instead of widening every term.
+/// `clamp(x) * w` fits an i16 (255 * 127 = 32385); each product with
+/// `clamp(x)` is at most 255^2 * 127, so a block of 128 terms stays under
+/// 2^31 and blocks are added as i64.
+#[inline]
+fn screlu_dot_small(acc: &[i16], weights: &[i16]) -> i64 {
+    let mut total: i64 = 0;
+    for (a, w) in acc.chunks(128).zip(weights.chunks(128)) {
+        let mut block: i32 = 0;
+        for (&x, &wt) in a.iter().zip(w) {
+            let y = x.clamp(0, QA as i16);
+            block += i32::from(y.wrapping_mul(wt)) * i32::from(y);
+        }
+        total += i64::from(block);
+    }
+    total
+}
+
 /// The accumulator pairs kept along a game/search line, one per position on
 /// the board's state stack.
 #[derive(Clone, Debug)]
 pub struct NnueStack {
     pub net: Arc<Network>,
+    /// Pairs `0..used` are live. The buffer only grows, so a push writes
+    /// into memory that is already there instead of clearing it first.
     acc: Vec<i16>,
+    used: usize,
 }
 
 impl NnueStack {
@@ -258,51 +330,91 @@ impl NnueStack {
         Self {
             net,
             acc: Vec::new(),
+            used: 0,
         }
     }
 
     fn width(&self) -> usize {
-        2 * self.net.hidden()
+        2 * self.net.hidden
     }
 
     pub fn len(&self) -> usize {
-        self.acc.len() / self.width()
+        self.used
     }
 
     pub fn is_empty(&self) -> bool {
-        self.acc.is_empty()
+        self.used == 0
     }
 
     pub fn clear(&mut self) {
-        self.acc.clear();
+        self.used = 0;
     }
 
-    /// Appends a freshly computed pair for `board`.
+    /// Makes room for one more pair and returns its start.
+    fn grow(&mut self) -> usize {
+        let w = self.width();
+        let start = self.used * w;
+        if self.acc.len() < start + w {
+            // Room for 64 more plies at a time.
+            self.acc.resize(start + 64 * w, 0);
+        }
+        self.used += 1;
+        start
+    }
+
     pub fn push_refresh(&mut self, board: &Board) {
         let w = self.width();
-        let start = self.acc.len();
-        self.acc.resize(start + w, 0);
+        let start = self.grow();
         let net = Arc::clone(&self.net);
-        net.refresh(board, &mut self.acc[start..]);
+        net.refresh(board, &mut self.acc[start..start + w]);
     }
 
-    /// Appends a copy of the top pair and returns it for updating.
+    pub fn push_update(&mut self, subs: &[Feature], adds: &[Feature]) {
+        let w = self.width();
+        let h = w / 2;
+        let top = self.grow();
+        let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+        let net = &*self.net;
+        for view in 0..2 {
+            let cols = |list: &[Feature]| -> [Option<&[i16]>; 2] {
+                let col = |f: &Feature| net.column(features(f.0, f.1, f.2)[view]);
+                [list.first().map(col), list.get(1).map(col)]
+            };
+            let p = &prev[view * h..(view + 1) * h];
+            let o = &mut out[view * h..(view + 1) * h];
+            match (cols(subs), cols(adds)) {
+                ([Some(s0), None], [Some(a0), None]) => update_1_1(o, p, s0, a0),
+                ([Some(s0), Some(s1)], [Some(a0), None]) => update_2_1(o, p, s0, s1, a0),
+                ([Some(s0), Some(s1)], [Some(a0), Some(a1)]) => {
+                    update_2_2(o, p, [s0, s1], [a0, a1]);
+                }
+                (sub, add) => {
+                    o.copy_from_slice(p);
+                    for c in sub.into_iter().flatten() {
+                        sub_into(o, c);
+                    }
+                    for c in add.into_iter().flatten() {
+                        add_into(o, c);
+                    }
+                }
+            }
+        }
+    }
+
     pub fn push_copy(&mut self) -> (&Network, &mut [i16]) {
         let w = self.width();
-        let start = self.acc.len() - w;
-        self.acc.extend_from_within(start..);
-        let top = start + w;
-        (&self.net, &mut self.acc[top..])
+        let top = self.grow();
+        self.acc.copy_within(top - w..top, top);
+        (&self.net, &mut self.acc[top..top + w])
     }
 
     pub fn pop(&mut self) {
-        let w = self.width();
-        self.acc.truncate(self.acc.len() - w);
+        self.used -= 1;
     }
 
     pub fn top(&self) -> &[i16] {
         let w = self.width();
-        &self.acc[self.acc.len() - w..]
+        &self.acc[(self.used - 1) * w..self.used * w]
     }
 
     pub fn evaluate(&self, stm: Color) -> i32 {
@@ -473,6 +585,47 @@ mod tests {
             }
         }
         assert!(special_moves > 100);
+    }
+
+    #[test]
+    fn fast_output_matches_the_plain_sum() {
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        for hidden in [16, 32, 128, 256, 512, 1024] {
+            for round in 0..200 {
+                let acc: Vec<i16> = (0..hidden)
+                    .map(|i| match round % 4 {
+                        // All at the clamp limits, the worst case for overflow.
+                        0 => {
+                            if i % 2 == 0 {
+                                255
+                            } else {
+                                i16::MAX
+                            }
+                        }
+                        1 => next() as i16,
+                        _ => (next() % 400) as i16 - 100,
+                    })
+                    .collect();
+                let weights: Vec<i16> = (0..hidden)
+                    .map(|_| match round % 3 {
+                        0 => 127,
+                        1 => -127,
+                        _ => (next() % 255) as i16 - 127,
+                    })
+                    .collect();
+                assert_eq!(
+                    screlu_dot_small(&acc, &weights),
+                    screlu_dot(&acc, &weights),
+                    "hidden {hidden} round {round}"
+                );
+            }
+        }
     }
 
     #[test]

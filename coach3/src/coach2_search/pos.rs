@@ -741,7 +741,6 @@ impl Pos {
         let Some(nnue) = self.nnue.as_mut() else {
             return;
         };
-        let (net, acc) = nnue.push_copy();
         let us = if white { Color::White } else { Color::Black };
         let them = !us;
         // Coach2 squares are a8 = 0; the net's are a1 = 0.
@@ -749,18 +748,20 @@ impl Pos {
         let from = mv.from as usize;
         let to = mv.to as usize;
         let mover = cozy_piece(mv.piece);
+        let mut subs = [(us, mover, sq(from)); 2];
+        let mut adds = [(us, mover, sq(to)); 2];
+        let (mut n_sub, mut n_add) = (1, 1);
         if mv.is_promotion() {
-            net.sub(acc, us, mover, sq(from));
-            net.add(acc, us, cozy_piece(mv.promoted), sq(to));
-        } else {
-            net.sub_add(acc, us, mover, sq(from), sq(to));
+            adds[0].1 = cozy_piece(mv.promoted);
         }
         if captured != EMPTY {
-            net.sub(acc, them, cozy_piece(captured), sq(to));
+            subs[1] = (them, cozy_piece(captured), sq(to));
+            n_sub = 2;
         }
         if mv.is_en_passant() {
             let victim = if white { to + 8 } else { to - 8 };
-            net.sub(acc, them, Piece::Pawn, sq(victim));
+            subs[1] = (them, Piece::Pawn, sq(victim));
+            n_sub = 2;
         }
         if mv.is_castle() {
             let (a, b) = if mv.flags & FLAG_CASTLE_KING != 0 {
@@ -768,8 +769,11 @@ impl Pos {
             } else {
                 (from - 4, from - 1)
             };
-            net.sub_add(acc, us, Piece::Rook, sq(a), sq(b));
+            subs[1] = (us, Piece::Rook, sq(a));
+            adds[1] = (us, Piece::Rook, sq(b));
+            (n_sub, n_add) = (2, 2);
         }
+        nnue.push_update(&subs[..n_sub], &adds[..n_add]);
         #[cfg(debug_assertions)]
         {
             let board = &self.stack.last().expect("state").board;

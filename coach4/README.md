@@ -7,6 +7,8 @@ hand-written release; every net is tested against it.
 | --- | --- |
 | `trainer/` | bullet training program for the first net (needs an NVIDIA GPU) |
 | `trainer/windows/` | `.cmd` scripts for Sir's PC, numbered in run order |
+| `pack/` | the 1,500-game pack, NNUE vs v3.0.0: drag a `quantised.bin` onto `RUN_NNUE_PACK_10s.cmd` |
+| `tools/make_test_net.py` | writes a hand-made material-only net for speed and build tests |
 | `bullet-check/` | test tool: makes a net with bullet's own exporter and prints bullet's own integer score, so Coach can be checked against it (no GPU) |
 | `../coach3/src/nnue.rs` | Coach's NNUE inference (feature `coach4-nnue`, off by default) |
 
@@ -17,10 +19,8 @@ QA 255, QB 64, scale 400, the same as bullet's `simple` example.
 
 - **Why this size.** It is the smallest net that is a clear step up from a
   hand-written evaluation, it trains quickly on an RTX 3080, and it is cheap
-  for Coach to run. In a single-thread test here, Coach searched about 3 times
-  as many positions per second with a 256 net as with its hand-written
-  evaluation (random net, so a real net may differ a little). Coach reads the
-  width from the file, so a 512 or 1024 net later needs no code change.
+  for Coach to run (see Speed below). Coach reads the width from the file, so
+  a 512 or 1024 net later needs no code change.
 - **Data.** Leela `test80` January 2024 binpack (Stockfish binpack format,
   ODbL). Positions are skipped if they are before move 8 (ply 16), in check,
   with a score past 10000, or whose best move is a capture or special move
@@ -53,6 +53,47 @@ together.
 - Search keeps its v3.0.0 margins. They were tuned for the hand-written
   evaluation scale, so retuning them for the net is a later step.
 - Without `coach4-nnue` the code is not compiled at all.
+
+## Speed (Dec 18, one thread, x86-64-v3)
+
+Cost per call, on 24,778 positions from random games
+(`coach4-nnue-bench`):
+
+| Work | Time |
+| --- | --- |
+| Hand-written evaluation | about 290 ns |
+| Net output from the kept accumulators | about 80 ns |
+| Net accumulator update, one quiet move | about 36 ns |
+| Net from scratch | about 290 ns |
+
+So a node costs less with the net than with the hand-written evaluation.
+In search, with the hand-made test net from `tools/make_test_net.py`
+(realistic score sizes), the PGO match build searched 803k positions per
+second against 674k with the hand-written evaluation in the same exe.
+
+An earlier note said "about 3 times as fast" with a random net. That was not
+real: random nets give huge or flat scores, which change the search tree
+(far more or far fewer cutoffs), so nodes per second swing from a third to
+double. Only nets with realistic scores give a fair speed figure.
+
+The crate forbids `unsafe` code, so there are no hand-written AVX2
+intrinsics. The hot loops are written so the compiler vectorises them: the
+output uses 16-bit multiplies with 32-bit pair sums (`vpmaddwd`, exact
+because bullet's clipping keeps every output weight within 127), and each
+accumulator update is one fused pass. The x86-64-v3 build (the release
+level) uses AVX2 for both; other CPU levels get the same results more
+slowly. A unit test checks the fast output against the plain sum, including
+the overflow worst case. Allowing `unsafe` for hand-written intrinsics is a
+project decision and would only be worth it for much wider nets.
+
+## Builds
+
+- Match build with a net built in (PGO, like the 3.0 release):
+  `python scripts/build_pgo.py --cpu x86-64-v3 --nnue C:\path\quantised.bin`
+  in `coach3`. The UCI training run then profiles the net's code too, and
+  `target/pgo-nnue-build.json` records the net's SHA-256.
+- The pack builds both engines without PGO, the same way, so the only
+  difference between them is the net.
 
 ## What was checked (Dec 18)
 
@@ -97,10 +138,13 @@ together.
    `checkpoints\coach4-768x256-40\quantised.bin` in an engine built with
    `coach4-nnue`, or run `7-build-coach-with-net.cmd checkpoints\coach4-768x256-40`
    for an exe with the net built in.
-6. **Strength test.** Send the `quantised.bin` (or say where it is) and the
-   1,500-game 10+0.1 pack against v3.0.0 can be built like the 3.x packs.
-   Over 50% passes, 48-50% is a near miss (retest at 60+0.6), under 48% is
-   rejected.
+6. **Strength test.** Drag `quantised.bin` onto
+   `coach4\pack\RUN_NNUE_PACK_10s.cmd`. It builds Coach with the net support
+   and Coach v3.0.0 (from the tag) the same way, checks the net loads, then
+   plays 1,500 games at 10+0.1, 4 at once, with fastchess and 8moves_v3 like
+   the 3.x packs. Over 50% passes, 48-50% is a near miss (run
+   `RUN_NNUE_PACK_60s.cmd` the same way), under 48% is rejected. A stopped
+   run resumes when you run it again with the same net.
 
 ## After the first net
 

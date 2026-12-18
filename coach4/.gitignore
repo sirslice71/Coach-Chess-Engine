@@ -2,3 +2,6 @@ target/
 checkpoints/
 checkpoints-smoke/
 *.exe
+pack/build/
+pack/matches/
+pack/LAST_NET.txt
