@@ -1,0 +1,22 @@
+{
+  "status": "PENDING; not waived",
+  "sourceReceipt": "coach3/evidence/muse-reference-lab3-20261216.json",
+  "files": [
+    {
+      "path": "05/draw_depth.tsv",
+      "bytes": 982,
+      "sha256": "28c42b20ed0dc550ebeaad4480c2a78b1e37227756d3d9220c5f4514939efac8"
+    },
+    {
+      "path": "05/lab05_jobs.tsv",
+      "bytes": 16615,
+      "sha256": "bae5e41e65fef9042d7a21b939b7a842515606158ffec32ad1f4dcd530961834"
+    },
+    {
+      "path": "05/search_default.tsv",
+      "bytes": 872,
+      "sha256": "052e5e04e6effe13180ce8d81b0263395324e72e1b524623f3a3083c4c42726f"
+    }
+  ],
+  "scope": "Exact old Muse checks; full current 37/815/280/327 and RC57 already passed. No new games needed."
+}

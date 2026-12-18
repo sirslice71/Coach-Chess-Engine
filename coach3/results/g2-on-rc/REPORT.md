@@ -26,7 +26,7 @@ Four guard tests cover raw +/-1500 inclusive boundaries and extremes, non-pawn m
 | complete virtual UCI command stream | 327 | byte-identical |
 | RC 37 + 20 STS, requested depth 10, Hash16 | 57 | complete UCI output byte-identical |
 
-Exact file names/input/output SHA-256 are in disabled-parity.json. These are the complete current RC files, not an assertion that an unidentified older shorthand 110/37/16/18 was executed. The smaller named sets were requested for clarification; no set was invented or relabelled.
+Exact file names/input/output SHA-256 are in disabled-parity.json. These are the complete current RC files, not an assertion that an unidentified older shorthand 110/37/16/18 was executed. The historical Muse checkpoint-3 receipt identifies 05/lab05_jobs.tsv (110 rows; SHA-256 bae5e41e65fef9042d7a21b939b7a842515606158ffec32ad1f4dcd530961834), with 05/search_default.tsv and 05/draw_depth.tsv. Only their hashes are committed in coach3/evidence/muse-reference-lab3-20261216.json. Read-only searches did not find local copies. Those exact older checks remain PENDING until Sir supplies the frozen files/ZIP; no set was invented, relabelled or presumed covered.
 
 An initial harness-only failure (50340166531, before comparison) could not link a transitive dependency using hand-invoked rustc; using Cargo for the external driver fixed it. No engine changes were made to repair that harness.
 
@@ -53,4 +53,4 @@ This tests startup/completion only, NOT strength. No additional smoke reroll and
 
 ## Hold
 
-Sir will run a real pack ONLY if KS passes at 60+0.6. No new default promotion, merge, tag or release. Engine identity stays the frozen RC's base 3.0.0; file labels/commit/hash distinguish this experiment. The separate 3.1 release-prep branch contains no G2 code.
+The pack is built and startup-tested but is NOT fully cleared for real use: the exact older Muse 110/16/18 checks still need their frozen fixtures. Complete those checks before a real run, and Sir will run a real pack ONLY if KS passes at 60+0.6. No new default promotion, merge, tag or release. Engine identity stays the frozen RC's base 3.0.0; file labels/commit/hash distinguish this experiment. The separate 3.1 release-prep branch contains no G2 code.

@@ -10,3 +10,7 @@ Pack CI 50341651910 is green. Artifact coach32-g2-pack contains the two PGO v3 e
 
 Do not start a real pack until Sir's KS60 passes. Do not change RC/main/codex/coach-3.0/v3.0.0 or create a tag/release/merge. Do not resume the historical continuous goal below. The separate release-prep branch contains no G2.
 
+
+## Remaining Fixture Gate
+
+The exact older Muse checkpoint-3 checks remain pending: 05/lab05_jobs.tsv (110 rows), 05/search_default.tsv and 05/draw_depth.tsv. The repository contains their hashes, not their data; local read-only searches did not find them. Sir has been asked for the files/ZIP. Current full packs and RC57 passed, but they are NOT silently relabelled as those sets. Do not call the pack fully cleared or start a real run until those exact checks pass as well as KS60 PASS. Do not rerun the 20-game smoke just to get a better score.
