@@ -1,0 +1,34 @@
+name: Coach 3.2 G2 metadata-only fixture HOLD
+on:
+  push:
+    branches: [codex/coach3.2-g2]
+    paths:
+      - tools/coach32_g2/repack_hold.py
+      - .github/workflows/coach32-g2-repack-hold.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repack-no-games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach32-g2-pack
+          run-id: 50341651910
+          github-token: ${{ github.token }}
+          path: source-pack
+      - run: python tools/coach32_g2/repack_hold.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coach32-g2-pack-held
+          path: held-output/*
+          retention-days: 30
+          if-no-files-found: error
