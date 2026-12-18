@@ -1,0 +1,161 @@
+name: G2 PV-delay candidate diagnostics (no games)
+on:
+  push:
+    branches: [codex/coach3.2-g2-pvdelay]
+    paths: [coach3/src/coach2_search/corrhist.rs, coach3/Cargo.toml, tools/coach32_pvdelay/**, .github/workflows/coach32-pvdelay.yml]
+permissions:
+  contents: read
+concurrency:
+  group: pvdelay-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  RUSTUP_TOOLCHAIN: "1.100.1"
+  RUSTFLAGS: "-C target-cpu=x86-64-v3"
+  CARGO_BUILD_JOBS: "1"
+  RUST_TEST_THREADS: "1"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python -m compileall -q tools/coach32_pvdelay
+          cd coach3
+          cargo fmt --all --check
+          for feature in default corrhist-mateguard-medium corrhist-mateguard-pvdelay; do
+            args=()
+            if [[ "$feature" != default ]]; then args=(--features "$feature"); fi
+            cargo test --release --locked --no-fail-fast "${args[@]}"
+            cargo clippy --locked --all-targets "${args[@]}" -- -D warnings
+          done
+          cd ..
+          python tools/coach32_pvdelay/experiment.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pvdelay-binaries
+          path: pvdelay-binaries/*
+          retention-days: 30
+  parity:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with:
+          ref: dca6839392a6521b7975cacc4c9b3629dd5a624d
+          path: .rc-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python tools/coach32_g2/parity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-disabled-parity
+          path: g2-evidence/*
+          retention-days: 30
+  mates:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: {shard: [0,1,2,3,4,5,6,7,8,9]}
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with: {name: pvdelay-binaries, path: pvdelay-binaries}
+      - run: python tools/coach32_pvdelay/experiment.py mates --index ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-mates-${{ matrix.shard }}
+          path: pvdelay-results/*
+          retention-days: 30
+  corpus:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: {shard: [0,1,2,3]}
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with: {name: pvdelay-binaries, path: pvdelay-binaries}
+      - run: python tools/coach32_pvdelay/experiment.py corpus --index ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-corpus-${{ matrix.shard }}
+          path: pvdelay-results/*
+          retention-days: 30
+  target:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with: {name: pvdelay-binaries, path: pvdelay-binaries}
+      - run: python tools/coach32_pvdelay/experiment.py target
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-target
+          path: pvdelay-results/*
+          retention-days: 30
+  report:
+    needs: [build, parity, mates, corpus, target]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pvdelay-mates-*
+          merge-multiple: true
+          path: pvdelay-results
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pvdelay-corpus-*
+          merge-multiple: true
+          path: pvdelay-results
+      - run: python tools/coach32_pvdelay/experiment.py aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-report
+          path: pvdelay-results/*
+          retention-days: 30

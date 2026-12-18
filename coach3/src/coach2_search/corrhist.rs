@@ -124,8 +124,14 @@ mod tests {
     }
 }
 
-#[cfg(feature = "corrhist-mateguard-medium")]
+#[cfg(all(
+    feature = "corrhist-mateguard-medium",
+    not(feature = "corrhist-mateguard-pvdelay")
+))]
 pub const GUARD_LIMITS: (i32, i32) = (1500, 1500);
+
+#[cfg(feature = "corrhist-mateguard-pvdelay")]
+pub const GUARD_LIMITS: (i32, i32) = (89_936, 1500);
 
 #[cfg(feature = "corrhist-mateguard-medium")]
 fn non_pawn_material_cp(board: &Board) -> i32 {
