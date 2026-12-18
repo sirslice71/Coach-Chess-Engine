@@ -1,0 +1,53 @@
+{
+  "source": "48941b22eec438fd4bf11e441b8d8fe600d2d4c0",
+  "run": 50322041341,
+  "url": "https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50322041341",
+  "variants": [
+    {
+      "variant": "bare",
+      "job": 155227143540,
+      "passed": 146,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "not compiled in bare build"
+    },
+    {
+      "variant": "pawn-only",
+      "job": 155227144133,
+      "passed": 209,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "pass"
+    },
+    {
+      "variant": "plain-parity",
+      "job": 155227144174,
+      "passed": 209,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "pass"
+    },
+    {
+      "variant": "default",
+      "job": 155227144368,
+      "passed": 215,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "pass"
+    }
+  ],
+  "command": "cargo test --release --locked --no-fail-fast [feature arguments]; no test-name filters",
+  "numericalSnapshotChanges": []
+}

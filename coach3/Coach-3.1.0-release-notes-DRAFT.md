@@ -34,6 +34,6 @@ Source: https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/5024744778
 
 ## RC Verification - Pending
 
-- [PENDING] Full unfiltered cargo test, default and off-feature builds, with all changed snapshot expectations listed.
+- PASS: full unfiltered cargo test in default, pawn-only, plain-parity and bare builds; default 215 / pawn-only 209 / plain-parity 209 / bare 146, zero failures. Numerical released snapshots unchanged. Full-suite CI 50322041341; details in results/rc/full-tests.json and results/rc/SNAPSHOT-CHANGES.md.
 - [PENDING] Default PGO x86-64-v3 vs exact KS pack binary: 37-row corpus plus 20 preselected STS positions, depth 10, exact moves/scores/nodes.
 - No tag, release, version promotion or protected-branch changes are authorized by this draft. Version metadata remains at the frozen base until a separately authorized release preparation.

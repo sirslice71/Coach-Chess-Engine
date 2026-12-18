@@ -1,0 +1,67 @@
+name: Coach 3.1 RC PGO pack equivalence
+on:
+  push:
+    branches: [codex/coach3.1-rc]
+    paths:
+      - tools/coach3_rc_compare.py
+      - .github/workflows/coach3-rc-pgo.yml
+      - coach3/reference-inputs/coach31-sts20.json
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-pgo:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUST_TEST_THREADS: "1"
+      CARGO_BUILD_JOBS: "1"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/coach3/target/rc-check
+      RUSTFLAGS: ""
+    steps:
+      - name: Keep canonical line endings
+        shell: pwsh
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach3-ks-pack
+          run-id: 50181314430
+          github-token: ${{ github.token }}
+          path: ks-input
+      - name: Install pinned compiler and independent rules driver
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy --component llvm-tools-preview
+          if ($LASTEXITCODE -ne 0) { throw 'Rust install failed' }
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules-driver install failed' }
+      - name: Existing default verification including dry-run harness guards
+        shell: pwsh
+        run: .\coach3\scripts\verify.ps1
+      - name: Build default PGO x86-64-v3
+        shell: pwsh
+        working-directory: coach3
+        run: |
+          python scripts/build_pgo.py --cpu x86-64-v3
+          if ($LASTEXITCODE -ne 0) { throw 'Default PGO build failed' }
+      - name: Compare all 57 positions at depth 10 with exact original pack and ordinary defaults
+        shell: pwsh
+        run: |
+          python tools/coach3_rc_compare.py
+          if ($LASTEXITCODE -ne 0) { throw 'RC vs original KS pack comparison failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach31-rc-verification
+          path: |
+            rc-evidence/*
+            coach3/target/rc-check/pgo-corrhist-build.json
+          retention-days: 30
+          if-no-files-found: error
