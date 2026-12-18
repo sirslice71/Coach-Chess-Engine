@@ -30,10 +30,22 @@ def build(crate, label):
             and item["target"]["name"] == "coach_engine" for name in item["filenames"] if name.endswith(".rlib")]
     assert len(libs) == 1
     suffix = ".exe" if sys.platform == "win32" else ""
-    virtual = target / ("virtual" + suffix)
-    run(["rustc", "--edition=2021", "-C", "opt-level=3", str(ROOT / "tools/coach32_g2/uci_virtual.rs"),
-         "--extern", "coach_engine=" + str(libs[0]), "-L", "dependency=" + str(target / "release/deps"),
-         "-o", str(virtual)])
+    # Cargo resolves every transitive dependency of the public-API driver.
+    # The engine checkout is not edited or patched for this diagnostic.
+    driver = target / "virtual-driver"
+    (driver / "src").mkdir(parents=True, exist_ok=True)
+    dependency_path = json.dumps(str(crate.resolve()))
+    (driver / "Cargo.toml").write_text(
+        '[package]\nname="coach32-virtual"\nversion="0.1.0"\nedition="2021"\n'
+        '[dependencies]\ncoach-engine={path=' + dependency_path + '}\n'
+        '[profile.release]\nlto="thin"\ncodegen-units=1\n'
+    )
+    (driver / "src/main.rs").write_bytes((ROOT / "tools/coach32_g2/uci_virtual.rs").read_bytes())
+    run(["cargo", "generate-lockfile", "--manifest-path", str(driver / "Cargo.toml")])
+    driver_target = target / "virtual-target"
+    run(["cargo", "build", "--release", "--locked", "--manifest-path", str(driver / "Cargo.toml"),
+         "--target-dir", str(driver_target)])
+    virtual = driver_target / "release" / ("coach32-virtual" + suffix)
     return {"lab": target / "release" / ("coach2-search-lab" + suffix),
             "uci": target / "release" / ("coach2-uci" + suffix), "virtual": virtual}
 
