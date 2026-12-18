@@ -1,0 +1,12 @@
+{
+  "source": "b2cfb0d699876c610138b0ad4c5ea65268731632",
+  "run": 50244031557,
+  "zip": "coach3-mateguard-pack.zip",
+  "sha256": "4fc94f43681c64832e98ea26e669bd97f5bed91c0e233ada1d5179181d8d4bc4",
+  "candidateSha256": "879fd368e452cbc676bf215b60729645483335206e786fce79a85efc10d242de",
+  "controlSha256": "a267103d6e24d897752f3880c779f33ca82c9ab849a8f510afc99c9382b35e67",
+  "candidateSource": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+  "controlSource": "c9578b6a66c74c3d269db01d9be2b978589b0379",
+  "artifactId": 17204195403,
+  "evidenceArtifactId": 17203317024
+}

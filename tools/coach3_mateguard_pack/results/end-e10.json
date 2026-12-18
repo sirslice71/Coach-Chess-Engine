@@ -1,0 +1,57 @@
+{
+  "candidateSource": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+  "fen": "3k1b2/6p1/pp6/r2p4/6b1/8/1K6/8 w - - 0 36",
+  "pieces": 9,
+  "stockfishRelease": "sf_19",
+  "stockfish": {
+    "name": "Stockfish 19",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "archiveSha256": "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f",
+  "exeSha256": "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19",
+  "threads": 1,
+  "hashMB": 64,
+  "syzygyPath": "",
+  "depth": 30,
+  "scoreWhiteCp": null,
+  "mateWhite": -9,
+  "nodes": 144611,
+  "pvUci": [
+    "b2c1",
+    "f8c5",
+    "c1d2",
+    "g7g5",
+    "d2c3",
+    "g4f5",
+    "c3d2",
+    "g5g4",
+    "d2c3",
+    "g4g3",
+    "c3b3",
+    "a5a3",
+    "b3b2",
+    "g3g2",
+    "b2c1",
+    "a3a2",
+    "c1d1",
+    "g2g1q"
+  ],
+  "pvSan": "36. Kc1 Bc5 37. Kd2 g5 38. Kc3 Bf5 39. Kd2 g4 40. Kc3 g3 41. Kb3 Ra3+ 42. Kb2 g2 43. Kc1 Ra2 44. Kd1 g1=Q#",
+  "pvTerminalFen": "3k4/8/pp6/2bp1b2/8/8/r7/3K2q1 w - - 0 45",
+  "pvEndsInMate": true,
+  "tablebase": {
+    "pieces": 9,
+    "limit": 7,
+    "eligible": false,
+    "lookedUp": false,
+    "reason": "Position has 9 pieces, above the requested 7-piece limit; no query sent."
+  },
+  "coachScoresWhiteCp": {
+    "pawn": -2129,
+    "g2": -2716
+  },
+  "comparison": {
+    "closest": null,
+    "plainWords": "Stockfish finds forced mate, so neither finite centipawn number has a meaningful numerical distance to it. G2 describes a more severe loss, but this is not a numerical closeness verdict."
+  }
+}

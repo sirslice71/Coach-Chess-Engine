@@ -1,0 +1,36 @@
+{
+  "games": 20,
+  "tc": "10+0.1",
+  "concurrency": 4,
+  "hashMB": 16,
+  "candidate": "Coach3-G2",
+  "baseline": "Coach3-pawn-v3.0.0",
+  "candidateWDL": {
+    "wins": 7,
+    "draws": 6,
+    "losses": 7
+  },
+  "candidateScorePercent": 50,
+  "pairedStarts": 10,
+  "pentanomial": [
+    0,
+    4,
+    4,
+    0,
+    2
+  ],
+  "timeLosses": 0,
+  "crashes": 0,
+  "illegalMoves": 0,
+  "seconds": 104.07779099999999,
+  "fastchessSha256": "a7aa6762058e1f699809e9f3d1a35b609e90dbb2c3dde32d99099d641780eb9b",
+  "bookSha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+  "pentanomialLines": [
+    "Ptnml(0-2): [0, 1, 1, 0, 0], WL/DD Ratio: inf",
+    "Ptnml(0-2): [0, 1, 2, 0, 0], WL/DD Ratio: 1.00",
+    "Ptnml(0-2): [0, 2, 4, 0, 0], WL/DD Ratio: 3.00",
+    "Ptnml(0-2): [0, 3, 4, 0, 0], WL/DD Ratio: 3.00",
+    "Ptnml(0-2): [0, 4, 4, 0, 2], WL/DD Ratio: 3.00"
+  ],
+  "interpretation": "Startup/completion smoke only, not a 1,500-game result or strength acceptance."
+}
