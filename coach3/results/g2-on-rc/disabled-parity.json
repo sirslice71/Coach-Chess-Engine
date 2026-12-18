@@ -1,0 +1,45 @@
+{
+  "source": "ed7e78b1560132a657e3a4be61fca751cc93a716",
+  "rcBase": "dca6839392a6521b7975cacc4c9b3629dd5a624d",
+  "feature": "corrhist-mateguard-medium OFF",
+  "packs": [
+    {
+      "pack": "coach2-search-jobs.tsv",
+      "rows": 37,
+      "byteIdentical": true,
+      "inputSha256": "49605614489e58951f4c0ad9fd7d1a19c3210f85c574a8d3ee9452ca30352373",
+      "outputSha256": "ff524b44a0ef7a3a72fc71abc697eaf85fe1814e88d9680439671d602f8297ff"
+    },
+    {
+      "pack": "coach2-clock-jobs.tsv",
+      "rows": 815,
+      "byteIdentical": true,
+      "inputSha256": "02d467980d17a0b6d30263bfe834b5aab635b4b28b2d0971f9d441e0b219e6ea",
+      "outputSha256": "d27e30b3f9858e91cc5002bda83de2b2643bc58ac3685a0fd47494826f84ad13"
+    },
+    {
+      "pack": "coach2-vclock-jobs.tsv",
+      "rows": 280,
+      "byteIdentical": true,
+      "inputSha256": "d3e2b755f9e785bb10cd2a470d55f073042f03bd427b1e7a29bbff588561ec90",
+      "outputSha256": "b4faa503fa19ea786a1384ca5dd0384ec092308c6d2b512175701aa652e540e1"
+    },
+    {
+      "pack": "coach2-uci-script.tsv",
+      "commands": 327,
+      "byteIdentical": true,
+      "inputSha256": "4ecc2a5d890930b2919243d6e350dc3fb6b335c8426ba271030b5dd2992052e6",
+      "outputSha256": "ec95122ba5342a8425c7d7d9f2cf8f6c808ed2ad0b7112d5844f1b8283cfa2c1"
+    },
+    {
+      "pack": "rc57-depth10",
+      "rows": 57,
+      "byteIdentical": true,
+      "inputSha256": "1334e3b1ec5a6bf8f16b22b9fc5c6e233e10d01bba27cd100e1287888db8cbfa",
+      "outputSha256": "dc57166bfcab95bda6a38632e6725f6704c1d7ed4579e8dee57b0af9afba2666"
+    }
+  ],
+  "clockPolicy": "UCI virtual driver: base0ms + nodes*0.1ms; no wall-clock normalization",
+  "run": 50340583601,
+  "harnessNote": "First attempt 50340166531 failed linking the external driver before comparison; Cargo-based driver fixed it without engine edits."
+}

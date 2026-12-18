@@ -1,0 +1,62 @@
+name: Coach 3.2 G2 PGO match pack and 20-game smoke
+on:
+  push:
+    branches: [codex/coach3.2-g2]
+    paths:
+      - tools/coach32_g2/build_pack.py
+      - tools/coach32_g2/pins.json
+      - tools/coach32_g2/run_g32_pack.ps1
+      - tools/coach32_g2/RUN_G32_G2_PACK_*.cmd
+      - .github/workflows/coach32-g2-pack.yml
+permissions:
+  contents: read
+jobs:
+  build-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+      RUSTFLAGS: ""
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: dca6839392a6521b7975cacc4c9b3629dd5a624d
+          path: .rc-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Pinned tools and syntax checks
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
+          if ($LASTEXITCODE -ne 0) { throw 'Rust install failed' }
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules install failed' }
+          python -m compileall -q tools/coach32_g2
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax failed' }
+          $tokens=$null; $errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $pwd 'tools/coach32_g2/run_g32_pack.ps1'),[ref]$tokens,[ref]$errors) | Out-Null
+          if ($errors.Count) { throw ($errors | Out-String) }
+      - name: Both PGO engines disabled parity and exactly 20 smoke games
+        shell: pwsh
+        run: |
+          python tools/coach32_g2/build_pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'PGO pack/parity/smoke failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach32-g2-pack
+          path: |
+            g32-pack-output/coach32-g2-pack.zip
+            g32-pack-output/smoke/*
+            g32-pack-output/*-BUILD.json
+          retention-days: 30
+          if-no-files-found: error

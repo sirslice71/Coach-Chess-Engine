@@ -1,0 +1,34 @@
+{
+  "source": "e8d50073c4f57a50fe05fe0172d1777bb70809b2",
+  "run": 50338989776,
+  "variants": [
+    {
+      "variant": "full-suite (plain-parity)",
+      "job": 155286182293,
+      "passed": 209,
+      "failed": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass"
+    },
+    {
+      "variant": "full-suite (guard)",
+      "job": 155286182659,
+      "passed": 219,
+      "failed": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass"
+    },
+    {
+      "variant": "full-suite (default)",
+      "job": 155286182773,
+      "passed": 215,
+      "failed": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass"
+    }
+  ],
+  "numericalSnapshotChanges": []
+}
