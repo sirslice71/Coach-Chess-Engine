@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/coach3-nonpawn-mates.yml
       - tools/coach3_nonpawn_followup.py
+      - tools/coach3_nonpawn_half_pack.py
       - coach3/src/coach2_search/corrhist.rs
       - coach3/src/coach2_search/search.rs
       - coach3/Cargo.toml
@@ -52,6 +53,7 @@ jobs:
         working-directory: coach3
         run: |
           set -euo pipefail
+          python ../tools/coach3_nonpawn_half_pack.py --check
           cargo test --release --locked --lib --features corrhist-nonpawn-half coach2_search::corrhist
           cargo clippy --all-targets --locked --features corrhist-nonpawn-half -- -D warnings
       - name: Reproduce sentinel and compare independently selected mates
@@ -62,5 +64,37 @@ jobs:
         with:
           name: nonpawn-mate-followup
           path: nonpawn-followup/*
+          retention-days: 30
+          if-no-files-found: error
+
+  pgo-pack:
+    needs: diagnose
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "1"
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTFLAGS: ""
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install pinned PGO toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
+          if ($LASTEXITCODE -ne 0) { throw 'PGO toolchain installation failed' }
+      - name: Build pawn full and half PGO v3 and require exact ordinary-output parity
+        shell: pwsh
+        run: |
+          python tools/coach3_nonpawn_half_pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'Weighted PGO pack or output parity failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nonpawn-weighted-pgo-v3-pack
+          path: nonpawn-half-pack/*
           retention-days: 30
           if-no-files-found: error
