@@ -6,7 +6,7 @@ hand-written release; every net is tested against it.
 | Folder | What it is |
 | --- | --- |
 | `trainer/` | bullet training program (needs an NVIDIA GPU); the width and output rounding are set in `windows/settings.cmd` |
-| `trainer/windows/` | `.cmd` scripts for Sir's PC, numbered in run order |
+| `trainer/windows/` | `.cmd` scripts for Sir's PC, numbered in run order, and `OVERNIGHT.cmd` with `queue.txt` |
 | `pack/` | packs: a net against v3.0.0 (`RUN_NNUE_PACK_*.cmd`) and a new net against the best net so far (`RUN_NET_VS_BEST_*.cmd`) |
 | `tools/make_test_net.py` | writes a hand-made material-only net for speed and build tests |
 | `bullet-check/` | test tool: makes a net with bullet's own exporter and prints bullet's own integer score, so Coach can be checked against it (no GPU) |
@@ -180,6 +180,47 @@ On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
 4. Drag `checkpoints\coach4-768x512-q128-40\quantised.bin` onto
    `coach4\pack\RUN_NET_VS_BEST_10s.cmd`. The first time it asks for the
    best net: give `checkpoints\coach4-768x256-40\quantised.bin`.
+
+### Overnight queue
+
+`trainer\windows\OVERNIGHT.cmd` (double-click) works through
+`trainer\windows\queue.txt` with no questions: for each net it trains,
+checks that Coach is within 2 cp of the rounded net and that `raw.bin`
+matches bullet's float score, then plays the net against the best net so far
+at 10+0.1 with the SPRT. A net that passes becomes the best, so later nets
+face it. Results go to `trainer\windows\OVERNIGHT-RESULTS.txt` (one row per
+net: training minutes, check, rounding gap, games, score, Elo, verdict,
+whether it became the best).
+
+- It keeps the PC awake while it runs and lets it sleep again after.
+- It waits for any running fastchess match to end first, and never writes
+  to `coach4\pack`: its engine, nets, best net and matches are in
+  `trainer\overnight\`. It starts from the newest net that passed a pack
+  in `coach4\pack`, else `pack\BEST_NET.txt`, else the first net.
+- Run it again after a stop: finished nets are skipped, training resumes
+  from the newest checkpoint and a match resumes where it stopped.
+- `OVERNIGHT.cmd check` builds everything and checks the setup without
+  starting. `SCHEDULE_OVERNIGHT.cmd 23:00` starts it once at 23:00 (the PC
+  must be on and signed in).
+- `stop_new_after 07:00` in `queue.txt`: no new net starts after 07:00.
+
+Default queue: two 512 nets of 160 superbatches (WDL 0.3 and 0.5), then a
+1024 net of 80 superbatches. Training takes about 1.5 hours each (from 23
+minutes for 40 superbatches at 512; the 1024 time is an estimate). A match
+that the SPRT decides early takes 15 to 40 minutes; one that runs to its
+1,000-game limit about 2 hours at 4 games at once. So about 6 hours in a
+typical night and up to about 10.
+
+**Longer runs on one data file.** More superbatches read the same file more
+times (40 superbatches is roughly one pass over the January file; 160 about
+four, an estimate). That still helps, with smaller gains each pass; a second
+month helps more.
+
+**A second Leela month.** Unpack it next to the first in `G:\nnue-data`,
+then add a net line whose data is both files joined with `+` (an example is
+in `queue.txt`). The trainer reads them one after the other each pass and
+mixes positions within a 4 GB buffer; no separate mixing step is needed.
+Add the new file's name and SHA-256 to the release credits.
 
 ### Net against net
 

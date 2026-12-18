@@ -11,7 +11,7 @@
 //! every rounded output weight at 127 or less (Coach's fast path).
 //!
 //! Usage (from this folder, after `cargo build --release --features cuda`):
-//!   coach4-trainer train  <binpack> [--id NAME] [--superbatches N] [--wdl X]
+//!   coach4-trainer train  <binpack[+binpack...]> [--id NAME] [--superbatches N] [--wdl X]
 //!                         [--lr X] [--threads N] [--out DIR] [--resume DIR --start N]
 //!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
 //!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
@@ -209,7 +209,19 @@ fn train(args: &Args) {
     };
 
     // 4096 MB shuffle buffer: about 128 million positions mixed at a time.
-    let loader = loader::SfBinpackLoader::new(data, 4096, threads, filter);
+    // Several files joined with '+' are read one after the other each pass.
+    let files: Vec<&str> = data
+        .split('+')
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .collect();
+    for file in &files {
+        assert!(
+            std::path::Path::new(file).is_file(),
+            "data file not found: {file}"
+        );
+    }
+    let loader = loader::SfBinpackLoader::new_concat_multiple(&files, 4096, threads, filter);
     trainer.run(&schedule, &settings, &loader);
 }
 

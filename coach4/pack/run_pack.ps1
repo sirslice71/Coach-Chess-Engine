@@ -13,6 +13,10 @@ Run: double-click RUN_TM2_PACK_10s.cmd (10+0.1) or RUN_TM2_PACK_60s.cmd
 Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path>  -SkipCheck
          -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"  (stop early once fastchess's
          SPRT decides; Pairs is then the most games it plays)
+         -OutRoot <folder>  (where the match folder goes; default matches\ here)
+         -Unattended  (no questions: resumes a stopped run, skips the clock
+         check, and stops with an error if fastchess or the book is missing)
+Engine paths may be full paths or names of files next to this script.
 
 If fastchess.exe or 8moves_v3.pgn is not found next to this folder or in your
 Desktop, Downloads or Documents folders, the script asks for the path.
@@ -32,13 +36,16 @@ param(
     [string]$FastChess = "",
     [string]$Book = "",
     [switch]$SkipCheck,
-    [string]$Sprt = ""
+    [string]$Sprt = "",
+    [string]$OutRoot = "",
+    [switch]$Unattended
 )
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$cand = Join-Path $here $CandidateExe
-$base = Join-Path $here $BaselineExe
+if ($Unattended) { $SkipCheck = $true }
+$cand = if ([IO.Path]::IsPathRooted($CandidateExe)) { $CandidateExe } else { Join-Path $here $CandidateExe }
+$base = if ([IO.Path]::IsPathRooted($BaselineExe)) { $BaselineExe } else { Join-Path $here $BaselineExe }
 foreach ($exe in @($cand, $base)) {
     if (-not (Test-Path $exe -PathType Leaf)) {
         throw "Missing $exe. Keep this script in the folder with the engines."
@@ -90,6 +97,7 @@ function Resolve-PackFile([string]$given, [string]$name, [string]$what) {
         else { Write-Host "Not found: $given" -ForegroundColor Red }
     }
     if (-not $found) { $found = Find-PackFile $name }
+    if (-not $found -and $Unattended) { throw "Could not find $what ($name)." }
     while (-not $found) {
         $answer = (Read-Host "Where is $what ($name)? Paste its full path").Trim().Trim('"')
         if ($answer -and (Test-Path $answer -PathType Leaf)) { $found = (Resolve-Path $answer).Path }
@@ -116,12 +124,13 @@ function Get-MatchArgs([int]$rounds, [int]$threads, [string]$pgn) {
 }
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
-$out = Join-Path $here "matches\$($Tag)_$tcTag"
+$matchRoot = if ($OutRoot) { $OutRoot } else { Join-Path $here "matches" }
+$out = Join-Path $matchRoot "$($Tag)_$tcTag"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $log = Join-Path $out "match.log"
 $resume = Test-Path (Join-Path $out "config.json")
 
-if ($resume) {
+if ($resume -and -not $Unattended) {
     $ans = Read-Host "A stopped run was found in $out. Resume it? (Y/n)"
     if ($ans -match '^[Nn]') {
         $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
