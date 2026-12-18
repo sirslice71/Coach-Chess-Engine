@@ -434,6 +434,7 @@ impl GoPlan {
                     soft_deadline_ms: Some(start_ms + soft_ms),
                     mate_stop: settings.mate_stop,
                     time_manager_v2: settings.time_manager_v2,
+                    clock_lead_extension: false,
                     root_plateau_early_stop: true,
                     plateau_gate: gate_min_stop_ms.map(|offset| PlateauGate {
                         score_band_cp: Some(PLATEAU_GATE_SCORE_BAND_CP),
@@ -894,5 +895,81 @@ mod time_v2_tests {
         ] {
             assert!(!plan.search(0.0, &settings).unwrap().1.time_manager_v2);
         }
+    }
+}
+
+
+/// Inputs stay in milliseconds; this gate never changes the allocation or hard budget.
+pub fn clock_lead_eligible(white: bool, fullmove: f64, tokens: &[&str]) -> bool {
+    let field = |name: &str| {
+        tokens.iter().position(|t| *t == name).and_then(|i| tokens.get(i + 1))
+            .and_then(|s| js_parse_int(s))
+    };
+    let Some(own) = field(if white { "wtime" } else { "btime" }) else { return false; };
+    let Some(other) = field(if white { "btime" } else { "wtime" }) else { return false; };
+    let winc = field("winc").unwrap_or(0.0);
+    let binc = field("binc").unwrap_or(0.0);
+    fullmove.is_finite() && fullmove >= 13.0
+        && own.is_finite() && other.is_finite()
+        && winc.is_finite() && binc.is_finite() && winc >= 0.0 && binc >= 0.0
+        && own >= 5000.0 && other > 0.0
+        && own - other >= 1000.0_f64.max(0.20 * own)
+}
+
+pub(crate) fn clock_lead_unstable(changed_recently: bool, previous: Option<i32>, score: i32) -> bool {
+    changed_recently || previous.is_some_and(|p| {
+        p.abs() < super::tt::MATE_THRESHOLD && score.abs() < super::tt::MATE_THRESHOLD
+            && p.saturating_sub(score) >= 20
+    })
+}
+
+/// Extend the existing soft span by 25%, never compound or exceed the old hard deadline.
+pub(crate) fn clock_lead_soft(start: f64, soft: f64, hard: f64) -> f64 {
+    let cap = start + (hard - start).max(0.0) * 0.95;
+    soft.max((start + (soft - start).max(0.0) * 1.25).min(cap)).min(hard)
+}
+
+#[cfg(test)]
+mod clock_lead_tests {
+    use super::*;
+    fn eligible(white: bool, full: f64, go: &str) -> bool {
+        clock_lead_eligible(white, full, &go.split_whitespace().collect::<Vec<_>>())
+    }
+    #[test]
+    fn lead_phase_increment_and_low_time_gates() {
+        for inc in [0, 100, 600, 2000] {
+            let go = format!("go wtime 10000 btime 7000 winc {inc} binc {inc}");
+            assert!(!eligible(true, 12.0, &go));
+            assert!(eligible(true, 13.0, &go));
+            assert!(!eligible(false, 13.0, &go));
+        }
+        assert!(eligible(false, 20.0, "go wtime 40000 btime 100000 winc 2000 binc 1000"));
+        for go in [
+            "go wtime 4999 btime 1000 winc 600 binc 600",
+            "go wtime 60000 btime 59000 winc 600 binc 600",
+            "go wtime 60000 btime 0",
+            "go wtime 60000 btime -1",
+            "go wtime 60000",
+            "go wtime 60000 btime 20000 winc -1",
+        ] { assert!(!eligible(true, 20.0, go), "{go}"); }
+        assert!(eligible(true, 13.0, "go wtime 5000 btime 4000"));
+        assert!(eligible(true, 13.0, "go wtime 60000 btime 48000"));
+        assert!(!eligible(true, 13.0, "go wtime 60000 btime 48001"));
+    }
+    #[test]
+    fn instability_and_soft_caps() {
+        assert!(!clock_lead_unstable(false, Some(0), -19));
+        assert!(clock_lead_unstable(false, Some(0), -20));
+        assert!(clock_lead_unstable(true, Some(0), 50));
+        assert!(!clock_lead_unstable(false, Some(90000), 0));
+        for hard in [0.0, 1.0, 50.0, 1000.0, 100000.0] {
+            for fraction in [0.0, 0.33, 0.55, 0.715, 0.95, 1.0] {
+                let old = 17.0 + hard * fraction;
+                let new = clock_lead_soft(17.0, old, 17.0 + hard);
+                assert!(new >= old && new <= 17.0 + hard);
+            }
+        }
+        assert_eq!(clock_lead_soft(0.0, 550.0, 1000.0), 687.5);
+        assert_eq!(clock_lead_soft(0.0, 900.0, 1000.0), 950.0);
     }
 }

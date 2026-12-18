@@ -1,0 +1,43 @@
+name: Clock lead candidate verification
+on:
+  push:
+    branches: [codex/coach3.2-clock-lead]
+    paths: [coach3/src/**, tools/coach32_clocklead/verify.py, tools/coach32_clocklead/parity.py, tools/coach32_clocklead/uci_virtual.rs, .github/workflows/coach32-clocklead-verify.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTFLAGS: "-C target-cpu=x86-64-v3"
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with:
+          ref: 8be187e301062810d0acd5d743971f54d37ff70b
+          path: .rc-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          cd coach3
+          cargo fmt --all
+          python -c "import pathlib,json; [print('CLOCKLEAD_FORMAT '+json.dumps({'path':'coach3/'+p,'content':pathlib.Path(p).read_text()})) for p in ['src/coach2_search/clock.rs','src/coach2_search/search.rs','src/coach2_search/uci.rs']]"
+          cargo test --release --locked --no-fail-fast
+          cargo clippy --all-targets --locked -- -D warnings
+          cd ..
+          python tools/coach32_clocklead/parity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clocklead-verification
+          path: clocklead-evidence/*
+          retention-days: 30

@@ -180,6 +180,7 @@ pub struct Options {
     pub deadline_ms: Option<f64>,
     pub soft_deadline_ms: Option<f64>,
     pub time_manager_v2: bool,
+    pub clock_lead_extension: bool,
     pub mate_stop: bool,
     pub root_plateau_early_stop: bool,
     pub plateau_gate: Option<PlateauGate>,
@@ -249,6 +250,9 @@ pub struct Search {
     deadline: Option<f64>,
     soft_deadline: Option<f64>,
     time_manager_v2: bool,
+    clock_lead_extension: bool,
+    pub clock_lead_extensions: u32,
+    pub clock_lead_final_soft_ms: Option<f64>,
     root_nodes: Vec<(i32, u64)>,
     #[cfg(test)]
     time_v2_trace: Vec<(i32, [f64; 5], u64)>,
@@ -335,6 +339,9 @@ impl Search {
             deadline: None,
             soft_deadline: None,
             time_manager_v2: false,
+            clock_lead_extension: false,
+            clock_lead_extensions: 0,
+            clock_lead_final_soft_ms: None,
             root_nodes: Vec::new(),
             #[cfg(test)]
             time_v2_trace: Vec::new(),
@@ -432,7 +439,7 @@ impl Search {
     fn check_deadline(&self) -> Result<(), Timeout> {
         match self.deadline {
             Some(deadline)
-                if (self.time_manager_v2 || self.stats.nodes & 1023 == 0)
+                if (self.time_manager_v2 || self.clock_lead_extension || self.stats.nodes & 1023 == 0)
                     && self.clock_ms() >= deadline =>
             {
                 Err(Timeout)
@@ -522,6 +529,12 @@ impl Search {
         self.time_manager_v2 = options.time_manager_v2
             && options.deadline_ms.is_some_and(f64::is_finite)
             && options.soft_deadline_ms.is_some_and(f64::is_finite);
+        self.clock_lead_extension = options.clock_lead_extension
+            && options.deadline_ms.is_some_and(f64::is_finite)
+            && options.soft_deadline_ms.is_some_and(f64::is_finite);
+        self.clock_lead_extensions = 0;
+        self.clock_lead_final_soft_ms = None;
+        let mut lead_changed_depth = 0;
         self.root_nodes.clear();
         #[cfg(test)]
         self.time_v2_trace.clear();
@@ -554,6 +567,7 @@ impl Search {
             #[cfg(test)]
             let depth_visits_before = self.stats.nodes + self.stats.leaf_nodes;
             self.partial = None;
+            let mut lead_defer_plateau = false;
             if depth > 1
                 && result.is_some()
                 && self
@@ -621,6 +635,9 @@ impl Search {
             let best_score = iteration.score;
             result = Some(iteration);
             if self.soft_deadline.is_some() && best_key.is_some() {
+                if self.clock_lead_extension && stability_best_key.is_some() && best_key != stability_best_key {
+                    lead_changed_depth = depth;
+                }
                 if best_key == stability_best_key {
                     stability_count += 1;
                 } else {
@@ -681,6 +698,12 @@ impl Search {
                         ));
                     }
                 }
+                let lead_unstable = self.clock_lead_extension && depth >= 3
+                    && super::clock::clock_lead_unstable(
+                        lead_changed_depth > 0 && depth - lead_changed_depth <= 1,
+                        stability_prev_score,
+                        best_score,
+                    );
                 stability_prev_score = Some(best_score);
                 let mut soft = stability_start + stability_base_span * factor;
                 if let Some(deadline) = self.deadline {
@@ -697,6 +720,19 @@ impl Search {
                     } else {
                         soft
                     });
+                }
+                if lead_unstable {
+                    if let (Some(soft), Some(hard)) = (self.soft_deadline, self.deadline) {
+                        let extended = super::clock::clock_lead_soft(stability_start, soft, hard);
+                        if extended > soft {
+                            self.soft_deadline = Some(extended);
+                            self.clock_lead_extensions += 1;
+                            lead_defer_plateau = true;
+                        }
+                    }
+                }
+                if self.clock_lead_extension {
+                    self.clock_lead_final_soft_ms = self.soft_deadline.map(|s| s - stability_start);
                 }
                 self.stability_factor = Some(factor);
             }
@@ -720,7 +756,8 @@ impl Search {
                 if completed_depth >= ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH
                     && previous_plateau_key == best_key
                 {
-                    if self.plateau_gate_allows_stop(options, prev_iter_score, best_score) {
+                    if (!lead_defer_plateau || self.soft_deadline.is_some_and(|soft| self.clock_ms() >= soft))
+                        && self.plateau_gate_allows_stop(options, prev_iter_score, best_score) {
                         stop_reason = "plateau";
                         break;
                     }
@@ -768,6 +805,7 @@ impl Search {
         self.deadline = None;
         self.soft_deadline = None;
         self.time_manager_v2 = false;
+        self.clock_lead_extension = false;
         let elapsed_ms = self.clock_ms() - start_time;
         SearchResult {
             best: result.best,
@@ -1135,7 +1173,7 @@ impl Search {
         // a new table holds, instead of allocating and filling it again.
         let mut spare: Option<(Table, Table)> = None;
         for row in &tied {
-            if self.time_manager_v2 && self.check_deadline().is_err() {
+            if (self.time_manager_v2 || self.clock_lead_extension) && self.check_deadline().is_err() {
                 return result;
             }
             let saved = if isolated {
@@ -2109,5 +2147,23 @@ mod time_manager_v2_tests {
         assert!(search.check_deadline().is_ok());
         search.time_manager_v2 = true;
         assert!(search.check_deadline().is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod clock_lead_search_tests {
+    use super::*;
+    #[test]
+    fn option_on_polls_inside_the_unchanged_hard_deadline() {
+        let mut search = Search::new(Pos::startpos(), 16);
+        search.virtual_clock = Some(VirtualClock { base_ms: 0.0, ms_per_node: 0.5 });
+        let options = Options {
+            deadline_ms: Some(15.0), soft_deadline_ms: Some(5.0),
+            clock_lead_extension: true, ..Options::default()
+        };
+        let result = search.best_move(64, &options);
+        assert!(result.elapsed_ms <= 16.0, "{result:?}");
+        assert_eq!(search.deadline, None);
     }
 }
