@@ -1,0 +1,290 @@
+[
+  {
+    "jobId": 154974596497,
+    "jobName": "benchmark (time, 1)",
+    "mode": "time",
+    "shard": 1,
+    "rows": 752,
+    "wallSeconds": 714.422,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596524,
+    "jobName": "benchmark (time, 2)",
+    "mode": "time",
+    "shard": 2,
+    "rows": 752,
+    "wallSeconds": 714.453,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596533,
+    "jobName": "benchmark (time, 11)",
+    "mode": "time",
+    "shard": 11,
+    "rows": 752,
+    "wallSeconds": 714.719,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596542,
+    "jobName": "benchmark (time, 6)",
+    "mode": "time",
+    "shard": 6,
+    "rows": 752,
+    "wallSeconds": 714.094,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596553,
+    "jobName": "benchmark (time, 14)",
+    "mode": "time",
+    "shard": 14,
+    "rows": 744,
+    "wallSeconds": 707.8750000000001,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596555,
+    "jobName": "benchmark (depth, 0)",
+    "mode": "depth",
+    "shard": 0,
+    "rows": 752,
+    "wallSeconds": 445.65599999999995,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596556,
+    "jobName": "benchmark (time, 12)",
+    "mode": "time",
+    "shard": 12,
+    "rows": 744,
+    "wallSeconds": 709.1870000000001,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596557,
+    "jobName": "benchmark (time, 5)",
+    "mode": "time",
+    "shard": 5,
+    "rows": 752,
+    "wallSeconds": 714.5,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596558,
+    "jobName": "benchmark (time, 8)",
+    "mode": "time",
+    "shard": 8,
+    "rows": 752,
+    "wallSeconds": 715.687,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596565,
+    "jobName": "benchmark (time, 13)",
+    "mode": "time",
+    "shard": 13,
+    "rows": 744,
+    "wallSeconds": 707.7349999999999,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596566,
+    "jobName": "benchmark (time, 7)",
+    "mode": "time",
+    "shard": 7,
+    "rows": 752,
+    "wallSeconds": 714.7660000000001,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596580,
+    "jobName": "benchmark (time, 4)",
+    "mode": "time",
+    "shard": 4,
+    "rows": 752,
+    "wallSeconds": 714.828,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596583,
+    "jobName": "benchmark (time, 15)",
+    "mode": "time",
+    "shard": 15,
+    "rows": 744,
+    "wallSeconds": 706.89,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596607,
+    "jobName": "benchmark (time, 9)",
+    "mode": "time",
+    "shard": 9,
+    "rows": 752,
+    "wallSeconds": 714.921,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596613,
+    "jobName": "benchmark (time, 10)",
+    "mode": "time",
+    "shard": 10,
+    "rows": 752,
+    "wallSeconds": 715.156,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596645,
+    "jobName": "benchmark (time, 0)",
+    "mode": "time",
+    "shard": 0,
+    "rows": 752,
+    "wallSeconds": 715.5,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596701,
+    "jobName": "benchmark (depth, 1)",
+    "mode": "depth",
+    "shard": 1,
+    "rows": 752,
+    "wallSeconds": 315.25,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974596861,
+    "jobName": "benchmark (time, 3)",
+    "mode": "time",
+    "shard": 3,
+    "rows": 752,
+    "wallSeconds": 714.937,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974598861,
+    "jobName": "benchmark (depth, 2)",
+    "mode": "depth",
+    "shard": 2,
+    "rows": 752,
+    "wallSeconds": 420.703,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599042,
+    "jobName": "benchmark (depth, 4)",
+    "mode": "depth",
+    "shard": 4,
+    "rows": 752,
+    "wallSeconds": 565.219,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599047,
+    "jobName": "benchmark (depth, 3)",
+    "mode": "depth",
+    "shard": 3,
+    "rows": 752,
+    "wallSeconds": 353.219,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599056,
+    "jobName": "benchmark (depth, 7)",
+    "mode": "depth",
+    "shard": 7,
+    "rows": 752,
+    "wallSeconds": 359.76599999999996,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599058,
+    "jobName": "benchmark (depth, 6)",
+    "mode": "depth",
+    "shard": 6,
+    "rows": 752,
+    "wallSeconds": 383.125,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599067,
+    "jobName": "benchmark (depth, 8)",
+    "mode": "depth",
+    "shard": 8,
+    "rows": 752,
+    "wallSeconds": 414.42199999999997,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599079,
+    "jobName": "benchmark (depth, 5)",
+    "mode": "depth",
+    "shard": 5,
+    "rows": 752,
+    "wallSeconds": 414.28100000000006,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599196,
+    "jobName": "benchmark (depth, 9)",
+    "mode": "depth",
+    "shard": 9,
+    "rows": 752,
+    "wallSeconds": 375.5,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599249,
+    "jobName": "benchmark (depth, 10)",
+    "mode": "depth",
+    "shard": 10,
+    "rows": 752,
+    "wallSeconds": 248.438,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974599384,
+    "jobName": "benchmark (depth, 11)",
+    "mode": "depth",
+    "shard": 11,
+    "rows": 752,
+    "wallSeconds": 399.89099999999996,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974600933,
+    "jobName": "benchmark (depth, 12)",
+    "mode": "depth",
+    "shard": 12,
+    "rows": 744,
+    "wallSeconds": 388.922,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974601074,
+    "jobName": "benchmark (depth, 13)",
+    "mode": "depth",
+    "shard": 13,
+    "rows": 744,
+    "wallSeconds": 1959.953,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974601091,
+    "jobName": "benchmark (depth, 15)",
+    "mode": "depth",
+    "shard": 15,
+    "rows": 744,
+    "wallSeconds": 297.266,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  },
+  {
+    "jobId": 154974601145,
+    "jobName": "benchmark (depth, 14)",
+    "mode": "depth",
+    "shard": 14,
+    "rows": 744,
+    "wallSeconds": 398.188,
+    "platform": "Windows-2025Server-10.0.26100-SP0"
+  }
+]

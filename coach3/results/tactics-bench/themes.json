@@ -1,0 +1,3378 @@
+[
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 726,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 577,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 588,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 628,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 723,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 778,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 617,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 549,
+    "solved": 43,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 585,
+    "solved": 43,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 709,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 596,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 710,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 675,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 719,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 524,
+    "solved": 29,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 750,
+    "solved": 66,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 588,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 619,
+    "solved": 51,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 703,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 699,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 797,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 650,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 570,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 570,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 710,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 584,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 694,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 707,
+    "solved": 58,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 757,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 553,
+    "solved": 31,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 735,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 581,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 598,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 629,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 734,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 767,
+    "solved": 56,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 643,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 577,
+    "solved": 44,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 593,
+    "solved": 44,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 712,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 618,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 688,
+    "solved": 56,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 706,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 774,
+    "solved": 66,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 569,
+    "solved": 35,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 702,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 560,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 604,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 606,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 749,
+    "solved": 67,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 787,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 645,
+    "solved": 51,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 564,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 584,
+    "solved": 43,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 717,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 519,
+    "solved": 38,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 680,
+    "solved": 56,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 691,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 722,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 550,
+    "solved": 31,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 692,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 550,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 586,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 622,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 754,
+    "solved": 67,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 777,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 635,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 559,
+    "solved": 44,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 584,
+    "solved": 43,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 723,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 509,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 690,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 658,
+    "solved": 56,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 718,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 551,
+    "solved": 31,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 715,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 571,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 589,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 622,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 744,
+    "solved": 66,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 767,
+    "solved": 56,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 643,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 588,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 593,
+    "solved": 44,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 712,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 618,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 668,
+    "solved": 54,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 713,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 754,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 559,
+    "solved": 34,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 750,
+    "solved": 66,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 589,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 609,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 693,
+    "solved": 58,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 706,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 797,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 650,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 573,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 570,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 707,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 587,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 690,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 709,
+    "solved": 58,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 756,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 578,
+    "solved": 34,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 720,
+    "solved": 61,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 587,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 564,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 626,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 720,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 778,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 622,
+    "solved": 48,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 554,
+    "solved": 44,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 584,
+    "solved": 43,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 709,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 585,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 711,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 678,
+    "solved": 58,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 718,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "time",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 533,
+    "solved": 30,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 712,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 592,
+    "solved": 51,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 564,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 642,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 742,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 769,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 592,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 541,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 523,
+    "solved": 36,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 683,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 546,
+    "solved": 40,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 701,
+    "solved": 58,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 682,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 747,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 526,
+    "solved": 28,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 740,
+    "solved": 66,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 564,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 625,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 689,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 692,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 792,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 612,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 579,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 571,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 701,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 551,
+    "solved": 41,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 719,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 712,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 726,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 584,
+    "solved": 34,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 722,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 577,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 575,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 648,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 746,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 774,
+    "solved": 55,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 619,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 513,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 565,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 664,
+    "solved": 55,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 507,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 685,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 725,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 749,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 561,
+    "solved": 31,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 1,
+    "points": 701,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 2,
+    "points": 574,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 3,
+    "points": 572,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 4,
+    "points": 642,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 5,
+    "points": 755,
+    "solved": 67,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 6,
+    "points": 769,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 7,
+    "points": 610,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 8,
+    "points": 531,
+    "solved": 40,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 9,
+    "points": 533,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 10,
+    "points": 696,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 11,
+    "points": 545,
+    "solved": 41,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 12,
+    "points": 681,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 13,
+    "points": 682,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 14,
+    "points": 752,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 0,
+    "themeNumber": 15,
+    "points": 548,
+    "solved": 30,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 701,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 574,
+    "solved": 49,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 572,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 642,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 755,
+    "solved": 67,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 769,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 610,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 531,
+    "solved": 40,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 533,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 696,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 545,
+    "solved": 41,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 681,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 682,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 752,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "G2",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 548,
+    "solved": 30,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 722,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 577,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 575,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 648,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 746,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 774,
+    "solved": 55,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 619,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 513,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 565,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 664,
+    "solved": 55,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 507,
+    "solved": 37,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 685,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 725,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 749,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "NPH",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 561,
+    "solved": 31,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 740,
+    "solved": 66,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 564,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 625,
+    "solved": 50,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 689,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 692,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 792,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 612,
+    "solved": 47,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 579,
+    "solved": 46,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 571,
+    "solved": 45,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 701,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 551,
+    "solved": 41,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 719,
+    "solved": 63,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 712,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 726,
+    "solved": 62,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "KS",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 584,
+    "solved": 34,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 1,
+    "points": 712,
+    "solved": 60,
+    "count": 100,
+    "theme": "STS(v1.0) Undermine",
+    "sourceLabels": [
+      "STS(v1.0) Undermine"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 2,
+    "points": 592,
+    "solved": 51,
+    "count": 100,
+    "theme": "STS(v2.2) Open Files and Diagonals",
+    "sourceLabels": [
+      "STS(v2.2) Open Files and Diagonals"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 3,
+    "points": 564,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+    "sourceLabels": [
+      "STS(v3.0) Knight Outposts/Centralization/Repositioning",
+      "STS(v3.0) Knight Outposts/Repositioning/Centralization"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 4,
+    "points": 642,
+    "solved": 52,
+    "count": 100,
+    "theme": "STS(v4.0) Square Vacancy",
+    "sourceLabels": [
+      "STS(v4.0) Square Vacancy"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 5,
+    "points": 742,
+    "solved": 65,
+    "count": 100,
+    "theme": "STS(v5.0) Bishop vs Knight",
+    "sourceLabels": [
+      "STS(v5.0) Bishop vs Knight"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 6,
+    "points": 769,
+    "solved": 57,
+    "count": 100,
+    "theme": "STS(v6.0) Recapturing",
+    "sourceLabels": [
+      "STS(v6.0) Recapturing"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 7,
+    "points": 592,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v7.0) Offer of Simplification",
+    "sourceLabels": [
+      "STS(v7.0) Offer of Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 8,
+    "points": 541,
+    "solved": 42,
+    "count": 100,
+    "theme": "STS(v8.0) AKPC",
+    "sourceLabels": [
+      "STS(v8.0) AKPC"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 9,
+    "points": 523,
+    "solved": 36,
+    "count": 100,
+    "theme": "STS(v9.0) Advancement of a/b/c pawns",
+    "sourceLabels": [
+      "STS(v9.0) Advancement of a/b/c pawns"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 10,
+    "points": 683,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v10.0) Simplification",
+    "sourceLabels": [
+      "STS(v10.0) Simplification"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 11,
+    "points": 546,
+    "solved": 40,
+    "count": 100,
+    "theme": "STS(v11.0) King Activity",
+    "sourceLabels": [
+      "STS(v11.0) King Activity"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 12,
+    "points": 701,
+    "solved": 58,
+    "count": 100,
+    "theme": "STS(v12.0) Center Control",
+    "sourceLabels": [
+      "STS(v12.0) Center Control"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 13,
+    "points": 682,
+    "solved": 59,
+    "count": 100,
+    "theme": "STS(v13.0) Pawn Play in the Center",
+    "sourceLabels": [
+      "STS(v13.0) Pawn Play in the Center"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 14,
+    "points": 747,
+    "solved": 64,
+    "count": 100,
+    "theme": "STS(v14.0) 7th Rank",
+    "sourceLabels": [
+      "STS(v14.0) 7th Rank"
+    ]
+  },
+  {
+    "suite": "STS",
+    "mode": "depth",
+    "engine": "release",
+    "repeat": 1,
+    "themeNumber": 15,
+    "points": 526,
+    "solved": 28,
+    "count": 100,
+    "theme": "STS(v15.0) AT",
+    "sourceLabels": [
+      "STS(v15.0) AT"
+    ]
+  }
+]

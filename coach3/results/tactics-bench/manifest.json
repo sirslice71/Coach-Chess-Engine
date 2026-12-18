@@ -1,0 +1,239 @@
+{
+  "engines": [
+    {
+      "id": "release",
+      "commit": "c9578b6a66c74c3d269db01d9be2b978589b0379",
+      "feature": "coach3-corrhist",
+      "sha256": "a267103d6e24d897752f3880c779f33ca82c9ab849a8f510afc99c9382b35e67",
+      "source": "https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v3.0.0/Coach-3.0.0.exe",
+      "options": {},
+      "configuredOptions": {
+        "Hash": 16,
+        "OpeningVariety": false,
+        "TimeManagerV2": false
+      },
+      "uciId": {
+        "name": "Coach3 3.0.0 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "threads": 1,
+      "nodesPreflight": {
+        "bestmove": null,
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go nodes 200000",
+          "<< info string This go variant is not supported in the current UCI mode",
+          "<< bestmove 0000"
+        ]
+      },
+      "nodesSupported": false,
+      "depthPreflight": {
+        "bestmove": "e2e4",
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go depth 10",
+          "<< info depth 10 score cp 28 nodes 212664 pv e2e4 b8c6 g1f3 e7e6 d2d4 d7d5 e4e5 g8e7 b1c3 e7f5 f1b5",
+          "<< bestmove e2e4"
+        ]
+      },
+      "depthSupported": true
+    },
+    {
+      "id": "KS",
+      "commit": "bbfcf8405cce16444084eaf9fc1c2ed73fb43300",
+      "feature": "coach3-corrhist,coach3-king-safety",
+      "options": {
+        "KingSafety": true
+      },
+      "sha256": "e7b9f932ae776b40d707620dd5d3a35a55fe5a5e59925b43c9c942cb95ecae7b",
+      "source": "ks-input\\coach3-v3.exe",
+      "configuredOptions": {
+        "Hash": 16,
+        "OpeningVariety": false,
+        "KingSafety": true,
+        "TimeManagerV2": false
+      },
+      "uciId": {
+        "name": "Coach3 3.0.0-dev.1 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "threads": 1,
+      "nodesPreflight": {
+        "bestmove": null,
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go nodes 200000",
+          "<< info string This go variant is not supported in the current UCI mode",
+          "<< bestmove 0000"
+        ]
+      },
+      "nodesSupported": false,
+      "depthPreflight": {
+        "bestmove": "e2e4",
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go depth 10",
+          "<< info depth 10 score cp 36 nodes 239399 pv e2e4 b8c6 b1c3 e7e6 d2d4 g8f6 e4e5 f6d5 c3d5 e6d5",
+          "<< bestmove e2e4"
+        ]
+      },
+      "depthSupported": true
+    },
+    {
+      "id": "NPH",
+      "commit": "655af3c98719c7b10204dfb2095442bec8ce197e",
+      "feature": "corrhist-nonpawn-half",
+      "options": {},
+      "sha256": "4094a756ac1d841019782440f487a5ae5ede180cb0a889ba5ea1077cc969849f",
+      "source": "nph-input\\coach3-half-v3.exe",
+      "configuredOptions": {
+        "Hash": 16,
+        "OpeningVariety": false
+      },
+      "uciId": {
+        "name": "Coach3 3.0.0-dev.1 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "threads": 1,
+      "nodesPreflight": {
+        "bestmove": null,
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go nodes 200000",
+          "<< info string This go variant is not supported in the current UCI mode",
+          "<< bestmove 0000"
+        ]
+      },
+      "nodesSupported": false,
+      "depthPreflight": {
+        "bestmove": "e2e4",
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go depth 10",
+          "<< info depth 10 score cp 22 nodes 258607 pv e2e4 e7e6 d2d4 d7d5 b1c3 d5e4 c3e4",
+          "<< bestmove e2e4"
+        ]
+      },
+      "depthSupported": true
+    },
+    {
+      "id": "G2",
+      "commit": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+      "feature": "corrhist-mateguard-medium",
+      "options": {},
+      "sha256": "879fd368e452cbc676bf215b60729645483335206e786fce79a85efc10d242de",
+      "source": "g2-input\\unpacked\\coach3-g2-v3.exe",
+      "configuredOptions": {
+        "Hash": 16,
+        "OpeningVariety": false,
+        "TimeManagerV2": false
+      },
+      "uciId": {
+        "name": "Coach3 3.0.0 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "threads": 1,
+      "nodesPreflight": {
+        "bestmove": null,
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go nodes 200000",
+          "<< info string This go variant is not supported in the current UCI mode",
+          "<< bestmove 0000"
+        ]
+      },
+      "nodesSupported": false,
+      "depthPreflight": {
+        "bestmove": "e2e4",
+        "wire": [
+          ">> ucinewgame",
+          ">> isready",
+          "<< readyok",
+          ">> position startpos",
+          ">> go depth 10",
+          "<< info depth 10 score cp 28 nodes 212664 pv e2e4 b8c6 g1f3 e7e6 d2d4 d7d5 e4e5 g8e7 b1c3 e7f5 f1b5",
+          "<< bestmove e2e4"
+        ]
+      },
+      "depthSupported": true
+    }
+  ],
+  "suites": [
+    {
+      "id": "STS",
+      "file": "STS1-STS15_LAN_v3.epd",
+      "count": 1500,
+      "sha256": "d7a33ae6cf2fb5f3f18ef1b904cca07dce2cd0458edcf60644f59d4d9e28c07b",
+      "url": "https://raw.githubusercontent.com/fsmosca/STS-Rating/4e36977090c3a93ea57d5f34e13e42df422634d3/STS1-STS15_LAN_v3.epd",
+      "permission": "MIT repository licence; original-point STS 1-15 v3, credited to Dann Corbit and Swaminathan in upstream README.",
+      "licenseUrl": "https://raw.githubusercontent.com/fsmosca/STS-Rating/4e36977090c3a93ea57d5f34e13e42df422634d3/LICENSE",
+      "licenseSha256": "d940b267881d15d68af24d10b812fbd779e46cd6bff4187bf86534b8d804a58c"
+    }
+  ],
+  "skippedSuites": [
+    {
+      "id": "WAC2018",
+      "file": "WACSilver200.epd",
+      "status": "skipped",
+      "url": "https://talkchess.com/viewtopic.php?t=67469",
+      "sha256": null,
+      "reason": "No explicit suite licence verified; original download not yet obtained. Skipped under requested permission gate; no classic WAC-300 substitute.",
+      "sourcePageSha256": "db59d1bdb2625a1c0b516a214866a8accc3b537ef66430723294dcec559172df"
+    }
+  ],
+  "nodePass": "unsupported by v3.0.0",
+  "deterministicReplacement": "depth 10, repeated twice",
+  "pythonChess": "1.11.2",
+  "host": "Windows-2025Server-10.0.26100-SP0",
+  "settings": {
+    "Hash": 16,
+    "threads": 1,
+    "ucinewgame": "unique game object every position",
+    "timeSeconds": 1,
+    "depth": 10,
+    "repeats": 2,
+    "moveOverhead": "engine default unchanged (go movetime 1000)"
+  },
+  "benchmarkCI": {
+    "id": 50247447780,
+    "source": "134d41b3ecda77184f3c92953da00b187c281983",
+    "url": "https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50247447780",
+    "status": "completed",
+    "conclusion": "success",
+    "started": "2026-12-18T07:21:32Z",
+    "updated": "2026-12-18T08:29:07Z"
+  },
+  "parserTests": {
+    "run": 50247659894,
+    "conclusion": "success",
+    "tests": 4
+  },
+  "packRuns": {
+    "KS": 50181314430,
+    "NPH": 50202750259,
+    "G2": 50244031557
+  },
+  "rust": "1.100.1",
+  "build": "Existing PGO x86-64-v3 pack binaries, no PEXT; no rebuilding or engine source changes."
+}

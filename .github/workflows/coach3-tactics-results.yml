@@ -1,0 +1,26 @@
+name: Tactical benchmark committed-results validation
+on:
+  push:
+    branches: [codex/coach3-tactics-bench]
+    paths:
+      - coach3/results/tactics-bench/**
+      - tools/coach3_tactics_validate_results.py
+      - .github/workflows/coach3-tactics-results.yml
+permissions:
+  contents: read
+jobs:
+  validate-results:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python tools/coach3_tactics_test.py
+          python tools/coach3_tactics_validate_results.py
