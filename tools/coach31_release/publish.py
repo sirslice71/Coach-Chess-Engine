@@ -30,8 +30,10 @@ def validate_result(wins, draws, losses, score, elo):
         raise ValueError("W-D-L must be non-negative integers")
     if wins + draws + losses != 1500:
         raise ValueError("KS 60+0.6 result must contain exactly 1500 games")
+    if 2 * wins + draws <= 1500:
+        raise ValueError("Computed W-D-L points must exceed 750 out of 1500")
     calculated = 100 * (wins + draws / 2) / 1500
-    if not math.isfinite(score) or not 50 < score <= 100 or abs(calculated - score) > 0.0051:
+    if not math.isfinite(score) or not 0 <= score <= 100 or abs(calculated - score) > 0.0051:
         raise ValueError("KS must PASS above 50%, with score consistent with W-D-L")
     match = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)\s*\+/-\s*(\d+(?:\.\d+)?)", elo)
     if (not match or not all(math.isfinite(float(value)) for value in match.groups())
@@ -134,6 +136,15 @@ class PublisherChecks(unittest.TestCase):
         for score, elo in [(59.0, "70.4 +/- 14.0"), (60.0, "-5 +/- 14"), (60.0, "unknown")]:
             with self.assertRaises(ValueError):
                 validate_result(800, 200, 500, score, elo)
+
+    def test_computed_points_not_rounded_or_typed_score_decide_pass(self):
+        for w, d, l, typed in [(500,500,500,50.001), (0,1500,0,50.005), (499,502,499,50.0001)]:
+            with self.assertRaises(ValueError):
+                validate_result(w,d,l,typed,"1.0 +/- 14.0")
+        self.assertGreater(validate_result(501,499,500,50.03,"1.0 +/- 14.0"),50)
+        with self.assertRaises(ValueError):
+            validate_result(10,0,0,100.0,"100 +/- 1")
+
     def test_unknown_placeholder(self):
         with self.assertRaises(ValueError):
             render("{{OTHER}}", 800, 200, 500, 60.0, "70.4 +/- 14.0")

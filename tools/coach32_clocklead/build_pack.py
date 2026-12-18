@@ -268,6 +268,14 @@ These are startup/clock-safety smokes, not strength acceptance. No real1500games
 Telemetry's55%is initialsoft/hard, NOT averageelapsed/soft. Raw telemetry summaries are kept in CI artifacts.
 No G2/PV-cache/nonpawn code, release or defaults changed.
 """)
+    # Future builds use the same SPRT contract as the frozen-byte overlays.
+    sys.path.insert(0,str(ROOT/"tools/coach_pack_template"))
+    from repack import install_template
+    install_template(PACK,"clocklead",{
+        "candidateName":A,"controlName":B,
+        "candidateOptions":"ClockLeadExtension=true;TimeManagerV2=false;KingSafety=true",
+        "controlOptions":"TimeManagerV2=false;KingSafety=true",
+        "tag":"clocklead_vs_31","clocks":["10+0.1","60+0.6"]})
     archive=OUT/"coach32-clocklead-pack.zip"
     with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
         for p in PACK.iterdir():z.write(p,p.name)

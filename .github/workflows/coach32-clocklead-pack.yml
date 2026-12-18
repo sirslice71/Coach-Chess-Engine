@@ -1,8 +1,9 @@
 name: Clock lead Windows PGO pack and two clock smokes
 on:
+  workflow_dispatch:
   push:
     branches: [codex/coach3.2-clock-lead]
-    paths: [tools/coach32_clocklead/build_pack.py, tools/coach32_clocklead/run_clocklead_pack.ps1, tools/coach32_clocklead/RUN_CLOCKLEAD_PACK_10s.cmd, tools/coach32_clocklead/RUN_CLOCKLEAD_PACK_60s.cmd, tools/coach32_clocklead/pins.json, .github/workflows/coach32-clocklead-pack.yml]
+    paths: [tools/coach32_clocklead/run_clocklead_pack.ps1, tools/coach32_clocklead/RUN_CLOCKLEAD_PACK_10s.cmd, tools/coach32_clocklead/RUN_CLOCKLEAD_PACK_60s.cmd, tools/coach32_clocklead/pins.json, .github/workflows/coach32-clocklead-pack.yml]
 permissions:
   contents: read
   actions: read

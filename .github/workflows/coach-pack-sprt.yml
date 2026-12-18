@@ -1,0 +1,70 @@
+name: Coach pack SPRT template and forced boundary smoke
+on:
+  push:
+    branches: [codex/coach3.2-clock-lead]
+    paths: [tools/coach_pack_template/**, tools/coach31_release/publish.py, tools/coach32_clocklead/build_pack.py, .github/workflows/coach-pack-sprt.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sprt:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Publisher integer-score gate and shared template contract
+        shell: pwsh
+        run: |
+          python tools/coach31_release/publish.py --self-test
+          if ($LASTEXITCODE -ne 0) {throw 'Publisher tests failed'}
+          python -m py_compile tools/coach_pack_template/repack.py tools/coach_pack_template/smoke.py tools/coach32_clocklead/build_pack.py
+          if ($LASTEXITCODE -ne 0) {throw 'Python compile failed'}
+          foreach ($file in @('PackSprt.psm1','run_pack.ps1','test_policy.ps1')) {
+            $tokens=$null; $errors=$null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path 'tools/coach_pack_template' $file),[ref]$tokens,[ref]$errors) | Out-Null
+            if ($errors.Count) {throw ($errors | Out-String)}
+          }
+          & ./tools/coach_pack_template/test_policy.ps1
+          if ($LASTEXITCODE -ne 0) {throw 'Policy tests failed'}
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) {throw 'Legal replay dependency failed'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach32-clocklead-pack
+          run-id: 50396229484
+          github-token: ${{ github.token }}
+          path: clock-source
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach32-g2-10s-pack
+          run-id: 50355775234
+          github-token: ${{ github.token }}
+          path: g2-source
+      - name: Frozen-byte future pack overlays (no rebuild or real matches)
+        shell: pwsh
+        run: |
+          python tools/coach_pack_template/repack.py
+          if ($LASTEXITCODE -ne 0) {throw 'Overlay validation failed'}
+      - name: Native forced H1, H0 and cap tests with identical released binaries
+        shell: pwsh
+        run: |
+          python tools/coach_pack_template/smoke.py
+          if ($LASTEXITCODE -ne 0) {throw 'Native SPRT smoke failed'}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-pack-sprt
+          path: |
+            sprt-artifacts/*-sprt-pack.zip
+            sprt-artifacts/overlays.json
+            sprt-artifacts/smoke-summary.json
+            sprt-artifacts/forced-*/*
+            sprt-artifacts/cap/*
+          retention-days: 30
+          if-no-files-found: error
