@@ -447,13 +447,13 @@ impl NnueStack {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::coach2_search::Pos;
 
     /// A random network in bullet's quantised layout, padded like bullet's
     /// exporter does, built from a small xorshift generator.
-    fn random_net_bytes(hidden: usize, seed: u64) -> Vec<u8> {
+    pub(crate) fn random_net_bytes(hidden: usize, seed: u64) -> Vec<u8> {
         let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
         let mut next = move |range: i32| -> i16 {
             state ^= state << 13;

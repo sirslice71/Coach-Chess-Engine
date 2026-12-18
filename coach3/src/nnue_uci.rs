@@ -40,6 +40,7 @@ pub fn set_eval_file(search: &mut Search, value: &str) -> Vec<String> {
     let value = value.trim().trim_matches('"');
     if NONE_NAMES.iter().any(|n| value.eq_ignore_ascii_case(n)) {
         search.set_network(None);
+        search.forget_evaluation();
         return vec!["info string EvalFile off: hand-written evaluation".to_string()];
     }
     let loaded = if value == EMBEDDED_NAME {
@@ -56,6 +57,7 @@ pub fn set_eval_file(search: &mut Search, value: &str) -> Vec<String> {
                 net.qb()
             );
             search.set_network(Some(net));
+            search.forget_evaluation();
             vec![line]
         }
         Err(error) => vec![format!(
@@ -69,7 +71,13 @@ pub fn set_eval_file(search: &mut Search, value: &str) -> Vec<String> {
 pub fn eval_lines(search: &Search) -> Vec<String> {
     let pos = &search.pos;
     let board = pos.board();
-    let classical = crate::coach2_eval::evaluate(board).total;
+    // The hand-written score as search uses it, king safety included.
+    #[allow(unused_mut)]
+    let mut classical = crate::coach2_eval::evaluate(board).total;
+    #[cfg(feature = "coach3-king-safety")]
+    if search.king_safety() {
+        classical += crate::coach2_search::king_safety::white_relative(board);
+    }
     let classical_stm = if pos.white_to_move() {
         classical
     } else {

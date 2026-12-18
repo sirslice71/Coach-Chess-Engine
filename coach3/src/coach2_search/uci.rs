@@ -922,3 +922,169 @@ mod printed_line_tests {
         assert!(checked > 0);
     }
 }
+
+#[cfg(all(test, feature = "coach3-king-safety"))]
+mod king_safety_option_tests {
+    use super::*;
+
+    fn search_lines(setting: Option<&str>, net: Option<&[u8]>) -> Vec<String> {
+        let mut session = UciSession::new(1);
+        session.handle_line("setoption name OpeningVariety value false");
+        if let Some(value) = setting {
+            session.handle_line(&format!("setoption name KingSafety value {value}"));
+        }
+        #[cfg(feature = "coach4-nnue")]
+        if let Some(bytes) = net {
+            let net = crate::nnue::Network::from_bytes(bytes, "test").unwrap();
+            session.search.set_network(Some(std::sync::Arc::new(net)));
+        }
+        #[cfg(not(feature = "coach4-nnue"))]
+        assert!(net.is_none());
+        // A middlegame where king danger matters: open lines at the castled king.
+        session.handle_line(&format!("position fen {DANGER_FEN}"));
+        session.handle_line("go depth 7")
+    }
+
+    #[test]
+    fn option_is_offered_default_on_validated_and_kept_across_positions() {
+        let mut session = UciSession::new(1);
+        let options = session.handle_line("uci");
+        assert!(options
+            .iter()
+            .any(|line| line == "option name KingSafety type check default true"));
+        // The test that pins TimeManagerV2 to the line before uciok still holds.
+        assert_eq!(
+            options[options.len() - 2],
+            "option name TimeManagerV2 type check default false"
+        );
+        assert!(session.search.king_safety());
+        assert!(session
+            .handle_line("setoption name KingSafety value FALSE")
+            .is_empty());
+        assert!(!session.search.king_safety());
+        assert_eq!(
+            session.handle_line("setoption name KingSafety value maybe"),
+            vec!["info string KingSafety rejected: maybe"]
+        );
+        assert!(!session.search.king_safety());
+        session.handle_line("ucinewgame");
+        session.handle_line("position startpos moves e2e4");
+        assert!(!session.search.king_safety());
+        session.handle_line("setoption name Clear Hash");
+        assert!(!session.search.king_safety());
+        session.handle_line("setoption name KingSafety value true");
+        assert!(session.search.king_safety());
+    }
+
+    #[test]
+    fn explicit_on_matches_the_default_search() {
+        assert_eq!(search_lines(None, None), search_lines(Some("true"), None));
+    }
+
+    #[test]
+    fn off_changes_the_hand_written_search() {
+        // Sanity check that the option reaches the evaluation at all.
+        assert_ne!(
+            search_lines(Some("true"), None),
+            search_lines(Some("false"), None)
+        );
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn a_loaded_net_ignores_king_safety() {
+        for seed in [11, 12] {
+            let bytes = crate::nnue::tests::random_net_bytes(64, seed);
+            let on = search_lines(Some("true"), Some(&bytes));
+            let off = search_lines(Some("false"), Some(&bytes));
+            assert_eq!(on, off, "net seed {seed}");
+            // And the net really is in use: its search differs from the
+            // hand-written one.
+            assert_ne!(on, search_lines(Some("true"), None), "net seed {seed}");
+        }
+    }
+
+    const DANGER_FEN: &str = "r1bq1rk1/pp3ppp/2n1pn2/3p4/2PP4/2NB1N2/PP3PPP/R2QK2R w KQ - 0 9";
+
+    #[test]
+    fn toggling_between_searches_leaves_nothing_stale() {
+        // Search once with king safety on, switch it off, search again
+        // without a new position: the same as a fresh session that had it off.
+        let mut toggled = UciSession::new(1);
+        toggled.handle_line("setoption name OpeningVariety value false");
+        toggled.handle_line(&format!("position fen {DANGER_FEN}"));
+        toggled.handle_line("go depth 6");
+        toggled.handle_line("setoption name KingSafety value false");
+        let after = toggled.handle_line("go depth 6");
+        let mut fresh = UciSession::new(1);
+        fresh.handle_line("setoption name OpeningVariety value false");
+        fresh.handle_line("setoption name KingSafety value false");
+        fresh.handle_line(&format!("position fen {DANGER_FEN}"));
+        assert_eq!(after, fresh.handle_line("go depth 6"));
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn eval_shows_the_king_safety_term() {
+        // Knight, queen and rook at White's king (king_safety.rs's own example).
+        let fen = "6k1/5ppp/8/8/6nq/7r/5PP1/6K1 w - - 0 1";
+        let mut session = UciSession::new(1);
+        session.handle_line("setoption name EvalFile value none");
+        session.handle_line(&format!("position fen {fen}"));
+        let board: cozy_chess::Board = fen.parse().unwrap();
+        let plain = crate::coach2_eval::evaluate(&board).total;
+        let danger = crate::coach2_search::king_safety::white_relative(&board);
+        assert_ne!(danger, 0, "the test position should have king danger");
+        let on = session.handle_line("eval");
+        assert!(
+            on[0].contains(&format!("classical {} ", plain + danger)),
+            "{on:?}"
+        );
+        session.handle_line("setoption name KingSafety value false");
+        let off = session.handle_line("eval");
+        assert!(off[0].contains(&format!("classical {plain} ")), "{off:?}");
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn switching_eval_file_between_searches_leaves_nothing_stale() {
+        let bytes = crate::nnue::tests::random_net_bytes(64, 21);
+        let path = std::env::temp_dir().join(format!("coach4-ks-test-{}.bin", std::process::id()));
+        std::fs::write(&path, &bytes).unwrap();
+        let load = format!("setoption name EvalFile value {}", path.display());
+        let fresh = |net: bool| {
+            let mut s = UciSession::new(1);
+            s.handle_line("setoption name OpeningVariety value false");
+            if net {
+                s.handle_line(&load);
+            }
+            s.handle_line(&format!("position fen {DANGER_FEN}"));
+            s.handle_line("go depth 6")
+        };
+        // Net to hand-written.
+        let mut s = UciSession::new(1);
+        s.handle_line("setoption name OpeningVariety value false");
+        s.handle_line(&load);
+        s.handle_line(&format!("position fen {DANGER_FEN}"));
+        s.handle_line("go depth 6");
+        s.handle_line("setoption name EvalFile value none");
+        assert_eq!(s.handle_line("go depth 6"), fresh(false));
+        // Hand-written to net.
+        let loaded = s.handle_line(&load);
+        assert!(loaded[0].contains("loaded"), "{loaded:?}");
+        assert_eq!(s.handle_line("go depth 6"), fresh(true));
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn king_safety_survives_eval_file_changes() {
+        let mut session = UciSession::new(1);
+        session.handle_line("setoption name KingSafety value false");
+        session.handle_line("setoption name EvalFile value none");
+        assert!(!session.search.king_safety());
+        session.handle_line("setoption name KingSafety value true");
+        session.handle_line("setoption name EvalFile value none");
+        assert!(session.search.king_safety());
+    }
+}

@@ -297,7 +297,9 @@ impl Search {
         let nnue = self.nnue.take();
         *self = Self::with_tables(pos, tt, qtt);
         #[cfg(feature = "coach3-king-safety")]
-        { self.king_safety = king_safety; }
+        {
+            self.king_safety = king_safety;
+        }
         #[cfg(feature = "coach4-nnue")]
         self.set_network(nnue);
         // Correction history learns across the moves of one game; only
@@ -374,14 +376,24 @@ impl Search {
         }
     }
 
-    /// `setoption KingSafety`. Changing it clears both tables, since their
-    /// scores were found with the other evaluation.
+    /// `setoption KingSafety`. Changing it forgets everything learned with
+    /// the other evaluation: both tables, the static-eval cache and the
+    /// correction history.
     #[cfg(feature = "coach3-king-safety")]
     pub fn set_king_safety(&mut self, on: bool) {
         if self.king_safety != on {
             self.king_safety = on;
-            self.clear_hash();
+            self.forget_evaluation();
         }
+    }
+
+    /// Clears what holds scores from the current evaluation, for a change of
+    /// evaluation (KingSafety or EvalFile) between searches.
+    pub fn forget_evaluation(&mut self) {
+        self.clear_hash();
+        self.eval_cache.fill(None);
+        #[cfg(feature = "coach3-corrhist")]
+        self.corrhist.clear();
     }
 
     #[cfg(feature = "coach3-king-safety")]
