@@ -62,7 +62,8 @@ def freeze():
     OUT.mkdir(exist_ok=True)
     rng = random.Random(PLAN["seed"])
     engine = chess.engine.SimpleEngine.popen_uci("/usr/games/stockfish")
-    assert engine.id["name"] == PLAN["oracleName"], engine.id
+    oracle_id = dict(engine.id)
+    assert oracle_id["name"] == PLAN["oracleName"], oracle_id
     engine.configure({"Threads": 1, "Hash": PLAN["hashMB"]})
     observations = 0
 
@@ -153,7 +154,7 @@ def freeze():
     assert len(fixtures) == PLAN["total"], (len(fixtures), counts, families, rejected)
     assert all(counts[n] == PLAN["newPerMateLength"] for n in PLAN["mateLengths"])
     corpus = {"schema": 1, "baseCommit": PLAN["baseCommit"], "planSha256": sha(HERE / "plan.json"),
-              "oracle": engine.id, "oracleBinarySha256": sha(Path("/usr/games/stockfish")),
+              "oracle": oracle_id, "oracleBinarySha256": sha(Path("/usr/games/stockfish")),
               "source": source_guard(), "selectionSeed": PLAN["seed"],
               "selectionCounts": dict(counts), "families": dict(families),
               "rejected": dict(rejected), "oracleCalls": observations,
