@@ -158,42 +158,26 @@ for label, before, after in [
 oracle = chess.engine.SimpleEngine.popen_uci("/usr/games/stockfish")
 oracle.configure({"Threads": 1, "Hash": 32})
 results["oracle"] = oracle.id
-rng = random.Random(20261218)
-fixtures = []
-counts = {n: 0 for n in range(2, 7)}
-for trial in range(2000):
-    wk, wq, bk = rng.sample(range(64), 3)
-    b = chess.Board(None)
-    b.set_piece_at(wk, chess.Piece(chess.KING, chess.WHITE))
-    b.set_piece_at(wq, chess.Piece(chess.QUEEN, chess.WHITE))
-    b.set_piece_at(bk, chess.Piece(chess.KING, chess.BLACK))
-    b.turn = chess.WHITE
-    if not b.is_valid() or b.is_game_over():
-        continue
-    oracle.configure({"Clear Hash": None})
-    info = oracle.analyse(b, chess.engine.Limit(depth=20))
-    mate = info["score"].pov(chess.WHITE).mate()
-    if mate not in counts or counts[mate] >= 2:
-        continue
-    verify = oracle.analyse(b, chess.engine.Limit(depth=24))
-    if verify["score"].pov(chess.WHITE).mate() != mate:
-        continue
-    pv = verify["pv"]
+fixtures = json.loads((SRC / "reference-inputs/nonpawn-mate-fixtures.json").read_text())["fixtures"]
+for f in fixtures:
+    b = chess.Board(f["fen"])
+    assert b.is_valid() and not b.is_game_over()
+    for depth in [20, 24]:
+        oracle.configure({"Clear Hash": None})
+        info = oracle.analyse(b, chess.engine.Limit(depth=depth))
+        assert info["score"].pov(b.turn).mate() == f["mateIn"], (f, info)
     end = b.copy()
-    for mv in pv:
-        assert mv in end.legal_moves
-        end.push(mv)
-    if not end.is_checkmate():
-        continue
-    counts[mate] += 1
-    fixture = {"id": "mate-" + str(mate) + "-" + str(counts[mate]), "fen": b.fen(),
-               "mateIn": mate, "oracleDepths": [20, 24], "oraclePv": [m.uci() for m in pv]}
-    fixtures.append(fixture)
-    print("MATE_FIXTURE " + json.dumps(fixture), flush=True)
-    save("mate-fixtures.json", {"oracle": oracle.id, "fixtures": fixtures})
-    if all(v == 2 for v in counts.values()):
-        break
-assert len(fixtures) == 10, counts
+    for u in f["oraclePv"]:
+        end.push_uci(u)
+    assert end.is_checkmate()
+save("mate-fixtures.json", {"oracle": oracle.id, "fixtures": fixtures})
+sb = board_for(sentinel)
+oracle.configure({"Clear Hash": None})
+si = oracle.analyse(sb, chess.engine.Limit(depth=24))
+results["sentinelOracle"] = {"id": oracle.id, "mate": si["score"].pov(sb.turn).mate(),
+                           "score": str(si["score"].pov(sb.turn)), "pv": [m.uci() for m in si["pv"]]}
+print("SENTINEL_ORACLE " + json.dumps(results["sentinelOracle"]), flush=True)
+assert len(fixtures) == 10
 for f in fixtures:
     item = {**f, "variants": {}}
     for n in FEATURES:
@@ -211,7 +195,14 @@ for f in fixtures:
                 if validity["pvCheckmate"]:
                     first_complete = depth
                     break
-        item["variants"][n] = {"firstMateDepth": first, "firstCompletePvDepth": first_complete, "rows": rows}
+        reference = None
+        if first is not None:
+            detected = next(r for r in rows if r["score"] >= 90000)
+            forced = oracle.analyse(chess.Board(f["fen"]), chess.engine.Limit(depth=24),
+                                    root_moves=[chess.Move.from_uci(detected["best"])])
+            reference = forced["score"].pov(chess.WHITE).mate()
+        item["variants"][n] = {"firstMateDepth": first, "firstCompletePvDepth": first_complete,
+                              "oracleMateForFirstSelectedMove": reference, "rows": rows}
     baseline = item["variants"]["off"]["firstMateDepth"]
     item["sameOrEarlier"] = {n: baseline is not None and v["firstMateDepth"] is not None
                             and v["firstMateDepth"] <= baseline for n, v in item["variants"].items()}
@@ -219,7 +210,7 @@ for f in fixtures:
     print("MATE_RESULT " + json.dumps(item), flush=True)
     save("results.json", results)
 oracle.quit()
-save("summary.json", {"source": results["source"], "oracle": results["oracle"], "sentinelFen": results["sentinelFen"],
+save("summary.json", {"source": results["source"], "oracle": results["oracle"], "sentinelFen": results["sentinelFen"], "sentinelOracle": results["sentinelOracle"],
      "sentinel": [{k: v for k, v in r.items() if k != "root"} for r in results["sentinel"]],
      "mates": [{k: v for k, v in r.items() if k != "variants"} | {"variants": {n: {k: v for k, v in data.items() if k != "rows"} for n, data in r["variants"].items()}} for r in results["mates"]],
      "ablations": [{k: v for k, v in r.items() if k != "root"} for r in results["ablations"]],

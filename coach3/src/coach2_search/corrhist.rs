@@ -16,13 +16,17 @@
 //! The opt-in corrhist-nonpawn-half layer halves each non-pawn contribution
 //! in fixed point before truncation, for a combined +/-128 cp limit.
 
-use cozy_chess::{Board, Color, Piece};
 #[cfg(feature = "corrhist-nonpawn")]
 use super::tt::MATE_THRESHOLD;
+use cozy_chess::{Board, Color, Piece};
 
 #[cfg(feature = "corrhist-nonpawn")]
 fn nonpawn_divisor() -> i32 {
-    if cfg!(feature = "corrhist-nonpawn-half") { GRAIN * 2 } else { GRAIN }
+    if cfg!(feature = "corrhist-nonpawn-half") {
+        GRAIN * 2
+    } else {
+        GRAIN
+    }
 }
 
 #[cfg(feature = "corrhist-nonpawn")]
@@ -32,7 +36,11 @@ fn guard_mate_band(raw: i32, correction: i32) -> i32 {
         return raw;
     }
     let corrected = raw.saturating_add(correction);
-    if corrected.unsigned_abs() >= MATE_THRESHOLD as u32 { raw } else { corrected }
+    if corrected.unsigned_abs() >= MATE_THRESHOLD as u32 {
+        raw
+    } else {
+        corrected
+    }
 }
 
 const ENTRIES: usize = 16_384;
@@ -130,8 +138,10 @@ impl CorrectionHistory {
         let pawn = self.table[side(board)][pawn_index(board)] / GRAIN;
         #[cfg(feature = "corrhist-nonpawn")]
         {
-            pawn + self.nonpawn[0][side(board)][nonpawn_index(board, Color::White)] / nonpawn_divisor()
-                + self.nonpawn[1][side(board)][nonpawn_index(board, Color::Black)] / nonpawn_divisor()
+            pawn + self.nonpawn[0][side(board)][nonpawn_index(board, Color::White)]
+                / nonpawn_divisor()
+                + self.nonpawn[1][side(board)][nonpawn_index(board, Color::Black)]
+                    / nonpawn_divisor()
         }
         #[cfg(not(feature = "corrhist-nonpawn"))]
         {
@@ -224,7 +234,10 @@ mod tests {
         #[cfg(feature = "corrhist-nonpawn")]
         {
             let pawn = corr.table[side(&white)][pawn_index(&white)] / GRAIN;
-            assert_eq!(corr.correction(&other_pawns), 2 * (pawn * GRAIN / nonpawn_divisor()));
+            assert_eq!(
+                corr.correction(&other_pawns),
+                2 * (pawn * GRAIN / nonpawn_divisor())
+            );
             assert_eq!(corr.correction(&same_pawns), pawn);
         }
     }
@@ -280,10 +293,31 @@ mod nonpawn_tests {
         let mut corr = CorrectionHistory::new();
         corr.nonpawn[0][side(&start)][nonpawn_index(&start, Color::White)] = 3 * GRAIN;
         corr.nonpawn[1][side(&start)][nonpawn_index(&start, Color::Black)] = 5 * GRAIN;
-        assert_eq!(corr.correction(&start), if cfg!(feature = "corrhist-nonpawn-half") { 3 } else { 8 });
+        assert_eq!(
+            corr.correction(&start),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                3
+            } else {
+                8
+            }
+        );
         assert_eq!(corr.correction(&black_turn), 0);
-        assert_eq!(corr.correction(&moved_white), if cfg!(feature = "corrhist-nonpawn-half") { 2 } else { 5 });
-        assert_eq!(corr.correction(&moved_black), if cfg!(feature = "corrhist-nonpawn-half") { 1 } else { 3 });
+        assert_eq!(
+            corr.correction(&moved_white),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                2
+            } else {
+                5
+            }
+        );
+        assert_eq!(
+            corr.correction(&moved_black),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                1
+            } else {
+                3
+            }
+        );
     }
 
     #[test]
@@ -295,10 +329,24 @@ mod nonpawn_tests {
         for (i, color) in [Color::White, Color::Black].into_iter().enumerate() {
             assert_eq!(corr.nonpawn[i][side(&b)][nonpawn_index(&b, color)], GRAIN);
         }
-        assert_eq!(corr.correction(&b), if cfg!(feature = "corrhist-nonpawn-half") { 1 } else { 3 });
+        assert_eq!(
+            corr.correction(&b),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                1
+            } else {
+                3
+            }
+        );
         corr.clear();
         corr.update(&b, 15, -16, 0);
-        assert_eq!(corr.correction(&b), if cfg!(feature = "corrhist-nonpawn-half") { -1 } else { -3 });
+        assert_eq!(
+            corr.correction(&b),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                -1
+            } else {
+                -3
+            }
+        );
     }
 
     #[test]
@@ -326,8 +374,22 @@ mod nonpawn_tests {
         let mut corr = CorrectionHistory::new();
         corr.update(&white, 15, 16, 0);
         corr.update(&black, 15, -16, 0);
-        assert_eq!(corr.correction(&white), if cfg!(feature = "corrhist-nonpawn-half") { 1 } else { 3 });
-        assert_eq!(corr.correction(&black), if cfg!(feature = "corrhist-nonpawn-half") { -1 } else { -3 });
+        assert_eq!(
+            corr.correction(&white),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                1
+            } else {
+                3
+            }
+        );
+        assert_eq!(
+            corr.correction(&black),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                -1
+            } else {
+                -3
+            }
+        );
         corr.clear();
         assert_eq!(corr.correction(&white), 0);
         assert_eq!(corr.correction(&black), 0);
@@ -340,7 +402,9 @@ mod mate_band_tests {
 
     #[test]
     fn correction_never_creates_or_erases_a_mate_class_score() {
-        for raw in [-100_000, -90_001, -90_000, -89_999, -89_808, 89_808, 89_999, 90_000, 90_001, 100_000] {
+        for raw in [
+            -100_000, -90_001, -90_000, -89_999, -89_808, 89_808, 89_999, 90_000, 90_001, 100_000,
+        ] {
             for delta in [-192, -128, 0, 128, 192] {
                 assert_eq!(guard_mate_band(raw, delta), raw);
             }
@@ -364,12 +428,26 @@ mod mate_band_tests {
         for (i, color) in [Color::White, Color::Black].into_iter().enumerate() {
             corr.nonpawn[i][side(&b)][nonpawn_index(&b, color)] = LIMIT;
         }
-        assert_eq!(corr.correction(&b), if cfg!(feature = "corrhist-nonpawn-half") { 128 } else { 192 });
+        assert_eq!(
+            corr.correction(&b),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                128
+            } else {
+                192
+            }
+        );
         corr.clear();
         for (i, color) in [Color::White, Color::Black].into_iter().enumerate() {
             corr.nonpawn[i][side(&b)][nonpawn_index(&b, color)] = -3 * GRAIN;
         }
-        assert_eq!(corr.correction(&b), if cfg!(feature = "corrhist-nonpawn-half") { -2 } else { -6 });
+        assert_eq!(
+            corr.correction(&b),
+            if cfg!(feature = "corrhist-nonpawn-half") {
+                -2
+            } else {
+                -6
+            }
+        );
         assert_eq!(corr.corrected_eval(&b, -MATE_THRESHOLD), -MATE_THRESHOLD);
     }
 }
