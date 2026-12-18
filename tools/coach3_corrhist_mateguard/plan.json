@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "baseCommit": "c9578b6a66c74c3d269db01d9be2b978589b0379",
+  "fixtureCommit": "f4efce2093463f1f8510a0a12f9f1ed7e0434255",
+  "fixturePath": "tools/coach3_mate_sweep/fixtures.json",
+  "expectedFixtureSha256": "54dd3dad180fd4e955a60e3c913d12845b664285d9be04a6a077e1afe36730b8",
+  "method": "Same frozen 100 FENs, requested depths 1..16, fresh process and Search for each requested depth; stop each variant only after first reference-sign mate-class score and complete legal expected-winner mating PV. Normalize White-relative lab scores before comparison. No games.",
+  "features": {
+    "off": "coach2-search",
+    "pawn": "coach3-corrhist",
+    "g1": "corrhist-mateguard",
+    "g2": "corrhist-mateguard-medium",
+    "g3": "corrhist-mateguard-wide"
+  },
+  "presets": {
+    "g1": {
+      "rawAbsCp": 2000,
+      "nonPawnCpAtMost": 1000,
+      "rationale": "Conservative: skip only at a 20-pawn raw advantage or at most two rooks of total non-pawn material. Covers bare-queen/small-minor endings while retaining learning in queen-vs-rook positions."
+    },
+    "g2": {
+      "rawAbsCp": 1500,
+      "nonPawnCpAtMost": 1500,
+      "rationale": "Middle: 15-pawn raw advantage or at most queen-plus-rook total material. Extends protection to Q-vs-R without broadly rolling back middlegame learning."
+    },
+    "g3": {
+      "rawAbsCp": 1000,
+      "nonPawnCpAtMost": 2000,
+      "rationale": "Broad: 10-pawn raw advantage or at most two queens' worth plus a small margin. Includes QN-vs-R, RR-vs-Q and RBN-vs-R families seen among the ten delays; explicitly tests whether a broader endgame rollback introduces new delays."
+    }
+  },
+  "nonPawnValues": {
+    "knight": 300,
+    "bishop": 310,
+    "rook": 500,
+    "queen": 900
+  },
+  "materialDefinition": "Sum over both colours, excluding kings and all pawns, with existing Coach SEE piece values. Inclusive material threshold; inclusive |raw| threshold. Apply guard at the existing static-correction hook including quiescence; do not disable learning or change update eligibility.",
+  "maxRequestedDepth": 16,
+  "timeoutSeconds": 300,
+  "shards": 10,
+  "rust": "1.100.1",
+  "cpu": "x86-64-v3",
+  "hashPolicy": "Use c9578b6 lab default for every variant; record actual default and compare byte-identical feature-off outputs against unmodified c9578b6. Do not change Hash defaults.",
+  "speed": {
+    "depth": 11,
+    "repeats": 4,
+    "order": [
+      "pawn-guard",
+      "guard-pawn",
+      "pawn-guard",
+      "guard-pawn"
+    ],
+    "ids": [
+      "start-d6",
+      "hist-g11_2",
+      "hist-g11_6",
+      "hist-g11_13",
+      "hist-g11_17",
+      "end-e1",
+      "end-e2",
+      "end-e4",
+      "end-e8",
+      "end-e13"
+    ],
+    "warmup": "One untimed corpus per variant before measurements; timings descriptive, include nodes and process startup."
+  },
+  "acceptance": "Candidate for 3.1 only if both mate-score and complete-PV delays vs correction-off are reduced relative to fresh c9578b6 pawn control, no new delayed rows are introduced on either metric, and none of the original ten delayed PV rows becomes worse than pawn-only. No automatic strength acceptance."
+}
