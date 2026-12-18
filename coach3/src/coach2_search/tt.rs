@@ -127,7 +127,6 @@ impl Table {
         (self.is_used(index) && slot.key == key).then_some(slot.entry)
     }
 
-
     #[cfg(feature = "corrhist-mateguard-matepv")]
     pub fn clear_mate_pv(&mut self) {
         self.mate_pv.fill(None);
@@ -139,7 +138,9 @@ impl Table {
             return None;
         }
         let index = ((key ^ (key >> 32)) as usize) & 4095;
-        self.mate_pv[index].filter(|(stored, _)| *stored == key).map(|(_, entry)| entry)
+        self.mate_pv[index]
+            .filter(|(stored, _)| *stored == key)
+            .map(|(_, entry)| entry)
     }
 
     pub fn store(&mut self, key: u64, depth: i32, score: i32, flag: Flag, mv: Option<JsMove>) {
@@ -149,7 +150,15 @@ impl Table {
                 self.mate_pv.resize(4096, None);
             }
             let index = ((key ^ (key >> 32)) as usize) & 4095;
-            self.mate_pv[index] = Some((key, Entry { depth, score, flag, mv }));
+            self.mate_pv[index] = Some((
+                key,
+                Entry {
+                    depth,
+                    score,
+                    flag,
+                    mv,
+                },
+            ));
         }
         let age = self.age;
         let index = self.index(key);

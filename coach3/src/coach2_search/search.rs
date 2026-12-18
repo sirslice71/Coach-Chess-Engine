@@ -1242,7 +1242,6 @@ impl Search {
         result
     }
 
-
     #[cfg(feature = "corrhist-mateguard-matepv")]
     fn recorded_mate_pv(
         &self,
@@ -1267,7 +1266,8 @@ impl Search {
                 if pos.is_rule_draw() {
                     return false;
                 }
-                let Some(legal) = pos.legal_moves().into_iter().find(|m| m.key() == mv.key()) else {
+                let Some(legal) = pos.legal_moves().into_iter().find(|m| m.key() == mv.key())
+                else {
                     return false;
                 };
                 pos.make(&legal);
@@ -1275,7 +1275,11 @@ impl Search {
                     return false;
                 }
             }
-            let loser = if score > 0 { !self.pos.white_to_move() } else { self.pos.white_to_move() };
+            let loser = if score > 0 {
+                !self.pos.white_to_move()
+            } else {
+                self.pos.white_to_move()
+            };
             pos.white_to_move() == loser && pos.in_check() && !pos.has_legal_move()
         };
         if complete(current) {
@@ -1291,11 +1295,16 @@ impl Search {
             let consistent = |entry: &super::tt::Entry| {
                 entry.flag == Flag::Exact && score_from_tt(entry.score, ply) == expected
             };
-            let entry = self.tt.probe_mate_pv(pos.hash()).filter(consistent).or_else(|| {
-                self.tt.probe(pos.hash()).filter(consistent)
-            })?;
+            let entry = self
+                .tt
+                .probe_mate_pv(pos.hash())
+                .filter(consistent)
+                .or_else(|| self.tt.probe(pos.hash()).filter(consistent))?;
             let stored = entry.mv?;
-            let legal = pos.legal_moves().into_iter().find(|m| m.key() == stored.key())?;
+            let legal = pos
+                .legal_moves()
+                .into_iter()
+                .find(|m| m.key() == stored.key())?;
             pos.make(&legal);
             pv.push(legal);
         }
@@ -2221,10 +2230,17 @@ mod mate_pv_cache_tests {
         let hash = search.pos.hash();
         search.tt.store(hash, 1, MATE - 1, Flag::Exact, Some(mate));
         search.tt.store(hash, 8, 0, Flag::Lower, None);
-        let repaired = search.recorded_mate_pv(MATE - 1, Some(mate), &[]).expect("cached mate");
-        assert_eq!(repaired.iter().map(|m| m.uci()).collect::<Vec<_>>(), ["g6g7"]);
+        let repaired = search
+            .recorded_mate_pv(MATE - 1, Some(mate), &[])
+            .expect("cached mate");
+        assert_eq!(
+            repaired.iter().map(|m| m.uci()).collect::<Vec<_>>(),
+            ["g6g7"]
+        );
         assert_eq!(search.pos.hash(), hash);
-        assert!(search.recorded_mate_pv(MATE - 1, Some(mate), &repaired).is_none());
+        assert!(search
+            .recorded_mate_pv(MATE - 1, Some(mate), &repaired)
+            .is_none());
         assert!(search.recorded_mate_pv(MATE - 2, Some(mate), &[]).is_none());
         search.tt.clear_mate_pv();
         assert!(search.recorded_mate_pv(MATE - 1, Some(mate), &[]).is_none());
@@ -2234,7 +2250,9 @@ mod mate_pv_cache_tests {
     fn incomplete_or_wrong_winner_cache_never_replaces_the_pv() {
         let mut search = Search::new(Pos::startpos(), 1);
         let mv = search.pos.find_uci("e2e4").expect("move");
-        search.tt.store(search.pos.hash(), 1, MATE - 1, Flag::Exact, Some(mv));
+        search
+            .tt
+            .store(search.pos.hash(), 1, MATE - 1, Flag::Exact, Some(mv));
         assert!(search.recorded_mate_pv(MATE - 1, Some(mv), &[]).is_none());
         assert!(search.recorded_mate_pv(-MATE + 1, Some(mv), &[]).is_none());
     }
@@ -2244,7 +2262,9 @@ mod mate_pv_cache_tests {
         let pos = Pos::from_fen("7k/8/5KQ1/8/8/8/8/8 w - - 99 1").expect("fen");
         let mut search = Search::new(pos, 1);
         let mv = search.pos.find_uci("g6g7").expect("mate move");
-        search.tt.store(search.pos.hash(), 1, MATE - 1, Flag::Exact, Some(mv));
+        search
+            .tt
+            .store(search.pos.hash(), 1, MATE - 1, Flag::Exact, Some(mv));
         assert!(search.recorded_mate_pv(MATE - 1, Some(mv), &[]).is_some());
     }
 }

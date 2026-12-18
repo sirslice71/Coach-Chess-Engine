@@ -108,7 +108,23 @@ def aggregate():
         for r in items:
             if any(r["variants"]["candidate"][k]!=r["variants"]["g2"][k] for k in ["firstMateDepth","firstCompletePvDepth"]):
                 print("PVDELAY_CHANGED "+json.dumps({"corpus":name,"id":r["id"],"variants":{n:{k:v for k,v in x.items() if k!="rows"} for n,x in r["variants"].items()}}),flush=True)
-    result={"counts":counts,"incomplete":incomplete,"timingWarning":"One sequential paired corpus timing including process startup and search-to-event work; descriptive and scheduling-sensitive, not a speed confidence interval.","mateFixturesSha256":hashlib.sha256((HERE/"fixtures.json").read_bytes()).hexdigest()}
+    invariant = {"mateRowsCompared": 0, "uciRowsCompared": 0, "differentSearchFields": [], "newCompletePvDelays": []}
+    for item in mates:
+        before, after = item["variants"]["g2"], item["variants"]["candidate"]
+        for a, b in zip(before["rows"], after["rows"]):
+            keys = ["requestedDepth", "best", "score", "depth", "nodes", "leafNodes", "cutoffs", "stop", "stats"]
+            assert all(a[k] == b[k] for k in keys), (item["id"], "PV-only changed search", a, b)
+            invariant["mateRowsCompared"] += 1
+        if before["firstCompletePvDepth"] is not None:
+            assert after["firstCompletePvDepth"] is not None and after["firstCompletePvDepth"] <= before["firstCompletePvDepth"], item["id"]
+    for item in corpus:
+        before, after = item["variants"]["g2"], item["variants"]["candidate"]
+        for a, b in zip(before["rows"], after["rows"], strict=True):
+            keys = ["requestedDepth", "best", "score", "kind", "nodes", "depth", "mateClass"]
+            assert all(a[k] == b[k] for k in keys), (item["id"], "PV-only changed UCI search", a, b)
+            assert not a["completePv"] or b["completePv"], (item["id"], "lost complete PV")
+            invariant["uciRowsCompared"] += 1
+    result={"pvOnlyInvariant":invariant,"counts":counts,"incomplete":incomplete,"timingWarning":"One sequential paired corpus timing including process startup and search-to-event work; descriptive and scheduling-sensitive, not a speed confidence interval.","mateFixturesSha256":hashlib.sha256((HERE/"fixtures.json").read_bytes()).hexdigest()}
     dump(OUT/"summary.json",result)
     dump(OUT/"all-mates.json",mates);dump(OUT/"all-corpus37.json",corpus)
     print("PVDELAY_SUMMARY "+json.dumps(result),flush=True)

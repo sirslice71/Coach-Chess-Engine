@@ -2,7 +2,7 @@ name: G2 PV-delay candidate diagnostics (no games)
 on:
   push:
     branches: [codex/coach3.2-g2-pvdelay]
-    paths: [coach3/src/coach2_search/corrhist.rs, coach3/Cargo.toml, tools/coach32_pvdelay/experiment.py, tools/coach32_pvdelay/fixtures.json, tools/coach32_pvdelay/mate_method.py, tools/coach32_pvdelay/plan.json, .github/workflows/coach32-pvdelay.yml]
+    paths: [coach3/src/**, coach3/Cargo.toml, tools/coach32_pvdelay/experiment.py, tools/coach32_pvdelay/fixtures.json, tools/coach32_pvdelay/mate_method.py, tools/coach32_pvdelay/plan.json, .github/workflows/coach32-pvdelay.yml]
 permissions:
   contents: read
 concurrency:
