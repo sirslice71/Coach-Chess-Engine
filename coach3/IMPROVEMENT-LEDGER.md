@@ -1067,3 +1067,17 @@ Run by the user on 2026-12-18 from coach3-tm2-pack: coach3-tm2 (TimeManagerV2=tr
 ## Coach 3.0.0 Release (User Approved 2026-12-18)
 
 The user said "Tag 3.0" on 2026-12-18. Version changed from 3.0.0-dev.1 to 3.0.0 (Cargo.toml, Cargo.lock, tests/uci.rs) and README.md updated; no engine code changed. 3.0.0 = the Coach 2.0.0 port plus pawn correction history in the match build; TimeManagerV2, KingSafety, NonPawnCorrHist and ClockUse are off or not built. CI run 50215331563 on 9a2d34d failed only at the disabled root-boundary guard, which pinned the version string to 3.0.0-dev.1; the guard now pins the user-approved 3.0.0 (the `default = []` check is unchanged; this follows the approved version change and waives nothing). The v3.0.0 tag goes on the follow-up commit once Coach 3 Correctness passes on it.
+
+
+## 2026-12-18 - Scoped 3.1 RC HOLD
+
+This is **codex/coach3.1-rc**, a scoped release-candidate HOLD branch from c9578b6a66c74c3d269db01d9be2b978589b0379, not authorization to continue work on codex/coach-3.0. The historical instructions below are retained only as prior-project context.
+
+Default: released pawn correction + original bbfcf84 king safety ON. TimeManagerV2 OFF; OpeningVariety unchanged. No NPH, no G2. Full suites pass: default 215 / pawn-only 209 / plain-parity 209 / bare 146. No numerical snapshot refreshes. Exact original KS pack parity at requested depth 10: 37 corpus + 20 STS rows, identical moves/scores/nodes/PVs, with additional ordinary/PGO and explicit-off checks.
+
+Verified engine source 218fe81a824c5afd5afe1f7da41641503592d691. Full tests CI 50322041341; Windows verify + PGO CI 50323048650. See [RC report](results/rc/REPORT.md), [raw summary](results/rc/summary.json), [snapshot changes](results/rc/SNAPSHOT-CHANGES.md) and [draft notes](Coach-3.1.0-release-notes-DRAFT.md).
+
+HOLD: require KS 60+0.6 PASS plus Sir's explicit tag authorization. No tags, release, protected-branch changes or version promotion. Do not launch matches, resume continuous improvement, merge experiments or treat STS as an acceptance gate. Version metadata remains at base 3.0.0 pending authorized release preparation.
+
+
+Non-pawn half-weight is rejected by Sir's 60+0.6 result (47.7%, -16.0 +/- 14.2 Elo, 1,500 games), following 49.07% at 10+0.1. Its separate branch was preserved; cp 63/62 fix withdrawn. No non-pawn code was imported here.

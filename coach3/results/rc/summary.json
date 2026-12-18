@@ -1,0 +1,193 @@
+{
+  "rcCommit": "218fe81a824c5afd5afe1f7da41641503592d691",
+  "baseCommit": "c9578b6a66c74c3d269db01d9be2b978589b0379",
+  "ksCommit": "bbfcf8405cce16444084eaf9fc1c2ed73fb43300",
+  "ksPackRun": 50181314430,
+  "requestedDepth": 10,
+  "hashMB": 16,
+  "threads": 1,
+  "search37": 37,
+  "sts20": 20,
+  "contracts": {
+    "rc-default-pgo": {
+      "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\target\\rc-check\\pgo-corrhist-use\\release\\coach2-uci.exe",
+      "sha256": "a018b6d502182e1b140e615b305ac430eadc1d82231ab07b7a12c729c3c3ed2a",
+      "id": {
+        "name": "Coach3 3.0.0 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "settings": {
+        "Hash": 16,
+        "OpeningVariety": false
+      },
+      "kingSafetyDefault": true,
+      "timeManagerV2Default": false,
+      "openingVarietyDefault": true
+    },
+    "ks-pack-on": {
+      "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\ks-input\\coach3-v3.exe",
+      "sha256": "e7b9f932ae776b40d707620dd5d3a35a55fe5a5e59925b43c9c942cb95ecae7b",
+      "id": {
+        "name": "Coach3 3.0.0-dev.1 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "settings": {
+        "Hash": 16,
+        "OpeningVariety": false,
+        "KingSafety": true
+      },
+      "kingSafetyDefault": false,
+      "timeManagerV2Default": false,
+      "openingVarietyDefault": true
+    },
+    "rc-ordinary-default": {
+      "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\target\\rc-check\\ordinary-default\\release\\coach2-uci.exe",
+      "sha256": "7af2f23acf89463b9d9d1745e2dba124992c46fa932c6db684eb8385b735e48a",
+      "id": {
+        "name": "Coach3 3.0.0 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "settings": {
+        "Hash": 16,
+        "OpeningVariety": false
+      },
+      "kingSafetyDefault": true,
+      "timeManagerV2Default": false,
+      "openingVarietyDefault": true
+    },
+    "rc-pgo-off": {
+      "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\target\\rc-check\\pgo-corrhist-use\\release\\coach2-uci.exe",
+      "sha256": "a018b6d502182e1b140e615b305ac430eadc1d82231ab07b7a12c729c3c3ed2a",
+      "id": {
+        "name": "Coach3 3.0.0 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "settings": {
+        "Hash": 16,
+        "OpeningVariety": false,
+        "KingSafety": false
+      },
+      "kingSafetyDefault": true,
+      "timeManagerV2Default": false,
+      "openingVarietyDefault": true
+    },
+    "ks-pack-off": {
+      "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\ks-input\\coach3-v3.exe",
+      "sha256": "e7b9f932ae776b40d707620dd5d3a35a55fe5a5e59925b43c9c942cb95ecae7b",
+      "id": {
+        "name": "Coach3 3.0.0-dev.1 (Coach2 port)",
+        "author": "Sir Slice"
+      },
+      "settings": {
+        "Hash": 16,
+        "OpeningVariety": false,
+        "KingSafety": false
+      },
+      "kingSafetyDefault": false,
+      "timeManagerV2Default": false,
+      "openingVarietyDefault": true
+    }
+  },
+  "comparisons": [
+    {
+      "left": "rc-default-pgo",
+      "right": "ks-pack-on",
+      "positions": 57,
+      "differences": []
+    },
+    {
+      "left": "rc-default-pgo",
+      "right": "rc-ordinary-default",
+      "positions": 57,
+      "differences": []
+    },
+    {
+      "left": "rc-pgo-off",
+      "right": "ks-pack-off",
+      "positions": 57,
+      "differences": []
+    }
+  ],
+  "pgoBuild": {
+    "cpu": "x86-64-v3",
+    "pext": false,
+    "features": "coach3-corrhist,coach3-king-safety",
+    "trainingDepth": 9,
+    "profiles": 3,
+    "binaries": {
+      "coach2-uci": {
+        "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\target\\rc-check\\pgo-corrhist-use\\release\\coach2-uci.exe",
+        "sha256": "a018b6d502182e1b140e615b305ac430eadc1d82231ab07b7a12c729c3c3ed2a"
+      },
+      "coach2-search-lab": {
+        "path": "D:\\a\\Coach-Chess-Engine\\Coach-Chess-Engine\\coach3\\target\\rc-check\\pgo-corrhist-use\\release\\coach2-search-lab.exe",
+        "sha256": "e42dd0707e61f638947c1ee45b4c2efb1574cd5f3541d27405327e01cad4d376"
+      }
+    }
+  },
+  "searchJobsSha256": "49605614489e58951f4c0ad9fd7d1a19c3210f85c574a8d3ee9452ca30352373",
+  "stsSelectionSha256": "7f8cae677eaf1acf6a73328c932a8b59458aabb35bc410e8bbe9342bcf55b892",
+  "releaseGate": "HOLD: KS 60+0.6 PASS and Sir's explicit tag authorization required",
+  "fullSuiteSource": "48941b22eec438fd4bf11e441b8d8fe600d2d4c0",
+  "fullSuiteRun": 50322041341,
+  "pgoRun": 50323048650,
+  "fullSuites": [
+    {
+      "variant": "bare",
+      "job": 155227143540,
+      "passed": 146,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "not compiled in bare build"
+    },
+    {
+      "variant": "pawn-only",
+      "job": 155227144133,
+      "passed": 209,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "pass"
+    },
+    {
+      "variant": "plain-parity",
+      "job": 155227144174,
+      "passed": 209,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "pass"
+    },
+    {
+      "variant": "default",
+      "job": 155227144368,
+      "passed": 215,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "telemetrySnapshot": "pass"
+    }
+  ],
+  "numericalSnapshotChanges": [],
+  "windowsDefaultVerification": "PASS including full default cargo suite, fmt, all-target Clippy and dry-run harness guards; no games",
+  "nonpawnDisposition": {
+    "branch": "codex/coach3-corrhist-nonpawn",
+    "rejectionCommit": "6bb6bad8c022542db2c74612a963fff6eb252549",
+    "status": "REJECTED",
+    "score10s": "49.07%",
+    "score60s": "47.7%",
+    "games60s": 1500,
+    "elo60s": -16,
+    "error60s": 14.2,
+    "telemetryFix": "withdrawn"
+  }
+}
