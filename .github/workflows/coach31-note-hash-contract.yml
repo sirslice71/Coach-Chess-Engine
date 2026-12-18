@@ -1,0 +1,29 @@
+name: Checked 3.1 kit note-hash contract (no publication)
+on:
+  push:
+    branches: [codex/coach3.2-g2]
+    paths:
+      - tools/coach32_g2/test_release_note_flow.py
+      - .github/workflows/coach31-note-hash-contract.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  note-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach31-release-ready
+          run-id: 50344817310
+          github-token: ${{ github.token }}
+          path: kit-input
+      - name: Exact checked kit with all publication operations mocked
+        run: python tools/coach32_g2/test_release_note_flow.py
