@@ -1,0 +1,50 @@
+name: Final G2 1500-game 10-second Windows pack (no new games)
+on:
+  push:
+    branches: [codex/coach3.2-g2]
+    paths:
+      - tools/coach32_g2/finalize_10s.py
+      - .github/workflows/coach32-g2-10s-final.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach32-g2-pack
+          run-id: 50341651910
+          github-token: ${{ github.token }}
+          path: source-pack
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach32-g2-disabled-parity
+          run-id: 50354700170
+          github-token: ${{ github.token }}
+          path: parity-proof
+      - name: Verify frozen engines and proof then finalize 10-second layout only
+        shell: pwsh
+        run: |
+          python tools/coach32_g2/finalize_10s.py
+          if ($LASTEXITCODE -ne 0) { throw 'Final pack/proof verification failed' }
+          Expand-Archive -LiteralPath ten-second-output/coach32-g2-10s-pack.zip -DestinationPath parsed-pack
+          $tokens=$null; $errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $pwd 'parsed-pack/run_g32_pack.ps1'),[ref]$tokens,[ref]$errors) | Out-Null
+          if ($errors.Count) { throw ($errors | Out-String) }
+          $cmd=Get-Content -LiteralPath parsed-pack/RUN_G32_G2_PACK_10s.cmd -Raw
+          if ($cmd -notmatch '-TC 10\+0\.1' -or $cmd -notmatch '-Concurrency 18') { throw 'Wrong Windows launcher settings' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coach32-g2-10s-pack
+          path: ten-second-output/*
+          retention-days: 30
+          if-no-files-found: error
