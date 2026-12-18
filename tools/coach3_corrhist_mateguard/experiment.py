@@ -65,13 +65,19 @@ def build():
     variants += [(label, SRC, feat) for label, feat in VARIANTS.items()]
     for label, crate, features in variants:
         dest = target / label
-        call(["cargo", "build", "--release", "--locked", "--no-default-features", "--features", features,
-              "--bin", "coach2-search-lab", "--bin", "coach2-uci", "--target-dir", str(dest)], cwd=crate)
+        built = subprocess.run(["cargo", "build", "--release", "--locked", "--no-default-features", "--features", features,
+              "--bin", "coach2-search-lab", "--bin", "coach2-uci", "--target-dir", str(dest),
+              "--message-format=json"], cwd=crate, capture_output=True, text=True)
+        print(built.stderr, flush=True)
+        built.check_returncode()
+        artifacts = [json.loads(line) for line in built.stdout.splitlines() if line.startswith("{")]
         for suffix, binary in [("lab", "coach2-search-lab"), ("uci", "coach2-uci")]:
             shutil.copy2(dest / "release" / binary, OUT / (label + "-" + suffix))
         if label in ["base-off", "base-pawn", "off", "pawn"]:
-            libs = list((dest / "release" / "deps").glob("libcoach_engine-*.rlib"))
-            assert len(libs) == 1
+            libs = [Path(name) for item in artifacts if item.get("reason") == "compiler-artifact"
+                    and item["target"]["name"] == "coach_engine"
+                    for name in item["filenames"] if name.endswith(".rlib")]
+            assert len(libs) == 1, artifacts
             call(["rustc", "--edition=2021", "-C", "opt-level=3", "-C", "target-cpu=x86-64-v3",
                   str(HERE / "uci_virtual.rs"), "--extern", "coach_engine=" + str(libs[0]),
                   "-L", "dependency=" + str(dest / "release" / "deps"), "-o", str(OUT / (label + "-virtual"))])
