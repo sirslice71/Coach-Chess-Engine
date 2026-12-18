@@ -1,17 +1,22 @@
-# Calibration opponents: name, CCRL Blitz rating, the exe file name to look for
-# in coach4\engines (sub-folders are searched). Ratings: CCRL Blitz 2'+1"
-# list of 2026-12-12, single-CPU entries (computerchess.org.uk/ccrl/404).
-# Keep one build of each engine in the folder.
+# Calibration opponents, weakest first: name, CCRL Blitz rating, the exe file
+# name to look for in coach4\engines (sub-folders are searched), and
+# "optional" for engines played only if Coach scored over 50% against the one
+# before. Unzip each zip into its own folder and keep one Windows build each.
 #
-# byte-knight 4.0.0, GPL-3.0: github.com/ptsouchlos/byte-knight/releases/tag/v4.0.0
-#   file: byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe
-byte-knight   2862  byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe
-# Bit-Genie 9, GPL-3.0: github.com/Aryan1508/Bit-Genie/releases/tag/v9
-#   file: Bit-Genie-9-modern.exe (runs on any recent CPU)
-Bit-Genie     3087  Bit-Genie-9-modern.exe
-# Simbelmyne 1.10.0, GPL-3.0: github.com/sroelants/simbelmyne/releases/latest
-#   file: the Windows .exe for x86-64-v3 (or avx2), one file only
-Simbelmyne    3237  *simbelmyne*.exe
-# Leorik 3.2, MIT: github.com/lithander/Leorik/releases/tag/3.2
-#   file: Leorik.3.2.Windows.zip, unzipped into its own folder
-Leorik        3489  Leorik*.exe
+# Ratings: Blunder from its README (CCRL Blitz per version); byte-knight,
+# Bit-Genie, Simbelmyne and Leorik 3.2 from the CCRL Blitz list of 2026-12-12.
+#
+# Blunder (MIT): github.com/deanmchris/blunder/releases, tags v5.0.0, v7.2.0, v7.6.0
+#   files: blunder-5.0.0.zip, blunder-7.2.0.zip, blunder-7.6.0.zip
+Blunder-5.0.0   2080  *blunder*5.0.0*.exe
+Blunder-7.2.0   2425  *blunder*7.2.0*.exe
+Blunder-7.6.0   2631  *blunder*7.6.0*.exe
+# byte-knight 4.0.0 (GPL-3.0): github.com/ptsouchlos/byte-knight/releases/tag/v4.0.0
+byte-knight     2862  byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe
+# Bit-Genie 9 (GPL-3.0): github.com/Aryan1508/Bit-Genie/releases/tag/v9
+Bit-Genie       3087  Bit-Genie-9-modern.exe
+# Simbelmyne 1.10.0 (GPL-3.0): github.com/sroelants/simbelmyne/releases/latest
+#   file: the Windows x86-64-v3 (or avx2) exe
+Simbelmyne      3237  *simbelmyne*.exe  optional
+# Leorik 3.2 (MIT): github.com/lithander/Leorik/releases/tag/3.2, Leorik.3.2.Windows.zip
+Leorik          3489  Leorik*.exe  optional

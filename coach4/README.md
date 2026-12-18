@@ -235,26 +235,34 @@ new net the best.
 ## Calibration against rated engines
 
 `pack\RUN_CALIBRATION.cmd` plays Coach with its best net (the newer of
-`trainer\overnight\BEST_NET.txt` and `pack\BEST_NET.txt`) against four
-open-source engines from the CCRL Blitz list of 2026-12-12, 200 games each
-at 10+0.1, 1 thread and Hash 16 for everyone, 8moves_v3, unattended and
-resumable. Opponents are in `pack\engines.txt`; put their Windows exes in
-`coach4\engines\`:
+`trainer\overnight\BEST_NET.txt` and `pack\BEST_NET.txt`) against
+open-source engines with CCRL Blitz ratings, weakest first, 200 games each at
+10+0.1, 1 thread and Hash 16 for everyone, 8moves_v3, unattended and
+resumable. Once Coach scores under 10% against one, the stronger ones are
+skipped; the two optional ones play only if Coach scored over 50% against
+the engine before. Opponents are in `pack\engines.txt`; unzip each into its
+own folder under `coach4\engines\`:
 
 | Engine | CCRL Blitz | Licence | File |
 | --- | --- | --- | --- |
-| byte-knight 4.0.0 | 2862 | GPL-3.0 | `byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe` from github.com/ptsouchlos/byte-knight/releases/tag/v4.0.0 |
-| Bit-Genie 9 | 3087 | GPL-3.0 | `Bit-Genie-9-modern.exe` from github.com/Aryan1508/Bit-Genie/releases/tag/v9 |
-| Simbelmyne 1.10.0 | 3237 | GPL-3.0 | the Windows x86-64-v3 exe from github.com/sroelants/simbelmyne/releases/latest |
-| Leorik 3.2 | 3489 | MIT | `Leorik.3.2.Windows.zip` from github.com/lithander/Leorik/releases/tag/3.2, unzipped |
+| Blunder 5.0.0 | 2080 | MIT | `blunder-5.0.0.zip` (github.com/deanmchris/blunder, tag v5.0.0) |
+| Blunder 7.2.0 | 2425 | MIT | `blunder-7.2.0.zip` (tag v7.2.0) |
+| Blunder 7.6.0 | 2631 | MIT | `blunder-7.6.0.zip` (tag v7.6.0) |
+| byte-knight 4.0.0 | 2862 | GPL-3.0 | `byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe` (github.com/ptsouchlos/byte-knight, tag v4.0.0) |
+| Bit-Genie 9 | 3087 | GPL-3.0 | `Bit-Genie-9-modern.exe` (github.com/Aryan1508/Bit-Genie, tag v9) |
+| Simbelmyne 1.10.0 (optional) | 3237 | GPL-3.0 | the Windows x86-64-v3 exe (github.com/sroelants/simbelmyne, latest release) |
+| Leorik 3.2 (optional) | 3489 | MIT | `Leorik.3.2.Windows.zip` (github.com/lithander/Leorik, tag 3.2) |
+
+Blunder's ratings are from its README's CCRL Blitz table; the others are
+from the CCRL Blitz list of 2026-12-12.
 
 `pack\calibration\CALIBRATION-RESULTS-10p01.txt` gets the score and Elo
 difference against each engine and a combined estimate with a 95% interval
-(maximum likelihood over all games). About 1.5 hours at 4 games at once;
-`RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 9 hours), closer to CCRL's
-2'+1". The estimate is on this PC at a faster control than CCRL, so allow
-about 50 to 100 Elo either way beyond the interval. If Coach scores over
-90% against most of them, add a stronger engine to `engines.txt`.
+(maximum likelihood over all games played). About 2 to 2.5 hours at 4 games
+at once; `RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 12 hours), closer to
+CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
+allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are
+not Lichess ratings; Lichess bot ratings are on their own scale.
 
 ## What a 4.0 release needs
 
