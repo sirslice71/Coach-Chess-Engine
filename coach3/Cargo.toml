@@ -45,6 +45,8 @@ coach3-corrhist = ["coach2-search"]
 # King danger (KingSafety option, on in playing builds): a deliberate change from
 # released 2.0.0, never in the parity binaries.
 coach3-king-safety = ["coach2-search"]
+# G2 only: opt-in skip of pawn correction for extreme raw eval / low material.
+corrhist-mateguard-medium = ["coach3-corrhist"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

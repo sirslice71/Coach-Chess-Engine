@@ -113,6 +113,8 @@ def main() -> int:
                         help="build the plain Coach 2 port for the parity gates (no correction history)")
     parser.add_argument("--corrhist", action="store_true",
                         help="the match engine with correction history (the default)")
+    parser.add_argument("--mateguard-medium", action="store_true",
+                        help="opt-in G2 on top of the RC playing defaults")
     parser.add_argument("--depth", type=int, default=9, help="UCI training search depth")
     args = parser.parse_args()
     if args.pext and args.cpu == "x86-64-v2":
@@ -120,10 +122,14 @@ def main() -> int:
     if platform.machine().lower() not in ("x86_64", "amd64"):
         parser.error("these CPU levels are for x86-64 machines")
     corrhist = not args.parity
+    if args.parity and args.mateguard_medium:
+        parser.error("--parity cannot include the G2 pawn-correction guard")
     if args.parity and args.corrhist:
         parser.error("--parity and --corrhist cannot be combined")
     features = ("coach3-corrhist,coach3-king-safety" if corrhist else "coach2-search") + (",pext" if args.pext else "")
-    stem = "pgo-corrhist" if corrhist else "pgo"
+    if args.mateguard_medium:
+        features += ",corrhist-mateguard-medium"
+    stem = "pgo-g2-medium" if args.mateguard_medium else "pgo-corrhist" if corrhist else "pgo"
     tool = profdata_tool()
     base = target_root()
     raw_dir = base / f"{stem}-profiles"

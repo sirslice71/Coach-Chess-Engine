@@ -123,3 +123,70 @@ mod tests {
         assert_eq!(corr.correction(&same_pawns), corr.correction(&white));
     }
 }
+
+#[cfg(feature = "corrhist-mateguard-medium")]
+pub const GUARD_LIMITS: (i32, i32) = (1500, 1500);
+
+#[cfg(feature = "corrhist-mateguard-medium")]
+fn non_pawn_material_cp(board: &Board) -> i32 {
+    // Both colours; values match SEE. Kings and pawns do not enter this gate.
+    [
+        (Piece::Knight, 300),
+        (Piece::Bishop, 310),
+        (Piece::Rook, 500),
+        (Piece::Queen, 900),
+    ]
+    .into_iter()
+    .map(|(piece, value)| board.pieces(piece).len() as i32 * value)
+    .sum()
+}
+
+#[cfg(feature = "corrhist-mateguard-medium")]
+pub fn correction_allowed(board: &Board, raw: i32) -> bool {
+    raw.unsigned_abs() < GUARD_LIMITS.0 as u32 && non_pawn_material_cp(board) > GUARD_LIMITS.1
+}
+
+#[cfg(all(test, feature = "corrhist-mateguard-medium"))]
+mod guard_tests {
+    use super::*;
+
+    #[test]
+    fn raw_gate_has_inclusive_boundaries_for_both_signs() {
+        let board = Board::default();
+        let limit = GUARD_LIMITS.0;
+        assert!(correction_allowed(&board, limit - 1));
+        assert!(correction_allowed(&board, -limit + 1));
+        for raw in [limit, -limit, 100_000, -100_000, i32::MIN, i32::MAX] {
+            assert!(!correction_allowed(&board, raw));
+        }
+    }
+
+    #[test]
+    fn material_gate_counts_both_colours_and_excludes_kings_and_pawns() {
+        let bare: Board = "4k3/8/8/8/8/8/8/3QK3 w - - 0 1".parse().expect("fen");
+        let pawns: Board = "4k3/pppppppp/8/8/8/8/PPPPPPPP/3QK3 w - - 0 1"
+            .parse()
+            .expect("fen");
+        assert_eq!(non_pawn_material_cp(&bare), 900);
+        assert_eq!(non_pawn_material_cp(&pawns), 900);
+        assert!(!correction_allowed(&bare, 0));
+        let qr: Board = "r3k3/8/8/8/8/8/8/3QK3 w - - 0 1".parse().expect("fen");
+        assert_eq!(non_pawn_material_cp(&qr), 1400);
+        assert_eq!(correction_allowed(&qr, 0), GUARD_LIMITS.1 < 1400);
+        assert_eq!(non_pawn_material_cp(&Board::default()), 6240);
+    }
+
+    #[test]
+    fn material_boundary_is_inclusive_for_medium() {
+        let limit = GUARD_LIMITS.1;
+        let fen = match limit {
+            1000 => "r3k3/8/8/8/8/8/8/R3K3 w - - 0 1",
+            1500 => "r3k3/8/8/8/8/8/8/R3K2R w - - 0 1",
+            2000 => "r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1",
+            _ => panic!("unknown preset"),
+        };
+        let board: Board = fen.parse().expect("fen");
+        assert_eq!(non_pawn_material_cp(&board), limit);
+        assert!(!correction_allowed(&board, 0));
+    }
+}
