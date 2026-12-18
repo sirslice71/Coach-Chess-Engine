@@ -1115,3 +1115,14 @@ Existing smoke [50341651910](https://github.com/sirslice71/Coach-Chess-Engine/ac
 
 No tag/release/merge. Do not touch main, codex/coach-3.0, v3.0.0, frozen RC or release-prep. The verified 3.1 kit is unchanged and remains on HOLD. Historical instructions below do not authorize continuous work.
 
+
+
+## 2026-12-18 - G2 Pack/3.1 Equivalence And PV-Only Candidate
+
+Work only on codex/coach3.2-g2-pvdelay; no rebase or protected writes.
+Actual packed Windows control matches published3.1.0 EXE on search37+RC57 except version identity; source32files differ only by G2 runtime hook/tests, own version and PGO feature flag. Not literal release ancestry. Proof CI50382941822.
+Original KS-OFF Hash64 hist-g11_9 mate-score11->12 reproduced, but G2 completePV12 vs pawn none through13; no mate-band overflow. Pack KS-ON Hash16 has different PV problem: score mate11, TT-reconstructed line incomplete. Trace50385346095 identifies exact-mate overwrite by bounds and hash collision.
+New corrhist-mateguard-matepv OFF by default: bounded reconstruction-only exact-mate cache, no search probe/order/cutoff change, fully replay/score-distance-checked fallback. Verified source3eae3ea94be410c0daab0d9067cda2be3dd7bbc7, final CI50388225368 SUCCESS. Default215 / medium219 / cache222 full tests, fmt/Clippy pass. Exact G2-OFF37/RC57/815/280/327 parity toRCdca6839.
+Hash16 target depth11-13: incomplete17/17/4plies -> legal14ply mate, identical best/score/nodes. Frozen100: score100equal vsG2, fullPV99equal/1earlier/0later (mixed-02612->11).37 sweep same first events;691 mate observations +444 UCI rows identical search fields/nodes. Timings descriptive:100 -0.90%,37 +0.62%, alternating Hash16 target +0.46%.
+Keep as PV-quality candidate only, NOT a strength change or fix for original mate-score delay. Prior raw-threshold relaxation remains REJECTED. Parked G2@50aea55, both release tags, release kit and all defaults unchanged; no games or new pack. Stop pending Sir.
+See results/g2-pvdelay/REPORT.md and committed source/Windows/context/trace/micro/final summaries.

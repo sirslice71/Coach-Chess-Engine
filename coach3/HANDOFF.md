@@ -1,24 +1,19 @@
-# Current Scoped Handoff: G2 PV-quality Candidate
+# Current Scoped Handoff: G2 PV-Only Candidate Complete
 
-Work branch codex/coach3.2-g2-pvdelay only, from50aea55; no rebases.
-Do not write v3.0.0, v3.1.0, main, codex/coach-3.0, codex/coach3.2-g2 or the3.1 kit.
-3.1.0 is released at8be187e. Parked G2 remains50aea55 and is NOT replaced.
+Branch codex/coach3.2-g2-pvdelay only. No rebase.
+Verified runtime source3eae3ea94be410c0daab0d9067cda2be3dd7bbc7.
+Final CI50388225368 SUCCESS; all jobs complete, none pending.
+Read results/g2-pvdelay/REPORT.md and tools/coach32_pvdelay/MATEPV-PREREGISTRATION.md.
 
-Latest runtime source 3eae3ea94be410c0daab0d9067cda2be3dd7bbc7. Full gate IN PROGRESS: https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50388225368
-Observe this run; do not restart it because a poll times out. No games authorized.
+New candidate corrhist-mateguard-matepv is OFF by default and implies G2 medium. Reconstruction-only bounded exact-mate cache: search probes/order/pruning/scores/nodes/bestmoves unchanged. It fixes the pack-setting (KS ON, Hash 16) hist-g11_9 incomplete printed mate PV at depths 11-13; all become legal 14-ply mating lines. Independent mixed-026 full PV12->11.
+Frozen 100: score 100 equal versus G2; completePV 99 equal / 1 earlier / 0 later.37 sweep first events unchanged;444 paired rows search-identical.691 paired mate observations identical search fields. Default 215/G2 medium 219/candidate 222 full cargo tests, fmt/Clippy pass.
+G2-OFF default KS-ON exact RC dca6839 parity:37/RC57/815/280/327,0differences.
+Descriptive timing:100 -0.90%,37 +0.62%, Hash 16 target +0.46%, Hash 64 target -0.33%. No strength/speed claim or games.
 
-Completed:
--07c8bf4 / run50382941822 green: actual packed control vs downloaded published3.1.0 EXE, all search37 and RC57 stdout equal except the UCI id-name version line. Source proof32files, only G2 runtime difference plus Cargo own version/PGO flag. Not literal ancestry: both branch fromdca6839.
--Original Muse KS-OFF Hash64 hist-g11_9 reproduced exactly (pawn first mate11, G2 firstmate12), but G2 first complete mating PV12 and pawn none through13. It's a SCORE delay, not that PV delay.
--Pack KS-ON Hash16: G2 first mate11 but TT-reconstructed PV incomplete through13; pawn first mate/completePV13.
--Trace run50385346095 green: exact-mate TT entries replaced by non-exact bounds, and later hash collision truncates PV. Cached static eval1cp change starts iteration4; search-window paths diverge iteration5(KS on)/6(KS off). No mate-band overflow.
--Micro run50386647718 green: new feature corrhist-mateguard-matepv fixes Hash16 depth11/12/13 PV to legal14ply mate without any score/bestmove/node/stat changes. Raw37 unchanged. Target four alternating repeats median +0.455%time. Full candidate tests222 and Clippy pass in micro after rustfmt.
+Original Muse KS-OFF/Hash 64 mate-SCORE delay is reproduced11->12 and remains. It was NOT a later complete PV (G2 complete12, pawn incomplete through 13). Do not claim the PV cache fixes that search horizon. The previous raw-cutoff relaxation corrhist-mateguard-pvdelay remains rejected (end-e11 regression), not the current candidate.
 
-Candidate: bounded lazy4096-entry exact-mate side cache, read ONLY by final PV reconstruction. It never influences TT search probes/replacement, move ordering or cutoffs. Candidate must validate legal winner/mate distance/root bestmove/rule draws; otherwise preserve existing PV. Feature OFF by default, implies G2medium. No guard threshold/default changed. This is a PV-quality candidate, NOT evidence of playing-strength improvement.
-Prior corrhist-mateguard-pvdelay raw-cutoff relaxation remains REJECTED (end-e11 regression) and is not used by the new candidate build.
+Parked G2@50aea55 is playing-code-equivalent to released 3.1.0@8be187e plus G2, not literally descended from release. Actual packed Windows control and published EXE give identical37+RC57 output except version name; proof50382941822. Sir's pack is correct and UNCHANGED.
+v3.0.0@c9578b6, v3.1.0@8be187e, codex/coach3.2-g2@50aea55,3.1 kit, main and codex/coach-3.0 untouched. No tags/releases/merges/packs/defaults changed during this task.
+Do not automatically continue the historical continuous goal. Stop here pending Sir's next instruction; PV-quality candidate only, not a replacement for the G2 pack.
 
-Current full gate run50388225368: default/medium/candidate full tests, fmt/Clippy, exact disabled37/RC57+815/280/327 parity, frozen100 depth1..16 first-event method,37UCI fresh depth1..12, Hash64 target through16. Aggregate asserts before/after search fields and nodes identical, no loss of a complete PV. Timings descriptive only.
-Once complete: retrieve artifacts/log summaries, record source/run IDs, before/after first-event tables/time%, update report and this handoff, verify protected refs unchanged, then stop. No pack/tag/release/default/strength match.
-
-An initial full gate50386647599 failed formatting only before compiling; source was canonically formatted by the micro workflow and committed at3eae3ea. The current full gate must pass; do not waive it.
-An unchanged full diagnostic was automatically triggered as50382941744; intentionally canceled to avoid duplicate work. Trigger paths are now explicit.
+CI references:50382941822(actual control/context/parity),50385346095(TT trace),50386647718(micro),50388225368(full final). Initial50386647599 formatting-only failure superseded; duplicate50382941744 intentionally canceled. Raw artifacts retained30days; committed fixtures/scripts/summaries are reproducible.

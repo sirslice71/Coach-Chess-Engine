@@ -1,0 +1,9 @@
+{
+  "observedAfterFinalCI": true,
+  "refs": {
+    "git/ref/heads/codex/coach3.2-g2": "50aea558c74560b6fa96ae2e71fc62adb20cc5dc",
+    "git/ref/heads/codex/coach3.2-g2-pvdelay": "b5b2342b12872e891fe841fe7e0c18611820d743",
+    "git/ref/tags/v3.0.0": "f18b06cad91440e08fd4f955b3baf0517c7e427c",
+    "git/ref/tags/v3.1.0": "a7596bf694d4da2cdcd15bce4e97770303ed3746"
+  }
+}
