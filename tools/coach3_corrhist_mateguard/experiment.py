@@ -78,9 +78,13 @@ def build():
                     and item["target"]["name"] == "coach_engine"
                     for name in item["filenames"] if name.endswith(".rlib")]
             assert len(libs) == 1, artifacts
+            dependency_dirs = sorted({str(Path(name).parent) for item in artifacts
+                                      if item.get("reason") == "compiler-artifact"
+                                      for name in item["filenames"] if name.endswith((".rlib", ".rmeta"))})
             call(["rustc", "--edition=2021", "-C", "opt-level=3", "-C", "target-cpu=x86-64-v3",
                   str(HERE / "uci_virtual.rs"), "--extern", "coach_engine=" + str(libs[0]),
-                  "-L", "dependency=" + str(dest / "release" / "deps"), "-o", str(OUT / (label + "-virtual"))])
+                  *[arg for directory in dependency_dirs for arg in ["-L", "dependency=" + directory]],
+                  "-o", str(OUT / (label + "-virtual"))])
         records[label] = {"features": features, "labSha256": digest(OUT / (label + "-lab"))}
     dump(OUT / "build.json", {"source": source(), "base": PLAN["baseCommit"], "cpu": PLAN["cpu"],
          "hashMB": 32, "fixturesSha256": digest(HERE / "fixtures.json"), "variants": records})
