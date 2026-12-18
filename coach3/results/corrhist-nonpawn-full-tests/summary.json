@@ -1,0 +1,52 @@
+{
+  "branch": "codex/coach3-corrhist-nonpawn",
+  "commit": "ecbfdb1dc04ee5d8d16732bd38d9ccbc9731fbc0",
+  "workflowRun": 50246964727,
+  "url": "https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50246964727",
+  "command": "cargo test --release --locked --no-default-features --features <feature>",
+  "lint": "cargo clippy --all-targets --locked --no-default-features --features <feature> -- -D warnings",
+  "format": "cargo fmt --all --check",
+  "variants": [
+    {
+      "feature": "coach3-corrhist",
+      "passed": 200,
+      "failed": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "job": 154972810277
+    },
+    {
+      "feature": "corrhist-nonpawn-half",
+      "passed": 207,
+      "failed": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "job": 154972810770
+    },
+    {
+      "feature": "corrhist-nonpawn",
+      "passed": 207,
+      "failed": 0,
+      "filtered": 0,
+      "fmt": "pass",
+      "clippy": "pass",
+      "job": 154972810616
+    }
+  ],
+  "sourceChange": "Only #[cfg(not(feature = \"coach3-corrhist\"))] on the released virtual-clock telemetry snapshot. No engine runtime changes.",
+  "provenanceCheck": {
+    "comparisonFile": "coach3/results/corrhist-nonpawn-20261217/comparison.json",
+    "correctedTestedCommit": "655af3c98719c7b10204dfb2095442bec8ce197e",
+    "verifiedAgainst": "coach3/results/corrhist-nonpawn-followup-20261217/weight-comparison.json",
+    "rows": 37,
+    "fields": [
+      "nodes",
+      "leafNodes",
+      "best",
+      "score"
+    ],
+    "differences": []
+  }
+}
