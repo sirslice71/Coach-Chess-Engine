@@ -61,6 +61,8 @@ pub struct Table {
     used: Vec<u64>,
     mask: u64,
     pub age: i32,
+    #[cfg(feature = "corrhist-mateguard-matepv")]
+    mate_pv: Vec<Option<(u64, Entry)>>,
 }
 
 impl Table {
@@ -86,6 +88,8 @@ impl Table {
             used: vec![0; entries.div_ceil(64)],
             mask: (entries - 1) as u64,
             age: 0,
+            #[cfg(feature = "corrhist-mateguard-matepv")]
+            mate_pv: Vec::new(),
         }
     }
 
@@ -93,6 +97,8 @@ impl Table {
     /// every slot unused and without a move; only a fresh reset zeroes the age.
     pub fn reset(&mut self, fresh: bool) {
         self.used.fill(0);
+        #[cfg(feature = "corrhist-mateguard-matepv")]
+        self.clear_mate_pv();
         if fresh {
             self.age = 0;
         }
@@ -121,7 +127,30 @@ impl Table {
         (self.is_used(index) && slot.key == key).then_some(slot.entry)
     }
 
+
+    #[cfg(feature = "corrhist-mateguard-matepv")]
+    pub fn clear_mate_pv(&mut self) {
+        self.mate_pv.fill(None);
+    }
+
+    #[cfg(feature = "corrhist-mateguard-matepv")]
+    pub fn probe_mate_pv(&self, key: u64) -> Option<Entry> {
+        if self.mate_pv.is_empty() {
+            return None;
+        }
+        let index = ((key ^ (key >> 32)) as usize) & 4095;
+        self.mate_pv[index].filter(|(stored, _)| *stored == key).map(|(_, entry)| entry)
+    }
+
     pub fn store(&mut self, key: u64, depth: i32, score: i32, flag: Flag, mv: Option<JsMove>) {
+        #[cfg(feature = "corrhist-mateguard-matepv")]
+        if flag == Flag::Exact && is_mate_score(score) && mv.is_some() {
+            if self.mate_pv.is_empty() {
+                self.mate_pv.resize(4096, None);
+            }
+            let index = ((key ^ (key >> 32)) as usize) & 4095;
+            self.mate_pv[index] = Some((key, Entry { depth, score, flag, mv }));
+        }
         let age = self.age;
         let index = self.index(key);
         let used = self.is_used(index);

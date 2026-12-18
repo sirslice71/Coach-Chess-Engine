@@ -527,6 +527,8 @@ impl Search {
             && options.deadline_ms.is_some_and(f64::is_finite)
             && options.soft_deadline_ms.is_some_and(f64::is_finite);
         self.root_nodes.clear();
+        #[cfg(feature = "corrhist-mateguard-matepv")]
+        self.tt.clear_mate_pv();
         #[cfg(test)]
         self.time_v2_trace.clear();
         let stability_start = self.clock_ms();
@@ -767,6 +769,10 @@ impl Search {
             if pv.first().map(|m| m.key()) != Some(best.key()) {
                 pv = vec![best];
             }
+        }
+        #[cfg(feature = "corrhist-mateguard-matepv")]
+        if let Some(recorded) = self.recorded_mate_pv(result.score, result.best, &pv) {
+            pv = recorded;
         }
         self.last_search_score = result.score * root_sign;
         self.deadline = None;
@@ -1234,6 +1240,66 @@ impl Search {
             };
         }
         result
+    }
+
+
+    #[cfg(feature = "corrhist-mateguard-matepv")]
+    fn recorded_mate_pv(
+        &self,
+        score: i32,
+        best: Option<JsMove>,
+        current: &[JsMove],
+    ) -> Option<Vec<JsMove>> {
+        let best = best?;
+        let plies = MATE.checked_sub(score.checked_abs()?)?;
+        if !(1..=64).contains(&plies) {
+            return None;
+        }
+        // A complete legal mate at the reported distance is evidence; a TT bound is not.
+        let complete = |line: &[JsMove]| {
+            if line.len() != plies as usize || line.first().map(|m| m.key()) != Some(best.key()) {
+                return false;
+            }
+            let mut pos = self.pos.clone();
+            let mut visited = HashSet::new();
+            visited.insert(pos.hash());
+            for mv in line {
+                if pos.is_rule_draw() {
+                    return false;
+                }
+                let Some(legal) = pos.legal_moves().into_iter().find(|m| m.key() == mv.key()) else {
+                    return false;
+                };
+                pos.make(&legal);
+                if !visited.insert(pos.hash()) {
+                    return false;
+                }
+            }
+            let loser = if score > 0 { !self.pos.white_to_move() } else { self.pos.white_to_move() };
+            pos.white_to_move() == loser && pos.in_check() && !pos.has_legal_move()
+        };
+        if complete(current) {
+            return None;
+        }
+        let mut pos = self.pos.clone();
+        let mut pv = Vec::new();
+        for ply in 0..plies {
+            if pos.is_rule_draw() {
+                return None;
+            }
+            let expected = if ply % 2 == 0 { score } else { -score };
+            let consistent = |entry: &super::tt::Entry| {
+                entry.flag == Flag::Exact && score_from_tt(entry.score, ply) == expected
+            };
+            let entry = self.tt.probe_mate_pv(pos.hash()).filter(consistent).or_else(|| {
+                self.tt.probe(pos.hash()).filter(consistent)
+            })?;
+            let stored = entry.mv?;
+            let legal = pos.legal_moves().into_iter().find(|m| m.key() == stored.key())?;
+            pos.make(&legal);
+            pv.push(legal);
+        }
+        complete(&pv).then_some(pv)
     }
 
     fn build_pv(&mut self) -> Vec<JsMove> {
@@ -2140,5 +2206,45 @@ mod correction_guard_tests {
         }
         assert!(ending.corrhist.correction(ending.pos.board()) > 20);
         assert_eq!(ending.corrected(0), 0);
+    }
+}
+
+#[cfg(all(test, feature = "corrhist-mateguard-matepv"))]
+mod mate_pv_cache_tests {
+    use super::*;
+
+    #[test]
+    fn repairs_only_a_complete_legal_mate_after_tt_overwrite() {
+        let pos = Pos::from_fen("7k/6pp/5KQ1/8/8/8/8/8 w - - 0 1").expect("fen");
+        let mut search = Search::new(pos, 1);
+        let mate = search.pos.find_uci("g6g7").expect("mate move");
+        let hash = search.pos.hash();
+        search.tt.store(hash, 1, MATE - 1, Flag::Exact, Some(mate));
+        search.tt.store(hash, 8, 0, Flag::Lower, None);
+        let repaired = search.recorded_mate_pv(MATE - 1, Some(mate), &[]).expect("cached mate");
+        assert_eq!(repaired.iter().map(|m| m.uci()).collect::<Vec<_>>(), ["g6g7"]);
+        assert_eq!(search.pos.hash(), hash);
+        assert!(search.recorded_mate_pv(MATE - 1, Some(mate), &repaired).is_none());
+        assert!(search.recorded_mate_pv(MATE - 2, Some(mate), &[]).is_none());
+        search.tt.clear_mate_pv();
+        assert!(search.recorded_mate_pv(MATE - 1, Some(mate), &[]).is_none());
+    }
+
+    #[test]
+    fn incomplete_or_wrong_winner_cache_never_replaces_the_pv() {
+        let mut search = Search::new(Pos::startpos(), 1);
+        let mv = search.pos.find_uci("e2e4").expect("move");
+        search.tt.store(search.pos.hash(), 1, MATE - 1, Flag::Exact, Some(mv));
+        assert!(search.recorded_mate_pv(MATE - 1, Some(mv), &[]).is_none());
+        assert!(search.recorded_mate_pv(-MATE + 1, Some(mv), &[]).is_none());
+    }
+
+    #[test]
+    fn mate_on_halfmove_100_is_not_discarded_as_a_draw() {
+        let pos = Pos::from_fen("7k/8/5KQ1/8/8/8/8/8 w - - 99 1").expect("fen");
+        let mut search = Search::new(pos, 1);
+        let mv = search.pos.find_uci("g6g7").expect("mate move");
+        search.tt.store(search.pos.hash(), 1, MATE - 1, Flag::Exact, Some(mv));
+        assert!(search.recorded_mate_pv(MATE - 1, Some(mv), &[]).is_some());
     }
 }

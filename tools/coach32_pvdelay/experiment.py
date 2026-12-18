@@ -9,7 +9,7 @@ OUT=ROOT/"pvdelay-results"; OUT.mkdir(exist_ok=True)
 FEATURES={"off":"coach2-search,coach3-king-safety",
           "pawn":"coach3-corrhist,coach3-king-safety",
           "g2":"corrhist-mateguard-medium,coach3-king-safety",
-          "candidate":"corrhist-mateguard-pvdelay,coach3-king-safety"}
+          "candidate":"corrhist-mateguard-matepv,coach3-king-safety"}
 def dump(p,v): p.write_text(json.dumps(v,indent=2)+"\n")
 def run(args,**kw): return subprocess.run(args,check=True,**kw)
 def exe(label,kind="lab"): return ROOT/"pvdelay-binaries"/(label+"-"+kind)

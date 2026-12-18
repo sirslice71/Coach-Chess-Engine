@@ -49,6 +49,8 @@ coach3-king-safety = ["coach2-search"]
 corrhist-mateguard-medium = ["coach3-corrhist"]
 # Diagnostic candidate only: retain low-material rollback, relax finite raw cutoff.
 corrhist-mateguard-pvdelay = ["corrhist-mateguard-medium"]
+# Candidate only: bounded exact-mate cache for checked PV reconstruction, never search probes.
+corrhist-mateguard-matepv = ["corrhist-mateguard-medium"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

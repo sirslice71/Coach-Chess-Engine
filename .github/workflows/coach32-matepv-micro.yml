@@ -1,0 +1,38 @@
+name: G2 exact-mate PV cache candidate microprobe
+on:
+  push:
+    branches: [codex/coach3.2-g2-pvdelay]
+    paths: [tools/coach32_pvdelay/matepv_micro.py, .github/workflows/coach32-matepv-micro.yml]
+permissions:
+  contents: read
+jobs:
+  micro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTFLAGS: "-C target-cpu=x86-64-v3"
+      CARGO_BUILD_JOBS: "1"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          cd coach3
+          cargo fmt --all
+          python -c "import pathlib,json; [print('FORMATTED_SOURCE_JSON '+json.dumps({'path':'coach3/'+p,'content':pathlib.Path(p).read_text()})) for p in ['src/coach2_search/tt.rs','src/coach2_search/search.rs']]"
+          cargo test --release --locked --no-fail-fast --features corrhist-mateguard-matepv
+          cargo clippy --locked --all-targets --features corrhist-mateguard-matepv -- -D warnings
+          cd ..
+          python tools/coach32_pvdelay/matepv_micro.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matepv-micro
+          path: pvdelay-followup/*
+          retention-days: 30

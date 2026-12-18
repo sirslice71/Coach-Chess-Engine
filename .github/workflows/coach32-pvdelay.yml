@@ -29,7 +29,7 @@ jobs:
           python -m compileall -q tools/coach32_pvdelay
           cd coach3
           cargo fmt --all --check
-          for feature in default corrhist-mateguard-medium corrhist-mateguard-pvdelay; do
+          for feature in default corrhist-mateguard-medium corrhist-mateguard-matepv; do
             args=()
             if [[ "$feature" != default ]]; then args=(--features "$feature"); fi
             cargo test --release --locked --no-fail-fast "${args[@]}"
