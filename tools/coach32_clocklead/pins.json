@@ -1,0 +1,34 @@
+{
+  "rcBase": "8be187e301062810d0acd5d743971f54d37ff70b",
+  "rust": "1.100.1",
+  "cpu": "x86-64-v3",
+  "pgoTrainingDepth": 9,
+  "fastchess": {
+    "name": "fastchess-windows-x86-64.zip",
+    "url": "https://github.com/Disservin/fastchess/releases/download/v1.8.3-alpha/fastchess-windows-x86-64.zip",
+    "digest": "sha256:e4c66cceec4122d0638022da55e6841487a1dd9a4819685893749dbd7c645033"
+  },
+  "fastchessTag": "v1.8.3-alpha",
+  "book": {
+    "commit": "37751b08db745aa02babfa74056dd1168b9da803",
+    "gitBlobSha1": "572bcf2eff104c51c64e796313f0589ce97e7044",
+    "url": "https://raw.githubusercontent.com/official-stockfish/books/37751b08db745aa02babfa74056dd1168b9da803/8moves_v3.pgn.zip"
+  },
+  "smoke": {
+    "games": 20,
+    "tc": "10+0.1",
+    "concurrency": 4,
+    "hashMB": 16,
+    "openingSeed": 20261218
+  },
+  "local": {
+    "games": 1500,
+    "pairs": 750,
+    "concurrency": 18,
+    "clocks": [
+      "10+0.1",
+      "60+0.6"
+    ],
+    "passRule": "over 50% PASS; 48% through 50% NEAR MISS with one retest; under 48% REJECT"
+  }
+}

@@ -1,0 +1,76 @@
+name: Clock lead Windows PGO pack and two clock smokes
+on:
+  push:
+    branches: [codex/coach3.2-clock-lead]
+    paths: [tools/coach32_clocklead/build_pack.py, tools/coach32_clocklead/run_clocklead_pack.ps1, tools/coach32_clocklead/RUN_CLOCKLEAD_PACK_10s.cmd, tools/coach32_clocklead/RUN_CLOCKLEAD_PACK_60s.cmd, tools/coach32_clocklead/pins.json, .github/workflows/coach32-clocklead-pack.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_BUILD_JOBS: "1"
+      RUSTFLAGS: ""
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with:
+          ref: 42948221cec9cf81a567ec8abb2031f84f9cf4ac
+          path: .verified-source
+          persist-credentials: false
+      - name: Require exact verified runtime and successful gates before building or playing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $gate=gh run view 50394765198 --repo sirslice71/Coach-Chess-Engine --json headSha,status,conclusion | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $gate.headSha -ne '42948221cec9cf81a567ec8abb2031f84f9cf4ac' -or $gate.status -ne 'completed' -or $gate.conclusion -ne 'success') { throw 'Verification gate not green for exact source' }
+          foreach ($p in @('coach3/src','coach3/Cargo.toml','coach3/Cargo.lock','coach3/scripts/build_pgo.py')) {
+            git diff --no-index -- (Join-Path '.verified-source' $p) $p
+            if ($LASTEXITCODE -ne 0) { throw "Runtime differs from verified source: $p" }
+          }
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Pinned compiler and independent legal replay
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview --component rustfmt
+          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed' }
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules-driver install failed' }
+          $tokens=$null; $parseErrors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'tools/coach32_clocklead/run_clocklead_pack.ps1'),[ref]$tokens,[ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
+          Push-Location coach3
+          cargo fmt --all --check
+          if ($LASTEXITCODE -ne 0) { throw 'Formatting gate failed' }
+          Pop-Location
+          python -m py_compile tools/coach32_clocklead/build_pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'Pack Python syntax failed' }
+      - name: Build option-OFF PGO, prove release parity, then only20 games per clock
+        shell: pwsh
+        run: |
+          python tools/coach32_clocklead/build_pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'Clock lead pack or smoke validation failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach32-clocklead-pack
+          path: |
+            clocklead-pack-output/coach32-clocklead-pack.zip
+            clocklead-pack-output/PACK-SUMMARY.json
+            clocklead-pack-output/*-BUILD.json
+            clocklead-pack-output/pgo-off-proof.json
+            clocklead-pack-output/smoke-*/summary.json
+            clocklead-pack-output/smoke-*/clock-metrics.json
+            clocklead-pack-output/smoke-*/games.pgn
+            clocklead-pack-output/smoke-*/match.log
+            clocklead-pack-output/smoke-*/engine.log
+          retention-days: 30
+          if-no-files-found: error

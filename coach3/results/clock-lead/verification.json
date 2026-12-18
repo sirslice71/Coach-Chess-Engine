@@ -1,0 +1,170 @@
+{
+  "source": "42948221cec9cf81a567ec8abb2031f84f9cf4ac",
+  "run": 50394765198,
+  "tests": 219,
+  "offProof": {
+    "rcBase": "8be187e301062810d0acd5d743971f54d37ff70b",
+    "source": "42948221cec9cf81a567ec8abb2031f84f9cf4ac",
+    "buildFeatures": {
+      "rc": [
+        "coach2-eval",
+        "coach2-search",
+        "coach3-corrhist",
+        "coach3-king-safety",
+        "default"
+      ],
+      "disabled": [
+        "coach2-eval",
+        "coach2-search",
+        "coach3-corrhist",
+        "coach3-king-safety",
+        "default"
+      ]
+    },
+    "search37": 37,
+    "rc57": 57,
+    "differentRows": 0,
+    "wholeOutputByteIdentical": true,
+    "clockLeadOff": true,
+    "kingSafetyOn": true
+  },
+  "allParity": {
+    "source": "42948221cec9cf81a567ec8abb2031f84f9cf4ac",
+    "rcBase": "8be187e301062810d0acd5d743971f54d37ff70b",
+    "feature": "ClockLeadExtension OFF",
+    "packs": [
+      {
+        "pack": "coach2-search-jobs.tsv",
+        "rows": 37,
+        "byteIdentical": true,
+        "inputSha256": "49605614489e58951f4c0ad9fd7d1a19c3210f85c574a8d3ee9452ca30352373",
+        "outputSha256": "ff524b44a0ef7a3a72fc71abc697eaf85fe1814e88d9680439671d602f8297ff"
+      },
+      {
+        "pack": "coach2-clock-jobs.tsv",
+        "rows": 815,
+        "byteIdentical": true,
+        "inputSha256": "02d467980d17a0b6d30263bfe834b5aab635b4b28b2d0971f9d441e0b219e6ea",
+        "outputSha256": "d27e30b3f9858e91cc5002bda83de2b2643bc58ac3685a0fd47494826f84ad13"
+      },
+      {
+        "pack": "coach2-vclock-jobs.tsv",
+        "rows": 280,
+        "byteIdentical": true,
+        "inputSha256": "d3e2b755f9e785bb10cd2a470d55f073042f03bd427b1e7a29bbff588561ec90",
+        "outputSha256": "b4faa503fa19ea786a1384ca5dd0384ec092308c6d2b512175701aa652e540e1"
+      },
+      {
+        "pack": "coach2-uci-script.tsv",
+        "commands": 327,
+        "byteIdentical": true,
+        "inputSha256": "4ecc2a5d890930b2919243d6e350dc3fb6b335c8426ba271030b5dd2992052e6",
+        "outputSha256": "9b4c594242487263d5c83f686d7e9dac8b84bc70e2d2a44e49953987c41c0808"
+      },
+      {
+        "pack": "rc57-depth10",
+        "rows": 57,
+        "byteIdentical": true,
+        "inputSha256": "1334e3b1ec5a6bf8f16b22b9fc5c6e233e10d01bba27cd100e1287888db8cbfa",
+        "outputSha256": "d2023cfc955d744ba159a7a6e464d3bb9abae09c6c77376ec32268e01ef03855"
+      }
+    ],
+    "clockPolicy": "UCI virtual driver: base0ms + nodes*0.1ms; no wall-clock normalization"
+  },
+  "probes": {
+    "cases": 43,
+    "pairedRuns": 86,
+    "activatedMoves": 30,
+    "extensionIterations": 133,
+    "hardBudgetChanges": 0,
+    "noneligibleOutputDifferences": 0,
+    "maxEligibleVirtualOvershootMs": 0,
+    "samples": [
+      {
+        "id": "start-d6",
+        "on": true,
+        "eligible": true,
+        "hard": 2839,
+        "soft": 1561.45,
+        "finalSoft": 1659.040625,
+        "elapsed": 2393.9900000000002,
+        "extensions": 7,
+        "nodes": 239399,
+        "lines": [
+          "info depth 10 score cp 36 nodes 239399 pv e2e4 b8c6 b1c3 e7e6 d2d4 g8f6 e4e5 f6d5 c3d5 e6d5",
+          "info string time mode clock alloc 2844 soft 1561 elapsed 2394 depth 10 aborted none stop plateau gate on deferred 1 fullmove 20 boost 0 gatemin 30000",
+          "info string clocklead extensions 7 finalsoft 1659",
+          "bestmove e2e4"
+        ]
+      },
+      {
+        "id": "hist-g11_0",
+        "on": true,
+        "eligible": true,
+        "hard": 3637,
+        "soft": 2000.3500000000001,
+        "finalSoft": 1700.2975000000001,
+        "elapsed": 3074.92,
+        "extensions": 6,
+        "nodes": 307492,
+        "lines": [
+          "info depth 10 score cp 683 nodes 307492 pv c1b2 b1d2 e7e5 a1b1 b2a3 b1b3 a3a2 e2e4 d7d6 f1e2 h7h5 g1f3 e5d4",
+          "info string time mode clock alloc 3642 soft 2000 elapsed 3075 depth 10 aborted none stop plateau gate on deferred 1 fullmove 20 boost 0 gatemin 30000",
+          "info string clocklead extensions 6 finalsoft 1700",
+          "bestmove c1b2"
+        ]
+      },
+      {
+        "id": "hist-g11_1",
+        "on": true,
+        "eligible": true,
+        "hard": 3637,
+        "soft": 2000.3500000000001,
+        "finalSoft": 1200.21,
+        "elapsed": 1202.75,
+        "extensions": 5,
+        "nodes": 120275,
+        "lines": [
+          "info depth 10 score cp 383 nodes 120275 pv h3g5 h8h2 e2f3 a8c8 f3g3 h2e2 g3f3",
+          "info string time mode clock alloc 3642 soft 2000 elapsed 1203 depth 10 aborted none stop plateau gate on deferred 2 fullmove 20 boost 0 gatemin 30000",
+          "info string clocklead extensions 5 finalsoft 1200",
+          "bestmove h3g5"
+        ]
+      },
+      {
+        "id": "hist-g11_2",
+        "on": true,
+        "eligible": true,
+        "hard": 2839,
+        "soft": 1561.45,
+        "finalSoft": 2537.3562500000003,
+        "elapsed": 2541.4700000000003,
+        "extensions": 6,
+        "nodes": 254147,
+        "lines": [
+          "info depth 9 score cp -50 nodes 254147 pv c2c3 e7e5 g1f3 e5e4 f3e5 c7c6 e2e3 f8d6",
+          "info string time mode clock alloc 2844 soft 1561 elapsed 2541 depth 9 aborted none stop soft gate on deferred 0 fullmove 20 boost 0 gatemin 30000",
+          "info string clocklead extensions 6 finalsoft 2537",
+          "bestmove c2c3"
+        ]
+      },
+      {
+        "id": "hist-g11_4",
+        "on": true,
+        "eligible": true,
+        "hard": 3637,
+        "soft": 2000.3500000000001,
+        "finalSoft": 1200.21,
+        "elapsed": 1472.93,
+        "extensions": 4,
+        "nodes": 147293,
+        "lines": [
+          "info depth 9 score cp 908 nodes 147293 pv c8b7 b5d4 e2g1 d1g4 e7e6 d4e6 f7e6 g4g1 d8h4 g1g3 f8e7",
+          "info string time mode clock alloc 3642 soft 2000 elapsed 1473 depth 9 aborted none stop plateau gate on deferred 2 fullmove 20 boost 0 gatemin 30000",
+          "info string clocklead extensions 4 finalsoft 1200",
+          "bestmove c8b7"
+        ]
+      }
+    ]
+  }
+}
