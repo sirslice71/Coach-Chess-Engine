@@ -1,0 +1,45 @@
+{
+  "candidateCommit": "e42696937ad5dcb3ccb85b79022ccf6de9a0defb",
+  "controlCommit": "c9578b6a66c74c3d269db01d9be2b978589b0379",
+  "candidateFeatures": "corrhist-mateguard-medium",
+  "controlFeatures": "coach3-corrhist",
+  "rust": "1.100.1",
+  "cpu": "x86-64-v3",
+  "pgoTrainingDepth": 9,
+  "releaseExeUrl": "https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v3.0.0/Coach-3.0.0.exe",
+  "releaseExeSha256": "a267103d6e24d897752f3880c779f33ca82c9ab849a8f510afc99c9382b35e67",
+  "stockfish": {
+    "name": "stockfish-linux-x86-64-universal.tar.gz",
+    "url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-linux-x86-64-universal.tar.gz",
+    "digest": "sha256:9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f"
+  },
+  "stockfishTag": "sf_19",
+  "fastchess": {
+    "name": "fastchess-windows-x86-64.zip",
+    "url": "https://github.com/Disservin/fastchess/releases/download/v1.8.3-alpha/fastchess-windows-x86-64.zip",
+    "digest": "sha256:e4c66cceec4122d0638022da55e6841487a1dd9a4819685893749dbd7c645033"
+  },
+  "fastchessTag": "v1.8.3-alpha",
+  "book": {
+    "commit": "37751b08db745aa02babfa74056dd1168b9da803",
+    "gitBlobSha1": "572bcf2eff104c51c64e796313f0589ce97e7044",
+    "url": "https://raw.githubusercontent.com/official-stockfish/books/37751b08db745aa02babfa74056dd1168b9da803/8moves_v3.pgn.zip"
+  },
+  "smoke": {
+    "games": 20,
+    "tc": "10+0.1",
+    "concurrency": 4,
+    "hashMB": 16,
+    "openingSeed": 20261217
+  },
+  "local": {
+    "games": 1500,
+    "pairs": 750,
+    "concurrency": 4,
+    "clocks": [
+      "10+0.1",
+      "60+0.6"
+    ],
+    "passRule": "over 50% PASS; 48% through 50% NEAR MISS with one retest; under 48% REJECT"
+  }
+}

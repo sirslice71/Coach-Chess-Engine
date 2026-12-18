@@ -1,0 +1,100 @@
+name: Coach 3 G2 PGO match pack
+on:
+  push:
+    branches: [codex/coach3-corrhist-mateguard]
+    paths:
+      - tools/coach3_mateguard_pack/**
+      - .github/workflows/coach3-mateguard-pack.yml
+permissions:
+  contents: read
+concurrency:
+  group: coach3-g2-pack-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  RUSTUP_TOOLCHAIN: "1.100.1"
+  CARGO_BUILD_JOBS: "1"
+  RUST_TEST_THREADS: "1"
+  RUSTFLAGS: ""
+  PYTHONDONTWRITEBYTECODE: "1"
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: e42696937ad5dcb3ccb85b79022ccf6de9a0defb
+          path: .g2-source
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+      - name: End-e10, latest stable Stockfish at depth 30, Threads1 Hash64
+        run: python tools/coach3_mateguard_pack/reference.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mateguard-end-e10-reference
+          path: pack-reference/end-e10.json
+          retention-days: 30
+          if-no-files-found: error
+  pack:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: e42696937ad5dcb3ccb85b79022ccf6de9a0defb
+          path: .g2-source
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Pinned PGO toolchain and independent rules
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Rules installation failed' }
+          rustup toolchain install 1.100.1 --profile minimal --component llvm-tools-preview
+          if ($LASTEXITCODE -ne 0) { throw 'Rust installation failed' }
+      - name: Validate launchers without executing a long match
+        shell: pwsh
+        run: |
+          $p = (Resolve-Path tools/coach3_mateguard_pack/run_mateguard_pack.ps1).Path
+          $tokens=$null; $errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile($p,[ref]$tokens,[ref]$errors) | Out-Null
+          if ($errors.Count) { throw ($errors -join '; ') }
+          $text=Get-Content -LiteralPath $p -Raw
+          if ($text -notmatch '\[int\]\$Concurrency = 4' -or $text -notmatch '\[int\]\$Pairs = 750') { throw 'Wrong long-match defaults' }
+          foreach ($name in @('RUN_MATEGUARD_PACK_10s.cmd','RUN_MATEGUARD_PACK_60s.cmd')) {
+            $cmd = Get-Content -LiteralPath (Join-Path tools/coach3_mateguard_pack $name) -Raw
+            if ($cmd -notmatch '-Concurrency 4') { throw 'Wrong launcher concurrency' }
+          }
+      - name: Build G2, use exact released control, run ONLY 20 smoke games and zip pack
+        shell: pwsh
+        run: |
+          python tools/coach3_mateguard_pack/build_pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'PGO pack or 20-game smoke failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coach3-mateguard-pack
+          path: pack-output/coach3-mateguard-pack.zip
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach3-mateguard-pack-evidence
+          path: |
+            pack-output/smoke/*
+            pack-output/coach3-mateguard-pack/MANIFEST.json
+            pack-output/coach3-mateguard-pack/G2-BUILD.json
+          retention-days: 30
+          if-no-files-found: warn
