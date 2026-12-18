@@ -1,0 +1,15 @@
+{
+  "release": "8be187e301062810d0acd5d743971f54d37ff70b",
+  "pack": "50aea558c74560b6fa96ae2e71fc62adb20cc5dc",
+  "mergeBase": "dca6839392a6521b7975cacc4c9b3629dd5a624d",
+  "isReleaseAncestor": false,
+  "sourceFiles": 32,
+  "byteIdenticalSourceFiles": 30,
+  "searchExactAfterRemovingOnlyG2HookAndTests": true,
+  "corrhistReleaseIsExactPrefix": true,
+  "otherDifferences": [
+    "Cargo package/lock own version3.0.0 versus3.1.0",
+    "build_pgo adds opt-in G2 flag/output directory; ordinary release flags unchanged"
+  ],
+  "semantics": "G2 candidate vs frozen RC playing-equivalent to3.1.0, not literally release ancestry or identical released binary hashes."
+}

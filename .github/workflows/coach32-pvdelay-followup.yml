@@ -1,0 +1,95 @@
+name: G2 original-context diagnosis and published-control proof
+on:
+  push:
+    branches: [codex/coach3.2-g2-pvdelay]
+    paths: [tools/coach32_pvdelay/followup.py, .github/workflows/coach32-pvdelay-followup.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: g2-followup-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  context-and-trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTFLAGS: "-C target-cpu=x86-64-v3"
+      CARGO_BUILD_JOBS: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with:
+          ref: e42696937ad5dcb3ccb85b79022ccf6de9a0defb
+          path: .original
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python -m py_compile tools/coach32_pvdelay/followup.py
+          python tools/coach32_pvdelay/followup.py diagnostic
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-original-context
+          path: pvdelay-followup/*
+          retention-days: 30
+  published-pack-control:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with:
+          name: coach32-g2-10s-pack
+          run-id: 50355775234
+          github-token: ${{ github.token }}
+          path: download-pack
+      - run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency install failed' }
+          python tools/coach32_pvdelay/followup.py windows
+          if ($LASTEXITCODE -ne 0) { throw 'Actual pack control versus published 3.1.0 proof failed' }
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-pack-vs-published31
+          path: pvdelay-followup/*
+          retention-days: 30
+  disabled-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.1"
+      CARGO_BUILD_JOBS: "1"
+      RUSTFLAGS: "-C target-cpu=x86-64-v3"
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with:
+          ref: dca6839392a6521b7975cacc4c9b3629dd5a624d
+          path: .rc-base
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          set -euo pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python tools/coach32_g2/parity.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvdelay-followup-disabled-parity
+          path: g2-evidence/*
+          retention-days: 30
