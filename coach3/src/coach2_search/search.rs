@@ -261,6 +261,9 @@ pub struct Search {
     pub virtual_clock: Option<VirtualClock>,
     #[cfg(feature = "coach3-corrhist")]
     corrhist: super::corrhist::CorrectionHistory,
+    /// `setoption KingSafety`: add the king-danger term to the evaluation.
+    #[cfg(feature = "coach3-king-safety")]
+    king_safety: bool,
 }
 
 impl Search {
@@ -282,7 +285,13 @@ impl Search {
         qtt.reset(true);
         #[cfg(feature = "coach3-corrhist")]
         let corrhist = std::mem::take(&mut self.corrhist);
+        #[cfg(feature = "coach3-king-safety")]
+        let king_safety = self.king_safety;
         *self = Self::with_tables(pos, tt, qtt);
+        #[cfg(feature = "coach3-king-safety")]
+        {
+            self.king_safety = king_safety;
+        }
         // Correction history learns across the moves of one game; only
         // `ucinewgame` clears it.
         #[cfg(feature = "coach3-corrhist")]
@@ -336,7 +345,24 @@ impl Search {
             virtual_clock: None,
             #[cfg(feature = "coach3-corrhist")]
             corrhist: super::corrhist::CorrectionHistory::new(),
+            #[cfg(feature = "coach3-king-safety")]
+            king_safety: true,
         }
+    }
+
+    /// `setoption KingSafety`. Changing it clears both tables, since their
+    /// scores were found with the other evaluation.
+    #[cfg(feature = "coach3-king-safety")]
+    pub fn set_king_safety(&mut self, on: bool) {
+        if self.king_safety != on {
+            self.king_safety = on;
+            self.clear_hash();
+        }
+    }
+
+    #[cfg(feature = "coach3-king-safety")]
+    pub fn king_safety(&self) -> bool {
+        self.king_safety
     }
 
     /// The search's clock: [`now_ms`], or the virtual clock when one is set.
@@ -356,8 +382,13 @@ impl Search {
             }
         }
         let state = self.pos.state();
-        let score =
+        #[allow(unused_mut)]
+        let mut score =
             coach2_eval::evaluate_with_piece_squares(&state.board, state.piece_squares).total;
+        #[cfg(feature = "coach3-king-safety")]
+        if self.king_safety {
+            score += super::king_safety::white_relative(&state.board);
+        }
         self.eval_cache[index] = Some((hash, score));
         score
     }

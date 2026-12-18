@@ -7,6 +7,7 @@ license = "MIT"
 authors = ["Sir Slice"]
 description = "Independent Rust foundation for the Coach chess engine"
 publish = false
+default-run = "coach2-uci"
 
 [lib]
 name = "coach_engine"
@@ -35,12 +36,15 @@ required-features = ["coach2-search"]
 cozy-chess = "=0.3.4"
 
 [features]
-default = []
+default = ["coach3-corrhist", "coach3-king-safety"]
 coach2-eval = []
 coach2-search = ["coach2-eval"]
 # Pawn-structure correction history: a deliberate change from released 2.0.0,
-# off by default and never in the parity binaries.
+# included in the playing default, never in parity binaries.
 coach3-corrhist = ["coach2-search"]
+# King danger (KingSafety option, on in playing builds): a deliberate change from
+# released 2.0.0, never in the parity binaries.
+coach3-king-safety = ["coach2-search"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []
