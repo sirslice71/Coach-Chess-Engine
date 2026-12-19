@@ -8,7 +8,7 @@ default settings plays exactly like coach4/nnue:
 2. The re-tune build lists every Tune_ option, and setting each to its
    default changes nothing.
 3. Through the real coach2-uci binary, every Tune_ option takes effect: at
-   its min and at its max it changes the node count of at least one of nine
+   its min and at its max it changes the node count of at least one of 14
    fixed-depth searches (coach4/search-tune/tune_probe.py; Tune_ values are
    per thread, so this also catches a search moved to another thread).
 
@@ -183,6 +183,14 @@ def main():
     report["realBinaryProbe"] = probe
     (OUT / "tune-probe.json").write_text(json.dumps(probe, indent=2) + "\n")
     print(f"real coach2-uci, every Tune_ setting acts: {'ok' if probe['ok'] else 'FAILED'}", flush=True)
+    # The same with the hand-made test net, for the net's path through the
+    # same search code. Reported, not required: the test net's evaluation is
+    # not a real one, so a few settings move on only one position with it.
+    probe_net = tune_probe.probe(str(uci), net=str(hand))
+    report["realBinaryProbeHandmadeNet"] = probe_net
+    (OUT / "tune-probe-handmade-net.json").write_text(json.dumps(probe_net, indent=2) + "\n")
+    print(f"real coach2-uci with the hand-made net, every Tune_ setting acts: "
+          f"{'ok' if probe_net['ok'] else 'NOT ALL (reported only)'}", flush=True)
 
     report["allOk"] = bool(ok)
     (OUT / "parity.json").write_text(json.dumps(report, indent=2) + "\n")

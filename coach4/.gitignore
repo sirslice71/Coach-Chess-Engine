@@ -15,3 +15,4 @@ ks-merge/__pycache__/
 pack/8moves_v3.pgn
 pack/search-tune/
 spsa/target/
+**/__pycache__/

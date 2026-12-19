@@ -32,6 +32,14 @@ POSITIONS = [
     "position fen 6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
     # Black a knight down: null move is allowed only while beta > -margin.
     "position fen r1bqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    # More where the null-move decisive margin binds (one side 2 to 9 pawns
+    # down) and where rooks and queens can take defended pawns and rooks
+    # (SEE -250 to -500, the qsearch threshold's range).
+    "position fen 3r2k1/pp3ppp/2p5/8/2P5/1P3N2/P4PPP/3R2K1 w - - 0 1",
+    "position fen rnbqkbnr/pp3ppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "position fen 1k6/pp3r2/2p5/8/8/2P5/PP3R2/1K6 w - - 0 1",
+    "position fen r2q1rk1/ppp2ppp/2n1b3/3pP3/3P4/2PB1N2/P4PPP/R2Q1RK1 b - - 0 1",
+    "position fen 2r2rk1/pp2qppp/2n1pn2/2bp4/3P4/2NBPN2/PPQ2PPP/2R2RK1 w - - 0 1",
 ]
 # name: (depth, positions, which values must change the search)
 SPECIAL = {"HISTORY_MAX_BONUS": (13, POSITIONS[:1], ("min",))}

@@ -603,10 +603,13 @@ impl Search {
             }
             self.tt.next_age();
             self.qtt.next_age();
+            // One read of the window, so the first window and the widening
+            // step always follow the same setting.
+            let window = tp!(ASPIRATION_WINDOW);
             let (mut alpha, mut beta) = (-INFINITY, INFINITY);
             if depth > 1 {
-                alpha = previous_score - tp!(ASPIRATION_WINDOW);
-                beta = previous_score + tp!(ASPIRATION_WINDOW);
+                alpha = previous_score - window;
+                beta = previous_score + window;
             }
             let mut iteration = match self.search_iteration(depth, alpha, beta) {
                 Ok(it) => it,
@@ -619,7 +622,7 @@ impl Search {
                 }
             };
             let (mut asp_alpha, mut asp_beta) = (alpha, beta);
-            let mut asp_delta = tp!(ASPIRATION_WINDOW);
+            let mut asp_delta = window;
             let mut timed_out = false;
             while depth > 1 && (iteration.score <= asp_alpha || iteration.score >= asp_beta) {
                 self.stats.aspiration_researches += 1;
