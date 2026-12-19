@@ -227,7 +227,7 @@ foreach ($o in $opponents) {
         TC = $TC; CandidateExe = $coach; CandidateName = "coach4-$netTag"; CandidateOption = "EvalFile=$Net"
         BaselineExe = $o.Exe; BaselineName = $o.Name; BaselineOption = ""
         Tag = $tag; Concurrency = $Concurrency; Pairs = [int][math]::Ceiling($Games / 2)
-        FastChess = $FastChess; Book = $Book; OutRoot = $matchRoot; Unattended = $true; BaselineNotCoach = $true
+        FastChess = $FastChess; Book = $Book; OutRoot = $matchRoot; Unattended = $true; ClockCheck = $true; BaselineNotCoach = $true
     }
     $ErrorActionPreference = "Continue"
     & (Join-Path $here "run_pack.ps1") @packArgs

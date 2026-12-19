@@ -404,7 +404,7 @@ try {
             TC = $config['tc']; CandidateExe = $engine; CandidateName = "new-$($j.Id)"; CandidateOption = "EvalFile=$($new.Path)"
             BaselineExe = $engine; BaselineName = "best-$($best.Sha.Substring(0, 8))"; BaselineOption = "EvalFile=$($best.Path)"
             Tag = $tag; Concurrency = [int]$config['concurrency']; Pairs = [int]$config['max_pairs']
-            FastChess = $fastchess; Book = $book; Sprt = $config['sprt']; OutRoot = $matchRoot; Unattended = $true
+            FastChess = $fastchess; Book = $book; Sprt = $config['sprt']; OutRoot = $matchRoot; Unattended = $true; ClockCheck = $true
         }
         $ErrorActionPreference = "Continue"
         & (Join-Path $pack "run_pack.ps1") @packArgs *>&1 | ForEach-Object { "$_" } |

@@ -17,7 +17,8 @@ Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path
          -Unattended  (no questions: resumes a stopped run, skips the clock
          check, and stops with an error if fastchess or the book is missing)
          -ClockCheck  (with -Unattended: still play the 2-game clock check,
-         without the Enter prompt, and stop if the first go has the wrong wtime)
+         without the Enter prompt, and stop if the first go has the wrong
+         wtime or fastchess logged no go at all)
          -BaselineNotCoach  (the baseline is another engine: OpeningVariety is
          sent to the candidate only)
 Engine paths may be full paths or names of files next to this script.
@@ -301,7 +302,8 @@ if ($resume) {
             Write-Host "The check's own output is in $check" -ForegroundColor Yellow
         }
         if (-not $Unattended) { Read-Host "Press Enter to start the full match, or Ctrl+C to stop" }
-        elseif ($go -and -not $clockOk) { throw "The clock check's first go does not show wtime $firstWtime (see $check). Not starting the match." }
+        elseif (-not $go) { throw "fastchess logged no go command in the clock check, so the clock could not be checked (see $check). Not starting the match." }
+        elseif (-not $clockOk) { throw "The clock check's first go does not show wtime $firstWtime (see $check). Not starting the match." }
     }
 
     $games = 2 * $Pairs

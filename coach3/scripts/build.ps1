@@ -10,7 +10,7 @@ Push-Location -LiteralPath $root
 try {
     if ($Pext -and -not $Native) { throw '-Pext requires -Native for this local-only build.' }
     if ($Native) { $env:RUSTFLAGS = (($oldFlags + ' -C target-cpu=native').Trim()) }
-    $buildArgs = @('build', '--release', '--locked')
+    $buildArgs = @('build', '--release', '--locked', '--no-default-features')
     if ($Pext) { $buildArgs += @('--features', 'pext') }
     & $cargo @buildArgs
     if ($LASTEXITCODE -ne 0) { throw "Cargo build failed ($LASTEXITCODE)" }
