@@ -268,9 +268,13 @@ not Lichess ratings; Lichess bot ratings are on their own scale.
 Coach 3.1.0 is the current release, so 4.0 is measured against it.
 
 1. **The release net.** The best net after the net-against-net packs.
-2. **3.1.0's changes in this branch.** `coach4/nnue` started from v3.0.0, so
-   its hand-written evaluation (used when no net is loaded) lacks 3.1.0's
-   king safety. Merge tag `v3.1.0` into the branch and rerun the checks.
+2. **3.1.0's king safety: done.** Merged on 2026-12-19 as the
+   `coach3-king-safety` feature (UCI option `KingSafety`, on by default),
+   used only when no net is loaded. With no net, search output equals
+   3.1.0's; with a net it equals the branch before the merge, and KingSafety
+   changes nothing (see `ks-merge/HANDOFF.md`). The PGO `--nnue` build
+   includes it; a plain build needs
+   `--features coach3-corrhist,coach4-nnue,coach3-king-safety`.
 3. **Strength against 3.1.0.** Drag the release net onto
    `pack\RUN_NNUE_VS_310_10s.cmd`, then `RUN_NNUE_VS_310_60s.cmd`: 1,500
    games each, over 50% to pass.
