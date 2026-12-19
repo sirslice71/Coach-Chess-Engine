@@ -50,13 +50,15 @@ required-features = ["coach2-search"]
 cozy-chess = "=0.3.4"
 
 [features]
-default = []
+default = ["coach3-corrhist", "coach3-king-safety"]
 coach2-eval = []
 coach2-search = ["coach2-eval"]
 # Pawn-structure correction history: a deliberate change from released 2.0.0,
-# off by default and never in the parity binaries.
+# in the playing default (as in 3.1.0), never in the parity binaries.
 coach3-corrhist = ["coach2-search"]
-# Released 3.1 fallback king danger; ignored while an NNUE net is loaded.
+# Released 3.1 king danger (KingSafety option, on in playing builds, in the
+# default as in 3.1.0); ignored while an NNUE net is loaded, never in the
+# parity binaries.
 coach3-king-safety = ["coach2-search"]
 # Coach 4.0 NNUE evaluation: off by default and never in the parity or 3.0
 # release builds. With no EvalFile set, the hand-written evaluation is used.
