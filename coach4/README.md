@@ -187,18 +187,25 @@ On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
 `trainer\windows\queue.txt` with no questions: for each net it trains,
 checks that Coach is within 2 cp of the rounded net and that `raw.bin`
 matches bullet's float score, then plays the net against the best net so far
-at 10+0.1 with the SPRT. A net that passes becomes the best, so later nets
-face it. Results go to `trainer\windows\OVERNIGHT-RESULTS.txt` (one row per
-net: training minutes, check, rounding gap, games, score, Elo, verdict,
-whether it became the best).
+at 10+0.1 with the SPRT. Only a net that passes the SPRT becomes the best,
+so later nets face it; one that reaches the game limit undecided changes
+nothing. Results go to `trainer\windows\OVERNIGHT-RESULTS.txt` (one row per
+net: training minutes, check, rounding gap, games, score, Elo, games lost on
+time or by a crash, verdict, whether it became the best).
 
 - It keeps the PC awake while it runs and lets it sleep again after.
-- It can train while another match is playing, but its own matches wait
-  until no other fastchess is running. It never writes to `coach4\pack`: its engine, nets, best net and matches are in
-  `trainer\overnight\`. It starts from the newest net that passed a pack
-  in `coach4\pack`, else `pack\BEST_NET.txt`, else the first net.
+- Training and its own matches wait until no other fastchess is running
+  (`train_beside_match yes` in `queue.txt` lets training run beside one).
+  It never writes to `coach4\pack`: its engine, nets, best net and matches
+  are in `trainer\overnight\`. It starts from the newer of its own
+  `BEST_NET.txt` and `pack\BEST_NET.txt`, else the newest net that passed a
+  net-against-net pack, else the first net.
 - Run it again after a stop: finished nets are skipped, training resumes
-  from the newest checkpoint and a match resumes where it stopped.
+  from the newest checkpoint and a match resumes where it stopped, if its
+  engine, nets, tc, max_pairs and sprt are unchanged. Otherwise the match
+  starts again and the old games are kept beside it as `...-old-<time>`.
+- A net that hits an error, or a bad line in `queue.txt`, is reported and
+  the queue goes on.
 - `OVERNIGHT.cmd check` builds everything and checks the setup without
   starting. `SCHEDULE_OVERNIGHT.cmd 23:00` starts it once at 23:00 (the PC
   must be on and signed in).
@@ -228,8 +235,15 @@ against the best net so far, both inside the same Coach engine, with the
 3.x pack rules (fastchess, 8moves_v3, Hash 16, 18 games at once). An SPRT
 (elo0 0, elo1 10, 5% error each way) stops the match as soon as it
 decides, at most 1,500 games. The best net is kept in `pack\nets\` and
-named in `pack\BEST_NET.txt`; after a pass the script offers to make the
-new net the best.
+named in `pack\BEST_NET.txt`; after a pass against the best net the script
+offers to make the new net the best.
+
+Every pack's `SUMMARY.txt` ends with the games lost on time or by a crash,
+for each engine. More than 1% of games means the PC was too busy for that
+many games at once. A stopped pack resumes only with the same engines, nets,
+time control, game limit and SPRT (saved in `settings.txt` in its folder);
+otherwise the old games are kept as `...-old-<time>` and a new run starts.
+A resumed pack uses the current number of games at once.
 
 ## Calibration against rated engines
 
@@ -257,7 +271,8 @@ from the CCRL Blitz list of 2026-12-12.
 
 `pack\calibration\CALIBRATION-RESULTS-10p01.txt` gets the score and Elo
 difference against each engine and a combined estimate with a 95% interval
-(maximum likelihood over all games played). About 30 minutes at 18 games
+(maximum likelihood over the finished matches; one that stopped early is
+listed but left out). About 30 minutes at 18 games
 at once; `RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 3 hours), closer to
 CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
 allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are

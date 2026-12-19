@@ -18,10 +18,18 @@ net  q1024-w30-sb80   1024  128  80   0.3
 # net  q512-2m-sb240  512  128  240  0.3  G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack
 #
 # Match settings: new net against the best net so far. Changes here apply
-# from the next match, even while the queue is running.
+# from the next match, even while the queue is running. A match that was
+# stopped resumes only if tc, max_pairs and sprt are unchanged; otherwise it
+# starts again and the old games are kept aside. A bad value is reported and
+# the last good one is used.
+# sprt bounds are fastchess's normalized Elo. Only an SPRT pass (H1) makes a
+# net the best; reaching max_pairs without a decision changes nothing.
 tc              10+0.1
 concurrency     18
 max_pairs       500
 sprt            elo0=0 elo1=10 alpha=0.05 beta=0.05
+# yes: a net may train while another fastchess match runs on this PC (that
+# match may then lose games on time). no: training waits for it to finish.
+train_beside_match  no
 # No new net starts after this time (the next morning if already past).
 stop_new_after  07:00

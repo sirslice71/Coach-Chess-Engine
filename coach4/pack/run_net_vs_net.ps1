@@ -125,6 +125,16 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
 $summary = Join-Path $here "matches\$($tag)_$tcTag\SUMMARY.txt"
 if ((Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
-    $ans = Read-Host "The new net passed. Make it the best net for the next test? (Y/n)"
-    if ($ans -notmatch '^[Nn]') { Set-Best $newCopy $newSha "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')" }
+    $currentBest = $oldSha
+    if (Test-Path $bestFile) {
+        $bestLine = Get-Content $bestFile | Where-Object { $_ -match '^SHA-256: ([0-9a-f]{64})' } | Select-Object -First 1
+        if ($bestLine) { $currentBest = ($bestLine -replace '^SHA-256: ', '').Trim() }
+    }
+    if ($currentBest -ne $oldSha) {
+        Write-Host "The new net passed against $Old, which is not the best net in BEST_NET.txt," -ForegroundColor Yellow
+        Write-Host "so it was not offered as the new best. Play it against the best net to promote it." -ForegroundColor Yellow
+    } else {
+        $ans = Read-Host "The new net passed. Make it the best net for the next test? (Y/n)"
+        if ($ans -notmatch '^[Nn]') { Set-Best $newCopy $newSha "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')" }
+    }
 }

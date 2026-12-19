@@ -175,6 +175,11 @@ foreach ($o in $opponents) {
     $s = Get-Content $summary
     if ($s[1] -notmatch 'Games: (\d+), .* score ([\d.]+)%') { continue }
     $n = [int]$Matches[1]
+    # A match that stopped early is left out of the estimate (listed below).
+    if ($n -lt $Games) {
+        $skipped += "$($o.Name): only $n of $Games games played, left out of the estimate"
+        continue
+    }
     $score = [double]::Parse($Matches[2], $inv) / 100.0
     $clamped = [math]::Min([math]::Max($score, 0.5 / $n), 1 - 0.5 / $n)
     $diff = -400.0 * [math]::Log10(1.0 / $clamped - 1.0)
@@ -213,11 +218,19 @@ if ($rows) {
     if ($far) {
         $lines += "Scores above 90% or below 10% say little: add an opponent nearer Coach's level to engines.txt."
     }
-    if ($skipped) { $lines += ""; $lines += $skipped }
+    if ($skipped) { $lines += ""; $lines += ($skipped | Select-Object -Unique) }
+    $lost = @()
+    foreach ($row in $rows) {
+        $sum = Join-Path $matchRoot ("calib_$($netTag)_vs_$($row.Opponent)_$tcTag\SUMMARY.txt")
+        $p = @(Get-Content $sum | Where-Object { $_ -match '^Time losses and crashes:' })
+        if ($p) { $lost += "$($row.Opponent): $($p[0] -replace '^Time losses and crashes: ', '')" }
+    }
+    if ($lost) { $lines += ""; $lines += "Time losses and crashes:"; $lines += $lost }
     $lines += "Limits: different hardware and a faster control than CCRL; engines scale differently"
     $lines += "with time, so allow about 50 to 100 Elo either way beyond the error above."
 } else {
     $lines += "No finished matches yet."
+    if ($skipped) { $lines += ($skipped | Select-Object -Unique) }
 }
 $results = Join-Path $work "CALIBRATION-RESULTS-$tcTag.txt"
 Set-Content -Path $results -Value $lines

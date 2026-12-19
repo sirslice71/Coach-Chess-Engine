@@ -22,7 +22,11 @@ Engine paths may be full paths or names of files next to this script.
 
 If fastchess.exe or 8moves_v3.pgn is not found next to this folder or in your
 Desktop, Downloads or Documents folders, the script asks for the path.
-A stopped run can be resumed by running the same launcher again.
+A stopped run can be resumed by running the same launcher again. It resumes
+only when the engines, nets, options, TC, Pairs and SPRT are all unchanged
+(they are saved in settings.txt in the match folder). Otherwise the old run is
+kept as <folder>-old-<time> and a new one starts (unattended), or you are
+asked (attended). A resumed run uses the current -Concurrency.
 #>
 param(
     [string]$TC = "10+0.1",
@@ -137,28 +141,90 @@ $matchRoot = if ($OutRoot) { $OutRoot } else { Join-Path $here "matches" }
 $out = Join-Path $matchRoot "$($Tag)_$tcTag"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $log = Join-Path $out "match.log"
+$settingsFile = Join-Path $out "settings.txt"
 $resume = Test-Path (Join-Path $out "config.json")
 
-if ($resume -and -not $Unattended) {
-    $ans = Read-Host "A stopped run was found in $out. Resume it? (Y/n)"
-    if ($ans -match '^[Nn]') {
-        $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-        $old = "$out-old-$stamp"
-        Move-Item $out $old
-        Write-Host "Moved the old run to $old"
-        New-Item -ItemType Directory -Force -Path $out | Out-Null
-        $resume = $false
+# Everything that decides what the match measures. fastchess resumes from its
+# own config.json, which keeps the old engines, cap and SPRT, so a stopped run
+# is resumed only when all of this is unchanged.
+function Get-Sha([string]$path) { (Get-FileHash -Algorithm SHA256 $path).Hash.ToLower() }
+function Get-OptionFiles([string]$options) {
+    $list = @()
+    foreach ($o in ($options -split ';')) {
+        if ($o -match '^\s*EvalFile=(.+?)\s*$' -and (Test-Path $Matches[1] -PathType Leaf)) {
+            $list += "net $($Matches[1]) sha256 $(Get-Sha $Matches[1])"
+        }
+    }
+    return ($list -join ", ")
+}
+$wanted = @(
+    "candidate: $CandidateName, exe sha256 $(Get-Sha $cand), options $CandidateOption",
+    "candidate files: $(Get-OptionFiles $CandidateOption)",
+    "baseline: $BaselineName, exe sha256 $(Get-Sha $base), options $BaselineOption",
+    "baseline files: $(Get-OptionFiles $BaselineOption)",
+    "tc: $TC",
+    "pairs: $Pairs",
+    "sprt: $Sprt",
+    "baseline not coach: $([bool]$BaselineNotCoach)"
+)
+
+function Move-OldRun([string]$why) {
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $old = "$out-old-$stamp"
+    Move-Item $out $old
+    if ($why) { Set-Content -Path (Join-Path $old "WHY-NOT-RESUMED.txt") -Value $why }
+    Write-Host "Kept the old run as $old"
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+}
+
+if (-not $resume -and (Get-ChildItem -Path $out -Force -ErrorAction SilentlyContinue)) {
+    # Files without fastchess's autosave: a run that stopped before saving.
+    # Its log would mix into this run's score, so keep it aside.
+    Move-OldRun "Left over from a run that stopped before fastchess saved its progress."
+}
+if ($resume) {
+    $why = ""
+    if (-not (Test-Path $settingsFile)) {
+        $why = "It was saved by an older script, so its settings can't be checked."
+    } else {
+        $have = @(Get-Content $settingsFile | Where-Object { $_ -notmatch '^concurrency:' })
+        $was = @($have | Where-Object { $_ -notin $wanted })
+        $now = @($wanted | Where-Object { $_ -notin $have })
+        if ($was.Count -or $now.Count) {
+            $why = "Its settings differ from this run's. Saved: " + ($was -join "; ") + ". Now: " + ($now -join "; ") + "."
+        }
+    }
+    if ($why) {
+        Write-Host "A stopped run was found in $out. $why" -ForegroundColor Yellow
+        if ($Unattended) {
+            Write-Host "Starting a new run; the old one is kept." -ForegroundColor Yellow
+            Move-OldRun $why
+            $resume = $false
+        } else {
+            $ans = Read-Host "Resume it anyway (R), start a new run and keep the old one (N), or stop (S)? (R/N/S)"
+            if ($ans -match '^[Nn]') { Move-OldRun $why; $resume = $false }
+            elseif ($ans -notmatch '^[Rr]') { Write-Host "Stopped; nothing changed."; exit 1 }
+        }
+    } elseif (-not $Unattended) {
+        $ans = Read-Host "A stopped run with the same settings was found in $out. Resume it? (Y/n)"
+        if ($ans -match '^[Nn]') { Move-OldRun ""; $resume = $false }
     }
 }
 
 $FastChess = Resolve-PackFile $FastChess "fastchess.exe" "fastchess"
+if (Get-Process coach4-trainer -ErrorAction SilentlyContinue) {
+    Write-Host "A net is training on this PC. With $Concurrency games at once, games may be lost on time;" -ForegroundColor Yellow
+    Write-Host "SUMMARY.txt will show how many. Lower -Concurrency if that matters." -ForegroundColor Yellow
+}
 
 $ErrorActionPreference = "Continue"
 if ($resume) {
     Push-Location $out
     try {
-        Write-Host "Resuming from fastchess's autosave." -ForegroundColor Cyan
-        & $FastChess -config file=config.json | Tee-Object -FilePath $log -Append
+        Write-Host "Resuming from fastchess's autosave, $Concurrency at once." -ForegroundColor Cyan
+        Set-Content -Path $settingsFile -Value ($wanted + "concurrency: $Concurrency")
+        # Options after -config override the saved ones.
+        & $FastChess -config file=config.json -concurrency $Concurrency | Tee-Object -FilePath $log -Append
     } finally { Pop-Location }
 } else {
     $Book = Resolve-PackFile $Book "8moves_v3.pgn" "the 8moves_v3 opening book"
@@ -206,6 +272,7 @@ if ($resume) {
     $games = 2 * $Pairs
     Write-Host ""
     Write-Host "Starting $games games at $TC, $Concurrency at once. Results: $out" -ForegroundColor Cyan
+    Set-Content -Path $settingsFile -Value ($wanted + "concurrency: $Concurrency")
     Push-Location $out
     try {
         $mainArgs = Get-MatchArgs $Pairs $Concurrency (Join-Path $out "games.pgn")
@@ -242,11 +309,30 @@ $verdict =
     elseif ($pct -gt 50) { "PASS: $CandidateName scored above 50%." }
     elseif ($pct -ge 48) { "NEAR MISS: 48 to 50%, retest once." }
     else { "REJECT: below 48%." }
+# fastchess prints "Player: <name>", "  Timeouts: n", "  Crashed: n" when it
+# stops; a resumed match has one such block per run, so add them up.
+$lost = [ordered]@{}
+$player = $null
+foreach ($line in (Get-Content $log)) {
+    if ($line -match '^\s*Player:\s*(.+?)\s*$') { $player = $Matches[1]; if (-not $lost.Contains($player)) { $lost[$player] = @(0, 0) }; continue }
+    if ($player -and $line -match '^\s+Timeouts:\s*(\d+)') { $lost[$player][0] += [int]$Matches[1]; continue }
+    if ($player -and $line -match '^\s+Crashed:\s*(\d+)') { $lost[$player][1] += [int]$Matches[1]; continue }
+    $player = $null
+}
+$problems = if ($lost.Count) {
+    "Time losses and crashes: " + (($lost.Keys | ForEach-Object { "$_ $($lost[$_][0]) on time, $($lost[$_][1]) crashed" }) -join "; ")
+} else { "Time losses and crashes: fastchess did not report them" }
+$lostGames = 0
+foreach ($k in $lost.Keys) { $lostGames += $lost[$k][0] + $lost[$k][1] }
+if ($n -gt 0 -and $lostGames -gt [math]::Max(2, 0.01 * $n)) {
+    $problems += ". Over 1% of games: the PC may be too busy; rerun with lower concurrency."
+}
 $summary = @(
     "Coach pack: $CandidateName ($CandidateOption) vs $BaselineName ($BaselineOption) at $TC",
     ("Games: {0}, {1} score {2}%" -f $n, $CandidateName, $pct),
     $(if ($elo) { $elo.Line.Trim() } else { "" }),
-    $verdict
+    $verdict,
+    $problems
 )
 $summary | Set-Content (Join-Path $out "SUMMARY.txt")
 Write-Host ""

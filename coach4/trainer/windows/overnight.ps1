@@ -9,14 +9,17 @@ For each "net" line of queue.txt:
 2. Check it: Coach's integer score must be within 2 cp of the rounded float
    net, and the float net in raw.bin must match bullet's own score. A net
    that fails is logged and not played.
-3. Play it against the best net at 10+0.1 with an SPRT (fastchess, 8moves_v3,
-   the 3.x pack rules). A pass makes it the best net, so later nets face it.
+3. Play it against the best net at 10+0.1 with an SPRT (fastchess, 8moves_v3).
+   Only an SPRT pass (H1) makes it the best net, so later nets face it. With
+   no sprt line, the 3.x rule applies and needs at least 1,500 games.
 4. Write a row to OVERNIGHT-RESULTS.txt next to this script.
 
 Everything the queue writes is in trainer\overnight\ (its own engine, nets,
 best net and matches) and trainer\checkpoints\. It only reads coach4\pack, so
-a match started from there is left alone. Training can run beside such a
-match, but the queue's own matches wait until no other fastchess is running.
+a match started from there is left alone. Training and the queue's own
+matches both wait until no other fastchess is running, so a net never trains
+beside a match (set train_beside_match yes in queue.txt to allow it).
+A net that hits an error is marked and the queue goes on with the next one.
 The PC is kept awake while it runs.
 #>
 param(
@@ -56,6 +59,23 @@ foreach ($line in Get-Content (Join-Path $windows "settings.cmd")) {
 $config = @{
     tc = "10+0.1"; concurrency = "18"; max_pairs = "500"
     sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05"; stop_new_after = ""; threads = $settings["THREADS"]
+    train_beside_match = "no"
+}
+# A bad value is reported and the last good one kept.
+function Test-Setting([string]$key, [string]$value) {
+    switch ($key) {
+        "tc" { return $value -match '^\d+(\.\d+)?\+\d+(\.\d+)?$' }
+        "concurrency" { return ($value -match '^\d+$') -and [int]$value -ge 1 -and [int]$value -le 64 }
+        "max_pairs" { return ($value -match '^\d+$') -and [int]$value -ge 1 }
+        "sprt" { return ($value -eq "") -or ($value -match '^elo0=-?[\d.]+\s+elo1=-?[\d.]+\s+alpha=[\d.]+\s+beta=[\d.]+(\s+model=\w+)?$') }
+        "stop_new_after" { return ($value -eq "") -or ($value -match '^([01]\d|2[0-3]):[0-5]\d$') }
+        "train_beside_match" { return $value -in @("yes", "no") }
+        default { return $true }
+    }
+}
+function Set-Setting([string]$key, [string]$value) {
+    if (Test-Setting $key $value) { $config[$key] = $value }
+    else { Write-Host "queue.txt: '$key $value' is not valid; keeping '$($config[$key])'." -ForegroundColor Red }
 }
 $jobs = @()
 if (-not (Test-Path $Queue)) { throw "No queue file at $Queue" }
@@ -72,7 +92,7 @@ foreach ($raw in Get-Content $Queue) {
             Superbatches = [int]$parts[4]; Wdl = $parts[5]; Data = $data
         }
     } else {
-        $config[$parts[0]] = ($parts | Select-Object -Skip 1) -join " "
+        Set-Setting $parts[0] (($parts | Select-Object -Skip 1) -join " ")
     }
 }
 if (-not $jobs) { throw "queue.txt has no net lines." }
@@ -84,8 +104,8 @@ function Update-MatchConfig {
         $line = ($raw -replace '#.*$', '').Trim()
         if (-not $line) { continue }
         $parts = $line -split '\s+'
-        if ($parts[0] -in @("tc", "concurrency", "max_pairs", "sprt")) {
-            $config[$parts[0]] = ($parts | Select-Object -Skip 1) -join " "
+        if ($parts[0] -in @("tc", "concurrency", "max_pairs", "sprt", "train_beside_match")) {
+            Set-Setting $parts[0] (($parts | Select-Object -Skip 1) -join " ")
         }
     }
 }
@@ -140,19 +160,25 @@ function Set-Best($net, [string]$note) {
     Say "Best net is now $($net.Source)" Green
 }
 
-# The best net to start from: the queue's own, else the newest net that passed
-# a pack in coach4\pack, else pack\BEST_NET.txt, else the first net.
+# The best net to start from: the newer of the queue's own BEST_NET.txt and
+# coach4\pack\BEST_NET.txt (the net you chose there), else the newest net
+# that passed a net-against-net pack, else the first net.
 function Get-StartBest {
-    if (Test-Path $bestFile) {
-        $p = (Get-Content $bestFile | Select-Object -First 1).Trim()
-        if (Test-Path $p) { return [pscustomobject]@{ Path = $p; Sha = (Get-Sha $p); Source = $p; Note = "queue best" } }
+    $packBest = Join-Path $pack "BEST_NET.txt"
+    $chosen = @()
+    foreach ($f in @($bestFile, $packBest)) {
+        if (-not (Test-Path $f)) { continue }
+        $p = (Get-Content $f | Select-Object -First 1).Trim()
+        if ($p -and (Test-Path $p)) { $chosen += [pscustomobject]@{ Path = $p; Time = (Get-Item $f).LastWriteTime; File = $f } }
+    }
+    if ($chosen) {
+        $pick = $chosen | Sort-Object Time -Descending | Select-Object -First 1
+        if ($pick.File -eq $bestFile) { return [pscustomobject]@{ Path = $pick.Path; Sha = (Get-Sha $pick.Path); Source = $pick.Path } }
+        $net = Keep-Net $pick.Path
+        Set-Best $net "Start of the queue (from coach4\pack\BEST_NET.txt)"
+        return $net
     }
     $candidates = @()
-    $packBest = Join-Path $pack "BEST_NET.txt"
-    if (Test-Path $packBest) {
-        $p = (Get-Content $packBest | Select-Object -First 1).Trim()
-        if (Test-Path $p) { $candidates += [pscustomobject]@{ Path = $p; Time = (Get-Item $packBest).LastWriteTime } }
-    }
     foreach ($sum in Get-ChildItem -Path (Join-Path $pack "matches") -Filter SUMMARY.txt -Recurse -ErrorAction SilentlyContinue) {
         $lines = Get-Content $sum.FullName
         if (-not ($lines -match '^PASS')) { continue }
@@ -182,15 +208,18 @@ function Load-Results {
 }
 
 function Save-Result($row) {
-    $all = @(Load-Results | Where-Object { $_.Net -ne $row.Net }) + $row
+    $columns = @("Net", "Width", "QB", "SB", "WDL", "TrainMin", "Check", "Gap", "Games", "Score", "Elo", "Lost", "Verdict", "Best")
+    $all = @(@(Load-Results | Where-Object { $_.Net -ne $row.Net }) + $row | Select-Object $columns)
     $all | Export-Csv -NoTypeInformation -Path $resultsCsv
     $lines = @(
         "Coach 4.0 overnight results, updated $(Get-Date -Format 'yyyy-MM-dd HH:mm')",
-        "Match: new net against the best net so far, $($config['tc']), SPRT $($config['sprt']), at most $(2 * [int]$config['max_pairs']) games.",
+        "Match: new net against the best net so far, $($config['tc']), SPRT $($config['sprt']) (normalized Elo), at most $(2 * [int]$config['max_pairs']) games.",
+        "Only an SPRT pass makes a net the best. Undecided at the cap: no change.",
         "Check: Coach vs rounded net (must be under 2 cp); gap: mean float-to-Coach gap from rounding.",
+        "Lost: games lost on time (t) and by a crash (c), both engines together.",
         ""
     )
-    $lines += ($all | Format-Table -AutoSize Net, Width, QB, SB, WDL, TrainMin, Check, Gap, Games, Score, Elo, Verdict, Best |
+    $lines += ($all | Format-Table -AutoSize Net, Width, QB, SB, WDL, TrainMin, Check, Gap, Games, Score, Elo, Lost, Verdict, Best |
         Out-String -Width 220).TrimEnd()
     $best = Get-Content $bestFile -ErrorAction SilentlyContinue
     if ($best) { $lines += ""; $lines += "Best net now: " + ($best[2] -replace '^From: ', ''); $lines += $best[1] }
@@ -256,9 +285,9 @@ try {
 
     foreach ($j in $jobs) {
         $row = [pscustomobject]@{ Net = $j.Id; Width = $j.Hidden; QB = $j.Qb; SB = $j.Superbatches; WDL = $j.Wdl
-            TrainMin = ""; Check = ""; Gap = ""; Games = ""; Score = ""; Elo = ""; Verdict = ""; Best = "no" }
+            TrainMin = ""; Check = ""; Gap = ""; Games = ""; Score = ""; Elo = ""; Lost = ""; Verdict = ""; Best = "no" }
         $old = Load-Results | Where-Object { $_.Net -eq $j.Id } | Select-Object -First 1
-        if ($old -and $old.Verdict -and $old.Verdict -notmatch '^(not finished|stopped|not started|training failed|check failed to run)') {
+        if ($old -and $old.Verdict -and $old.Verdict -notmatch '^(not finished|stopped|not started|training failed|check failed to run|error)') {
             Say "$($j.Id): already done ($($old.Verdict)), skipping." Gray
             continue
         }
@@ -267,11 +296,19 @@ try {
             Save-Result $row; continue
         }
 
-        # 1. Train.
+        try {
+        # 1. Train. Unless train_beside_match is yes, wait for any other
+        # fastchess match first: training slows the games and costs time losses.
         $final = Join-Path $trainer "checkpoints\$($j.Id)-$($j.Superbatches)"
         $clip = [math]::Min(1.98, [math]::Floor(127.0 / $j.Qb * 100) / 100)
         $trainLog = Join-Path $logs "$($j.Id)-train.log"
         if (-not (Test-Path (Join-Path $final "quantised.bin"))) {
+            Update-MatchConfig
+            while ($config['train_beside_match'] -ne "yes" -and (Get-Process fastchess -ErrorAction SilentlyContinue)) {
+                Say "A fastchess match is running; waiting for it to finish before training ..." Yellow
+                Start-Sleep -Seconds 300
+                Update-MatchConfig
+            }
             $args2 = @("train", $j.Data, "--id", $j.Id, "--superbatches", "$($j.Superbatches)",
                 "--threads", $config['threads'], "--hidden", "$($j.Hidden)", "--qb", "$($j.Qb)",
                 "--l1-clip", $clip.ToString($inv), "--wdl", $j.Wdl, "--out", "checkpoints")
@@ -362,12 +399,32 @@ try {
         if ($s[1] -match 'Games: (\d+), .* score ([\d.]+)%') { $row.Games = $Matches[1]; $row.Score = "$($Matches[2])%" }
         if ($s[2] -match 'Elo:\s*(-?[\d.]+\s*\+/-\s*[\d.]+|-?[\d.]+)') { $row.Elo = $Matches[1] }
         $row.Verdict = if ($s[3] -match '^(\w+).*SPRT accepted (H[01])') { "$($Matches[1]) (SPRT $($Matches[2]))" } else { ($s[3] -split ':')[0] }
-        if ($s[3] -match '^PASS') {
+        if ($s.Count -gt 4) {
+            $t = 0; $c = 0
+            foreach ($m in [regex]::Matches($s[4], '(\d+) on time')) { $t += [int]$m.Groups[1].Value }
+            foreach ($m in [regex]::Matches($s[4], '(\d+) crashed')) { $c += [int]$m.Groups[1].Value }
+            if ($s[4] -match 'on time') { $row.Lost = "${t}t ${c}c" }
+        }
+        # Promote only on an SPRT pass, or with no SPRT on the 3.x rule at
+        # 1,500 games or more. A cap reached without a decision changes nothing.
+        $promote = $false
+        if ($s[3] -match '^PASS: SPRT accepted H1') { $promote = $true }
+        elseif ($s[3] -match '^PASS' -and -not $config['sprt'] -and [int]$row.Games -ge 1500) { $promote = $true }
+        elseif ($s[3] -match '^(PASS|NEAR MISS|REJECT):' -and $s[3] -notmatch 'SPRT accepted' -and $config['sprt']) {
+            $row.Verdict = "undecided at the cap"
+        }
+        if ($promote) {
             $best = $new
             Set-Best $new "Passed $tag at $($config['tc']) on $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
             $row.Best = "yes"
         }
         Save-Result $row
+        } catch {
+            $msg = ($_.Exception.Message -replace '\s+', ' ')
+            Say "$($j.Id): error: $msg" Red
+            $row.Verdict = "error: $msg"
+            Save-Result $row
+        }
     }
     Say "Queue finished. Results: $resultsTxt" Green
 } finally {
