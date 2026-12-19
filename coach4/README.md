@@ -211,11 +211,15 @@ time or by a crash, verdict, whether it became the best).
   must be on and signed in).
 - `stop_new_after 07:00` in `queue.txt`: no new net starts after 07:00.
 
-Default queue: two 512 nets of 160 superbatches (WDL 0.3 and 0.5), then a
-1024 net of 80 superbatches. Training takes about 1.5 hours each (from 23
-minutes for 40 superbatches at 512; the 1024 time is an estimate). At 18
-games at once, a match takes a few minutes when the SPRT decides early and
-about 25 minutes at its 1,000-game limit. So about 5 to 6 hours in all.
+The first night (Dec 18) trained two 512 nets of 160 superbatches (WDL 0.3
+and 0.5) and a 1024 net of 80 superbatches; the 1024 net became the best,
++77 Elo over the best net before it (388 games, SPRT H1, 10+0.1).
+
+Default queue now: that 1024 net trained twice as long (160 superbatches),
+then a 1536 net of 80 superbatches, both WDL 0.3. A 1536 net searches more
+slowly, so it has to win on strength per position. At 18 games at once, a
+match takes a few minutes when the SPRT decides early and about 25 minutes
+at its 1,000-game limit.
 
 **Longer runs on one data file.** More superbatches read the same file more
 times (40 superbatches is roughly one pass over the January file; 160 about

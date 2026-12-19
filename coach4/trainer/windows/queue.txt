@@ -9,13 +9,15 @@
 # settings.cmd; join several files with + (no spaces in paths).
 # Names must be new: a name whose last checkpoint exists is not trained again.
 #
-# Tonight: two long 512 nets that differ only in WDL, then a 1024 net.
-net  q512-w30-sb160   512   128  160  0.3
-net  q512-w50-sb160   512   128  160  0.5
-net  q1024-w30-sb80   1024  128  80   0.3
+# Dec 18: q1024-w30-sb80 beat the best net so far (733b8275) by +77 Elo (388 games, SPRT H1).
+# Next night: the same 1024 net trained twice as long, then a wider 1536 net
+# trained as long as the winner. The first plays the 1024 winner; the second
+# plays whichever is best by then.
+net  q1024-w30-sb160  1024  128  160  0.3
+net  q1536-w30-sb80   1536  128  80   0.3
 #
 # Second Leela month, once it is unpacked next to the first, for example:
-# net  q512-2m-sb240  512  128  240  0.3  G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack
+# net  q1024-2m-sb160  1024  128  160  0.3  G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack
 #
 # Match settings: new net against the best net so far. Changes here apply
 # from the next match, even while the queue is running. A match that was
