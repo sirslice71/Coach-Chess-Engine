@@ -7,7 +7,10 @@
 # Bit-Genie, Simbelmyne and Leorik 3.2 from the CCRL Blitz list of 2026-12-12.
 #
 # Blunder (MIT): github.com/deanmchris/blunder/releases, tags v5.0.0, v7.2.0, v7.6.0
-#   files: blunder-5.0.0.zip, blunder-7.2.0.zip, blunder-7.6.0.zip
+#   files: blunder-5.0.0.zip, blunder-7.2.0.zip, blunder-7.6.0.zip. The Windows exe
+#   inside has no version in its name (blunder-windows.exe in 7.x), so unzip each
+#   into its own folder named like the zip (blunder-7.6.0\ and so on); the
+#   version in the folder name is what is matched.
 Blunder-5.0.0   2080  *blunder*5.0.0*.exe
 Blunder-7.2.0   2425  *blunder*7.2.0*.exe
 Blunder-7.6.0   2631  *blunder*7.6.0*.exe

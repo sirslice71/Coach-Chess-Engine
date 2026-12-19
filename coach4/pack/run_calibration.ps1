@@ -75,15 +75,23 @@ foreach ($o in $opponents) {
     # The pattern is matched against the file name first, then against the
     # whole path (for zips whose exe has no version in its name).
     $all = @(Get-ChildItem -Path $enginesDir -Filter *.exe -Recurse -File -ErrorAction SilentlyContinue)
-    $hit = $all | Where-Object { $_.Name -like $o.Pattern } | Sort-Object FullName | Select-Object -First 1
+    # With several Windows builds in one folder, prefer a 64-bit one.
+    $order = @({ $_.Name -notmatch '64' }, { $_.FullName })
+    $hit = $all | Where-Object { $_.Name -like $o.Pattern } | Sort-Object $order | Select-Object -First 1
     if (-not $hit) {
         $hit = $all | Where-Object { $_.FullName -like ("*" + $o.Pattern) -and $_.Name -notmatch '^(createdump|unins)' } |
-            Sort-Object FullName | Select-Object -First 1
+            Sort-Object $order | Select-Object -First 1
     }
     if ($hit) { $o | Add-Member -NotePropertyName Exe -NotePropertyValue $hit.FullName }
     elseif (-not $o.Optional) { $missing += "$($o.Name) ($($o.Pattern))" }
 }
-if ($missing) { throw "Not found in ${enginesDir}: $($missing -join ', '). See engines.txt." }
+if ($missing) {
+    Write-Host "Missing from ${enginesDir}:" -ForegroundColor Red
+    $missing | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+    Write-Host "Unzip each zip into its own folder named like the zip (Extract All does this)," -ForegroundColor Yellow
+    Write-Host "and put single .exe downloads straight into the engines folder. See engines.txt." -ForegroundColor Yellow
+    throw "Calibration engines missing."
+}
 
 # ---- Coach, built on its own so it never touches a running pack's exe ----
 $coach = Join-Path $work "coach4-calib.exe"
