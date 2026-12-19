@@ -334,6 +334,10 @@ $verdict =
     if ($sprtResult -eq "H1") { "PASS: SPRT accepted H1 ($Sprt) after $n games: $CandidateName is stronger." }
     elseif ($sprtResult -eq "H0") { "REJECT: SPRT accepted H0 ($Sprt) after $n games: $CandidateName is not stronger." }
     elseif ($n -lt 2 * $Pairs) { "Not finished: $n of $(2 * $Pairs) games. Run the script again to resume." }
+    elseif ($Sprt) {
+        $llrText = if ($llr) { " (LLR $($llr.Matches[0].Groups[1].Value) of $($llr.Matches[0].Groups[3].Value))" } else { "" }
+        "UNDECIDED: the SPRT did not decide in $n games$llrText; $CandidateName scored $pct%. Not a pass: raise the game limit to settle it."
+    }
     elseif ($pct -gt 50) { "PASS: $CandidateName scored above 50%." }
     elseif ($pct -ge 48) { "NEAR MISS: 48 to 50%, retest once." }
     else { "REJECT: below 48%." }

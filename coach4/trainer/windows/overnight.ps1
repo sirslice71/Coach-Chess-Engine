@@ -371,6 +371,18 @@ try {
             Start-Sleep -Seconds 300
         }
         Update-MatchConfig
+        # fastchess or the book may have moved since the start (a cleaned-up
+        # Downloads folder, say): look for them again before giving up.
+        if (-not (Test-Path $fastchess -PathType Leaf)) {
+            $found = Find-File "fastchess.exe"
+            if (-not $found) { throw "fastchess.exe is no longer at $fastchess. Put a copy in coach4\pack and run OVERNIGHT.cmd again." }
+            $fastchess = $found; Say "fastchess moved; now using $fastchess" Yellow
+        }
+        if (-not (Test-Path $book -PathType Leaf)) {
+            $found = Find-File "8moves_v3.pgn"
+            if (-not $found) { throw "8moves_v3.pgn is no longer at $book. Put a copy in coach4\pack and run OVERNIGHT.cmd again." }
+            $book = $found; Say "The opening book moved; now using $book" Yellow
+        }
         if (-not $best) {
             $best = Get-StartBest
             Say "Starting best net: $($best.Source)" Cyan
@@ -410,7 +422,7 @@ try {
         $promote = $false
         if ($s[3] -match '^PASS: SPRT accepted H1') { $promote = $true }
         elseif ($s[3] -match '^PASS' -and -not $config['sprt'] -and [int]$row.Games -ge 1500) { $promote = $true }
-        elseif ($s[3] -match '^(PASS|NEAR MISS|REJECT):' -and $s[3] -notmatch 'SPRT accepted' -and $config['sprt']) {
+        elseif ($s[3] -match '^(PASS|NEAR MISS|REJECT|UNDECIDED):' -and $s[3] -notmatch 'SPRT accepted' -and $config['sprt']) {
             $row.Verdict = "undecided at the cap"
         }
         if ($promote) {
