@@ -1,7 +1,7 @@
 name: Coach4 KS fallback merge gates
 on:
   push:
-    branches: [codex/coach4-ks-merge]
+    branches: [codex/coach4-ks-merge, coach4/nnue]
     paths: [coach3/**, coach4/ks-merge/**, .github/workflows/coach4-ks-merge.yml]
   workflow_dispatch:
 permissions:
@@ -21,14 +21,15 @@ jobs:
         with: {toolchain: "1.100.1"}
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
-      - name: Three full unfiltered test builds
+      - name: Full unfiltered test builds
         shell: bash
         run: |
           mkdir -p ks-merge-results
           status=0
-          for features in default coach4-nnue coach4-nnue,coach3-king-safety; do
+          for features in default plain coach4-nnue coach4-nnue,coach3-king-safety coach3-corrhist,coach3-king-safety coach3-corrhist,coach4-nnue,coach3-king-safety; do
             args=()
-            if [ "$features" != default ]; then args=(--features "$features"); fi
+            if [ "$features" = plain ]; then args=(--no-default-features --features coach2-search)
+            elif [ "$features" != default ]; then args=(--no-default-features --features "$features"); fi
             (cd coach3 && cargo test --locked "${args[@]}") > "ks-merge-results/tests-$features.log" 2>&1 || status=1
           done
           cat ks-merge-results/tests-*.log

@@ -39,12 +39,16 @@ together.
 
 ## How Coach uses a net
 
-- Build with `--features coach3-corrhist,coach4-nnue`. The engine gets a UCI
-  option `EvalFile` (empty by default = hand-written evaluation). Set it to a
-  `quantised.bin` path to use a net, or `none` to go back.
-- `--features coach3-corrhist,coach4-nnue-embed` with the environment variable
-  `COACH4_EVALFILE` set to a `quantised.bin` builds the net into the exe
-  (`EvalFile` default `<embedded>`).
+- Build with `--features coach3-corrhist,coach4-nnue,coach3-king-safety`
+  (pawn correction history and king safety are also the crate's defaults, as
+  in 3.1.0). The engine gets a UCI option `EvalFile` (empty by default =
+  hand-written evaluation, which is then 3.1.0's, with king safety). Set it
+  to a `quantised.bin` path to use a net, or `none` to go back. A build
+  without `coach3-king-safety` (with `--no-default-features`) falls back to
+  3.1.0's evaluation with king safety off.
+- `--features coach3-corrhist,coach4-nnue-embed,coach3-king-safety` with the
+  environment variable `COACH4_EVALFILE` set to a `quantised.bin` builds the
+  net into the exe (`EvalFile` default `<embedded>`).
 - The UCI command `eval` prints the net's score (kept incrementally and
   recomputed from scratch, which must be equal) next to the hand-written one.
 - The accumulators are updated on every make and undo (copy-make stack, null
