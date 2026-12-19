@@ -422,7 +422,7 @@ try {
         $promote = $false
         if ($s[3] -match '^PASS: SPRT accepted H1') { $promote = $true }
         elseif ($s[3] -match '^PASS' -and -not $config['sprt'] -and [int]$row.Games -ge 1500) { $promote = $true }
-        elseif ($s[3] -match '^(PASS|NEAR MISS|REJECT):' -and $s[3] -notmatch 'SPRT accepted' -and $config['sprt']) {
+        elseif ($s[3] -match '^(PASS|NEAR MISS|REJECT|UNDECIDED):' -and $s[3] -notmatch 'SPRT accepted' -and $config['sprt']) {
             $row.Verdict = "undecided at the cap"
         }
         if ($promote) {
