@@ -312,6 +312,12 @@ builds don't have the options.
    It refuses an unfinished tune, first checks the clock (the first go shows
    wtime 10100 at 10+0.1, 60600 at 60+0.6; saved in `clock-check.txt`),
    then `RUN_TUNE_CHECK_60s.cmd` if it passes.
+   One setting is nearly idle: HISTORY_MAX_BONUS caps the history bonus at
+   depth squared, so it only acts where the remaining depth is at least its
+   square root (20 at the default 400). Above about 200 its tuned value is
+   mostly noise; keep 400 unless the tune brought it well down.
+   `coach4/search-tune/tune_probe.py <re-tune exe>` checks that every
+   setting changes the search (CI runs it; it needs only Python).
 3. Only after both pass, and with Sir's OK, the tuned values become the
    defaults on coach4/nnue: TUNE-RESULTS.txt ends with a ready `PARAMS`
    table for `coach3/src/coach2_search/tune.rs`, the one place to change
