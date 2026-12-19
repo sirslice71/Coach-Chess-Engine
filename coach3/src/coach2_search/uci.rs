@@ -48,6 +48,7 @@ pub struct UciSession {
     /// `setoption name Telemetry`: print released `formatTimingTelemetry`
     /// between the info line and `bestmove`.
     telemetry: bool,
+    clock_lead_extension: bool,
     /// Test-only clock for every `go` (see [`VirtualClock`]); `None` in play.
     pub virtual_clock: Option<VirtualClock>,
 }
@@ -142,6 +143,7 @@ impl UciSession {
             position_valid: true,
             quit_requested: false,
             telemetry: false,
+            clock_lead_extension: false,
             virtual_clock: None,
         }
     }
@@ -219,6 +221,7 @@ impl UciSession {
                     // just above uciok.
                     #[cfg(feature = "coach4-nnue")]
                     format!("option name EvalFile type string default {}", crate::nnue_uci::default_name()),
+                    "option name ClockLeadExtension type check default false".to_string(),
                     #[cfg(feature = "coach3-king-safety")]
                     "option name KingSafety type check default true".to_string(),
                     "option name TimeManagerV2 type check default false".to_string(),
@@ -387,6 +390,11 @@ impl UciSession {
                     None => return rejected("PlateauGateFloorSec"),
                 }
             }
+            "ClockLeadExtension" => match value.to_lowercase().as_str() {
+                "true" => self.clock_lead_extension = true,
+                "false" => self.clock_lead_extension = false,
+                _ => return rejected("ClockLeadExtension"),
+            },
             "TimeManagerV2" => match value.to_lowercase().as_str() {
                 "true" => s.time_manager_v2 = true,
                 "false" => s.time_manager_v2 = false,
@@ -511,11 +519,28 @@ impl UciSession {
             }
             GoPlan::NoLegalMoves => None,
             _ => {
-                let (depth, options) = plan.search(start, &settings).expect("searchable plan");
+                let (depth, mut options) = plan.search(start, &settings).expect("searchable plan");
+                options.clock_lead_extension = self.clock_lead_extension
+                    && matches!(plan, GoPlan::Clock { .. })
+                    && super::clock::clock_lead_eligible(
+                        self.search.pos.white_to_move(),
+                        self.full_move_number,
+                        tokens,
+                    );
                 Some(self.search.best_move(depth, &options))
             }
         };
-        Ok(self.report(result.as_ref(), timing.as_ref()))
+        let mut lines = self.report(result.as_ref(), timing.as_ref());
+        if self.telemetry && self.clock_lead_extension {
+            let detail = format!(
+                "info string clocklead extensions {} finalsoft {}",
+                self.search.clock_lead_extensions,
+                telemetry_ms(self.search.clock_lead_final_soft_ms)
+            );
+            let at = lines.len().saturating_sub(1);
+            lines.insert(at, detail);
+        }
+        Ok(lines)
     }
 
     /// Released `formatTimingTelemetry`.
@@ -1086,5 +1111,31 @@ mod king_safety_option_tests {
         session.handle_line("setoption name KingSafety value true");
         session.handle_line("setoption name EvalFile value none");
         assert!(session.search.king_safety());
+    }
+}
+
+#[cfg(test)]
+mod clock_lead_option_tests {
+    use super::*;
+    #[test]
+    fn strict_default_off_option_and_fixed_depth_parity() {
+        let mut a = UciSession::new(16);
+        let mut b = UciSession::new(16);
+        assert!(!a.clock_lead_extension);
+        assert!(a
+            .handle_line("uci")
+            .iter()
+            .any(|s| s == "option name ClockLeadExtension type check default false"));
+        assert_eq!(
+            a.handle_line("setoption name ClockLeadExtension value yes"),
+            ["info string ClockLeadExtension rejected: yes"]
+        );
+        b.handle_line("setoption name ClockLeadExtension value TRUE");
+        assert!(b.clock_lead_extension);
+        for s in [&mut a, &mut b] {
+            s.handle_line("setoption name OpeningVariety value false");
+            s.handle_line("position startpos");
+        }
+        assert_eq!(a.handle_line("go depth 4"), b.handle_line("go depth 4"));
     }
 }
