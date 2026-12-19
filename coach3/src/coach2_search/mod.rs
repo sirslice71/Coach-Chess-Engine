@@ -14,6 +14,8 @@ pub mod pos;
 pub mod search;
 pub mod see;
 pub mod tt;
+#[macro_use]
+pub mod tune;
 pub mod uci;
 
 pub use pos::{JsMove, Pos};

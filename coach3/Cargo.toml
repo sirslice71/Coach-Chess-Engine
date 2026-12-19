@@ -64,6 +64,9 @@ coach4-nnue = ["coach2-search"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
 # executable as the default EvalFile.
 coach4-nnue-embed = ["coach4-nnue"]
+# Search settings as UCI options Tune_*, for the Coach 4.0 re-tune only;
+# the defaults equal the fixed values of normal builds.
+coach4-tune = ["coach2-search"]
 pext = ["cozy-chess/pext"]
 profile = []
 tt-compact = []

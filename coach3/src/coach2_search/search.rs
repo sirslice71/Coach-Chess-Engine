@@ -9,6 +9,7 @@ use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
 use super::see::{evaluate_capture, evaluate_move, gives_check, piece_value};
 use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
+use super::tune::tp;
 use crate::coach2_eval;
 use cozy_chess::Piece;
 use std::collections::HashSet;
@@ -20,7 +21,6 @@ const MAX_Q_PLY: i32 = 16;
 const ROOT_PLATEAU_EARLY_STOP_MIN_DEPTH: i32 = 7;
 const ROOT_PLATEAU_EARLY_STOP_MIN_TIED_ROWS: usize = 8;
 const ROOT_PLATEAU_EARLY_STOP_MAX_BAND_CP: i32 = 0;
-const QSEARCH_SEE_PRUNE_THRESHOLD: i32 = -250;
 const MAX_Q_QUIET_FORCING_PLY: i32 = 1;
 const QSEARCH_QUIET_QUEEN_MIN_NON_KING_PIECES: usize = 4;
 const QSEARCH_QUIET_QUEEN_MAX_NON_KING_PIECES: usize = 6;
@@ -33,24 +33,13 @@ const LMR_V1_MIN_DEPTH: i32 = 5;
 const LMR_V1_MIN_MOVE_INDEX: i32 = 4;
 const LMR_V1_REDUCTION: i32 = 1;
 const NULL_MOVE_MIN_DEPTH: i32 = 3;
-const NULL_MOVE_BASE_R: i32 = 3;
 const RAZOR_MAX_DEPTH: i32 = 2;
-const RAZOR_MARGIN_BASE: i32 = 400;
-const RAZOR_MARGIN_PER_DEPTH: i32 = 300;
-const ASPIRATION_WINDOW: i32 = 25;
 const ASPIRATION_MAX_DELTA: i32 = 400;
 const SEE_PRUNE_CAPTURE_MAX_DEPTH: i32 = 6;
-const SEE_PRUNE_CAPTURE_MARGIN: i32 = 100;
 const SEE_PRUNE_QUIET_MAX_DEPTH: i32 = 4;
-const SEE_PRUNE_QUIET_MARGIN: i32 = 50;
 const HISTORY_MAX: i32 = 3000;
-const HISTORY_MAX_BONUS: i32 = 400;
-const NULL_MOVE_DECISIVE_MARGIN: i32 = 500;
 const REVERSE_FUTILITY_DEPTH: i32 = 1;
-const REVERSE_FUTILITY_MARGIN: i32 = 300;
 const LATE_MOVE_PRUNING_DEPTH: i32 = 1;
-const LATE_MOVE_PRUNING_MIN_INDEX: i32 = 7;
-const LATE_MOVE_PRUNING_STATIC_MARGIN: i32 = 200;
 const LATE_MOVE_PRUNING_MIN_NON_KING_PIECES: usize = 10;
 const QSEARCH_TT_MIN_NON_KING_PIECES: usize = 10;
 const QSEARCH_TT_HASH_MIX: u64 = 0x9e37_79b9_7f4a_7c15;
@@ -73,7 +62,6 @@ const ROOT_TIE_VERIFY_MAX_NON_PAWN_MATERIAL: usize = 4;
 const STATIC_EVAL_CACHE_ENTRIES: usize = 1 << 17;
 const SINGULAR_MIN_DEPTH: i32 = 6;
 const SINGULAR_TT_DEPTH_SLACK: i32 = 3;
-const SINGULAR_MARGIN: i32 = 2;
 const SE_SLOTS: usize = 256;
 pub const DEFAULT_HASH_MB: usize = 32;
 
@@ -91,7 +79,10 @@ pub static LMR_TABLE: LazyLock<[[i32; 64]; 64]> = LazyLock::new(|| {
 });
 
 fn lmr_reduction(depth: i32, move_index: i32, pv_node: bool) -> i32 {
+    #[cfg(not(feature = "coach4-tune"))]
     let r = LMR_TABLE[depth.min(63) as usize][(move_index + 1).min(63) as usize];
+    #[cfg(feature = "coach4-tune")]
+    let r = super::tune::lmr(depth.min(63) as usize, (move_index + 1).min(63) as usize);
     (r - i32::from(pv_node)).max(0)
 }
 
@@ -614,8 +605,8 @@ impl Search {
             self.qtt.next_age();
             let (mut alpha, mut beta) = (-INFINITY, INFINITY);
             if depth > 1 {
-                alpha = previous_score - ASPIRATION_WINDOW;
-                beta = previous_score + ASPIRATION_WINDOW;
+                alpha = previous_score - tp!(ASPIRATION_WINDOW);
+                beta = previous_score + tp!(ASPIRATION_WINDOW);
             }
             let mut iteration = match self.search_iteration(depth, alpha, beta) {
                 Ok(it) => it,
@@ -628,7 +619,7 @@ impl Search {
                 }
             };
             let (mut asp_alpha, mut asp_beta) = (alpha, beta);
-            let mut asp_delta = ASPIRATION_WINDOW;
+            let mut asp_delta = tp!(ASPIRATION_WINDOW);
             let mut timed_out = false;
             while depth > 1 && (iteration.score <= asp_alpha || iteration.score >= asp_beta) {
                 self.stats.aspiration_researches += 1;
@@ -1428,7 +1419,7 @@ impl Search {
             && beta.abs() < MATE_THRESHOLD
             && self.has_reverse_futility_material()
             && !self.is_low_material_ending()
-            && static_eval!() - REVERSE_FUTILITY_MARGIN >= beta
+            && static_eval!() - tp!(REVERSE_FUTILITY_MARGIN) >= beta
         {
             self.stats.reverse_futility_cutoffs += 1;
             return Ok(beta);
@@ -1440,7 +1431,7 @@ impl Search {
             && beta == alpha + 1
             && alpha.abs() < MATE_THRESHOLD
             && beta.abs() < MATE_THRESHOLD
-            && static_eval!() + RAZOR_MARGIN_BASE + RAZOR_MARGIN_PER_DEPTH * depth < alpha
+            && static_eval!() + tp!(RAZOR_MARGIN_BASE) + tp!(RAZOR_MARGIN_PER_DEPTH) * depth < alpha
         {
             let razor = self.quiescence(alpha, alpha + 1, ply, 0)?;
             if razor <= alpha {
@@ -1453,7 +1444,7 @@ impl Search {
             && !in_check
             && beta == alpha + 1
             && depth >= NULL_MOVE_MIN_DEPTH
-            && beta > -NULL_MOVE_DECISIVE_MARGIN
+            && beta > -tp!(NULL_MOVE_DECISIVE_MARGIN)
             && beta.abs() < MATE_THRESHOLD
         {
             let has_piece = self.pos.non_pawn_count(self.pos.white_to_move()) > 0;
@@ -1461,7 +1452,9 @@ impl Search {
                 self.stats.null_attempts += 1;
                 let eval = static_eval!();
                 self.pos.make_null();
-                let r = NULL_MOVE_BASE_R + depth / 4 + 3.min((eval - beta).div_euclid(200));
+                let r = tp!(NULL_MOVE_BASE_R)
+                    + depth / tp!(NULL_MOVE_DEPTH_DIV)
+                    + 3.min((eval - beta).div_euclid(tp!(NULL_MOVE_EVAL_DIV)));
                 let null_score = -self.negamax(
                     (depth - r).max(0),
                     -beta,
@@ -1526,7 +1519,7 @@ impl Search {
             }
             let mut se_extend = 0;
             if se_candidate && Some(mv.key()) == tt_key {
-                let s_beta = se_tt_score - SINGULAR_MARGIN * depth;
+                let s_beta = se_tt_score - tp!(SINGULAR_MARGIN) * depth;
                 let s_depth = (depth - 1) >> 1;
                 self.se_excluded[ply as usize] = mv.key();
                 let s_score = self.negamax(
@@ -1556,14 +1549,14 @@ impl Search {
                     && !in_check
                     && !repetition_history
                     && beta.abs() < MATE_THRESHOLD
-                    && move_index >= LATE_MOVE_PRUNING_MIN_INDEX
+                    && move_index >= tp!(LATE_MOVE_PRUNING_MIN_INDEX)
                     && !mv.is_capture()
                     && !mv.is_promotion()
                     && mv.key() != killers[0]
                     && mv.key() != killers[1]
                     && self.pos.piece_count() >= LATE_MOVE_PRUNING_MIN_NON_KING_PIECES
                     && !self.has_promotion_ready_pawn()
-                    && static_eval!() + LATE_MOVE_PRUNING_STATIC_MARGIN <= alpha
+                    && static_eval!() + tp!(LATE_MOVE_PRUNING_STATIC_MARGIN) <= alpha
             };
             self.pos.make(&mv);
             let gives_check = self.pos.in_check();
@@ -1692,7 +1685,7 @@ impl Search {
                         slot[0] = key;
                     }
                     if !mv.is_promotion() {
-                        let bonus = HISTORY_MAX_BONUS.min(depth * depth);
+                        let bonus = tp!(HISTORY_MAX_BONUS).min(depth * depth);
                         self.update_history(&mv, bonus);
                         for quiet in &quiets_tried {
                             if quiet.key() != key {
@@ -1774,7 +1767,7 @@ impl Search {
                 return false;
             }
             let see = mv.see.unwrap_or_else(|| evaluate_capture(&self.pos, mv));
-            return see < -SEE_PRUNE_CAPTURE_MARGIN * depth;
+            return see < -tp!(SEE_PRUNE_CAPTURE_MARGIN) * depth;
         }
         if depth > SEE_PRUNE_QUIET_MAX_DEPTH
             || mv.key() == killers[0]
@@ -1784,7 +1777,7 @@ impl Search {
         {
             return false;
         }
-        let threshold = -SEE_PRUNE_QUIET_MARGIN * depth * depth;
+        let threshold = -tp!(SEE_PRUNE_QUIET_MARGIN) * depth * depth;
         // A quiet move's exchange never loses more than the moved piece (the
         // mover may stop after the first recapture), so when that loss is
         // within the threshold the exchange cannot fall below it.
@@ -1904,7 +1897,7 @@ impl Search {
             if !in_check
                 && mv.is_capture()
                 && !mv.is_promotion()
-                && mv.see.is_some_and(|s| s < QSEARCH_SEE_PRUNE_THRESHOLD)
+                && mv.see.is_some_and(|s| s < tp!(QSEARCH_SEE_PRUNE_THRESHOLD))
             {
                 if alpha >= beta {
                     return Ok(beta);

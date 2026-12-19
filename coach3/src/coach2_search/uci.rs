@@ -181,7 +181,8 @@ impl UciSession {
         Ok(match command {
             "uci" => {
                 let s = self.settings();
-                vec![
+                #[allow(unused_mut)]
+                let mut lines = vec![
                     format!("id name Coach3 {} (Coach2 port)", env!("CARGO_PKG_VERSION")),
                     "id author Sir Slice".to_string(),
                     format!(
@@ -223,7 +224,26 @@ impl UciSession {
                     "option name KingSafety type check default true".to_string(),
                     "option name TimeManagerV2 type check default false".to_string(),
                     "uciok".to_string(),
-                ]
+                ];
+                // Re-tune builds list the search settings before EvalFile, so
+                // the last lines stay as in normal builds.
+                #[cfg(feature = "coach4-tune")]
+                {
+                    let at = lines
+                        .iter()
+                        .position(|l| l.starts_with("option name PlateauGateFloorSec"))
+                        .map_or(lines.len() - 1, |i| i + 1);
+                    for (k, p) in super::tune::PARAMS.iter().enumerate() {
+                        lines.insert(
+                            at + k,
+                            format!(
+                                "option name Tune_{} type spin default {} min {} max {}",
+                                p.0, p.1, p.2, p.3
+                            ),
+                        );
+                    }
+                }
+                lines
             }
             #[cfg(feature = "coach4-nnue")]
             "eval" => crate::nnue_uci::eval_lines(&self.search),
@@ -318,6 +338,13 @@ impl UciSession {
         let value = value_index.map_or(String::new(), |v| tokens[v + 1..].join(" "));
         let s = &mut self.clock.settings;
         let rejected = |name: &str| vec![format!("info string {name} rejected: {value}")];
+        #[cfg(feature = "coach4-tune")]
+        if let Some(param) = name.strip_prefix("Tune_") {
+            return match value.trim().parse::<i32>() {
+                Ok(v) if super::tune::set(param, v) => Vec::new(),
+                _ => rejected(&name),
+            };
+        }
         match name.as_str() {
             "OpeningVariety" | "OpeningCaroD5" => match value.to_lowercase().as_str() {
                 "true" | "false" => {
@@ -1086,5 +1113,58 @@ mod king_safety_option_tests {
         session.handle_line("setoption name KingSafety value true");
         session.handle_line("setoption name EvalFile value none");
         assert!(session.search.king_safety());
+    }
+}
+
+#[cfg(all(test, feature = "coach4-tune"))]
+mod tune_option_tests {
+    use super::*;
+
+    #[test]
+    fn tune_options_are_listed_validated_and_change_search() {
+        let mut a = UciSession::new(16);
+        let uci = a.handle_line("uci");
+        for p in super::super::tune::PARAMS {
+            let line = format!(
+                "option name Tune_{} type spin default {} min {} max {}",
+                p.0, p.1, p.2, p.3
+            );
+            assert!(uci.contains(&line), "{line}");
+        }
+        assert_eq!(
+            uci[uci.len() - 2],
+            "option name TimeManagerV2 type check default false"
+        );
+        assert_eq!(
+            a.handle_line("setoption name Tune_ASPIRATION_WINDOW value 999"),
+            ["info string Tune_ASPIRATION_WINDOW rejected: 999"]
+        );
+        assert_eq!(
+            a.handle_line("setoption name Tune_NOPE value 1"),
+            ["info string Tune_NOPE rejected: 1"]
+        );
+        // Explicit defaults change nothing.
+        let run = |cmds: &[&str]| {
+            super::super::tune::reset();
+            let mut s = UciSession::new(16);
+            s.handle_line("setoption name OpeningVariety value false");
+            for c in cmds {
+                assert!(s.handle_line(c).is_empty(), "{c}");
+            }
+            s.handle_line("position startpos moves e2e4 e7e5 g1f3 b8c6 f1b5 a7a6");
+            let out = s.handle_line("go depth 9");
+            super::super::tune::reset();
+            out
+        };
+        let base = run(&[]);
+        let defaults: Vec<String> = super::super::tune::PARAMS
+            .iter()
+            .map(|p| format!("setoption name Tune_{} value {}", p.0, p.1))
+            .collect();
+        let refs: Vec<&str> = defaults.iter().map(String::as_str).collect();
+        assert_eq!(run(&refs), base);
+        // A different LMR table changes the search.
+        let changed = run(&["setoption name Tune_LMR_DIV_X100 value 150"]);
+        assert_ne!(changed, base);
     }
 }
