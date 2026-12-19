@@ -151,9 +151,9 @@ jobs:
             Write-Host ('FOUNDATION_FORMAT_BEGIN'+($reports | ConvertTo-Json -Depth 3 -Compress)+'FOUNDATION_FORMAT_END')
             throw 'Strict formatting gate failed; diagnostic formatted source printed'
           }
-          cargo test --release --locked --lib tt_score_range_tests -- --nocapture
+          cargo test --release --locked --no-default-features --lib tt_score_range_tests -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Locked board/evaluation score range proof failed' }
-          cargo test --release --locked --lib --features profile,pvs,quiet-history,q-source-mask,packed-ordering,tt-compact tt_compact_tests -- --nocapture
+          cargo test --release --locked --no-default-features --lib --features profile,pvs,quiet-history,q-source-mask,packed-ordering,tt-compact tt_compact_tests -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'TT compact representation proof failed' }
 
       - name: Smoke role isolation preflight
@@ -225,32 +225,32 @@ jobs:
 
       - name: Isolated Coach2 foundation release tests lint and prepared probe
         run: |
-          cargo test --release --locked --features coach2-eval
+          cargo test --release --locked --no-default-features --features coach2-eval
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation release tests failed' }
-          cargo test --release --locked --test coach2_oracle_boundaries --features pvs,quiet-history,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering
+          cargo test --release --locked --no-default-features --test coach2_oracle_boundaries --features pvs,quiet-history,q-legal-probe,q-batch-filter,q-source-mask,packed-ordering
           if ($LASTEXITCODE -ne 0) { throw 'Optimized normative boundary tests failed' }
-          cargo test --release --locked --lib --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering coach2_eval
+          cargo test --release --locked --no-default-features --lib --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering coach2_eval
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation feature compatibility failed' }
-          cargo clippy --all-targets --locked --features coach2-eval -- -D warnings
+          cargo clippy --all-targets --locked --no-default-features --features coach2-eval -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation strict lint failed' }
-          cargo clippy --all-targets --locked --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering -- -D warnings
+          cargo clippy --all-targets --locked --no-default-features --features coach2-eval,profile,pvs,quiet-history,q-source-mask,packed-ordering -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation compatibility lint failed' }
-          cargo build --release --locked --bin coach2-eval-lab --features coach2-eval
+          cargo build --release --locked --no-default-features --bin coach2-eval-lab --features coach2-eval
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 foundation probe build failed' }
           New-Item -ItemType Directory -Force -Path artifacts/coach2-port-cloud/binaries | Out-Null
           Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-eval-lab.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-eval-lab.exe
-          cargo test --release --locked --lib --features coach2-search coach2_search
+          cargo test --release --locked --no-default-features --lib --features coach2-search coach2_search
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 search port tests failed' }
-          cargo clippy --all-targets --locked --features coach2-search -- -D warnings
+          cargo clippy --all-targets --locked --no-default-features --features coach2-search -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 search port strict lint failed' }
-          cargo test --release --locked --lib --features coach3-corrhist coach2_search
+          cargo test --release --locked --no-default-features --lib --features coach3-corrhist coach2_search
           if ($LASTEXITCODE -ne 0) { throw 'Correction history tests failed' }
-          cargo clippy --all-targets --locked --features coach3-corrhist -- -D warnings
+          cargo clippy --all-targets --locked --no-default-features --features coach3-corrhist -- -D warnings
           if ($LASTEXITCODE -ne 0) { throw 'Correction history strict lint failed' }
-          cargo build --release --locked --bin coach2-search-lab --features coach2-search
+          cargo build --release --locked --no-default-features --bin coach2-search-lab --features coach2-search
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 search probe build failed' }
           Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-search-lab.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-search-lab.exe
-          cargo build --release --locked --bin coach2-uci --features coach2-search
+          cargo build --release --locked --no-default-features --bin coach2-uci --features coach2-search
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 UCI front end build failed' }
           Copy-Item -LiteralPath (Join-Path $env:CARGO_TARGET_DIR 'release/coach2-uci.exe') -Destination artifacts/coach2-port-cloud/binaries/coach2-uci.exe
           python scripts/test_opening_variety.py
@@ -264,9 +264,9 @@ jobs:
         run: |
           python scripts/verify_time_manager_uci.py --self-test
           if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 option contract failed' }
-          cargo test --release --locked --lib --features coach2-search time_manager_v2 -- --nocapture | Tee-Object artifacts/coach2-search-cloud/time-manager-v2-samples.txt
+          cargo test --release --locked --no-default-features --lib --features coach2-search time_manager_v2 -- --nocapture | Tee-Object artifacts/coach2-search-cloud/time-manager-v2-samples.txt
           if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 clock samples failed' }
-          cargo test --release --locked --lib --features coach2-search time_v2 -- --nocapture
+          cargo test --release --locked --no-default-features --lib --features coach2-search time_v2 -- --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'TimeManagerV2 policy bounds failed' }
 
       - name: Default verification
@@ -274,34 +274,34 @@ jobs:
 
       - name: Focused source-mask tests
         run: >
-          cargo test --locked --lib
+          cargo test --locked --no-default-features --lib
           --features profile,pvs,quiet-history,q-source-mask q_source_tests
 
       - name: Focused evaluation-cache tests
         run: >
-          cargo test --locked --lib
+          cargo test --locked --no-default-features --lib
           --features profile,pvs,quiet-history,q-batch-filter,static-eval-cache
           cache
 
       - name: Focused batch-filter instrumentation tests
         run: >
-          cargo test --locked --lib
+          cargo test --locked --no-default-features --lib
           --features profile,pvs,quiet-history,q-batch-filter q_
 
       - name: Focused TT compatibility tests
         run: >
-          cargo test --locked --lib
+          cargo test --locked --no-default-features --lib
           --features profile,pvs,quiet-history,lazy-ordering,lazy-deferred-repair,throughput-experiments,q-legal-probe,q-batch-filter,static-eval-cache,q-source-mask,reference-ordering
           tt_profile_tests
 
       - name: Experimental search lint
         run: >
-          cargo clippy --all-targets --locked
+          cargo clippy --all-targets --locked --no-default-features
           --features pvs,quiet-history,movetime-overhead -- -D warnings
 
       - name: Experimental search tests
         run: >
-          cargo test --release --locked
+          cargo test --release --locked --no-default-features
           --features pvs,quiet-history,movetime-overhead
 
       - name: Check out frozen pre-experiment reference
@@ -508,7 +508,7 @@ jobs:
 
       - name: Build candidate and rerun its UCI parity gate
         run: |
-          cargo build --release --locked --bin coach2-uci --features coach2-search
+          cargo build --release --locked --no-default-features --bin coach2-uci --features coach2-search
           if ($LASTEXITCODE -ne 0) { throw 'Coach2 UCI front end build failed' }
           New-Item -ItemType Directory -Force -Path artifacts/coach2-compare-gate | Out-Null
           node scripts/coach2_uci_reference.mjs ../.coach2-reference reference-inputs/coach2-uci-script.tsv artifacts/coach2-compare-gate/uci-reference.jsonl
