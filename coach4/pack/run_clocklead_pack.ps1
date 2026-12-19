@@ -8,10 +8,12 @@ The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt and
 pack\BEST_NET.txt.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
-18 games at once, at most 1,500 opening pairs (3,000 games), with an SPRT of
-elo0=0 elo1=5 (normalized Elo, 5% error each way) that stops as soon as it
-decides. Without a decision at the cap, the 3.x rule applies: over 50% pass,
-48 to 50% near miss, under 48% reject.
+18 games at once, at most 750 opening pairs (1,500 games, the rule for every
+pack), with an SPRT of elo0=0 elo1=10 (normalized Elo, 5% error each way)
+that stops as soon as it decides. Without a decision at the cap the result
+is UNDECIDED, which is not a pass. It first plays 2 games to check the clock
+(the first go must show wtime 10100 at 10+0.1, 60600 at 60+0.6) and stops if
+it is wrong; the line is saved in clock-check.txt in the match folder.
 
 Run: RUN_CLOCKLEAD_PACK_10s.cmd (10+0.1) or RUN_CLOCKLEAD_PACK_60s.cmd
 (60+0.6). Unattended; run again to resume a stopped match.
@@ -19,8 +21,8 @@ Run: RUN_CLOCKLEAD_PACK_10s.cmd (10+0.1) or RUN_CLOCKLEAD_PACK_60s.cmd
 param(
     [string]$TC = "10+0.1",
     [int]$Concurrency = 18,
-    [int]$Pairs = 1500,
-    [string]$Sprt = "elo0=0 elo1=5 alpha=0.05 beta=0.05",
+    [int]$Pairs = 750,
+    [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [string]$Net = "",
     [string]$FastChess = "",
     [string]$Book = "",
@@ -74,4 +76,4 @@ $netTag = $netSha.Substring(0, 8)
     -CandidateExe "coach4-clocklead.exe" -CandidateName "clocklead-on" -CandidateOption "EvalFile=$Net;ClockLeadExtension=true" `
     -BaselineExe "coach4-clocklead.exe" -BaselineName "clocklead-off" -BaselineOption "EvalFile=$Net;ClockLeadExtension=false" `
     -Tag "clocklead_$netTag" -Concurrency $Concurrency -Pairs $Pairs -Sprt $Sprt `
-    -FastChess $FastChess -Book $Book -Unattended
+    -FastChess $FastChess -Book $Book -Unattended -ClockCheck

@@ -173,12 +173,17 @@ def main():
                     bad.append(ident)
             if n_ext and not m["eligible"]:
                 bad.append(ident)
-        ok &= not bad
+        # The option must also do something: at least one eligible search
+        # extended and changed (a gate that never opens passes the check above).
+        acted = extended > 0 and len(changed) > 0
+        ok &= not bad and acted
         eligible = sum(1 for m in meta.values() if m["eligible"])
         report["on"].append({"evaluation": label, "searches": len(meta), "eligible": eligible,
-                             "changed": len(changed), "extensions": extended, "changedOutsideGate": bad})
+                             "changed": len(changed), "extensions": extended, "changedOutsideGate": bad,
+                             "acted": acted})
         print(f"on {label}: {len(meta)} searches, {eligible} eligible, {len(changed)} changed, "
-              f"{extended} extensions, {len(bad)} outside the gate", flush=True)
+              f"{extended} extensions, {len(bad)} outside the gate"
+              f"{'' if acted else ', OPTION NEVER ACTED'}", flush=True)
 
     report["allOk"] = bool(ok)
     (OUT / "parity.json").write_text(json.dumps(report, indent=2) + "\n")
