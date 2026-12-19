@@ -212,6 +212,34 @@ if ($resume) {
 }
 
 $FastChess = Resolve-PackFile $FastChess "fastchess.exe" "fastchess"
+
+# Runs fastchess, writing everything to match.log. fastchess's warnings about
+# an engine's PV (a line of moves that goes on after a repetition, a mate and
+# so on) come as four lines each and can flood the window, so they go to the
+# log only, with a count on screen now and then; everything else shows.
+function Invoke-FastChess([string[]]$fcArgs) {
+    $writer = New-Object System.IO.StreamWriter($log, $true)
+    $writer.AutoFlush = $true
+    $hiding = $false
+    $hidden = 0
+    try {
+        & $FastChess @fcArgs | ForEach-Object {
+            $line = "$_"
+            $writer.WriteLine($line)
+            if ($line -match '^Warning; (.*\bPV\b|Bestmove does not match|Incomplete mating|Too long mating|Mating PV|Sign mismatch in mate)') {
+                $hiding = $true
+                $hidden++
+                if ($hidden % 200 -eq 1) {
+                    Write-Host "($hidden warning(s) about an engine's PV so far; they go to match.log only)" -ForegroundColor DarkGray
+                }
+                return
+            }
+            if ($hiding -and $line -match '^(Infos?|Position|Moves); ') { return }
+            $hiding = $false
+            Write-Host $line
+        }
+    } finally { $writer.Close() }
+}
 if (Get-Process coach4-trainer -ErrorAction SilentlyContinue) {
     Write-Host "A net is training on this PC. With $Concurrency games at once, games may be lost on time;" -ForegroundColor Yellow
     Write-Host "SUMMARY.txt will show how many. Lower -Concurrency if that matters." -ForegroundColor Yellow
@@ -224,7 +252,7 @@ if ($resume) {
         Write-Host "Resuming from fastchess's autosave, $Concurrency at once." -ForegroundColor Cyan
         Set-Content -Path $settingsFile -Value ($wanted + "concurrency: $Concurrency")
         # Options after -config override the saved ones.
-        & $FastChess -config file=config.json -concurrency $Concurrency | Tee-Object -FilePath $log -Append
+        Invoke-FastChess @("-config", "file=config.json", "-concurrency", "$Concurrency")
     } finally { Pop-Location }
 } else {
     $Book = Resolve-PackFile $Book "8moves_v3.pgn" "the 8moves_v3 opening book"
@@ -276,7 +304,7 @@ if ($resume) {
     Push-Location $out
     try {
         $mainArgs = Get-MatchArgs $Pairs $Concurrency (Join-Path $out "games.pgn")
-        & $FastChess @mainArgs | Tee-Object -FilePath $log -Append
+        Invoke-FastChess $mainArgs
     } finally { Pop-Location }
 }
 
@@ -326,6 +354,16 @@ $lostGames = 0
 foreach ($k in $lost.Keys) { $lostGames += $lost[$k][0] + $lost[$k][1] }
 if ($n -gt 0 -and $lostGames -gt [math]::Max(2, 0.01 * $n)) {
     $problems += ". Over 1% of games: the PC may be too busy; rerun with lower concurrency."
+}
+# PV warnings by engine (fastchess names the engine at the end of the line).
+$pvWarnings = [ordered]@{}
+foreach ($m in (Select-String -Path $log -Pattern '^Warning; (.*\bPV\b|Bestmove does not match|Incomplete mating|Too long mating|Mating PV).* from (.+?)\s*$')) {
+    $who = $m.Matches[0].Groups[2].Value
+    if (-not $pvWarnings.Contains($who)) { $pvWarnings[$who] = 0 }
+    $pvWarnings[$who]++
+}
+if ($pvWarnings.Count) {
+    $problems += ". PV warnings (in match.log, not scored): " + (($pvWarnings.Keys | ForEach-Object { "$_ $($pvWarnings[$_])" }) -join "; ")
 }
 $summary = @(
     "Coach pack: $CandidateName ($CandidateOption) vs $BaselineName ($BaselineOption) at $TC",
