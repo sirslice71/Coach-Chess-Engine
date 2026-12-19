@@ -33,7 +33,7 @@ jobs:
           exit "$status"
       - name: The tuner builds cleanly
         if: always()
-        run: cd coach4/spsa && cargo clippy --release -- -D warnings
+        run: cd coach4/spsa && cargo clippy --release --all-targets -- -D warnings && cargo test --release
       - name: Re-tune build at defaults plays like coach4/nnue
         if: always()
         run: python coach4/search-tune/parity.py 39efb80927c467abf0b99c334327a74950f6d4bb

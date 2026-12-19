@@ -3,10 +3,14 @@ Coach 4.0 search re-tune (SPSA). Builds the re-tune engine (feature
 coach4-tune: 17 search settings as Tune_* options) and the coach4-spsa
 tuner, then plays short games, nudging the settings towards what wins.
 
-The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt
-and pack\BEST_NET.txt. fastchess.exe and 8moves_v3.pgn: in this folder.
-Progress is saved after every round in search-tune\run-<net>\, so Ctrl+C is
-safe and running this again carries on. A different net starts a new run.
+The net: -Net if given. Without -Net, an unfinished run carries on with its
+own net; with none, the net is the newest of trainer\overnight\BEST_NET.txt
+and pack\BEST_NET.txt. A -Net other than an unfinished run's is refused, so
+two runs are never half done at once. fastchess.exe and 8moves_v3.pgn: in
+this folder. Progress is saved after every round in search-tune\run-<net>\,
+so Ctrl+C is safe and running this again carries on. The tuner refuses to
+carry on if the engine build, the net, the book, -Games, -Pairs, -TC or the
+setting table changed since the run started: don't pull new code mid-run.
 The tuner waits while a fastchess match or a training run is going.
 Results: search-tune\run-<net>\TUNE-RESULTS.txt.
 
@@ -28,6 +32,30 @@ $build = Join-Path $here "build"
 $tuneDir = Join-Path $here "search-tune"
 New-Item -ItemType Directory -Force -Path $build, $tuneDir | Out-Null
 
+# Unfinished runs: a config.txt and no "round N of N" in TUNE-RESULTS.txt.
+$unfinished = @()
+foreach ($d in Get-ChildItem -Path $tuneDir -Directory -Filter "run-*" -ErrorAction SilentlyContinue) {
+    $cfgFile = Join-Path $d.FullName "config.txt"
+    if (-not (Test-Path $cfgFile)) { continue }
+    $res = Join-Path $d.FullName "TUNE-RESULTS.txt"
+    $head = if (Test-Path $res) { Get-Content $res | Select-Object -First 1 } else { "" }
+    if ($head -match 'round (\d+) of (\d+)' -and $Matches[1] -eq $Matches[2]) { continue }
+    $runNet = (Get-Content $cfgFile | Where-Object { $_ -like "net *" } | Select-Object -First 1) -replace '^net ', ''
+    $unfinished += [pscustomobject]@{ Folder = $d.FullName; Net = $runNet; Head = $head; Time = $d.LastWriteTime }
+}
+if ($Net) {
+    $wantSha = (Get-FileHash -Algorithm SHA256 (Resolve-Path $Net).Path).Hash.ToLower()
+    $others = @($unfinished | Where-Object { (Split-Path -Leaf $_.Folder) -ne ("run-" + $wantSha.Substring(0, 8)) })
+    if ($others) {
+        $o = $others[0]
+        throw "An unfinished tune for another net is in $($o.Folder) ($($o.Net); $($o.Head)). Finish it first (run without -Net), or move that folder out of search-tune to drop it."
+    }
+} elseif ($unfinished) {
+    $o = $unfinished | Sort-Object Time -Descending | Select-Object -First 1
+    if (-not (Test-Path $o.Net -PathType Leaf)) { throw "The unfinished tune in $($o.Folder) used $($o.Net), which is missing. Put it back, or move that folder away." }
+    $Net = $o.Net
+    Write-Host "Carrying on the unfinished tune in $($o.Folder)." -ForegroundColor Cyan
+}
 if (-not $Net) {
     $choices = @()
     foreach ($f in @((Join-Path $repo "coach4\trainer\overnight\BEST_NET.txt"), (Join-Path $here "BEST_NET.txt"))) {

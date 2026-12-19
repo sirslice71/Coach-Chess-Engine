@@ -24,24 +24,53 @@ pub const PARAMS: &[(&str, i32, i32, i32, f64)] = &[
     ("QSEARCH_SEE_PRUNE_THRESHOLD", -250, -500, -50, 25.0),
 ];
 
+/// The defaults by name, taken from `PARAMS`, so a re-tune result is pasted in
+/// one place only (the `PARAMS` table above).
 pub mod defaults {
-    pub const ASPIRATION_WINDOW: i32 = 25;
-    pub const NULL_MOVE_BASE_R: i32 = 3;
-    pub const NULL_MOVE_DEPTH_DIV: i32 = 4;
-    pub const NULL_MOVE_EVAL_DIV: i32 = 200;
-    pub const NULL_MOVE_DECISIVE_MARGIN: i32 = 500;
-    pub const REVERSE_FUTILITY_MARGIN: i32 = 300;
-    pub const RAZOR_MARGIN_BASE: i32 = 400;
-    pub const RAZOR_MARGIN_PER_DEPTH: i32 = 300;
-    pub const SEE_PRUNE_CAPTURE_MARGIN: i32 = 100;
-    pub const SEE_PRUNE_QUIET_MARGIN: i32 = 50;
-    pub const LATE_MOVE_PRUNING_MIN_INDEX: i32 = 7;
-    pub const LATE_MOVE_PRUNING_STATIC_MARGIN: i32 = 200;
-    pub const LMR_BASE_X100: i32 = 75;
-    pub const LMR_DIV_X100: i32 = 225;
-    pub const SINGULAR_MARGIN: i32 = 2;
-    pub const HISTORY_MAX_BONUS: i32 = 400;
-    pub const QSEARCH_SEE_PRUNE_THRESHOLD: i32 = -250;
+    use super::default_of;
+    pub const ASPIRATION_WINDOW: i32 = default_of("ASPIRATION_WINDOW");
+    pub const NULL_MOVE_BASE_R: i32 = default_of("NULL_MOVE_BASE_R");
+    pub const NULL_MOVE_DEPTH_DIV: i32 = default_of("NULL_MOVE_DEPTH_DIV");
+    pub const NULL_MOVE_EVAL_DIV: i32 = default_of("NULL_MOVE_EVAL_DIV");
+    pub const NULL_MOVE_DECISIVE_MARGIN: i32 = default_of("NULL_MOVE_DECISIVE_MARGIN");
+    pub const REVERSE_FUTILITY_MARGIN: i32 = default_of("REVERSE_FUTILITY_MARGIN");
+    pub const RAZOR_MARGIN_BASE: i32 = default_of("RAZOR_MARGIN_BASE");
+    pub const RAZOR_MARGIN_PER_DEPTH: i32 = default_of("RAZOR_MARGIN_PER_DEPTH");
+    pub const SEE_PRUNE_CAPTURE_MARGIN: i32 = default_of("SEE_PRUNE_CAPTURE_MARGIN");
+    pub const SEE_PRUNE_QUIET_MARGIN: i32 = default_of("SEE_PRUNE_QUIET_MARGIN");
+    pub const LATE_MOVE_PRUNING_MIN_INDEX: i32 = default_of("LATE_MOVE_PRUNING_MIN_INDEX");
+    pub const LATE_MOVE_PRUNING_STATIC_MARGIN: i32 = default_of("LATE_MOVE_PRUNING_STATIC_MARGIN");
+    pub const LMR_BASE_X100: i32 = default_of("LMR_BASE_X100");
+    pub const LMR_DIV_X100: i32 = default_of("LMR_DIV_X100");
+    pub const SINGULAR_MARGIN: i32 = default_of("SINGULAR_MARGIN");
+    pub const HISTORY_MAX_BONUS: i32 = default_of("HISTORY_MAX_BONUS");
+    pub const QSEARCH_SEE_PRUNE_THRESHOLD: i32 = default_of("QSEARCH_SEE_PRUNE_THRESHOLD");
+}
+
+const fn same(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+const fn default_of(name: &str) -> i32 {
+    let mut i = 0;
+    while i < PARAMS.len() {
+        if same(PARAMS[i].0, name) {
+            return PARAMS[i].1;
+        }
+        i += 1;
+    }
+    panic!("no such search setting in PARAMS");
 }
 
 /// `floor(base + ln d * ln m / div)` with base and div in hundredths (the
@@ -180,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn lmr_formula_at_defaults_is_the_released_table() {
+    fn lmr_table_is_built_from_the_defaults() {
         for d in 0..64 {
             for m in 0..64 {
                 assert_eq!(
@@ -188,6 +217,17 @@ mod tests {
                     super::super::search::LMR_TABLE[d][m],
                     "d {d} m {m}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn released_lmr_settings_give_the_released_table() {
+        // 0.75 + ln d * ln m / 2.25, the table of Coach 3.x and 4.0 so far.
+        for d in 1..64usize {
+            for m in 1..64usize {
+                let old = (0.75 + (d as f64).ln() * (m as f64).ln() / 2.25).floor() as i32;
+                assert_eq!(lmr_value(d, m, 75, 225), old, "d {d} m {m}");
             }
         }
     }

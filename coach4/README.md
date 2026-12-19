@@ -296,12 +296,22 @@ builds don't have the options.
    (`coach4/spsa`, SPSA as in Fishtest) and plays about 40,000 games at
    8+0.08 with the best net, 18 at once, roughly 10 hours. It waits while a
    fastchess match or a training run is going, saves after every round, and
-   carries on when run again. Results: `pack\search-tune\run-<net>\TUNE-RESULTS.txt`.
-2. `pack\RUN_TUNE_CHECK_10s.cmd`: the tuned settings against today's, same
-   engine and net, SPRT 0 to 5 normalized Elo, up to 3,000 games; then
-   `RUN_TUNE_CHECK_60s.cmd` if it passes.
+   carries on when run again. Run again, it carries on an unfinished tune
+   with that tune's own net, and refuses to carry on if the engine build,
+   net, book, games, pairs, time control or setting table changed since the
+   run started, so don't pull new code mid-run. A round that a crash or
+   stall cuts short is played again. Results, with games lost on time or by
+   a crash: `pack\search-tune\run-<net>\TUNE-RESULTS.txt`.
+2. `pack\RUN_TUNE_CHECK_10s.cmd`, once the tuner has printed "Finished": the
+   tuned settings against today's, same engine and net, SPRT 0 to 5
+   normalized Elo, up to 3,000 games; undecided at the cap is not a pass.
+   It refuses an unfinished tune, first checks the clock (the first go shows
+   wtime 10100 at 10+0.1, 60600 at 60+0.6; saved in `clock-check.txt`),
+   then `RUN_TUNE_CHECK_60s.cmd` if it passes.
 3. Only after both pass, and with Sir's OK, the tuned values become the
-   defaults on coach4/nnue.
+   defaults on coach4/nnue: TUNE-RESULTS.txt ends with a ready `PARAMS`
+   table for `coach3/src/coach2_search/tune.rs`, the one place to change
+   (the `defaults` and the LMR table are built from it).
 
 ## What a 4.0 release needs
 

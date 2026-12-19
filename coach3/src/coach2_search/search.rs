@@ -65,14 +65,14 @@ const SINGULAR_TT_DEPTH_SLACK: i32 = 3;
 const SE_SLOTS: usize = 256;
 pub const DEFAULT_HASH_MB: usize = 32;
 
-/// `LMR_TABLE[d][m] = floor(0.75 + ln d * ln m / 2.25)` (0 for d < 1 or m = 0).
+/// `LMR_TABLE[d][m] = floor(base + ln d * ln m / div)` (0 for d < 1 or m = 0),
+/// with base and div from the search settings (0.75 and 2.25 until a re-tune).
 pub static LMR_TABLE: LazyLock<[[i32; 64]; 64]> = LazyLock::new(|| {
+    use super::tune::{defaults, lmr_value};
     let mut table = [[0; 64]; 64];
     for (d, row) in table.iter_mut().enumerate() {
-        for (m, value) in row.iter_mut().enumerate().skip(1) {
-            if d >= 1 {
-                *value = (0.75 + (d as f64).ln() * (m as f64).ln() / 2.25).floor() as i32;
-            }
+        for (m, value) in row.iter_mut().enumerate() {
+            *value = lmr_value(d, m, defaults::LMR_BASE_X100, defaults::LMR_DIV_X100);
         }
     }
     table

@@ -7,6 +7,10 @@ default settings plays exactly like coach4/nnue:
    for the base build and the re-tune build (Tune_* options at defaults).
 2. The re-tune build lists every Tune_ option, and setting each to its
    default changes nothing.
+3. Through the real coach2-uci binary, a Tune_ option takes effect: a
+   changed LMR divisor changes the node count of a fixed-depth search, and
+   the default set explicitly does not (Tune_ values are per thread, so this
+   would catch a search moved to another thread).
 
 Usage, from the repository root: python coach4/search-tune/parity.py [BASE]
 (BASE defaults to origin/coach4/nnue). Writes search-tune-results/.
@@ -166,6 +170,30 @@ def main():
         ok &= same
         report["off"].append({"pack": f"virtual timed, {label}, Tune_ defaults set", "identical": same})
         print(f"explicit defaults, timed, {label}: {'identical' if same else 'DIFFERENT'}", flush=True)
+
+    # 4. The real binary: a Tune_ option changes a fixed-depth search.
+    target = ROOT / ".search-tune-target" / "branch-uci"
+    run(["cargo", "build", "--release", "--locked", "--bin", "coach2-uci",
+         "--features", FEATURES + ",coach4-tune", "--target-dir", str(target)], cwd=ROOT / "coach3")
+    uci = target / "release" / ("coach2-uci" + EXE)
+
+    def nodes(setopts):
+        cmds = ("uci\nsetoption name Hash value 16\n" + "".join(f"setoption name {o}\n" for o in setopts)
+                + "isready\nposition startpos moves e2e4 e7e5 g1f3 b8c6 f1b5\ngo depth 10\nquit\n")
+        out = run([str(uci)], input=cmds.encode(), capture_output=True, timeout=600).stdout.decode()
+        found = re.findall(r"info depth 10 .*?nodes (\d+)", out)
+        assert found and "bestmove" in out, out[-2000:]
+        return int(found[-1])
+
+    plain = nodes([])
+    explicit_default = nodes(["Tune_LMR_DIV_X100 value 225"])
+    changed = nodes(["Tune_LMR_DIV_X100 value 150"])
+    probe_ok = plain == explicit_default and changed != plain
+    ok &= probe_ok
+    report["realBinaryProbe"] = {"defaultNodes": plain, "explicitDefaultNodes": explicit_default,
+                                 "lmrDiv150Nodes": changed, "ok": probe_ok}
+    print(f"real coach2-uci: depth 10 nodes {plain} at defaults, {explicit_default} with the default set, "
+          f"{changed} with Tune_LMR_DIV_X100 150: {'ok' if probe_ok else 'FAILED'}", flush=True)
 
     report["allOk"] = bool(ok)
     (OUT / "parity.json").write_text(json.dumps(report, indent=2) + "\n")

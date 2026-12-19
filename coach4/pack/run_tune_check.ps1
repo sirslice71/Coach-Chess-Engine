@@ -1,13 +1,18 @@
 <#
 Coach 4.0 search re-tune check: the re-tune engine with the tuned settings
 against the same engine with today's settings, same net, so the settings
-are the only difference. The tuned settings come from the newest
-search-tune\run-*\TUNE-RESULTS.txt (or -Options "Tune_A=1;Tune_B=2").
+are the only difference. The tuned settings come from a finished tune (its
+TUNE-RESULTS.txt says round N of N): the newest one, or the one for -Net.
+An unfinished tune is refused. -Options "Tune_A=1;Tune_B=2" tests given
+values instead, with -Net for the net.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
 18 games at once, at most 1,500 opening pairs (3,000 games), SPRT elo0=0
 elo1=5 (normalized Elo, 5% error each way), stopping when it decides; at the
-cap without a decision, the 3.x rule (over 50% pass).
+cap without a decision the result is UNDECIDED, which is not a pass. It
+first plays 2 games to check the clock (the first go must show wtime 10100
+at 10+0.1, 60600 at 60+0.6) and stops if it is wrong; the line is saved in
+clock-check.txt in the match folder.
 
 Run: RUN_TUNE_CHECK_10s.cmd, then RUN_TUNE_CHECK_60s.cmd if it passes.
 #>
@@ -16,7 +21,8 @@ param(
     [int]$Concurrency = 18,
     [int]$Pairs = 1500,
     [string]$Sprt = "elo0=0 elo1=5 alpha=0.05 beta=0.05",
-    [string]$Options = ""
+    [string]$Options = "",
+    [string]$Net = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,19 +30,40 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $tuneDir = Join-Path $here "search-tune"
 $exe = Join-Path $tuneDir "coach4-tune.exe"
 if (-not (Test-Path $exe)) { throw "No re-tune engine yet: run RUN_SEARCH_TUNE.cmd first." }
+if (Get-Process coach4-spsa -ErrorAction SilentlyContinue) {
+    throw "The tuner (coach4-spsa) is still running. Run the check once it prints 'Finished', so the two don't share the PC."
+}
 
-$results = Get-ChildItem -Path $tuneDir -Filter TUNE-RESULTS.txt -Recurse -ErrorAction SilentlyContinue |
+# Finished tunes: TUNE-RESULTS.txt says "round N of N".
+$finished = @()
+foreach ($r in Get-ChildItem -Path $tuneDir -Filter TUNE-RESULTS.txt -Recurse -ErrorAction SilentlyContinue) {
+    $head = Get-Content $r.FullName | Select-Object -First 1
+    if ($head -match 'round (\d+) of (\d+)' -and $Matches[1] -eq $Matches[2]) { $finished += $r }
+}
+$wantFolder = if ($Net) { "run-" + (Get-FileHash -Algorithm SHA256 (Resolve-Path $Net).Path).Hash.ToLower().Substring(0, 8) } else { "" }
+$results = $finished | Where-Object { -not $wantFolder -or $_.Directory.Name -eq $wantFolder } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $Options) {
-    if (-not $results) { throw "No TUNE-RESULTS.txt yet: run RUN_SEARCH_TUNE.cmd first." }
+    if (-not $results) {
+        $any = Get-ChildItem -Path $tuneDir -Filter TUNE-RESULTS.txt -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        $what = if ($any) { " $($any.FullName) says: $(Get-Content $any.FullName | Select-Object -First 1)" } else { "" }
+        throw "No finished tune$(if ($Net) { " for $Net" }) yet: wait for the tuner to print 'Finished'.$what"
+    }
     $Options = (Get-Content $results.FullName | Where-Object { $_ -match '^Tune_' } | Select-Object -Last 1)
     if (-not $Options) { throw "No settings line in $($results.FullName)" }
     Write-Host "Tuned settings from $($results.FullName)" -ForegroundColor Cyan
-    Get-Content $results.FullName | Select-Object -First 1 | ForEach-Object { Write-Host $_ -ForegroundColor Cyan }
+    Get-Content $results.FullName | Select-Object -First 2 | ForEach-Object { Write-Host $_ -ForegroundColor Cyan }
+    # The engine must be the build the tune ran with (recorded in state.txt
+    # by tuners from report 26 on; older runs did not record it).
+    $state = Join-Path $results.DirectoryName "state.txt"
+    $tunedSha = if (Test-Path $state) { (Get-Content $state | Where-Object { $_ -like "key engine sha256 = *" } | Select-Object -First 1) -replace '^key engine sha256 = ', '' } else { "" }
+    if ($tunedSha -and $tunedSha -ne (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()) {
+        throw "$exe is not the build that tune ran with (it was rebuilt since). Run RUN_SEARCH_TUNE.cmd once more to rebuild it from the same code, or check out the code the tune ran with."
+    }
 }
-# The net the run tuned with (the run folder is named after it).
+# The net the run tuned with (the run folder is named after it), or -Net.
 $config = if ($results) { Join-Path $results.DirectoryName "config.txt" } else { "" }
-$net = if ($config -and (Test-Path $config)) { ((Get-Content $config | Where-Object { $_ -like "net *" } | Select-Object -First 1) -replace '^net ', '') } else { "" }
+$net = if ($Net) { (Resolve-Path $Net).Path } elseif ($config -and (Test-Path $config)) { ((Get-Content $config | Where-Object { $_ -like "net *" } | Select-Object -First 1) -replace '^net ', '') } else { "" }
 if (-not $net -or -not (Test-Path $net -PathType Leaf)) { throw "Could not find the net the settings were tuned with ($net)." }
 $netTag = (Get-FileHash -Algorithm SHA256 $net).Hash.ToLower().Substring(0, 8)
 Write-Host "Net: $net" -ForegroundColor Cyan
@@ -49,4 +76,4 @@ Copy-Item -Force $exe (Join-Path $here "coach4-tune-check.exe")
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-tune-check.exe" -CandidateName "tuned" -CandidateOption "EvalFile=$net;$Options" `
     -BaselineExe "coach4-tune-check.exe" -BaselineName "current" -BaselineOption "EvalFile=$net" `
-    -Tag "tune_$($netTag)_$optHash" -Concurrency $Concurrency -Pairs $Pairs -Sprt $Sprt -Unattended
+    -Tag "tune_$($netTag)_$optHash" -Concurrency $Concurrency -Pairs $Pairs -Sprt $Sprt -Unattended -ClockCheck
