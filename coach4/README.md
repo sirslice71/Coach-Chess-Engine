@@ -284,6 +284,25 @@ CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
 allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are
 not Lichess ratings; Lichess bot ratings are on their own scale.
 
+## Search re-tune (branch coach4/search-tune)
+
+Coach's search settings (pruning margins, reductions, the aspiration window)
+were set by hand for the 3.x evaluation. The re-tune build (feature
+`coach4-tune`) makes 17 of them UCI options `Tune_*`; at their defaults it
+plays exactly like coach4/nnue (`coach4/search-tune/parity.py`). Normal
+builds don't have the options.
+
+1. `pack\RUN_SEARCH_TUNE.cmd`: builds the re-tune engine and the tuner
+   (`coach4/spsa`, SPSA as in Fishtest) and plays about 40,000 games at
+   8+0.08 with the best net, 18 at once, roughly 10 hours. It waits while a
+   fastchess match or a training run is going, saves after every round, and
+   carries on when run again. Results: `pack\search-tune\run-<net>\TUNE-RESULTS.txt`.
+2. `pack\RUN_TUNE_CHECK_10s.cmd`: the tuned settings against today's, same
+   engine and net, SPRT 0 to 5 normalized Elo, up to 3,000 games; then
+   `RUN_TUNE_CHECK_60s.cmd` if it passes.
+3. Only after both pass, and with Sir's OK, the tuned values become the
+   defaults on coach4/nnue.
+
 ## What a 4.0 release needs
 
 Coach 3.1.0 is the current release, so 4.0 is measured against it.

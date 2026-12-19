@@ -1,0 +1,10 @@
+[package]
+name = "coach4-spsa"
+version = "0.1.0"
+edition = "2021"
+description = "SPSA tuner for Coach 4.0 search settings, driving fastchess"
+
+[dependencies]
+
+[profile.release]
+opt-level = 2

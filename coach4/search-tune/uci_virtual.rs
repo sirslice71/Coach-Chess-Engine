@@ -1,4 +1,4 @@
-//! Coach 4.0 clock-lead parity driver: replays UCI commands through
+//! Coach 4.0 search re-tune parity driver (Tune_ option lines are left out): replays UCI commands through
 //! `UciSession` on a virtual clock (0.1 ms per node), so timed searches are
 //! deterministic. Input lines: `session<TAB>id<TAB>command`. A new session
 //! starts fresh and, before its first command, gets each line of the
@@ -32,7 +32,7 @@ fn main() {
         let lines: Vec<_> = session
             .handle_line(fields[2])
             .into_iter()
-            .filter(|s| s != "option name __none__")
+            .filter(|s| !s.starts_with("option name Tune_"))
             .collect();
         writeln!(out, "ROW {} {}", fields[1], lines.len()).expect("output");
         for response in lines {

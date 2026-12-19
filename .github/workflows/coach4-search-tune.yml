@@ -1,0 +1,47 @@
+name: Coach4 search re-tune gates
+on:
+  push:
+    branches: [coach4/search-tune]
+    paths: [coach3/**, coach4/search-tune/**, coach4/spsa/**, .github/workflows/coach4-search-tune.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 39efb80927c467abf0b99c334327a74950f6d4bb, path: .nnue-base, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1", components: clippy}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Full unfiltered tests
+        shell: bash
+        run: |
+          mkdir -p search-tune-results
+          status=0
+          for features in default coach4-nnue coach3-corrhist,coach4-nnue,coach3-king-safety coach3-corrhist,coach4-nnue,coach3-king-safety,coach4-tune; do
+            args=()
+            if [ "$features" != default ]; then args=(--features "$features"); fi
+            (cd coach3 && cargo test --locked "${args[@]}") > "search-tune-results/tests-$features.log" 2>&1 || status=1
+          done
+          cat search-tune-results/tests-*.log
+          exit "$status"
+      - name: The tuner builds cleanly
+        if: always()
+        run: cd coach4/spsa && cargo clippy --release -- -D warnings
+      - name: Re-tune build at defaults plays like coach4/nnue
+        if: always()
+        run: python coach4/search-tune/parity.py 39efb80927c467abf0b99c334327a74950f6d4bb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-search-tune-checks
+          path: |
+            search-tune-results/*.log
+            search-tune-results/*.json
+          retention-days: 30
