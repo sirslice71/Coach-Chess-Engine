@@ -155,7 +155,7 @@ function Test-Uci([string]$exe) {
     $lines = @()
     $ok = $false
     try {
-        $p.StandardInput.Write("`nuci`n")
+        $p.StandardInput.Write("uci`n")
         $p.StandardInput.Flush()
         $deadline = (Get-Date).AddSeconds(15)
         $task = $null
