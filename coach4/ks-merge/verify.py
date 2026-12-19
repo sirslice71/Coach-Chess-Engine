@@ -11,10 +11,12 @@ Output compared: bestmove, and score, nodes and PV at every iteration.
 Positions: the 37 native-depth search jobs, then those 37 plus 20 STS
 positions at depth 10 (RC57).
 
-Nets: the repository's hand-made test net, two random nets with roughly a
-trained net's weight sizes (one 256 wide at QB 64, one 512 wide at QB 128),
-and any trained nets named in the COACH4_EXTRA_NETS environment variable
-(paths separated by the system's path separator).
+Nets: the repository's hand-made test net on both packs; two random nets
+with roughly a trained net's weight sizes (one 256 wide at QB 64, one 512
+wide at QB 128) on the 37 native-depth jobs only, because random nets make
+depth-10 searches very slow (about 13 seconds a position); and any trained
+nets named in the COACH4_EXTRA_NETS environment variable (paths separated by
+the system's path separator) on both packs.
 """
 import hashlib
 import json
@@ -96,25 +98,27 @@ def main():
     nets = []
     hand = OUT / "test-net.bin"
     subprocess.run([sys.executable, "coach4/tools/make_test_net.py", str(hand)], check=True)
-    nets.append(("handmade", hand))
+    nets.append(("handmade", hand, "all"))
     for name, hidden, qb, seed in [("random256", 256, 64, 1), ("random512q128", 512, 128, 2)]:
         path = OUT / f"{name}.bin"
         subprocess.run([sys.executable, "coach4/ks-merge/make_random_net.py", str(path), "--hidden", str(hidden),
                         "--qb", str(qb), "--seed", str(seed)], check=True)
-        nets.append((name, path))
+        nets.append((name, path, "search37"))
     for i, extra in enumerate(p for p in os.environ.get("COACH4_EXTRA_NETS", "").split(os.pathsep) if p):
-        nets.append((f"extra{i + 1}", Path(extra)))
+        nets.append((f"extra{i + 1}", Path(extra), "all"))
 
     reports = []
     for pack, rows in [("search37", search37), ("RC57", rc57)]:
         reports.append(compare(f"{pack}-fallback", rows, release, new))
-        for name, net in nets:
+        for name, net, packs in nets:
+            if packs != "all" and packs != pack:
+                continue
             reports.append(compare(f"{pack}-nnue-{name}", rows, old, new, net))
             reports.append(compare(f"{pack}-nnue-ks-off-{name}", rows, new, new, net,
                                    right_extra=("setoption name KingSafety value false",)))
     summary = {
         "base": BASE, "release": "8be187e", "comparisons": reports,
-        "nets": {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in nets},
+        "nets": {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path, _packs in nets},
         "netPolicy": "Hand-made and random nets are fixtures, not trained nets; extra nets come from COACH4_EXTRA_NETS.",
         "allIdentical": all(not r["differences"] for r in reports), "gamesStarted": 0,
     }
