@@ -230,6 +230,14 @@ foreach ($o in $opponents) {
         $skipped += "$($o.Name): only $n of $Games games played, left out of the estimate"
         continue
     }
+    # So is one where the opponent made illegal moves: fastchess gives Coach
+    # those games, which would inflate the estimate.
+    $matchLog = Join-Path (Split-Path -Parent $summary) "match.log"
+    $bad = @(Select-String -Path $matchLog -Pattern ("^Warning; Illegal move \S+ played by " + [regex]::Escape($o.Name) + "\s*$") -ErrorAction SilentlyContinue).Count
+    if ($bad) {
+        $skipped += "$($o.Name): made $bad illegal move(s), left out of the estimate"
+        continue
+    }
     $score = [double]::Parse($Matches[2], $inv) / 100.0
     $clamped = [math]::Min([math]::Max($score, 0.5 / $n), 1 - 0.5 / $n)
     $diff = -400.0 * [math]::Log10(1.0 / $clamped - 1.0)

@@ -18,8 +18,11 @@ Blunder-7.6.0   2631  *blunder*7.6.0*.exe
 byte-knight     2862  byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe
 # Bit-Genie 9 (GPL-3.0): github.com/Aryan1508/Bit-Genie/releases/tag/v9
 Bit-Genie       3087  Bit-Genie-9-modern.exe
-# Simbelmyne 1.10.0 (GPL-3.0): github.com/sroelants/simbelmyne/releases/latest
-#   file: the Windows x86-64-v3 (or avx2) exe
-Simbelmyne      3237  *simbelmyne*.exe  optional
+# Simbelmyne 1.10.0: dropped on Dec 18, it made illegal moves in Coach's
+# calibration (simbelmyne-v1.10.0-x86_64-v3.exe).
+# Simbelmyne      3237  *simbelmyne*.exe  optional
+# Mantissa 3.7.2: github.com/jtheardw/mantissa/releases/tag/v3.7.2
+#   file: mantissa-3.7.2-windows-avx2.exe (the avx build if the PC lacks AVX2)
+Mantissa        3312  mantissa-3.7.2-windows-*.exe  optional
 # Leorik 3.2 (MIT): github.com/lithander/Leorik/releases/tag/3.2, Leorik.3.2.Windows.zip
 Leorik          3489  Leorik*.exe  optional

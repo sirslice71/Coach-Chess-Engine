@@ -362,6 +362,17 @@ foreach ($m in (Select-String -Path $log -Pattern '^Warning; (.*\bPV\b|Bestmove 
     if (-not $pvWarnings.Contains($who)) { $pvWarnings[$who] = 0 }
     $pvWarnings[$who]++
 }
+# Illegal moves: fastchess scores the game as a loss for that engine, so a
+# match with any is not a fair measure.
+$illegal = [ordered]@{}
+foreach ($m in (Select-String -Path $log -Pattern '^Warning; Illegal move \S+ played by (.+?)\s*$')) {
+    $who = $m.Matches[0].Groups[1].Value
+    if (-not $illegal.Contains($who)) { $illegal[$who] = 0 }
+    $illegal[$who]++
+}
+if ($illegal.Count) {
+    $problems += ". ILLEGAL MOVES (each lost that game): " + (($illegal.Keys | ForEach-Object { "$_ $($illegal[$_])" }) -join "; ")
+}
 if ($pvWarnings.Count) {
     $problems += ". PV warnings (in match.log, not scored): " + (($pvWarnings.Keys | ForEach-Object { "$_ $($pvWarnings[$_])" }) -join "; ")
 }
