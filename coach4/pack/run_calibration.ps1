@@ -69,7 +69,35 @@ foreach ($raw in Get-Content (Join-Path $here "engines.txt")) {
     $opponents += [pscustomobject]@{ Name = $f[0]; Rating = [double]$f[1]; Pattern = $f[2]
         Optional = ($f.Count -ge 4 -and $f[3] -eq "optional") }
 }
-$opponents = @($opponents | Sort-Object Rating)
+# One entry per name (a repeated line in engines.txt is ignored).
+$opponents = @($opponents | Group-Object Name | ForEach-Object { $_.Group[0] } | Sort-Object Rating)
+# Games each engine lost on time, by a crash or stall, or by an illegal move,
+# from the Termination tags fastchess writes in games.pgn.
+function Get-PgnLosses([string]$pgnPath) {
+    $result = [ordered]@{}
+    if (-not (Test-Path $pgnPath)) { return $result }
+    $white = $null; $black = $null; $res = $null; $term = $null
+    $flush = {
+        if ($term -and $res -in @("1-0", "0-1")) {
+            $loser = if ($res -eq "1-0") { $black } else { $white }
+            $kind = switch ($term) { "time forfeit" { 0 } "abandoned" { 1 } "illegal move" { 2 } default { -1 } }
+            if ($loser -and $kind -ge 0) {
+                if (-not $result.Contains($loser)) { $result[$loser] = @(0, 0, 0) }
+                $result[$loser][$kind]++
+            }
+        }
+    }
+    foreach ($line in [System.IO.File]::ReadLines($pgnPath)) {
+        if ($line -match '^\[Event ') { . $flush; $white = $null; $black = $null; $res = $null; $term = $null }
+        elseif ($line -match '^\[White "(.*)"\]') { $white = $Matches[1] }
+        elseif ($line -match '^\[Black "(.*)"\]') { $black = $Matches[1] }
+        elseif ($line -match '^\[Result "(.*)"\]') { $res = $Matches[1] }
+        elseif ($line -match '^\[Termination "(.*)"\]') { $term = $Matches[1] }
+    }
+    . $flush
+    return $result
+}
+
 $missing = @()
 foreach ($o in $opponents) {
     # The pattern is matched against the file name first, then against the
@@ -225,20 +253,29 @@ foreach ($o in $opponents) {
     $s = Get-Content $summary
     if ($s[1] -notmatch 'Games: (\d+), .* score ([\d.]+)%') { continue }
     $n = [int]$Matches[1]
+    $score = [double]::Parse($Matches[2], $inv) / 100.0
     # A match that stopped early is left out of the estimate (listed below).
     if ($n -lt $Games) {
         $skipped += "$($o.Name): only $n of $Games games played, left out of the estimate"
         continue
     }
-    # So is one where the opponent made illegal moves: fastchess gives Coach
-    # those games, which would inflate the estimate.
-    $matchLog = Join-Path (Split-Path -Parent $summary) "match.log"
-    $bad = @(Select-String -Path $matchLog -Pattern ("^Warning; Illegal move \S+ played by " + [regex]::Escape($o.Name) + "\s*$") -ErrorAction SilentlyContinue).Count
-    if ($bad) {
-        $skipped += "$($o.Name): made $bad illegal move(s), left out of the estimate"
+    # Scores above 97% or below 3% are left out: they say little about the
+    # rating and one broken match would swing the estimate.
+    if ($score -gt 0.97 -or $score -lt 0.03) {
+        $skipped += "$($o.Name): {0:0.0}% is too one-sided to rate from, left out of the estimate" -f (100 * $score)
         continue
     }
-    $score = [double]::Parse($Matches[2], $inv) / 100.0
+    # So is one where the opponent lost games by an illegal move, a crash or
+    # a stall, or on time in over 2% of games: fastchess gives Coach those
+    # games, which would inflate the estimate.
+    $losses = Get-PgnLosses (Join-Path (Split-Path -Parent $summary) "games.pgn")
+    if ($losses.Contains($o.Name)) {
+        $l = $losses[$o.Name]
+        if ($l[1] -gt 0 -or $l[2] -gt 0 -or $l[0] -gt [math]::Max(2, 0.02 * $n)) {
+            $skipped += "$($o.Name): lost $($l[0]) on time, $($l[1]) by a crash or stall, $($l[2]) by an illegal move; left out of the estimate"
+            continue
+        }
+    }
     $clamped = [math]::Min([math]::Max($score, 0.5 / $n), 1 - 0.5 / $n)
     $diff = -400.0 * [math]::Log10(1.0 / $clamped - 1.0)
     $se = 400.0 / [math]::Log(10) / [math]::Sqrt($n * $clamped * (1 - $clamped))
@@ -279,11 +316,15 @@ if ($rows) {
     if ($skipped) { $lines += ""; $lines += ($skipped | Select-Object -Unique) }
     $lost = @()
     foreach ($row in $rows) {
-        $sum = Join-Path $matchRoot ("calib_$($netTag)_vs_$($row.Opponent)_$tcTag\SUMMARY.txt")
-        $p = @(Get-Content $sum | Where-Object { $_ -match '^Time losses and crashes:' })
-        if ($p) { $lost += "$($row.Opponent): $($p[0] -replace '^Time losses and crashes: ', '')" }
+        $pgn = Join-Path $matchRoot ("calib_$($netTag)_vs_$($row.Opponent)_$tcTag\games.pgn")
+        $l = Get-PgnLosses $pgn
+        foreach ($who in $l.Keys) {
+            $lost += "$($row.Opponent) match, $($who): $($l[$who][0]) on time, $($l[$who][1]) crashed or stalled, $($l[$who][2]) illegal"
+        }
     }
-    if ($lost) { $lines += ""; $lines += "Time losses and crashes:"; $lines += $lost }
+    $lines += ""
+    if ($lost) { $lines += "Games lost on time, by a crash or by an illegal move:"; $lines += $lost }
+    else { $lines += "No games lost on time, by a crash or by an illegal move in these matches." }
     $lines += "Limits: different hardware and a faster control than CCRL; engines scale differently"
     $lines += "with time, so allow about 50 to 100 Elo either way beyond the error above."
 } else {

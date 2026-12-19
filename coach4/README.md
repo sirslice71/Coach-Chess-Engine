@@ -268,15 +268,17 @@ own folder under `coach4\engines\`:
 | byte-knight 4.0.0 | 2862 | GPL-3.0 | `byte-knight-v4.0.0-x86_64-pc-windows-msvc.exe` (github.com/ptsouchlos/byte-knight, tag v4.0.0) |
 | Bit-Genie 9 | 3087 | GPL-3.0 | `Bit-Genie-9-modern.exe` (github.com/Aryan1508/Bit-Genie, tag v9) |
 | Mantissa 3.7.2 (optional) | 3312 | see its repository | `mantissa-3.7.2-windows-avx2.exe` (github.com/jtheardw/mantissa, tag v3.7.2); replaces Simbelmyne 1.10.0, which made illegal moves here |
-| Leorik 3.2 (optional) | 3489 | MIT | `Leorik.3.2.Windows.zip` (github.com/lithander/Leorik, tag 3.2) |
+| Leorik 3.2 (off) | 3489 | MIT | `Leorik.3.2.Windows.zip` (github.com/lithander/Leorik, tag 3.2); off since a loose exe lost every game here |
 
 Blunder's ratings are from its README's CCRL Blitz table; the others are
 from the CCRL Blitz list of 2026-12-12.
 
 `pack\calibration\CALIBRATION-RESULTS-10p01.txt` gets the score and Elo
 difference against each engine and a combined estimate with a 95% interval
-(maximum likelihood over the finished matches; one that stopped early, or
-where the opponent made an illegal move, is listed but left out). About 30 minutes at 18 games
+(maximum likelihood over the finished matches). A match is listed but left
+out when it stopped early, when Coach scored above 97% or below 3%, or when
+the opponent lost games by a crash, a stall, an illegal move, or on time in
+over 2% of games (from games.pgn). About 30 minutes at 18 games
 at once; `RUN_CALIBRATION_60s.cmd` runs 60+0.6 (about 3 hours), closer to
 CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
 allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are

@@ -337,23 +337,40 @@ $verdict =
     elseif ($pct -gt 50) { "PASS: $CandidateName scored above 50%." }
     elseif ($pct -ge 48) { "NEAR MISS: 48 to 50%, retest once." }
     else { "REJECT: below 48%." }
-# fastchess prints "Player: <name>", "  Timeouts: n", "  Crashed: n" when it
-# stops; a resumed match has one such block per run, so add them up.
-$lost = [ordered]@{}
-$player = $null
-foreach ($line in (Get-Content $log)) {
-    if ($line -match '^\s*Player:\s*(.+?)\s*$') { $player = $Matches[1]; if (-not $lost.Contains($player)) { $lost[$player] = @(0, 0) }; continue }
-    if ($player -and $line -match '^\s+Timeouts:\s*(\d+)') { $lost[$player][0] += [int]$Matches[1]; continue }
-    if ($player -and $line -match '^\s+Crashed:\s*(\d+)') { $lost[$player][1] += [int]$Matches[1]; continue }
-    $player = $null
+# Games each engine lost on time, by a crash or stall, or by an illegal move,
+# from the Termination tags fastchess writes in games.pgn.
+function Get-PgnLosses([string]$pgnPath) {
+    $result = [ordered]@{}
+    if (-not (Test-Path $pgnPath)) { return $result }
+    $white = $null; $black = $null; $res = $null; $term = $null
+    $flush = {
+        if ($term -and $res -in @("1-0", "0-1")) {
+            $loser = if ($res -eq "1-0") { $black } else { $white }
+            $kind = switch ($term) { "time forfeit" { 0 } "abandoned" { 1 } "illegal move" { 2 } default { -1 } }
+            if ($loser -and $kind -ge 0) {
+                if (-not $result.Contains($loser)) { $result[$loser] = @(0, 0, 0) }
+                $result[$loser][$kind]++
+            }
+        }
+    }
+    foreach ($line in [System.IO.File]::ReadLines($pgnPath)) {
+        if ($line -match '^\[Event ') { . $flush; $white = $null; $black = $null; $res = $null; $term = $null }
+        elseif ($line -match '^\[White "(.*)"\]') { $white = $Matches[1] }
+        elseif ($line -match '^\[Black "(.*)"\]') { $black = $Matches[1] }
+        elseif ($line -match '^\[Result "(.*)"\]') { $res = $Matches[1] }
+        elseif ($line -match '^\[Termination "(.*)"\]') { $term = $Matches[1] }
+    }
+    . $flush
+    return $result
 }
+$lost = Get-PgnLosses (Join-Path $out "games.pgn")
 $problems = if ($lost.Count) {
-    "Time losses and crashes: " + (($lost.Keys | ForEach-Object { "$_ $($lost[$_][0]) on time, $($lost[$_][1]) crashed" }) -join "; ")
-} else { "Time losses and crashes: fastchess did not report them" }
+    "Time losses and crashes (from games.pgn): " + (($lost.Keys | ForEach-Object { "$_ $($lost[$_][0]) on time, $($lost[$_][1]) crashed, $($lost[$_][2]) illegal" }) -join "; ")
+} else { "Time losses and crashes (from games.pgn): none" }
 $lostGames = 0
-foreach ($k in $lost.Keys) { $lostGames += $lost[$k][0] + $lost[$k][1] }
+foreach ($k in $lost.Keys) { $lostGames += $lost[$k][0] + $lost[$k][1] + $lost[$k][2] }
 if ($n -gt 0 -and $lostGames -gt [math]::Max(2, 0.01 * $n)) {
-    $problems += ". Over 1% of games: the PC may be too busy; rerun with lower concurrency."
+    $problems += ". Over 1% of games: check the engines and whether the PC was too busy."
 }
 # PV warnings by engine (fastchess names the engine at the end of the line).
 $pvWarnings = [ordered]@{}
@@ -361,17 +378,6 @@ foreach ($m in (Select-String -Path $log -Pattern '^Warning; (.*\bPV\b|Bestmove 
     $who = $m.Matches[0].Groups[2].Value
     if (-not $pvWarnings.Contains($who)) { $pvWarnings[$who] = 0 }
     $pvWarnings[$who]++
-}
-# Illegal moves: fastchess scores the game as a loss for that engine, so a
-# match with any is not a fair measure.
-$illegal = [ordered]@{}
-foreach ($m in (Select-String -Path $log -Pattern '^Warning; Illegal move \S+ played by (.+?)\s*$')) {
-    $who = $m.Matches[0].Groups[1].Value
-    if (-not $illegal.Contains($who)) { $illegal[$who] = 0 }
-    $illegal[$who]++
-}
-if ($illegal.Count) {
-    $problems += ". ILLEGAL MOVES (each lost that game): " + (($illegal.Keys | ForEach-Object { "$_ $($illegal[$_])" }) -join "; ")
 }
 if ($pvWarnings.Count) {
     $problems += ". PV warnings (in match.log, not scored): " + (($pvWarnings.Keys | ForEach-Object { "$_ $($pvWarnings[$_])" }) -join "; ")

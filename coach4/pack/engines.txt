@@ -25,4 +25,7 @@ Bit-Genie       3087  Bit-Genie-9-modern.exe
 #   file: mantissa-3.7.2-windows-avx2.exe (the avx build if the PC lacks AVX2)
 Mantissa        3312  mantissa-3.7.2-windows-*.exe  optional
 # Leorik 3.2 (MIT): github.com/lithander/Leorik/releases/tag/3.2, Leorik.3.2.Windows.zip
-Leorik          3489  Leorik*.exe  optional
+# Off since Dec 18: a loose Leorik-3.2.1.exe lost all 200 games in Coach's
+# calibration, so it was not playing properly here; and at 3489 it is far
+# above Coach. Turn it back on only with the whole zip unpacked in a folder.
+# Leorik          3489  Leorik*.exe  optional
