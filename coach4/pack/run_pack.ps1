@@ -18,7 +18,8 @@ Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path
          check, and stops with an error if fastchess or the book is missing)
          -ClockCheck  (with -Unattended: still play the 2-game clock check,
          without the Enter prompt, and stop if the first go has the wrong
-         wtime or fastchess logged no go at all)
+         wtime, fastchess logged no go at all, or an option of the candidate
+         or baseline was not sent once per engine per game)
          -BaselineNotCoach  (the baseline is another engine: OpeningVariety is
          sent to the candidate only)
 Engine paths may be full paths or names of files next to this script.
@@ -284,13 +285,36 @@ if ($resume) {
             $go = Select-String -Path $logFile -Pattern "go wtime" | Select-Object -First 1
             $ov = @(Select-String -Path $logFile -Pattern "OpeningVariety value false").Count
         }
+        # Every option under test must reach its engine: each Name=Value of
+        # the candidate and the baseline, once per engine per game (2 games).
+        $expected = [ordered]@{}
+        foreach ($sideOptions in @($CandidateOption, $BaselineOption)) {
+            foreach ($o in ($sideOptions -split ';')) {
+                $parts = $o.Trim() -split '=', 2
+                if ($parts.Count -ne 2 -or -not $parts[0].Trim()) { continue }
+                $line = "setoption name $($parts[0].Trim()) value $($parts[1].Trim())"
+                if (-not $expected.Contains($line)) { $expected[$line] = 0 }
+                $expected[$line] += 2
+            }
+        }
+        $optionProblems = @()
+        if (Test-Path $logFile) {
+            foreach ($line in @($expected.Keys)) {
+                $sent = @(Select-String -Path $logFile -Pattern ([regex]::Escape($line) + '(\s|$)')).Count
+                if ($sent -ne $expected[$line]) { $optionProblems += "'$line' was sent $sent times (expect $($expected[$line]))" }
+            }
+        }
         $clockOk = $false
         if ($go) {
-            Set-Content -Path (Join-Path $out "clock-check.txt") -Value @("First go command: $($go.Line.Trim())", "Expected: wtime $firstWtime")
+            $optionLine = if ($optionProblems) { "Options not sent as expected: " + ($optionProblems -join "; ") } else { "Options under test: each sent as expected ($($expected.Count) checked)" }
+            Set-Content -Path (Join-Path $out "clock-check.txt") -Value @("First go command: $($go.Line.Trim())", "Expected: wtime $firstWtime", $optionLine)
             Write-Host ("First go command: " + $go.Line.Trim())
             Write-Host "OpeningVariety=false was sent $ov times (expect 4: 2 per game)."
-            $tm = @(Select-String -Path $logFile -Pattern "TimeManagerV2 value").Count
-            if ($tm) { Write-Host "TimeManagerV2 was set $tm times (expect 4)." }
+            if ($optionProblems) {
+                foreach ($p in $optionProblems) { Write-Host "Option check: $p." -ForegroundColor Red }
+            } elseif ($expected.Count) {
+                Write-Host "Options under test: all $($expected.Count) reached their engines in both games." -ForegroundColor Green
+            }
             if ($go.Line -match "wtime $firstWtime\b") {
                 Write-Host "wtime $($firstWtime): the clock is right." -ForegroundColor Green
                 $clockOk = $true
@@ -304,6 +328,7 @@ if ($resume) {
         if (-not $Unattended) { Read-Host "Press Enter to start the full match, or Ctrl+C to stop" }
         elseif (-not $go) { throw "fastchess logged no go command in the clock check, so the clock could not be checked (see $check). Not starting the match." }
         elseif (-not $clockOk) { throw "The clock check's first go does not show wtime $firstWtime (see $check). Not starting the match." }
+        elseif ($optionProblems) { throw "The clock check found options that did not reach the engines as expected: $($optionProblems -join '; ') (see $check). Not starting the match." }
     }
 
     $games = 2 * $Pairs
