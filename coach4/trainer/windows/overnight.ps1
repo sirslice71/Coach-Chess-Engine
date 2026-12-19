@@ -181,7 +181,16 @@ function Get-StartBest {
     $candidates = @()
     foreach ($sum in Get-ChildItem -Path (Join-Path $pack "matches") -Filter SUMMARY.txt -Recurse -ErrorAction SilentlyContinue) {
         $lines = Get-Content $sum.FullName
-        if (-not ($lines -match '^PASS')) { continue }
+        # A pass is an SPRT pass, or with no SPRT the 3.x rule at 1,500 games
+        # or more. Older summaries said PASS for an SPRT undecided at the cap.
+        $verdict = $lines | Where-Object { $_ -match '^(PASS|NEAR MISS|REJECT|UNDECIDED|Not finished)' } | Select-Object -First 1
+        $ok = $verdict -match '^PASS: SPRT accepted H1'
+        if (-not $ok -and $verdict -match '^PASS') {
+            $set = Join-Path $sum.DirectoryName "settings.txt"
+            $games = ($lines | Where-Object { $_ -match '^Games: (\d+)' } | Select-Object -First 1) -replace '^Games: (\d+).*$', '$1'
+            $ok = (Test-Path $set) -and ((Get-Content $set) -contains "sprt: ") -and $games -and [int]$games -ge 1500
+        }
+        if (-not $ok) { continue }
         if ($lines[0] -match '^Coach (3 )?pack: new-\S+ \(EvalFile=(.+?)\) vs best-') {
             $p = $Matches[2]
             if (Test-Path $p) { $candidates += [pscustomobject]@{ Path = $p; Time = $sum.LastWriteTime } }

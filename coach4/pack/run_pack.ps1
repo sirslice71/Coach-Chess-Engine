@@ -318,17 +318,13 @@ $pct = [double]::Parse($points.Matches[0].Groups[3].Value, [Globalization.Cultur
 $elo = Select-String -Path $log -Pattern "^\s*Elo:.*" | Select-Object -Last 1
 $sprtResult = ""
 if ($Sprt) {
-    # fastchess prints "LLR: 2.97 (100.9%) (-2.94, 2.94) [0.00, 10.00]".
-    $llr = Select-String -Path $log -Pattern "LLR:\s*(-?[\d.]+)\s*\([\d.]+%\)\s*\((-?[\d.]+),\s*(-?[\d.]+)\)" | Select-Object -Last 1
+    # fastchess prints "LLR: 2.97 (100.9%) (-2.94, 2.94) [0.00, 10.00]", and a
+    # negative percentage with a negative LLR ("LLR: -1.20 (-40.8%) ...").
+    $llr = Select-String -Path $log -Pattern "LLR:\s*(-?[\d.]+)\s*\(-?[\d.]+%\)\s*\((-?[\d.]+),\s*(-?[\d.]+)\)" | Select-Object -Last 1
+    # Only fastchess's own "H1/H0 was accepted" line decides: it compares the
+    # exact LLR, while the printed one is rounded (2.94 is not yet 2.9444).
     $said = Select-String -Path $log -Pattern "(H[01]) was accepted" | Select-Object -Last 1
     if ($said) { $sprtResult = $said.Matches[0].Groups[1].Value }
-    elseif ($llr) {
-        $inv = [Globalization.CultureInfo]::InvariantCulture
-        $v = [double]::Parse($llr.Matches[0].Groups[1].Value, $inv)
-        $lo = [double]::Parse($llr.Matches[0].Groups[2].Value, $inv)
-        $hi = [double]::Parse($llr.Matches[0].Groups[3].Value, $inv)
-        if ($v -ge $hi) { $sprtResult = "H1" } elseif ($v -le $lo) { $sprtResult = "H0" }
-    }
 }
 $verdict =
     if ($sprtResult -eq "H1") { "PASS: SPRT accepted H1 ($Sprt) after $n games: $CandidateName is stronger." }
