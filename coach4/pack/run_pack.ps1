@@ -16,6 +16,8 @@ Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path
          -OutRoot <folder>  (where the match folder goes; default matches\ here)
          -Unattended  (no questions: resumes a stopped run, skips the clock
          check, and stops with an error if fastchess or the book is missing)
+         -ClockCheck  (with -Unattended: still play the 2-game clock check,
+         without the Enter prompt, and stop if the first go has the wrong wtime)
          -BaselineNotCoach  (the baseline is another engine: OpeningVariety is
          sent to the candidate only)
 Engine paths may be full paths or names of files next to this script.
@@ -45,12 +47,13 @@ param(
     [string]$Sprt = "",
     [string]$OutRoot = "",
     [switch]$Unattended,
+    [switch]$ClockCheck,
     [switch]$BaselineNotCoach
 )
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-if ($Unattended) { $SkipCheck = $true }
+if ($Unattended -and -not $ClockCheck) { $SkipCheck = $true }
 $cand = if ([IO.Path]::IsPathRooted($CandidateExe)) { $CandidateExe } else { Join-Path $here $CandidateExe }
 $base = if ([IO.Path]::IsPathRooted($BaselineExe)) { $BaselineExe } else { Join-Path $here $BaselineExe }
 foreach ($exe in @($cand, $base)) {
@@ -280,13 +283,16 @@ if ($resume) {
             $go = Select-String -Path $logFile -Pattern "go wtime" | Select-Object -First 1
             $ov = @(Select-String -Path $logFile -Pattern "OpeningVariety value false").Count
         }
+        $clockOk = $false
         if ($go) {
+            Set-Content -Path (Join-Path $out "clock-check.txt") -Value @("First go command: $($go.Line.Trim())", "Expected: wtime $firstWtime")
             Write-Host ("First go command: " + $go.Line.Trim())
             Write-Host "OpeningVariety=false was sent $ov times (expect 4: 2 per game)."
             $tm = @(Select-String -Path $logFile -Pattern "TimeManagerV2 value").Count
             if ($tm) { Write-Host "TimeManagerV2 was set $tm times (expect 4)." }
             if ($go.Line -match "wtime $firstWtime\b") {
                 Write-Host "wtime $($firstWtime): the clock is right." -ForegroundColor Green
+                $clockOk = $true
             } else {
                 Write-Host "The first go does not show wtime $($firstWtime). Check before going on." -ForegroundColor Red
             }
@@ -294,7 +300,8 @@ if ($resume) {
             Write-Host "fastchess did not log the go command, so the clock could not be checked." -ForegroundColor Yellow
             Write-Host "The check's own output is in $check" -ForegroundColor Yellow
         }
-        Read-Host "Press Enter to start the full match, or Ctrl+C to stop"
+        if (-not $Unattended) { Read-Host "Press Enter to start the full match, or Ctrl+C to stop" }
+        elseif ($go -and -not $clockOk) { throw "The clock check's first go does not show wtime $firstWtime (see $check). Not starting the match." }
     }
 
     $games = 2 * $Pairs
@@ -318,17 +325,13 @@ $pct = [double]::Parse($points.Matches[0].Groups[3].Value, [Globalization.Cultur
 $elo = Select-String -Path $log -Pattern "^\s*Elo:.*" | Select-Object -Last 1
 $sprtResult = ""
 if ($Sprt) {
-    # fastchess prints "LLR: 2.97 (100.9%) (-2.94, 2.94) [0.00, 10.00]".
-    $llr = Select-String -Path $log -Pattern "LLR:\s*(-?[\d.]+)\s*\([\d.]+%\)\s*\((-?[\d.]+),\s*(-?[\d.]+)\)" | Select-Object -Last 1
+    # fastchess prints "LLR: 2.97 (100.9%) (-2.94, 2.94) [0.00, 10.00]", and a
+    # negative percentage with a negative LLR ("LLR: -1.20 (-40.8%) ...").
+    $llr = Select-String -Path $log -Pattern "LLR:\s*(-?[\d.]+)\s*\(-?[\d.]+%\)\s*\((-?[\d.]+),\s*(-?[\d.]+)\)" | Select-Object -Last 1
+    # Only fastchess's own "H1/H0 was accepted" line decides: it compares the
+    # exact LLR, while the printed one is rounded (2.94 is not yet 2.9444).
     $said = Select-String -Path $log -Pattern "(H[01]) was accepted" | Select-Object -Last 1
     if ($said) { $sprtResult = $said.Matches[0].Groups[1].Value }
-    elseif ($llr) {
-        $inv = [Globalization.CultureInfo]::InvariantCulture
-        $v = [double]::Parse($llr.Matches[0].Groups[1].Value, $inv)
-        $lo = [double]::Parse($llr.Matches[0].Groups[2].Value, $inv)
-        $hi = [double]::Parse($llr.Matches[0].Groups[3].Value, $inv)
-        if ($v -ge $hi) { $sprtResult = "H1" } elseif ($v -le $lo) { $sprtResult = "H0" }
-    }
 }
 $verdict =
     if ($sprtResult -eq "H1") { "PASS: SPRT accepted H1 ($Sprt) after $n games: $CandidateName is stronger." }
