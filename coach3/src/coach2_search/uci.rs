@@ -1138,4 +1138,101 @@ mod clock_lead_option_tests {
         }
         assert_eq!(a.handle_line("go depth 4"), b.handle_line("go depth 4"));
     }
+
+    /// Move 23, white to move (44 plies from the start).
+    const LATE: &str = "position startpos moves e2e3 d7d6 d1e2 c7c6 f2f3 d8b6 f3f4 c8h3 d2d3 g8f6 g2h3 e8d8 b1a3 b6e3 h3h4 e3d3 e1f2 d8e8 f2e1 c6c5 e2f2 f6d7 f2c5 e8d8 g1h3 f7f5 b2b4 d6d5 f1d3 b8a6 d3b5 a6b4 c5b4 g7g5 b5d7 h7h6 b4c4 d8d7 h4g5 d5c4 e1e2 h6g5 h1d1 d7e8";
+
+    fn timed(on: bool, net: Option<&str>, position: &str, go: &str) -> (Vec<String>, u32) {
+        let mut s = UciSession::new(16);
+        s.handle_line("setoption name OpeningVariety value false");
+        s.handle_line("setoption name Telemetry value true");
+        if let Some(path) = net {
+            s.handle_line(&format!("setoption name EvalFile value {path}"));
+        }
+        if on {
+            s.handle_line("setoption name ClockLeadExtension value true");
+        }
+        s.handle_line(position);
+        s.virtual_clock = Some(VirtualClock {
+            base_ms: 0.0,
+            ms_per_node: 0.1,
+        });
+        let out = s
+            .handle_line(go)
+            .into_iter()
+            .filter(|l| !l.starts_with("info string clocklead"))
+            .collect();
+        (out, s.search.clock_lead_extensions)
+    }
+
+    fn not_eligible_cases() -> Vec<(&'static str, &'static str)> {
+        vec![
+            // Level clocks, behind on the clock, and ahead before move 13.
+            (LATE, "go wtime 20000 btime 20000 winc 300 binc 300"),
+            (LATE, "go wtime 20000 btime 30000 winc 300 binc 300"),
+            (
+                "position startpos moves e2e4 e7e5 g1f3 b8c6",
+                "go wtime 30000 btime 20000 winc 300 binc 300",
+            ),
+            // Ahead by less than 20% of our clock, and under 5 s left.
+            (LATE, "go wtime 30000 btime 24001 winc 300 binc 300"),
+            (LATE, "go wtime 4999 btime 1000 winc 300 binc 300"),
+            // Not a clock search.
+            (LATE, "go movetime 500"),
+            (LATE, "go depth 5"),
+        ]
+    }
+
+    #[test]
+    fn on_changes_nothing_outside_the_gate() {
+        for (position, go) in not_eligible_cases() {
+            let (off, _) = timed(false, None, position, go);
+            let (on, extensions) = timed(true, None, position, go);
+            assert_eq!(off, on, "{go}");
+            assert_eq!(extensions, 0, "{go}");
+        }
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn on_changes_nothing_outside_the_gate_with_a_net() {
+        let dir = std::env::temp_dir().join(format!("coach4-clock-lead-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("net.bin");
+        std::fs::write(&path, crate::nnue::tests::random_net_bytes(256, 21)).unwrap();
+        let net = path.to_str().unwrap();
+        for (position, go) in not_eligible_cases() {
+            let (off, _) = timed(false, Some(net), position, go);
+            let (on, extensions) = timed(true, Some(net), position, go);
+            assert_eq!(off, on, "{go}");
+            assert_eq!(extensions, 0, "{go}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn on_ahead_late_keeps_a_legal_move_and_the_same_allocation() {
+        let go = "go wtime 30000 btime 20000 winc 300 binc 300";
+        let (off, _) = timed(false, None, LATE, go);
+        let (on, _) = timed(true, None, LATE, go);
+        let best = on.last().unwrap();
+        assert!(
+            best.starts_with("bestmove ") && best != "bestmove 0000",
+            "{on:?}"
+        );
+        // The time line's allocation is the same; only the soft stop moves.
+        let alloc = |lines: &[String]| {
+            let line = lines
+                .iter()
+                .find(|l| l.starts_with("info string time "))
+                .unwrap()
+                .clone();
+            line.split_whitespace()
+                .skip_while(|w| *w != "alloc")
+                .nth(1)
+                .unwrap()
+                .to_string()
+        };
+        assert_eq!(alloc(&off), alloc(&on));
+    }
 }

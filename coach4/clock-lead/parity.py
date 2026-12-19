@@ -4,8 +4,9 @@ ClockLeadExtension, default off):
 1. off: with the option off, the branch gives byte-identical output to the
    coach4/nnue base it came from, for the search lab's fixed-depth, clock and
    virtual-clock packs and for UCI command streams replayed on a virtual clock
-   (0.1 ms per node), with no net, the repository's hand-made test net and a
-   random 1024-wide QB 128 net.
+   (0.1 ms per node), with no net and with the repository's hand-made test
+   net. (Random nets are left out: the virtual clock counts only full nodes,
+   and their huge quiescence searches make timed runs very slow.)
 2. on: with the option on, a search changes only where the gate allows it
    (our clock ahead by at least 1 s and 20% of ours, at least 5 s left, move
    13 or later, a timed go); every other search is byte-identical.
@@ -127,9 +128,6 @@ def main():
     nets_dir.mkdir(exist_ok=True)
     hand = nets_dir / "handmade.bin"
     run([sys.executable, str(ROOT / "coach4/tools/make_test_net.py"), str(hand)])
-    rand = nets_dir / "random1024q128.bin"
-    run([sys.executable, str(ROOT / "coach4/ks-merge/make_random_net.py"), "--hidden", "1024",
-         "--qb", "128", "--seed", "7", str(rand)])
 
     report = {"base": base_sha, "branch": head_sha, "features": FEATURES, "off": [], "on": []}
     ok = True
@@ -145,8 +143,7 @@ def main():
 
     # 2. Virtual-clock UCI streams, option off, three evaluations.
     timed, meta = timed_stream()
-    setups = {"no net": "", "handmade net": f"setoption name EvalFile value {hand}",
-              "random 1024 net": f"setoption name EvalFile value {rand}"}
+    setups = {"no net": "", "handmade net": f"setoption name EvalFile value {hand}"}
     for label, setup in setups.items():
         for sname, payload in (("uci script", script_stream()), ("timed", timed)):
             env = {"COACH4_SETUP": setup}

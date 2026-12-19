@@ -27,3 +27,6 @@ tmq.*
 Correction*-Generator-Console-*.txt
 Generate-Correction4-WindowsValidation-*.ps1
 build_natasha_followup_doc.py
+clock-lead-results/
+.clock-lead-target/
+.nnue-base/
