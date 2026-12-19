@@ -112,11 +112,53 @@ if (-not $SkipBuild -or -not (Test-Path $coach)) {
 $probe = "uci`nsetoption name EvalFile value $Net`nisready`nquit`n" | & $coach 2>&1 | Out-String
 if ($probe -notmatch "EvalFile .* loaded") { Write-Host $probe; throw "Coach did not load $Net" }
 
-# Each opponent must answer uci.
+# Each opponent must answer uci. Sends uci, waits for uciok (as a GUI does),
+# then quits; gives up after 15 seconds. Some engines (Blunder 7.x) switch to
+# a new input reader after "uci", so commands sent all at once get lost.
+function Test-Uci([string]$exe) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $exe
+    $psi.WorkingDirectory = Split-Path -Parent $exe
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.CreateNoWindow = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $lines = @()
+    $ok = $false
+    try {
+        $p.StandardInput.Write("`nuci`n")
+        $p.StandardInput.Flush()
+        $deadline = (Get-Date).AddSeconds(15)
+        $task = $null
+        while ((Get-Date) -lt $deadline) {
+            if (-not $task) { $task = $p.StandardOutput.ReadLineAsync() }
+            if (-not $task.Wait(200)) { continue }
+            $line = $task.Result
+            $task = $null
+            if ($null -eq $line) { break }
+            $lines += $line
+            if ($line -match '^\s*uciok') { $ok = $true; break }
+        }
+        if ($ok) {
+            $p.StandardInput.Write("isready`nquit`n")
+            $p.StandardInput.Flush()
+        }
+        $p.StandardInput.Close()
+        if (-not $p.WaitForExit(5000)) { $p.Kill() }
+    } catch {
+        try { $p.Kill() } catch { }
+    }
+    return [pscustomobject]@{ Ok = $ok; Output = ($lines -join "`n") }
+}
 foreach ($o in $opponents) {
     if (-not $o.Exe) { Write-Host "$($o.Name): not in coach4\engines (optional, skipped)" -ForegroundColor Gray; continue }
-    $out = "uci`nisready`nquit`n" | & $o.Exe 2>&1 | Out-String
-    if ($out -notmatch "uciok") { Write-Host $out; throw "$($o.Name) ($($o.Exe)) did not answer uci" }
+    Write-Host "$($o.Name): checking $($o.Exe) ..."
+    $probe = Test-Uci $o.Exe
+    if (-not $probe.Ok) {
+        Write-Host $probe.Output
+        throw "$($o.Name) ($($o.Exe)) did not answer uci within 15 seconds. Run it by hand, type uci, and check for uciok; or put # before its line in engines.txt."
+    }
     Write-Host "$($o.Name): $($o.Exe)" -ForegroundColor Green
 }
 
