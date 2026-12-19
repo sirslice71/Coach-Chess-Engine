@@ -26,7 +26,7 @@ jobs:
           status=0
           for features in default coach4-nnue coach3-corrhist,coach4-nnue,coach3-king-safety coach3-corrhist,coach4-nnue,coach3-king-safety,coach4-tune; do
             args=()
-            if [ "$features" != default ]; then args=(--features "$features"); fi
+            if [ "$features" != default ]; then args=(--no-default-features --features "$features"); fi
             (cd coach3 && cargo test --locked "${args[@]}") > "search-tune-results/tests-$features.log" 2>&1 || status=1
           done
           cat search-tune-results/tests-*.log
