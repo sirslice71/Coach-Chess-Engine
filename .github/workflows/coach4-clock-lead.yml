@@ -2,7 +2,7 @@ name: Coach4 clock-lead gates
 on:
   push:
     branches: [coach4/clock-lead]
-    paths: [coach3/**, coach4/clock-lead/**, coach4/tools/**, .github/workflows/coach4-clock-lead.yml]
+    paths: [coach3/**, coach4/clock-lead/**, coach4/pack/**, coach4/tools/**, .github/workflows/coach4-clock-lead.yml]
   workflow_dispatch:
 permissions:
   contents: read
