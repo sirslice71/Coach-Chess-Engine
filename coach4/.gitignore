@@ -12,3 +12,4 @@ trainer/windows/OVERNIGHT-RESULTS.txt
 engines/
 pack/calibration/
 ks-merge/__pycache__/
+pack/8moves_v3.pgn
