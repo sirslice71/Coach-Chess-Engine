@@ -371,6 +371,18 @@ try {
             Start-Sleep -Seconds 300
         }
         Update-MatchConfig
+        # fastchess or the book may have moved since the start (a cleaned-up
+        # Downloads folder, say): look for them again before giving up.
+        if (-not (Test-Path $fastchess -PathType Leaf)) {
+            $found = Find-File "fastchess.exe"
+            if (-not $found) { throw "fastchess.exe is no longer at $fastchess. Put a copy in coach4\pack and run OVERNIGHT.cmd again." }
+            $fastchess = $found; Say "fastchess moved; now using $fastchess" Yellow
+        }
+        if (-not (Test-Path $book -PathType Leaf)) {
+            $found = Find-File "8moves_v3.pgn"
+            if (-not $found) { throw "8moves_v3.pgn is no longer at $book. Put a copy in coach4\pack and run OVERNIGHT.cmd again." }
+            $book = $found; Say "The opening book moved; now using $book" Yellow
+        }
         if (-not $best) {
             $best = Get-StartBest
             Say "Starting best net: $($best.Source)" Cyan
