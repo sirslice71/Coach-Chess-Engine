@@ -13,9 +13,18 @@ def main():
     assert hashlib.sha256(book.read_bytes()).hexdigest()=="5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e"
     net=OUT/"ci-test-net.bin"
     run([sys.executable,"coach4/tools/make_test_net.py",str(net)])
-    exe=ROOT/"coach3/target/release/coach4-datagen"
+    teacher=Path("/usr/games/stockfish")
+    if sys.platform=="win32":
+        source="https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-windows-x86-64-avx2.zip"
+        data=urllib.request.urlopen(source,timeout=180).read()
+        external=OUT/"stockfish-external";external.mkdir()
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for n in z.namelist():assert (external/n).resolve().is_relative_to(external.resolve())
+            z.extractall(external)
+        teacher=next(external.rglob("stockfish*.exe")).resolve()
+    exe=ROOT/("coach3/target/release/coach4-datagen"+(".exe" if sys.platform=="win32" else ""))
     folder=OUT/"smoke"
-    cmd=[str(exe),"--net",str(net),"--book",str(book),"--stockfish","/usr/games/stockfish",
+    cmd=[str(exe),"--net",str(net),"--book",str(book),"--stockfish",str(teacher),
          "--out",str(folder),"--games","2","--threads","2","--nodes","5000","--sf-nodes","50000",
          "--seed","12345","--max-plies","160","--win-cp","2000","--win-plies","4",
          "--draw-cp","1999","--draw-plies","8","--adjudicate-after","32",
@@ -44,6 +53,7 @@ def main():
             game,moves,boards=games[row["game_id"]];ply=int(row["ply"])
             p=chess.Board(row["fen"]);played=chess.Move.from_uci(row["move"])
             assert p.board_fen()==boards[ply].board_fen() and p.turn==boards[ply].turn
+            assert p.halfmove_clock==boards[ply].halfmove_clock and p.fullmove_number==boards[ply].fullmove_number
             assert not p.is_check() and played in p.legal_moves
             assert not p.is_capture(played) and not played.promotion and not p.is_castling(played)
             prev=chess.Move.from_uci(moves[ply-1])
@@ -60,10 +70,20 @@ def main():
     assert sorted(actual_lines)==sorted(expected_lines)
     assert len(unique)==stats["positions"] and len(actual_lines)==stats["weighted_rows"]
     assert sum(stats["histogram_0_49_50_99_100_199_200_399_400plus"])==len(unique)
+    if sys.platform=="win32":
+        escaped=str(teacher).replace("'","''")
+        code="@((Get-CimInstance Win32_Process) | Where-Object { $_.ExecutablePath -eq '"+escaped+"' }).Count"
+        remaining=int(subprocess.check_output(["pwsh","-NoProfile","-Command",code],text=True).strip())
+    else:
+        remaining=0
+        for p in Path("/proc").glob("[0-9]*/exe"):
+            try:remaining+=int(Path(os.readlink(p))==teacher.resolve())
+            except (OSError,PermissionError):pass
+    assert remaining==0,"Orphan Stockfish process"
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,
-       "coachNodes":5000,"teacherNodes":50000,"workers":2,
+       "coachNodes":5000,"teacherNodes":50000,"workers":2,"platform":sys.platform,"orphanStockfish":remaining,
        "testNetSha256":hashlib.sha256(net.read_bytes()).hexdigest(),
        "bookSha256":hashlib.sha256(book.read_bytes()).hexdigest(),
        "limits":"Synthetic material net, short CI-only draw adjudication; hosted throughput is NOT a PC forecast or training-quality result.",

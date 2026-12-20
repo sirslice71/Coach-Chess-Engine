@@ -478,7 +478,10 @@ impl Search {
 
     fn check_deadline(&self) -> Result<(), Timeout> {
         #[cfg(feature = "coach4-datagen")]
-        if self.node_limit.is_some_and(|limit| self.stats.nodes + self.stats.leaf_nodes >= limit) {
+        if self
+            .node_limit
+            .is_some_and(|limit| self.stats.nodes + self.stats.leaf_nodes >= limit)
+        {
             return Err(Timeout);
         }
         match self.deadline {

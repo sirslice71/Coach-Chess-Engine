@@ -8,12 +8,18 @@ permissions:
   contents: read
 jobs:
   datagen:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       COACH_DATAGEN_COMMIT: ${{ github.sha }}
       BASE_COMMIT: 409a123e949b1f12552f4919730d7ff69c12c91e
     steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
@@ -47,8 +53,10 @@ jobs:
         shell: bash
         run: |
           python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
-          sudo apt-get update -qq
-          sudo apt-get install -y stockfish
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y stockfish
+          fi
           python coach4/datagen/ci_smoke.py
       - name: Windows launcher syntax
         if: always()
@@ -60,7 +68,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coach4-datagen-smoke
+          name: coach4-datagen-smoke-${{ matrix.os }}
           path: |
             datagen-artifacts/*.json
             datagen-artifacts/*.log
