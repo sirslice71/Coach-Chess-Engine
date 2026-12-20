@@ -74,10 +74,10 @@ jobs:
           cargo test --release --locked --features coach4-datagen
           cargo clippy --all-targets --locked --features coach4-datagen -- -D warnings
           cargo build --release --locked --features coach4-datagen --bin coach4-datagen --bin coach2-uci
-      - name: Build standalone binpack audit tool
+      - name: Authorized Leela 64-row scale audit
         if: always()
         shell: bash
-        run: cargo build --release --locked --manifest-path coach4/datagen/scale-audit/Cargo.toml
+        run: python coach4/datagen/audit_scale.py --fixture datagen-artifacts
       - name: Two games and independent legal/format replay
         if: always()
         shell: bash

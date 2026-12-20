@@ -189,7 +189,11 @@ fn actual_trainer_adapter_streams_bullet_text_and_cleans_staging() {
     ];
     fs::write(&file, lines.join("\n")).unwrap();
     fs::write(dir.join("COMPLETE"), "complete").unwrap();
-    fs::write(dir.join("metadata.json"), r#"{"schema":3,"score_units":"wdl-logit-400-cap-1000-v1"}"#).unwrap();
+    fs::write(
+        dir.join("metadata.json"),
+        r#"{"schema":3,"score_units":"wdl-logit-400-cap-1000-v1"}"#,
+    )
+    .unwrap();
     let path;
     {
         let prepared = text_data::PreparedText::new(&[file.to_str().unwrap()]);
@@ -246,7 +250,7 @@ fn finished(id: u64, key: u64) -> store::Finished {
             },
             sf: 20,
             raw_sf: 10,
-            wdl_white: [512,1,487],
+            wdl_white: [512, 1, 487],
             sf_nodes: 1,
         }],
         counts: store::Counts {
@@ -397,7 +401,7 @@ fn timed_bench_and_resume_args_inherit_sensible_limits() {
 #[test]
 fn pgn_comments_are_white_relative_for_cp_and_mate() {
     let label = uci::Label {
-        wdl_stm: Some([500,0,500]),
+        wdl_stm: Some([500, 0, 500]),
         cp_stm: Some(35),
         mate_stm: None,
         nodes: 1,
@@ -405,6 +409,7 @@ fn pgn_comments_are_white_relative_for_cp_and_mate() {
     assert_eq!(pgn::sf_score(&label, true), "+0.35");
     assert_eq!(pgn::sf_score(&label, false), "-0.35");
     let label = uci::Label {
+        wdl_stm: None,
         cp_stm: None,
         mate_stm: Some(-2),
         nodes: 1,
@@ -463,7 +468,11 @@ fn trainer_rejects_missing_complete_and_conflicting_markers() {
         let path = temp_dataset("trainer-markers");
         fs::create_dir(&path).unwrap();
         let file = path.join("positions.txt");
-        fs::write(path.join("metadata.json"), r#"{"schema":3,"score_units":"wdl-logit-400-cap-1000-v1"}"#).unwrap();
+        fs::write(
+            path.join("metadata.json"),
+            r#"{"schema":3,"score_units":"wdl-logit-400-cap-1000-v1"}"#,
+        )
+        .unwrap();
         fs::write(
             &file,
             bullet_line(&Pos::startpos().board().to_string(), 0, 1).unwrap(),
@@ -665,40 +674,58 @@ fn resume_weight_refusal_names_the_flag_actually_supplied() {
 
 #[test]
 fn wdl_logit_mapping_cap_symmetry_and_weight_boundaries() {
-    assert_eq!(score_units::from_wdl([0,1000,0]),0);
-    assert_eq!(score_units::from_wdl([1000,0,0]),1000);
-    assert_eq!(score_units::from_wdl([0,0,1000]),-1000);
+    assert_eq!(score_units::from_wdl([0, 1000, 0]), 0);
+    assert_eq!(score_units::from_wdl([1000, 0, 0]), 1000);
+    assert_eq!(score_units::from_wdl([0, 0, 1000]), -1000);
     for w in 0..=1000 {
-        assert_eq!(score_units::from_wdl([w,0,1000-w]),-score_units::from_wdl([1000-w,0,w]));
+        assert_eq!(
+            score_units::from_wdl([w, 0, 1000 - w]),
+            -score_units::from_wdl([1000 - w, 0, w])
+        );
     }
-    assert!((score_units::chance(400)-0.7310585786).abs()<1e-9);
-    assert_eq!(score_units::chance(1000),score_units::chance(99999));
-    assert_eq!(score_units::bucket(10.0),1);
-    assert_eq!(score_units::bucket(10.00001),2);
+    assert!((score_units::chance(400) - 0.7310585786).abs() < 1e-9);
+    assert_eq!(score_units::chance(1000), score_units::chance(99999));
+    assert_eq!(score_units::bucket(10.0), 1);
+    assert_eq!(score_units::bucket(10.00001), 2);
 }
 #[test]
 fn wdl_required_and_malformed_or_stale_rows_rejected() {
-    for line in ["info score cp 12 nodes 2","info score cp 12 wdl 1 2 3 nodes 2","info score cp 12 wdl -1 501 500 nodes 2"] {
+    for line in [
+        "info score cp 12 nodes 2",
+        "info score cp 12 wdl 1 2 3 nodes 2",
+        "info score cp 12 wdl -1 501 500 nodes 2",
+    ] {
         assert!(uci::parse_label(&[line.into()]).is_err());
     }
-    let label=uci::parse_label(&["info score cp 12 wdl 300 500 200 nodes 2".into()]).unwrap();
-    assert_eq!(label.wdl_stm,Some([300,500,200]));
+    let label = uci::parse_label(&["info score cp 12 wdl 300 500 200 nodes 2".into()]).unwrap();
+    assert_eq!(label.wdl_stm, Some([300, 500, 200]));
 }
 #[test]
 fn schema_two_text_and_resume_are_refused_without_mutating_data() {
-    let path=temp_dataset("old-schema");let mut c=test_config();c.out=path.clone();
+    let path = temp_dataset("old-schema");
+    let mut c = test_config();
+    c.out = path.clone();
     {
-        let mut data=store::Dataset::open(&mut c,&[],b"net","Stockfish 19","teacher").unwrap();
-        data.commit(finished(0,123),1.0).unwrap();
-        data.finish(1.0,&serde_json::json!({"complete":true})).unwrap();
+        let mut data =
+            store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").unwrap();
+        data.commit(finished(0, 123), 1.0).unwrap();
+        data.finish(1.0, &serde_json::json!({"complete":true}))
+            .unwrap();
     }
-    let meta_path=path.join("metadata.json");
-    let mut meta:serde_json::Value=serde_json::from_slice(&fs::read(&meta_path).unwrap()).unwrap();
-    meta["schema"]=2.into();fs::write(&meta_path,serde_json::to_vec(&meta).unwrap()).unwrap();
-    let before=fs::read(path.join("positions-00.txt")).unwrap();
-    c.resume=true;assert!(store::Dataset::open(&mut c,&[],b"net","Stockfish 19","teacher").is_err());
-    let input=path.join("positions-00.txt");
-    assert!(std::panic::catch_unwind(||text_data::PreparedText::new(&[input.to_str().unwrap()])).is_err());
-    assert_eq!(fs::read(&input).unwrap(),before);
-    assert!(path.join("COMPLETE").exists());fs::remove_dir_all(path).unwrap();
+    let meta_path = path.join("metadata.json");
+    let mut meta: serde_json::Value =
+        serde_json::from_slice(&fs::read(&meta_path).unwrap()).unwrap();
+    meta["schema"] = 2.into();
+    fs::write(&meta_path, serde_json::to_vec(&meta).unwrap()).unwrap();
+    let before = fs::read(path.join("positions-00.txt")).unwrap();
+    c.resume = true;
+    assert!(store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").is_err());
+    let input = path.join("positions-00.txt");
+    assert!(
+        std::panic::catch_unwind(|| text_data::PreparedText::new(&[input.to_str().unwrap()]))
+            .is_err()
+    );
+    assert_eq!(fs::read(&input).unwrap(), before);
+    assert!(path.join("COMPLETE").exists());
+    fs::remove_dir_all(path).unwrap();
 }

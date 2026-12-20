@@ -144,12 +144,16 @@ fn label_game(
     let mut played = game(c, book, net.clone(), id, fatal, |pos| {
         let timer = Instant::now();
         let label = teacher.label(&pos.board().to_string(), c.sf_nodes)?;
-        opening_counts.stockfish_ms += timer.elapsed().as_secs_f64()*1000.0;
+        opening_counts.stockfish_ms += timer.elapsed().as_secs_f64() * 1000.0;
         opening_counts.teacher_positions += 1;
         opening_counts.sf_nodes += label.nodes;
         let accepted = label.cp_stm.is_some_and(|cp| cp.abs() <= 150);
-        if !accepted { opening_counts.start_positions_skipped += 1; }
-        else { accepted_start = label.cp_stm.unwrap_or(0) * pos.side_sign(); start_label=Some(label); }
+        if !accepted {
+            opening_counts.start_positions_skipped += 1;
+        } else {
+            accepted_start = label.cp_stm.unwrap_or(0) * pos.side_sign();
+            start_label = Some(label);
+        }
         Ok(accepted)
     })?;
     played.start_sf_white = accepted_start;
@@ -163,45 +167,77 @@ fn label_game(
     let mut rows = Vec::new();
     let mut labels = std::collections::HashMap::new();
     let start_ply = 16 + played.random_plies;
-    if let Some(label)=start_label { labels.insert(start_ply,label); }
+    if let Some(label) = start_label {
+        labels.insert(start_ply, label);
+    }
     if played.result.is_some() {
         // Inspect every played position, not only quiet candidates: a tactical
         // move can cross the cutoff before the next eligible sample.
         let mut replay = Pos::startpos();
-        for (ply,text) in played.moves.iter().enumerate() {
-            if fatal.load(Ordering::Relaxed) { return Err(error("Another worker failed")); }
+        for (ply, text) in played.moves.iter().enumerate() {
+            if fatal.load(Ordering::Relaxed) {
+                return Err(error("Another worker failed"));
+            }
             if ply >= start_ply {
-                let label = if let Some(label)=labels.get(&ply) { label.clone() } else {
-                    let timer=Instant::now();
-                    let label=teacher.label(&replay.board().to_string(),c.sf_nodes)?;
-                    counts.stockfish_ms += timer.elapsed().as_secs_f64()*1000.0;
-                    counts.teacher_positions += 1;counts.sf_nodes += label.nodes;
-                    labels.insert(ply,label.clone());label
+                let label = if let Some(label) = labels.get(&ply) {
+                    label.clone()
+                } else {
+                    let timer = Instant::now();
+                    let label = teacher.label(&replay.board().to_string(), c.sf_nodes)?;
+                    counts.stockfish_ms += timer.elapsed().as_secs_f64() * 1000.0;
+                    counts.teacher_positions += 1;
+                    counts.sf_nodes += label.nodes;
+                    labels.insert(ply, label.clone());
+                    label
                 };
-                if label.cp_stm.is_none_or(|cp|cp.abs()>=1000) {
+                if label.cp_stm.is_none_or(|cp| cp.abs() >= 1000) {
                     counts.sampling_cutoffs += 1;
-                    played.sampling_stop_ply=Some(ply);
-                    if label.cp_stm.is_none() { counts.teacher_mates_skipped+=1; } else { counts.score_filtered+=1; }
+                    played.sampling_stop_ply = Some(ply);
+                    if label.cp_stm.is_none() {
+                        counts.teacher_mates_skipped += 1;
+                    } else {
+                        counts.score_filtered += 1;
+                    }
                     break;
                 }
             }
-            replay.apply_uci(text).map_err(|e|error(e.0))?;
+            replay.apply_uci(text).map_err(|e| error(e.0))?;
         }
         counts.resolved_games = 1;
         let mut game_seen = std::collections::HashSet::new();
         for sample in std::mem::take(&mut played.samples) {
-            if played.sampling_stop_ply.is_some_and(|ply|sample.ply>=ply) {
-                counts.after_cutoff_skipped+=1;continue;
+            if played
+                .sampling_stop_ply
+                .is_some_and(|ply| sample.ply >= ply)
+            {
+                counts.after_cutoff_skipped += 1;
+                continue;
             }
-            if !first_sample(sample.key,&mut game_seen,seen)? {
-                counts.dedupe_skipped+=1;continue;
+            if !first_sample(sample.key, &mut game_seen, seen)? {
+                counts.dedupe_skipped += 1;
+                continue;
             }
-            let label=labels.get(&sample.ply).ok_or_else(||error("Missing chronological SF label"))?;
-            let cp=label.cp_stm.ok_or_else(||error("Mate passed sampling cutoff"))?;
-            let mut wdl_white=label.wdl_stm.ok_or_else(||error("Missing WDL label"))?;
-            let raw_sf=if sample.fen.split_whitespace().nth(1)==Some("w") { cp } else { wdl_white.swap(0,2);-cp };
-            let sf=super::score_units::from_wdl(wdl_white);
-            rows.push(Labelled {sample,sf,raw_sf,wdl_white,sf_nodes:label.nodes});
+            let label = labels
+                .get(&sample.ply)
+                .ok_or_else(|| error("Missing chronological SF label"))?;
+            let cp = label
+                .cp_stm
+                .ok_or_else(|| error("Mate passed sampling cutoff"))?;
+            let mut wdl_white = label.wdl_stm.ok_or_else(|| error("Missing WDL label"))?;
+            let raw_sf = if sample.fen.split_whitespace().nth(1) == Some("w") {
+                cp
+            } else {
+                wdl_white.swap(0, 2);
+                -cp
+            };
+            let sf = super::score_units::from_wdl(wdl_white);
+            rows.push(Labelled {
+                sample,
+                sf,
+                raw_sf,
+                wdl_white,
+                sf_nodes: label.nodes,
+            });
         }
     } else {
         counts.unresolved_games = 1;
@@ -226,7 +262,7 @@ fn label_game(
                 counts.coach_nodes += value.stats.nodes + value.stats.leaf_nodes;
                 value.score
             };
-            let sf = if let Some(label) = labels.get(&(index+1)) {
+            let sf = if let Some(label) = labels.get(&(index + 1)) {
                 super::pgn::sf_score(label, replay.pos.white_to_move())
             } else if !replay.pos.has_legal_move() {
                 if replay.pos.in_check() {
@@ -286,8 +322,11 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         ));
     }
     if c.resume {
-        let meta: serde_json::Value = serde_json::from_slice(&fs::read(c.out.join("metadata.json"))?)?;
-        if meta["schema"] != super::score_units::SCHEMA || meta["score_units"] != super::score_units::UNITS {
+        let meta: serde_json::Value =
+            serde_json::from_slice(&fs::read(c.out.join("metadata.json"))?)?;
+        if meta["schema"] != super::score_units::SCHEMA
+            || meta["score_units"] != super::score_units::UNITS
+        {
             return Err(error("Pre-score-unit dataset refused: require schema 3 WDL/logit-400 labels; start a new dataset"));
         }
     }

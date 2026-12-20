@@ -34,8 +34,8 @@ The old --disagreement-cp / -DisagreementCp options are deliberately refused.
 Histogram buckets are [0,5],(5,10],(10,20],(20,40],(40,100] percentage points.
 Raw SF cp and raw W/D/L are retained separately; nothing is silently reinterpreted.
 
-Audit: the standalone decoder reads a small prefix from the January binpack locally,
-without publishing its positions or scores. It uses with sfbinpack 0.6.5 (the trainer's exact version). Sixty-four local rows verify
+Audit: with Sir's explicit permission, only the 4096-byte January prefix and 64
+decoded rows are published under test-fixtures, retaining ODbL v1.0. CI uses with sfbinpack 0.6.5 (the trainer's exact version). Sixty-four rows verify
 side-to-move/White orientation and the sigmoid/logit inverse. That binpack stores
 scores and results, NOT original Leela WDL, so this is a format/target-unit check,
 not a statistical cross-engine calibration. See results/score-units-20261219.

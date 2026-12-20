@@ -8,6 +8,12 @@ fn main() {
     for _ in 0..64 {
         assert!(reader.has_next(chunk));
         let entry = reader.next(chunk);
-        println!("{}\t{}\t{}\t{}", entry.pos.fen().expect("FEN"),entry.score,entry.ply,entry.result);
+        println!(
+            "{}\t{}\t{}\t{}",
+            entry.pos.fen().expect("FEN"),
+            entry.score,
+            entry.ply,
+            entry.result
+        );
     }
 }

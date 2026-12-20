@@ -225,7 +225,9 @@ impl Dataset {
                 return Err(error("Legacy/uncheckpointed dataset cannot be resumed safely. Keep it unchanged and start a new Stockfish 19 dataset."));
             }
             let mut manifest: Manifest = serde_json::from_reader(File::open(&manifest_path)?)?;
-            if manifest.schema != super::score_units::SCHEMA || manifest.score_units != super::score_units::UNITS {
+            if manifest.schema != super::score_units::SCHEMA
+                || manifest.score_units != super::score_units::UNITS
+            {
                 return Err(error("Unsupported dataset schema"));
             }
             let snapshot_path = c.out.join("net.snapshot.bin");
@@ -405,7 +407,8 @@ impl Dataset {
                 .ok_or_else(|| error("Label on unresolved game"))?;
             let delta = super::score_units::disagreement(row.coach, labelled.sf);
             let policy = &self.manifest.policy;
-            let weight = if policy.weight_disagreement && delta > f64::from(policy.disagreement_wdl) {
+            let weight = if policy.weight_disagreement && delta > f64::from(policy.disagreement_wdl)
+            {
                 2
             } else {
                 1
@@ -444,7 +447,9 @@ impl Dataset {
             game.random_plies,
             game.moves.join(" "),
             game.start_sf_white,
-            game.sampling_stop_ply.map(|p|p.to_string()).unwrap_or_else(|| "-".into())
+            game.sampling_stop_ply
+                .map(|p| p.to_string())
+                .unwrap_or_else(|| "-".into())
         )?;
         let before = self.counts.clone();
         let next = self.next_game_id;
