@@ -289,6 +289,15 @@ function ratingSeries(D) {
     const d = parseDate(c.date);
     if (c.rating && d) raw.push({ date: d, rating: c.rating, err: c.error, what: c.net ? "net " + c.net : "", note: c.file, tc: "" });
   }
+  // A gauntlet against rated engines is a calibration too (Sir, Dec 20): its
+  // rating is the average of the per-opponent estimates, and its error counts
+  // the disagreement between opponents as well as the games.
+  for (const g of arr(D.gauntlets)) {
+    const d = parseDate(g.date);
+    if (!g.rating || !d) continue;
+    const err = Math.round(Math.sqrt(Math.pow(g.statErr || 0, 2) + Math.pow((g.spread || 0) / 2, 2)));
+    raw.push({ date: d, rating: g.rating, err, what: "net " + g.net + ", gauntlet at " + g.tc, note: g.file, tc: g.tc, gauntlet: g });
+  }
   // One measurement can be logged more than once (the seed's approximate time,
   // a -Scan row with the file's time, the results file itself): keep one, at
   // the earliest time, so gains kept after it are never cut off.
@@ -311,7 +320,9 @@ function ratingSeries(D) {
     const next = cals[i + 1] ? cals[i + 1].date : null;
     // A gain that made the calibrated net itself is already in the measured number.
     const calNet = ((c.what || "").match(/net-[0-9a-f]{6,}/) || [""])[0];
-    const seg = gains.filter(g => g.d > c.date && !(next && g.d >= next) && !(calNet && (g.r.what || "").indexOf(calNet) >= 0));
+    // A gauntlet's own result is in its measurement, not a gain on top of it.
+    const own = g => c.gauntlet && /^gauntlet_/.test(g.r.id || "") && Math.abs(g.d - c.date) < 12 * 3600e3;
+    const seg = gains.filter(g => g.d > c.date && !(next && g.d >= next) && !(calNet && (g.r.what || "").indexOf(calNet) >= 0) && !own(g));
     // The test that made today's best net counts after the latest calibration
     // when that calibration measured an older net, whatever the logged times say.
     if (!next && best && c.what.indexOf(best) < 0) {
@@ -362,16 +373,31 @@ function renderElo(D) {
   const last = points[points.length - 1];
   const cal = cals[cals.length - 1];
   const gained = Math.round(last.rating - cal.rating);
-  fill("elo", [
-    h("div", { cls: "big" }, [String(Math.round(last.rating)), h("small", null, " \u00B1" + Math.round(last.err || 0))]),
-    h("div", { cls: "sub" }, "Measured " + cal.rating + " \u00B1" + (cal.err || "?") + " on " + fmtDate(cal.date) + (cal.what ? " (" + cal.what + ")" : "") +
-      (gained ? ", plus " + (gained > 0 ? "+" : "") + gained + " from gains kept since." : ", with no gains kept since.")),
+  const G = cal.gauntlet;
+  const lines = [h("div", { cls: "big" }, [String(Math.round(last.rating)), h("small", null, " \u00B1" + Math.round(last.err || 0))])];
+  if (G) {
+    const gRow = arr(D.history && D.history.rows).find(r => /^gauntlet_/.test(r.id || "") && Math.abs((parseDate(r.date) || 0) - cal.date) < 12 * 3600e3);
+    const dec = gRow ? decisionFor(gRow) : null;
+    lines.push(h("div", { cls: "sub" }, "Gauntlet calibration, " + G.tc + ", CCRL Blitz anchors, " + fmtDate(cal.date) + ": net " + G.net +
+      (gRow && /clock-lead/i.test(gRow.kind || "") ? " with clock-lead on" : "") + (dec && dec.pending ? " (" + dec.pending + ")" : "") + "."));
+    lines.push(h("div", { cls: "sub" }, "Per opponent: " + arr(G.anchors).map(a => a.name + " " + (a.estimate !== null && a.estimate !== undefined ? a.estimate : "no rating") + " (" + a.score + "%)").join(", ") +
+      ". Spread " + G.spread + " between opponents; " + G.gamesPerOpponent + " games each."));
+    if (arr(G.missing).length) lines.push(h("div", { cls: "flag" }, "No CCRL rating for " + G.missing.join(", ") + ", so it is left out of the average."));
+    if (gained) lines.push(h("div", { cls: "sub" }, "Plus " + (gained > 0 ? "+" : "") + gained + " from gains kept since."));
+    const prev = cals.slice(0, -1).filter(c => !c.gauntlet).pop();
+    if (prev) lines.push(h("div", { cls: "muted" }, "Earlier calibration: " + prev.rating + " \u00B1" + (prev.err || "?") + " on " + fmtDate(prev.date) + (prev.what ? " (" + prev.what + ")" : "") + "."));
+    lines.push(h("div", { cls: "muted" }, "Allow 50 to 100 either way for how the CCRL list rates these opponents."));
+  } else {
+    lines.push(h("div", { cls: "sub" }, "Measured " + cal.rating + " \u00B1" + (cal.err || "?") + " on " + fmtDate(cal.date) + (cal.what ? " (" + cal.what + ")" : "") +
+      (gained ? ", plus " + (gained > 0 ? "+" : "") + gained + " from gains kept since." : ", with no gains kept since.")));
+  }
+  fill("elo", lines.concat([
     counted.length ? h("div", { cls: "sub" }, "Counted: " + counted.map(g => {
       const dec = decisionFor(g.r);
       return (g.e.v >= 0 ? "+" : "") + g.e.v + (g.e.err ? " \u00B1" + g.e.err : "") + " " + (g.r.what || "").replace(/\s*\(net [^)]*\)/, "") + (dec && dec.pending ? " (" + dec.pending + ")" : "");
     }).join("; ") + ".") : null,
-    h("div", { cls: "muted" }, "Gains against Coach itself usually shrink against other engines, so treat anything above the measured number as an estimate until the next calibration.")
-  ]);
+    gained ? h("div", { cls: "muted" }, "Gains against Coach itself usually shrink against other engines, so treat anything above the measured number as an estimate until the next calibration.") : null
+  ]));
 }
 
 function runningMatches(D) { return arr(D.matches).filter(m => m.state === "running"); }

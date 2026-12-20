@@ -317,6 +317,69 @@ function Get-Calibrations {
     return ,$out
 }
 
+# ---------- Gauntlets used as calibration ----------
+# A gauntlet (run_clocklead_gauntlet.ps1) plays Coach against engines with a
+# CCRL Blitz rating, so each opponent gives a rating estimate for Coach:
+# opponent rating + Elo from Coach's score. Sir chose (Dec 20) to use the
+# clock-lead gauntlet as the calibration. Ratings come from engines.txt;
+# opponents added by hand on Sir's PC fall back to the ratings below.
+$knownRatings = @{ "Jackknife-2.0.0" = 3176; "Bit-Genie" = 3087; "Mantissa" = 3312; "byte-knight" = 2862; "Blunder-7.6.0" = 2631 }
+function Get-Ratings {
+    $r = @{}
+    foreach ($k in $knownRatings.Keys) { $r[$k] = [double]$knownRatings[$k] }
+    foreach ($f in @((P $selfRepo "coach4" "pack" "engines.txt"), (P $pack "engines.txt"))) {
+        if (-not (Test-Path -LiteralPath $f)) { continue }
+        foreach ($raw in @(Read-Lines $f)) {
+            $line = ($raw -replace '#.*$', '').Trim()
+            $x = $line -split '\s+'
+            if ($x.Count -ge 2) { $v = 0.0; if ([double]::TryParse($x[1], [Globalization.NumberStyles]::Float, $inv, [ref]$v)) { $r[$x[0]] = $v } }
+        }
+    }
+    return $r
+}
+function Get-Gauntlets {
+    $dir = P $pack "matches" "gauntlet"
+    $out = @()
+    if (-not (Test-Path -LiteralPath $dir)) { return ,$out }
+    $ratings = Get-Ratings
+    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter "GAUNTLET-RESULTS-*.txt" -ErrorAction SilentlyContinue) {
+        $lines = @(Read-Lines $f.FullName)
+        $tc = ""; $net = ""; $perOpp = 0
+        if ($lines.Count -and $lines[0] -match ' at (\S+), net (\S+)') { $tc = $Matches[1]; $net = $Matches[2] }
+        foreach ($l in $lines) { if ($l -match '(\d+) per opponent') { $perOpp = [int]$Matches[1]; break } }
+        $anchors = @()
+        foreach ($l in $lines) {
+            if ($l -match '^\s+(\S+)\s+on ([\d.]+)% \(([+-]?\d+) Elo\)\s+off ([\d.]+)%') {
+                $name = $Matches[1]; $on = (Parse-Number $Matches[2]) / 100.0; $off = (Parse-Number $Matches[4]) / 100.0
+                $rating = if ($ratings.ContainsKey($name)) { $ratings[$name] } else { $null }
+                $sc = [math]::Min(0.99, [math]::Max(0.01, $on))
+                $elo = -400.0 * [math]::Log10(1.0 / $sc - 1.0)
+                # 95% error from the score alone (draws make it smaller; this errs wide).
+                $err = if ($perOpp -gt 0) { 1.96 * 400.0 / [math]::Log(10) * [math]::Sqrt($sc * (1 - $sc) / $perOpp) / ($sc * (1 - $sc)) } else { $null }
+                $anchors += [pscustomobject]@{
+                    name = $name; rating = $rating; score = [math]::Round(100 * $on, 1); offScore = [math]::Round(100 * $off, 1)
+                    elo = [math]::Round($elo, 1); err = $(if ($err) { [math]::Round($err, 1) } else { $null })
+                    estimate = $(if ($rating -ne $null) { [math]::Round($rating + $elo) } else { $null })
+                }
+            }
+        }
+        $used = @($anchors | Where-Object { $_.estimate -ne $null })
+        $avg = $null; $spread = $null; $stat = $null
+        if ($used.Count) {
+            $avg = [math]::Round(($used | Measure-Object -Property estimate -Average).Average)
+            $spread = [math]::Round(($used | Measure-Object -Property estimate -Maximum).Maximum - ($used | Measure-Object -Property estimate -Minimum).Minimum)
+            $sq = 0.0; foreach ($u in $used) { if ($u.err) { $sq += $u.err * $u.err } }
+            $stat = [math]::Round([math]::Sqrt($sq) / $used.Count, 1)
+        }
+        $out += [pscustomobject]@{
+            file = $f.Name; date = (Iso $f.LastWriteTime); tc = $tc; net = $net; gamesPerOpponent = $perOpp
+            anchors = $anchors; rating = $avg; spread = $spread; statErr = $stat
+            missing = @($anchors | Where-Object { $_.estimate -eq $null } | ForEach-Object { $_.name })
+        }
+    }
+    return ,$out
+}
+
 # ---------- Search tunes ----------
 function Get-Tunes {
     $dir = P $pack "search-tune"
@@ -536,7 +599,7 @@ function Update-Once {
     $parts = @(
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
-        @("tunes", "search tunes", { Get-Tunes }), @("training", "training", { Get-Training }),
+        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }),
         @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus }),
         @("selfplay", "self-play", { Get-SelfPlay $script:Data (P $Out "selfplay-state.json") (P $Out "selfplay-logs") })
     )

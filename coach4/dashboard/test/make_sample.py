@@ -148,6 +148,20 @@ write(f"{nvb}/SUMMARY.txt", "\n".join([
     "Time losses and crashes (from games.pgn): new-q2048-w30-sb80 3 on time, 0 crashed, 0 illegal",
     "TIME FORFEIT FLAG: Coach lost 3 game(s) on time (new-q2048-w30-sb80). Check that nothing else ran on this PC (training, another match) before trusting this result."]) + "\n", 200)
 
+# The clock-lead gauntlet's results file (Sir chose it as the calibration on
+# Dec 20), written just before its Elo history row (2026-12-20 00:35).
+g = write("coach4/pack/matches/gauntlet/GAUNTLET-RESULTS-8p01.txt", "\n".join([
+    "Coach 4.0 clock-lead gauntlet at 8+0.1, net net-a7109845c620.bin (SHA-256 a7109845c620e1d2f3)",
+    "Each version: 4002 games, 1334 per opponent, the same openings for on and off.", "",
+    "Per opponent (Coach's score, Elo from that score, and on minus off):",
+    "  Jackknife-2.0.0  on 53.9% (+27 Elo)  off 51.6% (+11 Elo)  on - off +15.9 +/- 22.0 Elo",
+    "  Mantissa         on 56.1% (+43 Elo)  off 53.0% (+21 Elo)  on - off +22.1 +/- 22.4 Elo",
+    "  Bit-Genie        on 70.9% (+155 Elo)  off 70.1% (+148 Elo)  on - off +4.4 +/- 24.8 Elo", "",
+    "Combined: on 60.3%, off 58.2% over the same opponents; on - off +14.3 +/- 13.0 Elo (95%).",
+    "ON IS BETTER: the whole 95% range is above zero."]) + "\n")
+t = time.mktime((2026, 12, 20, 0, 34, 0, 0, 0, -1))
+os.utime(g, (t, t))
+
 # Overnight queue and a finished training run.
 write("coach4/trainer/windows/queue.txt",
       "# notes\nnet  q1024-w30-sb160  1024  128  160  0.3\nnet  q1536-w30-sb80   1536  128  80   0.3\ntc 10+0.1\n", 2000)
