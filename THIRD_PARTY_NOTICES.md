@@ -12,3 +12,11 @@ come from Leela Chess Zero training data, file
 (supplied by Sir). These fixtures remain under ODbL v1.0, not MIT.
 See the adjacent NOTICE for attribution, license links and exact extract scope.
 Nothing else from that dataset is included.
+
+## Standalone Binpack Audit Tool
+
+The separate coach4/datagen/scale-audit utility links sfbinpack 0.6.5 (GPL-3.0)
+and is GPL-3.0-only; its complete license is in that directory. It is NOT linked
+into the MIT engine/datagen executable. The ODbL data fixtures have their own
+license independently of this tool. No GPL implementation was copied into engine
+search, evaluation or move generation.

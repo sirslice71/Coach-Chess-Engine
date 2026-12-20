@@ -105,8 +105,6 @@ jobs:
         with:
           name: coach4-datagen-smoke-${{ matrix.os }}
           path: |
-            coach4/datagen/scale-audit/target/release/coach-datagen-scale-audit.exe
-            coach4/datagen/scale-audit/target/release/coach-datagen-scale-audit
             datagen-artifacts/*.json
             datagen-artifacts/*.log
             datagen-artifacts/*.pgn
