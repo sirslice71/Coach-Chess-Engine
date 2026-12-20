@@ -19,7 +19,7 @@ Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path
          -ClockCheck  (with -Unattended: still play the 2-game clock check,
          without the Enter prompt, and stop if the first go has the wrong
          wtime, fastchess logged no go at all, or an option of the candidate
-         or baseline was not sent once per engine per game)
+         or baseline was not sent to that engine once per game)
          -BaselineNotCoach  (the baseline is another engine: OpeningVariety is
          sent to the candidate only)
 Engine paths may be full paths or names of files next to this script.
@@ -285,23 +285,23 @@ if ($resume) {
             $go = Select-String -Path $logFile -Pattern "go wtime" | Select-Object -First 1
             $ov = @(Select-String -Path $logFile -Pattern "OpeningVariety value false").Count
         }
-        # Every option under test must reach its engine: each Name=Value of
-        # the candidate and the baseline, once per engine per game (2 games).
-        $expected = [ordered]@{}
-        foreach ($sideOptions in @($CandidateOption, $BaselineOption)) {
-            foreach ($o in ($sideOptions -split ';')) {
+        # Every option under test must reach its own engine: each Name=Value
+        # of the candidate and of the baseline, once per game (2 games), on
+        # fastchess's "[Engine] ... <name> <--- setoption ..." lines.
+        $expected = @()
+        foreach ($side in @(@($CandidateName, $CandidateOption), @($BaselineName, $BaselineOption))) {
+            foreach ($o in ($side[1] -split ';')) {
                 $parts = $o.Trim() -split '=', 2
                 if ($parts.Count -ne 2 -or -not $parts[0].Trim()) { continue }
-                $line = "setoption name $($parts[0].Trim()) value $($parts[1].Trim())"
-                if (-not $expected.Contains($line)) { $expected[$line] = 0 }
-                $expected[$line] += 2
+                $expected += [pscustomobject]@{ Engine = $side[0]; Line = "setoption name $($parts[0].Trim()) value $($parts[1].Trim())" }
             }
         }
         $optionProblems = @()
         if (Test-Path $logFile) {
-            foreach ($line in @($expected.Keys)) {
-                $sent = @(Select-String -Path $logFile -Pattern ([regex]::Escape($line) + '(\s|$)')).Count
-                if ($sent -ne $expected[$line]) { $optionProblems += "'$line' was sent $sent times (expect $($expected[$line]))" }
+            foreach ($e in $expected) {
+                $pattern = '\s' + [regex]::Escape($e.Engine) + ' <--- ' + [regex]::Escape($e.Line) + '(\s|$)'
+                $sent = @(Select-String -Path $logFile -Pattern $pattern).Count
+                if ($sent -ne 2) { $optionProblems += "$($e.Engine) got '$($e.Line)' $sent times (expect 2)" }
             }
         }
         $clockOk = $false
