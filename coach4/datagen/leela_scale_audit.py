@@ -1,5 +1,5 @@
 """Local-only spread-sampled Leela vs SF19 scale audit. Never uploads data."""
-import argparse,csv,hashlib,io,json,math,statistics,subprocess,sys,time,threading
+import argparse,os,csv,hashlib,io,json,math,statistics,subprocess,sys,time,threading
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import chess,chess.engine
@@ -62,9 +62,12 @@ def main():
         if len(found)!=1:raise ValueError("Supply --stockfish: no unique SF19 executable in data cache")
         a.stockfish=found[0]
     teacher=a.stockfish.resolve();teacher_sha=hashlib.sha256(teacher.read_bytes()).hexdigest()
-    decoder=a.decoder or root/"coach4/datagen/scale-audit/target/release"/("coach-datagen-scale-audit.exe" if sys.platform=="win32" else "coach-datagen-scale-audit")
+    audit_root=root/"coach4/datagen/scale-audit"
+    target=Path(os.environ.get("CARGO_TARGET_DIR",str(audit_root/"target")))
+    if not target.is_absolute():target=audit_root/target
+    decoder=a.decoder or target/"release"/("coach-datagen-scale-audit.exe" if sys.platform=="win32" else "coach-datagen-scale-audit")
     if not decoder.is_file():
-        subprocess.run(["cargo","build","--release","--locked","--manifest-path",str(root/"coach4/datagen/scale-audit/Cargo.toml")],check=True)
+        subprocess.run(["cargo","build","--release","--locked","--manifest-path",str(audit_root/"Cargo.toml")],check=True,cwd=audit_root)
     start=time.perf_counter()
     command=[str(decoder),str(source)] if a.fixture else [str(decoder),str(source),"--spread",str(a.positions)]
     sampled=subprocess.run(command,check=True,capture_output=True,text=True)

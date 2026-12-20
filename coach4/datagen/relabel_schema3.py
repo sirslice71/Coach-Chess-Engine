@@ -1,5 +1,5 @@
 """Offline schema-3 label rewrite into a NEW training-only folder. No SF process."""
-import argparse,contextlib,copy,csv,hashlib,json,math,os,shutil,time
+import argparse,contextlib,csv,hashlib,json,math,os,shutil,time
 from pathlib import Path
 from check_run import validate
 from leela_scale_audit import round_away
@@ -74,9 +74,17 @@ def rewrite(source,out,scale,stockfish=None):
             f"Win-chance histogram: {histogram}\nNet SHA-256: {meta['net_sha256']}\n"
             f"Stockfish: {meta['stockfish_name']}\nStockfish SHA-256: {meta['stockfish_sha256']}\nPGN: {stats.get('pgn_path')}\n")
         (out/"RUN-SUMMARY.txt").write_text(summary)
+        for file in out.iterdir():
+            if file.is_file():
+                with file.open("r+b") as handle:os.fsync(handle.fileno())
         (out/"COMPLETE").write_text("Offline relabel; training-only, no new Stockfish searches.\n")
         (out/"INCOMPLETE").unlink()
-        print(validate(out,stockfish))
+        try:checked=validate(out,stockfish)
+        except BaseException:
+            (out/"INCOMPLETE").write_text("Final validation failed; do not train.\n")
+            (out/"COMPLETE").unlink(missing_ok=True)
+            raise
+        print(checked)
         return dict(source=str(source),output=str(out),label_scale=scale,positions=positions,
                     weighted_rows=weighted,stockfish_searches=0,training_only=True)
 def main():
