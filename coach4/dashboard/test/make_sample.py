@@ -1,0 +1,124 @@
+"""Builds a sample Coach folder that looks like Sir's PC (G:\\coach4) for
+testing update_dashboard.ps1: a best net, the Elo history log, a running tune
+check match, a finished clock-lead pack, a calibration, a search tune half
+done, and an overnight training log.
+
+    python3 make_sample.py <empty folder>
+
+Match logs copy fastchess 1.x's results block (printed every 10 games with
+-ratinginterval 10). Times are set relative to now, so "running" items look
+running when the updater reads them straight after.
+"""
+import os
+import sys
+import time
+from pathlib import Path
+
+root = Path(sys.argv[1])
+here = Path(__file__).resolve().parent
+repo = here.parent.parent.parent
+now = time.time()
+
+
+def write(rel, text, age_min=0.0):
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+    t = now - age_min * 60
+    os.utime(p, (t, t))
+    return p
+
+
+def block(a, b, tc, games, w, l, d, elo, err, los, llr=None, llr_pct=None):
+    pts = w + d / 2
+    out = [
+        "--------------------------------------------------",
+        f"Results of {a} vs {b} ({tc}, 1t, 16MB, 8moves_v3.pgn):",
+        f"Elo: {elo:.2f} +/- {err:.2f}, nElo: {elo * 1.4:.2f} +/- {err * 1.4:.2f}",
+        f"LOS: {los:.2f} %, DrawRatio: 41.20 %, PairsRatio: 1.15",
+        f"Games: {games}, Wins: {w}, Losses: {l}, Draws: {d}, Points: {pts:.1f} ({100 * pts / games:.2f} %)",
+        "Ptnml(0-2): [4, 61, 130, 79, 6], WL/DD Ratio: 1.10",
+    ]
+    if llr is not None:
+        out.append(f"LLR: {llr:.2f} ({llr_pct:.1f}%) (-2.94, 2.94) [0.00, 10.00]")
+    out.append("--------------------------------------------------")
+    return "\n".join(out) + "\n"
+
+
+net = r"G:\coach4\coach4\trainer\overnight\nets\net-a7109845c620.bin"
+write("coach4/pack/BEST_NET.txt",
+      f"{net}\nSHA-256: a7109845c620e1d2f3a4b5c6d7e8f90112233445566778899aabbccddeeff00\n"
+      "From: new-q1536-w30-sb80 (overnight queue, Dec 19)\npromoted by hand: +20.9 +/- 15.4 vs a4fdb2f2\n", 1100)
+write("coach4/trainer/overnight/BEST_NET.txt", r"G:\coach4\coach4\trainer\overnight\nets\net-a4fdb2f27676.bin" + "\n", 1500)
+
+# Elo history: the seed plus two rows the pack scripts would have added.
+seed = (repo / "coach4/pack/elo-history-seed.csv").read_text(encoding="utf-8")
+write("coach4/pack/elo-history-seed.csv", seed, 2000)
+rows = seed.rstrip("\n") + "\n" + "\n".join([
+    '"clocklead_vs_q1536_10p01","2026-12-19 20:40","option: clock-lead","coach4-clocklead (ClockLead=true)","coach4 (ClockLead=false)","10+0.1","1500","50.6%","+4.2 +/- 9.8","UNDECIDED: the SPRT did not decide in 1500 games (LLR 0.61 of 2.94); coach4-clocklead scored 50.6%.","undecided",""',
+]) + "\n"
+write("coach4/pack/history/ELO-HISTORY.csv", rows, 300)
+
+# A running tune check match: 640 of 1,500 games played, log written 20 s ago.
+tune = "coach4/pack/matches/tune_a7109845_3f9c2e1d_10p01"
+write(f"{tune}/settings.txt",
+      "candidate: coach4-tuned, exe sha256 ab12, options Tune_LMR_BASE=78;Tune_RFP_MARGIN=71\ncandidate files: \n"
+      "baseline: coach4, exe sha256 ab12, options \nbaseline files: \ntc: 10+0.1\npairs: 750\n"
+      "sprt: elo0=0 elo1=10 alpha=0.05 beta=0.05\nbaseline not coach: False\nconcurrency: 18\n", 30)
+log = "".join(["Started game 1 of 1500 (coach4-tuned vs coach4)\n"] + [
+    block("coach4-tuned", "coach4", "10+0.1", g, int(g * .36), int(g * .32), g - int(g * .36) - int(g * .32), 13.9, 34 - g / 40, 80 + g / 100, g / 600, g / 60)
+    for g in range(10, 650, 10)] + ["Finished game 640 (coach4 vs coach4-tuned): 1/2-1/2 {Draw by 3-fold repetition}\n"])
+write(f"{tune}/match.log", log, 0.3)
+
+# A finished clock-lead pack (SUMMARY.txt as run_pack.ps1 writes it).
+cl = "coach4/pack/matches/clocklead_vs_q1536_10p01"
+write(f"{cl}/settings.txt", "tc: 10+0.1\npairs: 750\nsprt: elo0=0 elo1=10 alpha=0.05 beta=0.05\n", 300)
+write(f"{cl}/match.log", block("coach4-clocklead", "coach4", "10+0.1", 1500, 520, 502, 478, 4.17, 9.8, 79.8, 0.61, 20.7), 301)
+write(f"{cl}/SUMMARY.txt", "\n".join([
+    "Coach pack: coach4-clocklead (ClockLead=true) vs coach4 (ClockLead=false) at 10+0.1",
+    "Games: 1500, coach4-clocklead score 50.6%",
+    "Elo: 4.17 +/- 9.80, nElo: 5.84 +/- 13.72",
+    "UNDECIDED: the SPRT did not decide in 1500 games (LLR 0.61 of 2.94); coach4-clocklead scored 50.6%. Not a pass: raise the game limit to settle it.",
+    "Time losses and crashes (from games.pgn): none"]) + "\n", 300)
+# An old run moved aside by run_pack.ps1: must be ignored.
+write(f"{cl}-old-20261219-180000/match.log", "old\n", 600)
+
+# Calibration results and one of its matches.
+write("coach4/pack/calibration/CALIBRATION-RESULTS-10p01.txt", "\n".join([
+    "Coach 4.0 calibration at 10+0.1",
+    r"Net: G:\coach4\coach4\trainer\overnight\nets\net-a4fdb2f27676.bin",
+    "Combined estimate: 3179 +/- 26 (95%), from 1200 games",
+    "No games lost on time, by a crash or by an illegal move in these matches."]) + "\n", 1150)
+write("coach4/pack/calibration/matches/calib_a4fdb2f2_vs_Mantissa_10p01/SUMMARY.txt", "\n".join([
+    "Coach pack: coach4 (EvalFile=net-a4fdb2f27676.bin) vs Mantissa () at 10+0.1",
+    "Games: 200, coach4 score 46.3%", "Elo: -25.8 +/- 40.1", "REJECT: below 48%.", "Time losses and crashes (from games.pgn): none"]) + "\n", 1160)
+
+# A search tune about 60% done.
+run = "coach4/pack/search-tune/run-a7109845"
+write(f"{run}/config.txt", f"engine G:\\coach4\\coach4\\pack\\search-tune\\coach4-tune.exe\nnet {net}\ntc 8+0.08\nconcurrency 18\npairs 18\ngames 40000\nhash 16\n", 900)
+params = [("LMR_BASE", 77, 78), ("LMR_DIV", 225, 219), ("RFP_MARGIN", 75, 71), ("NMP_BASE", 3, 3), ("ASP_WINDOW", 25, 22),
+          ("FUTILITY_MARGIN", 100, 108), ("SEE_QUIET", -60, -57), ("HISTORY_DIV", 8192, 8013)]
+lines = ["Coach 4.0 search re-tune: round 672 of 1111, 24192 games at 8+0.08.",
+         "Games lost on time: 3, by a crash or stall: 0, by an illegal move: 0.",
+         "Setting                           start    now"]
+lines += [f"{n:<32} {a:>6} {b:>6}" for n, a, b in params]
+lines += ["", "To make these the defaults after a passed check, replace the PARAMS table in", "coach3/src/coach2_search/tune.rs with this one:"]
+write(f"{run}/TUNE-RESULTS.txt", "\n".join(lines) + "\n", 0.5)
+hist = ["round,wins,losses,draws," + ",".join(n for n, _, _ in params) + ",time_losses,crashes,illegal"]
+for r in range(1, 673):
+    hist.append(f"{r},12,11,13," + ",".join(str(b) for _, _, b in params) + ",0,0,0")
+write(f"{run}/history.csv", "\n".join(hist) + "\n", 0.5)
+write(f"{run}/round/round.pgn", '[Event "?"]\n', 0.2)
+
+# Overnight queue and a finished training run.
+write("coach4/trainer/windows/queue.txt",
+      "# notes\nnet  q1024-w30-sb160  1024  128  160  0.3\nnet  q1536-w30-sb80   1536  128  80   0.3\ntc 10+0.1\n", 2000)
+write("coach4/trainer/windows/OVERNIGHT-RESULTS.txt",
+      "Net               Train  Check  Games  Score   Elo            Verdict\n"
+      "q1024-w30-sb160   188m   ok     1000   52.25%  +15.7 +/- 16.0  undecided at the cap\n"
+      "q1536-w30-sb80    151m   ok     1000   53.00%  +20.9 +/- 15.4  undecided at the cap\n", 1100)
+write("coach4/trainer/overnight/logs/q1536-w30-sb80-train.log",
+      "\x1b[36msuperbatch 79\x1b[0m | time 8890s | running loss 0.003321\n"
+      "\x1b[36msuperbatch 80\x1b[0m | time 9002s | running loss 0.003317\n", 1200)
+(root / "coach4/trainer/checkpoints/q1536-w30-sb80-80").mkdir(parents=True, exist_ok=True)
+print(root)

@@ -1,0 +1,77 @@
+name: Coach4 dashboard
+on:
+  push:
+    branches: [coach4/dashboard]
+    paths: [coach4/dashboard/**, coach4/pack/elo-history-seed.csv, .github/workflows/coach4-dashboard.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            shell: powershell
+          - os: windows-latest
+            shell: pwsh
+          - os: ubuntu-latest
+            shell: pwsh
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v6
+        with: {node-version: "22"}
+      - name: ai-status.json is valid JSON with four AIs
+        shell: bash
+        run: python -c "import json; d=json.load(open('coach4/dashboard/ai-status.json', encoding='utf-8')); assert len(d['ais']) == 4, d['ais']; print('ok', [a['name'] for a in d['ais']])"
+      - name: Build the sample Coach folder
+        shell: bash
+        run: |
+          sim="$RUNNER_TEMP/sim"
+          python coach4/dashboard/test/make_sample.py "$sim"
+          git -C "$sim" init -q
+          git -C "$sim" -c user.email=ci@example.com -c user.name=ci commit -q --allow-empty -m "sample commit"
+          python -c "import os,sys,json; r=sys.argv[1]; print(json.dumps(sorted((os.path.relpath(os.path.join(d,f),r), os.path.getmtime(os.path.join(d,f)), os.path.getsize(os.path.join(d,f))) for d,_,fs in os.walk(r) if '.git' not in d.split(os.sep) for f in fs)))" "$sim" > "$RUNNER_TEMP/before.json"
+      - name: Run the updater once (${{ matrix.shell }})
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/updater.txt"
+          if grep -q "note:" "$RUNNER_TEMP/updater.txt"; then echo "The updater reported a problem"; exit 1; fi
+      - name: The updater changed no Coach file
+        shell: bash
+        run: |
+          python -c "import os,sys,json; r=sys.argv[1]; print(json.dumps(sorted((os.path.relpath(os.path.join(d,f),r), os.path.getmtime(os.path.join(d,f)), os.path.getsize(os.path.join(d,f))) for d,_,fs in os.walk(r) if '.git' not in d.split(os.sep) for f in fs)))" "$RUNNER_TEMP/sim" > "$RUNNER_TEMP/after.json"
+          cmp "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"
+      - name: data.js has what the sample holds
+        shell: bash
+        run: |
+          node -e '
+            global.window = {}; require(process.argv[1]); const D = window.COACH_DASH; const ok = (c, m) => { if (!c) { console.error("FAIL: " + m); process.exit(1); } };
+            ok(D.bestNet && D.bestNet.name === "net-a7109845c620.bin", "best net");
+            ok(D.history.rows.length >= 13, "history rows");
+            const run = D.matches.find(m => m.id.startsWith("tune_"));
+            ok(run && run.state === "running" && run.live.games === 640 && run.totalGames === 1500, "running tune check");
+            const cl = D.matches.find(m => m.id === "clocklead_vs_q1536_10p01");
+            ok(cl && cl.state === "finished" && /^UNDECIDED/.test(cl.verdict), "finished clock-lead pack");
+            ok(!D.matches.some(m => /-old-/.test(m.id)), "old runs skipped");
+            ok(D.tunes[0].round === 672 && D.tunes[0].rounds === 1111 && D.tunes[0].state === "running", "search tune");
+            ok(D.training.current.superbatch === 80 && D.training.queue.length === 2, "training");
+            ok(D.calibrations[0].rating === 3179, "calibration");
+            ok(D.git.branch && D.git.commit, "git");
+            ok(D.ai.status && D.ai.status.ais.length === 4, "ai status");
+            ok(D.errors.length === 0, "errors: " + JSON.stringify(D.errors));
+            console.log("data.js ok");
+          ' "$RUNNER_TEMP/out/data.js"
+      - name: The page renders with that data
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/jsdom" && cd "$RUNNER_TEMP/jsdom" && npm init -y > /dev/null && npm install --silent jsdom@24
+          cd "$GITHUB_WORKSPACE"
+          NODE_PATH="$RUNNER_TEMP/jsdom/node_modules" node coach4/dashboard/test/render_check.cjs coach4/dashboard/dashboard.html "$RUNNER_TEMP/out/data.js"

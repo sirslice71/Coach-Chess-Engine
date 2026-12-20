@@ -1,0 +1,501 @@
+<#
+Coach dashboard updater. Reads Coach's files on this PC and writes data.js
+next to dashboard.html, which the page reloads every 30 seconds.
+
+It only reads. It never starts, stops or changes a match, a tune, a
+calibration or a training run, and it never pulls or switches branches. It
+runs at Idle priority and reads only the end of each log, so it cannot slow
+the matches down.
+
+What it reads (under -Repo, the folder you run Coach's packs from):
+  coach4\pack\BEST_NET.txt and coach4\trainer\overnight\BEST_NET.txt
+  coach4\pack\history\ELO-HISTORY.csv (or elo-history-seed.csv before the
+    first logged match)
+  coach4\pack\matches\*, coach4\pack\calibration\matches\*,
+    coach4\trainer\overnight\matches\* (SUMMARY.txt, settings.txt and the
+    end of match.log for live scores)
+  coach4\pack\calibration\CALIBRATION-RESULTS-*.txt
+  coach4\pack\search-tune\run-*\ (TUNE-RESULTS.txt, history.csv, config.txt)
+  coach4\trainer\overnight\logs\*-train.log, coach4\trainer\windows\queue.txt
+    and OVERNIGHT-RESULTS.txt
+  the running processes (fastchess, Coach engines, the trainer, the tuner)
+  the branch and last commit of -Repo
+  ai-status.json: what each AI is working on. Every few minutes the updater
+    runs "git fetch origin coach4/dashboard" in the dashboard's own folder and
+    reads the file from that branch, so it stays current without a pull. A
+    fetch changes no files in any folder.
+
+Run (normally from START_DASHBOARD.cmd):
+  powershell -NoProfile -ExecutionPolicy Bypass -File update_dashboard.ps1 -Repo G:\coach4
+Options: -Interval 30 (seconds between updates)  -Once (one update, then stop)
+         -FetchMinutes 5 (how often to fetch ai-status.json; 0 = never)
+         -StatusBranch coach4/dashboard  -Out <folder for data.js>
+#>
+param(
+    [string]$Repo = "",
+    [int]$Interval = 30,
+    [switch]$Once,
+    [int]$FetchMinutes = 5,
+    [string]$StatusBranch = "coach4/dashboard",
+    [string]$Out = ""
+)
+
+$ErrorActionPreference = "Stop"
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$selfRepo = [IO.Path]::GetFullPath([IO.Path]::Combine($here, "..", ".."))
+if (-not $Repo) { $Repo = $selfRepo }
+$Repo = [IO.Path]::GetFullPath($Repo)
+if (-not $Out) { $Out = $here }
+if ($Interval -lt 10) { $Interval = 10 }
+
+# Idle priority: matches and training always come first.
+try { (Get-Process -Id $PID).PriorityClass = [Diagnostics.ProcessPriorityClass]::Idle } catch { }
+
+function P {
+    # Joins path parts on any OS (Windows PowerShell 5.1's Join-Path takes two).
+    $p = $args[0]
+    for ($i = 1; $i -lt $args.Count; $i++) { $p = [IO.Path]::Combine($p, $args[$i]) }
+    return $p
+}
+
+$pack = P $Repo "coach4" "pack"
+$overnight = P $Repo "coach4" "trainer" "overnight"
+$trainerWin = P $Repo "coach4" "trainer" "windows"
+$inv = [Globalization.CultureInfo]::InvariantCulture
+$script:errors = @()
+$script:cache = @{}
+$script:gitCache = $null
+$script:gitTime = [datetime]::MinValue
+$script:aiCache = $null
+$script:aiTime = [datetime]::MinValue
+
+function Note-Error([string]$part, $err) {
+    $script:errors += ("{0}: {1}" -f $part, $err.Exception.Message)
+}
+
+function Iso($t) { return $t.ToString("yyyy-MM-ddTHH:mm:ss", $inv) }
+
+function Read-Lines([string]$file) {
+    # Reads a small text file once and again only when it changes.
+    $item = Get-Item -LiteralPath $file
+    $key = $item.FullName
+    $stamp = $item.LastWriteTimeUtc.Ticks.ToString() + ":" + $item.Length
+    if ($script:cache.ContainsKey($key) -and $script:cache[$key].Stamp -eq $stamp) { return $script:cache[$key].Lines }
+    $lines = @(Get-Content -LiteralPath $file)
+    $script:cache[$key] = @{ Stamp = $stamp; Lines = $lines }
+    return $lines
+}
+
+function Parse-Number([string]$s) {
+    return [double]::Parse($s, $inv)
+}
+
+# ---------- Best net ----------
+function Get-BestNet {
+    $choices = @()
+    foreach ($f in @((P $overnight "BEST_NET.txt"), (P $pack "BEST_NET.txt"))) {
+        if (-not (Test-Path -LiteralPath $f)) { continue }
+        $lines = @(Read-Lines $f)
+        if (-not $lines -or -not $lines[0]) { continue }
+        $path = $lines[0].Trim().Trim('"').TrimStart([char]0xFEFF)
+        $sha = ""; $from = ""; $note = ""
+        foreach ($l in $lines | Select-Object -Skip 1) {
+            if ($l -match '^SHA-256:\s*(\S+)') { $sha = $Matches[1] }
+            elseif ($l -match '^From:\s*(.+)$') { $from = $Matches[1].Trim() }
+            elseif ($l.Trim()) { $note = $l.Trim() }
+        }
+        $item = Get-Item -LiteralPath $f
+        $choices += [pscustomobject]@{
+            name = [IO.Path]::GetFileName(($path -replace '\\', '/'))
+            path = $path; sha256 = $sha; from = $from; note = $note
+            file = $f; set = (Iso $item.LastWriteTime); time = $item.LastWriteTime
+            exists = [bool](Test-Path -LiteralPath $path)
+        }
+    }
+    if (-not $choices) { return $null }
+    $best = $choices | Sort-Object time -Descending | Select-Object -First 1
+    return ($best | Select-Object name, path, sha256, from, note, file, set, exists)
+}
+
+# ---------- Elo history ----------
+function Get-History {
+    $histDir = P $pack "history"
+    $csv = P $histDir "ELO-HISTORY.csv"
+    $seed = P $pack "elo-history-seed.csv"
+    $rows = @()
+    $source = ""
+    if (Test-Path -LiteralPath $csv) { $rows = @(Import-Csv -LiteralPath $csv); $source = "ELO-HISTORY.csv" }
+    if (Test-Path -LiteralPath $seed) {
+        $have = @{}
+        foreach ($r in $rows) { $have[$r.Id] = $true }
+        $added = 0
+        foreach ($s in Import-Csv -LiteralPath $seed) { if (-not $have.ContainsKey($s.Id)) { $rows += $s; $added++ } }
+        if ($added) { $source = if ($source) { "$source + seed" } else { "elo-history-seed.csv (no matches logged on this PC yet)" } }
+    }
+    $out = @()
+    foreach ($r in $rows) {
+        $out += [pscustomobject]@{
+            id = $r.Id; date = $r.Date; kind = $r.Kind; what = $r.What; baseline = $r.Baseline
+            tc = $r.TC; games = $r.Games; score = $r.Score; elo = $r.Elo; verdict = $r.Verdict
+            status = $r.Status; note = $r.Note
+        }
+    }
+    return @{ source = $source; rows = $out }
+}
+
+# ---------- Matches ----------
+function Get-MatchKind([string]$id, [string]$root) {
+    if ($id -like "tune_*") { return "tune check" }
+    if ($id -like "clocklead_*") { return "option: clock-lead" }
+    if ($id -like "calib_*") { return "calibration match" }
+    if ($id -like "net_*_vs_*") { return "net vs net" }
+    if ($root -eq "overnight") { return "net vs best (overnight)" }
+    if ($id -match 'nnue|310|300') { return "net vs release" }
+    return "pack"
+}
+
+function Read-LiveBlock([string[]]$tail) {
+    # The last results block fastchess printed (every 10 games).
+    $live = [ordered]@{}
+    for ($i = $tail.Count - 1; $i -ge 0; $i--) {
+        $l = $tail[$i]
+        if (-not $live.Contains("games") -and $l -match 'Games:\s*(\d+),\s*Wins:\s*(\d+),\s*Losses:\s*(\d+),\s*Draws:\s*(\d+),\s*Points:\s*([\d.]+)\s*\(([\d.]+)\s*%\)') {
+            $live.games = [int]$Matches[1]; $live.wins = [int]$Matches[2]; $live.losses = [int]$Matches[3]
+            $live.draws = [int]$Matches[4]; $live.score = Parse-Number $Matches[6]
+        }
+        elseif (-not $live.Contains("elo") -and $l -match '^\s*Elo:\s*(-?[\d.]+|inf|-inf|nan)\s*\+/-\s*([\d.]+|inf|nan)') {
+            $live.elo = $Matches[1]; $live.eloError = $Matches[2]
+        }
+        elseif (-not $live.Contains("llr") -and $l -match 'LLR:\s*(-?[\d.]+)\s*\((-?[\d.]+)%\)\s*\((-?[\d.]+),\s*(-?[\d.]+)\)') {
+            $live.llr = Parse-Number $Matches[1]; $live.llrLow = Parse-Number $Matches[3]; $live.llrHigh = Parse-Number $Matches[4]
+        }
+        elseif (-not $live.Contains("los") -and $l -match 'LOS:\s*([\d.]+)\s*%') { $live.los = Parse-Number $Matches[1] }
+        elseif (-not $live.Contains("players") -and $l -match '^Results of (.+?) vs (.+?) \(') { $live.players = "$($Matches[1]) vs $($Matches[2])" }
+        if ($live.Contains("games") -and $live.Contains("elo") -and $live.Contains("players")) { break }
+    }
+    return $live
+}
+
+function Get-Matches {
+    $roots = @(
+        @{ Label = "pack"; Dir = (P $pack "matches") },
+        @{ Label = "calibration"; Dir = (P $pack "calibration" "matches") },
+        @{ Label = "overnight"; Dir = (P $overnight "matches") }
+    )
+    $all = @()
+    $now = Get-Date
+    foreach ($r in $roots) {
+        if (-not (Test-Path -LiteralPath $r.Dir)) { continue }
+        foreach ($d in Get-ChildItem -LiteralPath $r.Dir -Directory -ErrorAction SilentlyContinue) {
+            if ($d.Name -match '-old-\d{8}-\d{6}$' -or $d.Name -eq "clock-check") { continue }
+            $log = P $d.FullName "match.log"
+            $sum = P $d.FullName "SUMMARY.txt"
+            $settings = P $d.FullName "settings.txt"
+            $logItem = if (Test-Path -LiteralPath $log) { Get-Item -LiteralPath $log } else { $null }
+            $sumItem = if (Test-Path -LiteralPath $sum) { Get-Item -LiteralPath $sum } else { $null }
+            $last = [datetime]::MinValue
+            if ($logItem -and $logItem.LastWriteTime -gt $last) { $last = $logItem.LastWriteTime }
+            if ($sumItem -and $sumItem.LastWriteTime -gt $last) { $last = $sumItem.LastWriteTime }
+            if ($last -eq [datetime]::MinValue) { $last = $d.LastWriteTime }
+            $all += [pscustomobject]@{ Root = $r.Label; Dir = $d; Log = $logItem; Sum = $sumItem; Settings = $settings; Last = $last }
+        }
+    }
+    $recent = @($all | Sort-Object Last -Descending | Select-Object -First 30)
+    $out = @()
+    foreach ($m in $recent) {
+        $id = $m.Dir.Name
+        $verdict = ""; $title = ""; $finished = $false; $problems = ""
+        if ($m.Sum) {
+            $s = @(Read-Lines $m.Sum.FullName)
+            if ($s.Count -ge 4) {
+                $title = $s[0]; $verdict = $s[3]
+                $finished = -not ($verdict -match '^Not finished')
+                if ($s.Count -ge 5) { $problems = $s[4] }
+            }
+        }
+        $pairs = 0; $tc = ""; $sprt = ""
+        if (Test-Path -LiteralPath $m.Settings) {
+            foreach ($l in @(Read-Lines $m.Settings)) {
+                if ($l -match '^pairs:\s*(\d+)') { $pairs = [int]$Matches[1] }
+                elseif ($l -match '^tc:\s*(\S+)') { $tc = $Matches[1] }
+                elseif ($l -match '^sprt:\s*(.*)$') { $sprt = $Matches[1].Trim() }
+            }
+        }
+        if (-not $tc -and $title -match ' at (\S+)\s*$') { $tc = $Matches[1] }
+        $ageMin = ((Get-Date) - $m.Last).TotalMinutes
+        $state = if ($finished) { "finished" } elseif ($m.Log -and ((Get-Date) - $m.Log.LastWriteTime).TotalMinutes -le 5) { "running" } else { "stopped" }
+        $live = $null
+        # Live score: only the end of match.log, and only for running or recent matches.
+        if ($m.Log -and ($state -eq "running" -or $ageMin -le 2880)) {
+            $key = "tail:" + $m.Log.FullName
+            $stamp = $m.Log.LastWriteTimeUtc.Ticks.ToString() + ":" + $m.Log.Length
+            if ($script:cache.ContainsKey($key) -and $script:cache[$key].Stamp -eq $stamp) { $live = $script:cache[$key].Lines }
+            else {
+                $tail = @(Get-Content -LiteralPath $m.Log.FullName -Tail 80 -ErrorAction SilentlyContinue)
+                $live = Read-LiveBlock $tail
+                $script:cache[$key] = @{ Stamp = $stamp; Lines = $live }
+            }
+        }
+        $out += [pscustomobject]@{
+            id = $id; root = $m.Root; kind = (Get-MatchKind $id $m.Root); state = $state
+            title = $title; verdict = $verdict; problems = $problems
+            tc = $tc; totalGames = (2 * $pairs); sprt = $sprt
+            updated = (Iso $m.Last); live = $live
+        }
+    }
+    return ,$out
+}
+
+# ---------- Calibrations ----------
+function Get-Calibrations {
+    $dir = P $pack "calibration"
+    $out = @()
+    if (-not (Test-Path -LiteralPath $dir)) { return ,$out }
+    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter "CALIBRATION-RESULTS-*.txt" -ErrorAction SilentlyContinue) {
+        $lines = @(Read-Lines $f.FullName)
+        $est = $lines | Where-Object { $_ -match '^Combined estimate: (\d+) \+/- (\d+) \(95%\), from (\d+) games' } | Select-Object -First 1
+        $rating = $null; $pm = $null; $games = $null
+        if ($est -and $est -match '^Combined estimate: (\d+) \+/- (\d+) \(95%\), from (\d+) games') {
+            $rating = [int]$Matches[1]; $pm = [int]$Matches[2]; $games = [int]$Matches[3]
+        }
+        $netLine = $lines | Where-Object { $_ -match '^Net: (.+)$' } | Select-Object -First 1
+        $net = if ($netLine -and $netLine -match '^Net: (.+)$') { [IO.Path]::GetFileName(($Matches[1].Trim() -replace '\\', '/')) } else { "" }
+        $out += [pscustomobject]@{
+            file = $f.Name; rating = $rating; error = $pm; games = $games; net = $net
+            date = (Iso $f.LastWriteTime); text = (($lines | Select-Object -First 40) -join "`n")
+        }
+    }
+    return ,$out
+}
+
+# ---------- Search tunes ----------
+function Get-Tunes {
+    $dir = P $pack "search-tune"
+    $out = @()
+    if (-not (Test-Path -LiteralPath $dir)) { return ,$out }
+    foreach ($d in Get-ChildItem -LiteralPath $dir -Directory -Filter "run-*" -ErrorAction SilentlyContinue) {
+        $res = P $d.FullName "TUNE-RESULTS.txt"
+        $hist = P $d.FullName "history.csv"
+        $cfg = P $d.FullName "config.txt"
+        $round = 0; $rounds = 0; $games = 0; $tc = ""; $faults = ""; $settings = @(); $last = [datetime]::MinValue
+        if (Test-Path -LiteralPath $res) {
+            $lines = @(Read-Lines $res)
+            $item = Get-Item -LiteralPath $res
+            if ($item.LastWriteTime -gt $last) { $last = $item.LastWriteTime }
+            if ($lines[0] -match 'round (\d+) of (\d+), (\d+) games at (\S+?)\.?$') {
+                $round = [int]$Matches[1]; $rounds = [int]$Matches[2]; $games = [int]$Matches[3]; $tc = $Matches[4]
+            }
+            if ($lines.Count -gt 1) { $faults = $lines[1] }
+            foreach ($l in $lines | Select-Object -Skip 3) {
+                if (-not $l.Trim()) { break }
+                if ($l -match '^([A-Z0-9_]+)\s+(-?\d+)\s+(-?\d+)\s*$') {
+                    $settings += [pscustomobject]@{ name = $Matches[1]; start = [int]$Matches[2]; now = [int]$Matches[3] }
+                }
+            }
+        }
+        $net = ""; $totalGames = 0; $pairs = 0
+        if (Test-Path -LiteralPath $cfg) {
+            foreach ($l in @(Read-Lines $cfg)) {
+                if ($l -match '^net (.+)$') { $net = [IO.Path]::GetFileName(($Matches[1].Trim() -replace '\\', '/')) }
+                elseif ($l -match '^games (\d+)') { $totalGames = [int]$Matches[1] }
+                elseif ($l -match '^pairs (\d+)') { $pairs = [int]$Matches[1] }
+                elseif (-not $tc -and $l -match '^tc (\S+)') { $tc = $Matches[1] }
+            }
+        }
+        if (-not $rounds -and $totalGames -and $pairs) { $rounds = [math]::Max(1, [int][math]::Floor($totalGames / (2 * $pairs))) }
+        # Score of the "plus" side over the whole run, from history.csv.
+        $w = 0; $lo = 0; $dr = 0
+        if (Test-Path -LiteralPath $hist) {
+            $hItem = Get-Item -LiteralPath $hist
+            if ($hItem.LastWriteTime -gt $last) { $last = $hItem.LastWriteTime }
+            foreach ($l in @(Read-Lines $hist | Select-Object -Skip 1)) {
+                $c = $l -split ','
+                if ($c.Count -ge 4) { $w += [int]$c[1]; $lo += [int]$c[2]; $dr += [int]$c[3] }
+            }
+        }
+        $roundPgn = P $d.FullName "round" "round.pgn"
+        if (Test-Path -LiteralPath $roundPgn) {
+            $rp = Get-Item -LiteralPath $roundPgn
+            if ($rp.LastWriteTime -gt $last) { $last = $rp.LastWriteTime }
+        }
+        # The tuner's own transcript (tune-*.log) grows while it plays.
+        $transcript = Get-ChildItem -LiteralPath $d.FullName -Filter "tune-*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($transcript -and $transcript.LastWriteTime -gt $last) { $last = $transcript.LastWriteTime }
+        if ($last -eq [datetime]::MinValue) { $last = $d.LastWriteTime }
+        $done = ($rounds -gt 0 -and $round -ge $rounds)
+        $state = if ($done) { "finished" } elseif (((Get-Date) - $last).TotalMinutes -le 10) { "running" } else { "stopped" }
+        $out += [pscustomobject]@{
+            run = $d.Name; net = $net; round = $round; rounds = $rounds; gamesPlayed = $games; totalGames = $totalGames
+            tc = $tc; faults = $faults; state = $state; updated = (Iso $last)
+            plusWins = $w; plusLosses = $lo; draws = $dr; settings = $settings
+        }
+    }
+    return ,@($out | Sort-Object updated -Descending)
+}
+
+# ---------- Training (overnight queue) ----------
+function Get-Training {
+    $result = [ordered]@{ queue = @(); current = $null; results = @() }
+    $queueFile = P $trainerWin "queue.txt"
+    if (Test-Path -LiteralPath $queueFile) {
+        $q = @()
+        foreach ($l in @(Read-Lines $queueFile)) {
+            if ($l -match '^\s*net\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)') {
+                $q += [pscustomobject]@{ id = $Matches[1]; width = [int]$Matches[2]; qb = [int]$Matches[3]; superbatches = [int]$Matches[4]; wdl = $Matches[5] }
+            }
+        }
+        $result.queue = $q
+    }
+    $logs = P $overnight "logs"
+    if (Test-Path -LiteralPath $logs) {
+        $newest = Get-ChildItem -LiteralPath $logs -Filter "*-train.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($newest) {
+            $id = $newest.Name -replace '-train\.log$', ''
+            $tail = @(Get-Content -LiteralPath $newest.FullName -Tail 60 -ErrorAction SilentlyContinue)
+            $sb = 0; $total = 0
+            foreach ($raw in $tail) {
+                $l = $raw -replace "\x1b\[[0-9;]*m", ""
+                if ($l -match '(?i)superbatch\s*[:#]?\s*(\d+)\s*(?:/|of)\s*(\d+)') { $sb = [int]$Matches[1]; $total = [int]$Matches[2] }
+                elseif ($l -match '(?i)superbatch\s*[:#]?\s*(\d+)') { $sb = [int]$Matches[1] }
+            }
+            if (-not $total) { foreach ($q in $result.queue) { if ($q.id -eq $id) { $total = $q.superbatches } } }
+            # Checkpoints are saved every 10 superbatches: a floor when the log shows none.
+            $cpDir = P $Repo "coach4" "trainer" "checkpoints"
+            if (Test-Path -LiteralPath $cpDir) {
+                foreach ($c in Get-ChildItem -LiteralPath $cpDir -Directory -Filter "$id-*" -ErrorAction SilentlyContinue) {
+                    if ($c.Name -match ('^' + [regex]::Escape($id) + '-(\d+)$') -and [int]$Matches[1] -gt $sb) { $sb = [int]$Matches[1] }
+                }
+            }
+            $age = ((Get-Date) - $newest.LastWriteTime).TotalMinutes
+            $result.current = [pscustomobject]@{
+                id = $id; superbatch = $sb; superbatches = $total
+                state = $(if ($age -le 5) { "running" } else { "idle" }); updated = (Iso $newest.LastWriteTime)
+                lastLine = $(if ($tail.Count) { $tail[$tail.Count - 1] -replace "\x1b\[[0-9;]*m", "" } else { "" })
+            }
+        }
+    }
+    $resFile = P $trainerWin "OVERNIGHT-RESULTS.txt"
+    if (Test-Path -LiteralPath $resFile) { $result.results = @(Read-Lines $resFile | Select-Object -Last 15) }
+    return $result
+}
+
+# ---------- Processes ----------
+function Get-Work {
+    $names = @{}
+    foreach ($p in Get-Process -ErrorAction SilentlyContinue) {
+        $n = $p.ProcessName.ToLower()
+        if ($n -eq "fastchess" -or $n -like "coach*" -or $n -eq "cargo" -or $n -eq "rustc" -or $n -like "bullet*") {
+            if (-not $names.ContainsKey($n)) { $names[$n] = 0 }
+            $names[$n]++
+        }
+    }
+    $list = @()
+    foreach ($k in ($names.Keys | Sort-Object)) { $list += [pscustomobject]@{ name = $k; count = $names[$k] } }
+    return ,$list
+}
+
+# ---------- Git (every 5 minutes) ----------
+function Invoke-Git([string]$dir, [string[]]$gitArgs, [int]$timeoutMs = 20000) {
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = "git"
+    $quoted = @()
+    foreach ($a in (@("-C", $dir) + $gitArgs)) { if ($a -match '[\s"]') { $quoted += '"' + ($a -replace '"', '\"') + '"' } else { $quoted += $a } }
+    $psi.Arguments = $quoted -join " "
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0"
+    $proc = [Diagnostics.Process]::Start($psi)
+    $stdout = $proc.StandardOutput.ReadToEndAsync()
+    $stderr = $proc.StandardError.ReadToEndAsync()
+    if (-not $proc.WaitForExit($timeoutMs)) { try { $proc.Kill() } catch { }; throw "git $($gitArgs[0]) took over $([int]($timeoutMs / 1000)) s" }
+    $proc.WaitForExit()
+    if ($proc.ExitCode -ne 0) { throw ("git " + ($gitArgs -join " ") + ": " + $stderr.Result.Trim()) }
+    return $stdout.Result
+}
+
+function Get-GitInfo {
+    if ($script:gitCache -and ((Get-Date) - $script:gitTime).TotalMinutes -lt 5) { return $script:gitCache }
+    $info = [ordered]@{ repo = $Repo; branch = ""; commit = ""; date = ""; subject = "" }
+    try {
+        $info.branch = (Invoke-Git $Repo @("rev-parse", "--abbrev-ref", "HEAD")).Trim()
+        $line = (Invoke-Git $Repo @("log", "-1", "--format=%h%x09%cI%x09%s")).Trim()
+        $parts = $line -split "`t", 3
+        if ($parts.Count -eq 3) { $info.commit = $parts[0]; $info.date = $parts[1]; $info.subject = $parts[2] }
+    } catch { Note-Error "git" $_ }
+    $script:gitCache = $info
+    $script:gitTime = Get-Date
+    return $info
+}
+
+# ---------- AI status ----------
+function Get-AiStatus {
+    if ($script:aiCache -and ($FetchMinutes -le 0 -or ((Get-Date) - $script:aiTime).TotalMinutes -lt $FetchMinutes)) { return $script:aiCache }
+    $text = $null; $from = ""
+    if ($FetchMinutes -gt 0) {
+        try {
+            Invoke-Git $selfRepo @("fetch", "--quiet", "origin", $StatusBranch) 60000 | Out-Null
+            $text = Invoke-Git $selfRepo @("show", "origin/$($StatusBranch):coach4/dashboard/ai-status.json")
+            $from = "GitHub, branch $StatusBranch"
+        } catch { Note-Error "AI status fetch" $_ }
+    }
+    if (-not $text) {
+        $local = P $here "ai-status.json"
+        if (Test-Path -LiteralPath $local) { $text = [IO.File]::ReadAllText($local); $from = "local file (not fetched)" }
+    }
+    $status = $null
+    if ($text) {
+        try { $status = $text | ConvertFrom-Json } catch { Note-Error "ai-status.json" $_ }
+    }
+    $script:aiCache = [ordered]@{ from = $from; fetched = (Iso (Get-Date)); status = $status }
+    $script:aiTime = Get-Date
+    return $script:aiCache
+}
+
+# ---------- One update ----------
+function Update-Once {
+    $script:errors = @()
+    $data = [ordered]@{ generated = (Iso (Get-Date)); interval = $Interval; repo = $Repo; host = [Environment]::MachineName }
+    try { $data.bestNet = Get-BestNet } catch { Note-Error "best net" $_ }
+    try { $data.history = Get-History } catch { Note-Error "Elo history" $_ }
+    try { $data.matches = Get-Matches } catch { Note-Error "matches" $_ }
+    try { $data.calibrations = Get-Calibrations } catch { Note-Error "calibrations" $_ }
+    try { $data.tunes = Get-Tunes } catch { Note-Error "search tunes" $_ }
+    try { $data.training = Get-Training } catch { Note-Error "training" $_ }
+    try { $data.processes = Get-Work } catch { Note-Error "processes" $_ }
+    $data.git = Get-GitInfo
+    $data.ai = Get-AiStatus
+    $data.errors = $script:errors
+    $json = ConvertTo-Json -InputObject $data -Depth 8 -Compress
+    $js = "window.COACH_DASH = " + $json + ";`n"
+    $target = P $Out "data.js"
+    $tmp = $target + ".tmp"
+    [IO.File]::WriteAllText($tmp, $js, (New-Object Text.UTF8Encoding $false))
+    Move-Item -LiteralPath $tmp -Destination $target -Force
+    return $data
+}
+
+if ($Once) {
+    $d = Update-Once
+    Write-Host "Wrote $(P $Out 'data.js')"
+    if ($d.errors.Count) { $d.errors | ForEach-Object { Write-Host "  note: $_" -ForegroundColor Yellow } }
+    return
+}
+
+# One updater at a time (a second START_DASHBOARD.cmd only opens the page).
+$mutex = New-Object Threading.Mutex($false, "CoachDashboardUpdater")
+if (-not $mutex.WaitOne(0)) {
+    Write-Host "A Coach dashboard updater is already running; this one stops." -ForegroundColor Yellow
+    return
+}
+Write-Host "Coach dashboard updater: reading $Repo every $Interval s (read only, Idle priority). Close this window to stop it." -ForegroundColor Cyan
+while ($true) {
+    try {
+        $d = Update-Once
+        $msg = "{0}  updated" -f (Get-Date -Format "HH:mm:ss")
+        if ($d.errors.Count) { $msg += " (" + ($d.errors -join "; ") + ")" }
+        Write-Host $msg
+    } catch { Write-Host ("{0}  update failed: {1}" -f (Get-Date -Format "HH:mm:ss"), $_.Exception.Message) -ForegroundColor Yellow }
+    Start-Sleep -Seconds $Interval
+}

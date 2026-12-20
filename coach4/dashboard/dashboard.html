@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach live dashboard</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111111;
+    --surface-1: #191919;
+    --surface-2: #222222;
+    --border: #2e2e2e;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --text-muted: #777777;
+    --series-1: #338ced;
+    --good: #0aac23;
+    --warning: #fbb315;
+    --serious: #f18a59;
+    --critical: #dc3c3d;
+    --neutral: #9c9c9c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--surface-1); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header .meta { color: var(--text-secondary); font-size: 13px; }
+  main { padding: 18px 22px 40px; max-width: 1500px; margin: 0 auto; display: grid; gap: 16px; }
+  .row { display: grid; gap: 16px; }
+  .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .row.two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  @media (max-width: 1000px) { .row.three, .row.two { grid-template-columns: minmax(0, 1fr); } }
+  section, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--text-secondary); margin: 0 0 10px; font-weight: 600; }
+  h3 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+  .big { font-size: 34px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 16px; color: var(--text-secondary); font-weight: 500; }
+  .sub { color: var(--text-secondary); font-size: 13px; }
+  .muted { color: var(--text-muted); font-size: 12px; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
+  .banner { border-radius: 8px; padding: 10px 14px; background: #3a2a05; border: 1px solid var(--warning); }
+  .banner.hidden { display: none; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); white-space: nowrap; }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .loop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .stage { padding: 7px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); font-size: 13px; }
+  .stage.on { color: var(--text-primary); border-color: var(--series-1); background: #13304f; font-weight: 600; }
+  .stage.on::before { content: "\25B6  "; color: var(--series-1); font-size: 11px; }
+  .arrow { color: var(--text-muted); }
+  .bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin: 6px 0 4px; }
+  .bar > i { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }
+  .llr { position: relative; height: 8px; background: var(--surface-2); border-radius: 4px; margin: 6px 0 4px; }
+  .llr .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); left: 50%; }
+  .llr .mark { position: absolute; top: -3px; width: 4px; height: 14px; border-radius: 2px; background: var(--series-1); transform: translateX(-2px); }
+  .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1000px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ai { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .ai p { margin: 4px 0; font-size: 13px; }
+  .matches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .match { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .stats b { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border); padding: 6px 8px; position: sticky; top: 0; background: var(--surface-1); }
+  td { border-bottom: 1px solid #242424; padding: 5px 8px; vertical-align: top; }
+  .scroll { max-height: 420px; overflow: auto; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  svg text { fill: var(--text-secondary); font-size: 11px; }
+  .chart-wrap { position: relative; }
+  #tip { position: fixed; pointer-events: none; background: #2a2a2a; border: 1px solid #444; border-radius: 6px; padding: 7px 9px; font-size: 12px; max-width: 340px; display: none; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 6px; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+  pre { white-space: pre-wrap; margin: 6px 0 0; }
+  .empty { color: var(--text-muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Coach live dashboard</h1>
+  <span class="meta" id="updated">Waiting for data.js ...</span>
+  <span class="meta" id="gitline"></span>
+</header>
+<main>
+  <div class="banner hidden" id="stale"></div>
+
+  <div class="row three">
+    <section>
+      <h2>Best net</h2>
+      <div id="best"></div>
+    </section>
+    <section>
+      <h2>Suggested Elo (CCRL Blitz)</h2>
+      <div id="elo"></div>
+    </section>
+    <section>
+      <h2>Right now on the PC</h2>
+      <div id="now"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Improvement loop</h2>
+    <div class="loop" id="loop"></div>
+    <div class="sub" id="loopnote" style="margin-top:8px"></div>
+  </section>
+
+  <section>
+    <h2>Matches running</h2>
+    <div id="live" class="matches"></div>
+  </section>
+
+  <div class="row two">
+    <section>
+      <h2>Search tune</h2>
+      <div id="tune"></div>
+    </section>
+    <section>
+      <h2>Net training (overnight queue)</h2>
+      <div id="train"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>What each AI is working on</h2>
+    <div class="grid4" id="ais"></div>
+    <div class="muted" id="aisource" style="margin-top:8px"></div>
+  </section>
+
+  <section>
+    <h2>Next best steps</h2>
+    <ol id="steps"></ol>
+  </section>
+
+  <section>
+    <h2>Elo over time</h2>
+    <div class="legend" id="legend1"></div>
+    <div class="chart-wrap" id="chart1"></div>
+    <div class="legend" id="legend2" style="margin-top:14px"></div>
+    <div class="chart-wrap" id="chart2"></div>
+  </section>
+
+  <section>
+    <h2>History: every change tested (newest first)</h2>
+    <div class="muted" id="histsource" style="margin-bottom:6px"></div>
+    <div class="scroll"><table id="hist"></table></div>
+  </section>
+
+  <section>
+    <h2>Recent matches</h2>
+    <div class="scroll"><table id="recent"></table></div>
+  </section>
+
+  <section id="notesbox">
+    <h2>Notes from the updater</h2>
+    <div id="notes" class="sub"></div>
+  </section>
+</main>
+<div id="tip"></div>
+
+<script>
+"use strict";
+// ---------- small helpers (all text goes in as text, never as HTML) ----------
+function h(tag, attrs, kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === "style") el.style.cssText = attrs[k];
+    else if (k === "cls") el.className = attrs[k];
+    else el.setAttribute(k, attrs[k]);
+  }
+  for (const c of [].concat(kids === undefined ? [] : kids)) {
+    if (c === null || c === undefined || c === false) continue;
+    el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+function fill(id, kids) { const el = document.getElementById(id); el.replaceChildren(...[].concat(kids).filter(Boolean)); return el; }
+function parseDate(s) {
+  if (!s) return null;
+  const d = new Date(String(s).trim().replace(" ", "T"));
+  return isNaN(d) ? null : d;
+}
+function ago(d) {
+  if (!d) return "";
+  const s = Math.round((Date.now() - d.getTime()) / 1000);
+  if (s < 5) return "just now";
+  if (s < 60) return s + " s ago";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return (s / 3600).toFixed(1) + " h ago";
+  return Math.round(s / 86400) + " days ago";
+}
+function fmtDate(d) {
+  if (!d) return "";
+  return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+function arr(x) { return Array.isArray(x) ? x : (x === null || x === undefined ? [] : [x]); }
+function parseElo(s) {
+  if (!s) return null;
+  const t = String(s);
+  let m = t.match(/CCRL\s*(\d+)\s*\+\/-\s*([\d.]+)/);
+  if (m) return { ccrl: +m[1], err: +m[2] };
+  m = t.match(/([+-]?[\d.]+)\s*(?:\+\/-\s*([\d.]+))?/);
+  if (m) return { v: +m[1], err: m[2] ? +m[2] : null };
+  return null;
+}
+function statusOf(row) {
+  const s = (row.status || "").toLowerCase();
+  if (/^(kept|merged)/.test(s)) return "kept";
+  if (/^(dropped|parked|not kept)/.test(s)) return "dropped";
+  if (/^measured/.test(s)) return "measured";
+  return "open";
+}
+const STATUS = {
+  kept: { color: "var(--good)", label: "Kept", icon: "\u25CF" },
+  dropped: { color: "var(--critical)", label: "Dropped or not kept", icon: "\u2715" },
+  open: { color: "var(--neutral)", label: "Undecided or waiting", icon: "\u25CB" },
+  measured: { color: "var(--series-1)", label: "Measured", icon: "\u25C6" }
+};
+function badge(kind, text) {
+  const st = STATUS[kind] || STATUS.open;
+  return h("span", { cls: "badge" }, [h("span", { cls: "dot", style: "background:" + st.color }), text || st.label]);
+}
+function stateBadge(state) {
+  const map = { running: ["var(--good)", "Running"], finished: ["var(--series-1)", "Finished"], stopped: ["var(--warning)", "Stopped"], idle: ["var(--neutral)", "Idle"], working: ["var(--good)", "Working"], waiting: ["var(--warning)", "Waiting"], parked: ["var(--neutral)", "Parked"], done: ["var(--series-1)", "Done"] };
+  const m = map[(state || "").toLowerCase()] || ["var(--neutral)", state || "Unknown"];
+  return h("span", { cls: "badge" }, [h("span", { cls: "dot", style: "background:" + m[0] }), m[1]]);
+}
+const tip = document.getElementById("tip");
+function showTip(ev, lines) {
+  tip.replaceChildren(...lines.map((l, i) => h("div", i === 0 ? { style: "font-weight:600;margin-bottom:3px" } : null, l)));
+  tip.style.display = "block";
+  const x = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(ev.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+// ---------- derived numbers ----------
+function ratingSeries(D) {
+  const rows = arr(D.history && D.history.rows);
+  const cals = [];
+  for (const r of rows) {
+    if ((r.kind || "") !== "calibration") continue;
+    const e = parseElo(r.elo); const d = parseDate(r.date);
+    if (e && e.ccrl && d) cals.push({ date: d, rating: e.ccrl, err: e.err, what: r.what, note: r.note, tc: r.tc });
+  }
+  for (const c of arr(D.calibrations)) {
+    const d = parseDate(c.date);
+    if (!c.rating || !d) continue;
+    // The same calibration logged in ELO-HISTORY.csv (its time may differ from the file's).
+    if (cals.some(x => Math.abs(x.rating - c.rating) < 2 && Math.abs((x.err || 0) - (c.error || 0)) < 2 && Math.abs(x.date - d) < 3 * 86400e3)) continue;
+    cals.push({ date: d, rating: c.rating, err: c.error, what: c.net ? "net " + c.net : "", note: c.file, tc: "" });
+  }
+  cals.sort((a, b) => a.date - b.date);
+  const gains = rows.filter(r => statusOf(r) === "kept" && (r.kind || "") !== "calibration")
+    .map(r => ({ r, d: parseDate(r.date), e: parseElo(r.elo) }))
+    .filter(x => x.d && x.e && x.e.v !== undefined && !isNaN(x.e.v))
+    .sort((a, b) => a.d - b.d);
+  const points = [];
+  cals.forEach((c, i) => {
+    points.push({ date: c.date, rating: c.rating, err: c.err, measured: true, label: "Calibration: " + (c.what || ""), extra: (c.tc ? c.tc + ", " : "") + (c.note || "") });
+    const next = cals[i + 1] ? cals[i + 1].date : null;
+    let cur = c.rating, varSum = (c.err || 0) ** 2;
+    for (const g of gains) {
+      if (g.d <= c.date || (next && g.d >= next)) continue;
+      cur += g.e.v; varSum += (g.e.err || 0) ** 2;
+      points.push({ date: g.d, rating: cur, err: Math.sqrt(varSum), measured: false, label: "Kept: " + (g.r.what || ""), extra: (g.e.v >= 0 ? "+" : "") + g.e.v + " Elo vs " + (g.r.baseline || "its baseline") });
+    }
+  });
+  return { cals, points };
+}
+
+// ---------- sections ----------
+function renderHeader(D) {
+  const gen = parseDate(D.generated);
+  fill("updated", "Data from " + (D.host || "this PC") + ", " + fmtDate(gen) + " (" + ago(gen) + "). The page reloads every 30 s.");
+  const g = D.git || {};
+  fill("gitline", g.branch ? ("Repo " + (g.repo || "") + " on " + g.branch + " at " + g.commit + ": " + (g.subject || "")) : "");
+  const stale = document.getElementById("stale");
+  const ageS = gen ? (Date.now() - gen) / 1000 : 1e9;
+  if (ageS > 3 * Math.max(30, D.interval || 30)) {
+    stale.className = "banner";
+    stale.replaceChildren(h("b", null, "The updater has not written new data for " + ago(gen).replace(" ago", "") + ". "), "Start it again with START_DASHBOARD.cmd; everything below is from " + fmtDate(gen) + ".");
+  } else stale.className = "banner hidden";
+}
+
+function renderBest(D) {
+  const b = D.bestNet;
+  if (!b) return fill("best", h("div", { cls: "empty" }, "No BEST_NET.txt found yet."));
+  fill("best", [
+    h("div", { cls: "big", style: "font-size:22px;word-break:break-all" }, b.name || "(unnamed)"),
+    b.from ? h("div", { cls: "sub" }, "From: " + b.from) : null,
+    h("div", { cls: "sub" }, "Made best " + fmtDate(parseDate(b.set)) + " (" + ago(parseDate(b.set)) + ")"),
+    b.note ? h("div", { cls: "muted" }, b.note) : null,
+    b.sha256 ? h("div", { cls: "muted mono" }, "SHA-256 " + b.sha256.slice(0, 16) + "...") : null,
+    b.exists === false ? h("div", { style: "color:var(--warning)" }, "\u26A0 The net file named in BEST_NET.txt is missing.") : null
+  ]);
+}
+
+function renderElo(D) {
+  const { cals, points } = ratingSeries(D);
+  if (!cals.length) return fill("elo", h("div", { cls: "empty" }, "No calibration logged yet."));
+  const last = points[points.length - 1];
+  const cal = cals[cals.length - 1];
+  const gained = Math.round(last.rating - cal.rating);
+  fill("elo", [
+    h("div", { cls: "big" }, [String(Math.round(last.rating)), h("small", null, " \u00B1" + Math.round(last.err || 0))]),
+    h("div", { cls: "sub" }, "Measured " + cal.rating + " \u00B1" + (cal.err || "?") + " on " + fmtDate(cal.date) + (cal.what ? " (" + cal.what + ")" : "") +
+      (gained ? ", plus " + (gained > 0 ? "+" : "") + gained + " from gains kept since." : ", with no gains kept since.")),
+    h("div", { cls: "muted" }, "Gains against Coach itself usually shrink against other engines, so treat anything above the measured number as an estimate until the next calibration.")
+  ]);
+}
+
+function runningMatches(D) { return arr(D.matches).filter(m => m.state === "running"); }
+function runningTunes(D) { return arr(D.tunes).filter(t => t.state === "running"); }
+function trainingNow(D) { const c = D.training && D.training.current; return c && c.state === "running" ? c : null; }
+
+function renderNow(D) {
+  const kids = [];
+  const rm = runningMatches(D), rt = runningTunes(D), tr = trainingNow(D);
+  if (!rm.length && !rt.length && !tr) kids.push(h("div", { cls: "big", style: "font-size:22px" }, "Nothing running"));
+  for (const m of rm) kids.push(h("div", null, [stateBadge("running"), " Match: " + m.kind + " (" + (m.tc || "?") + ")"]));
+  for (const t of rt) kids.push(h("div", null, [stateBadge("running"), " Search tune, round " + t.round + " of " + t.rounds]));
+  if (tr) kids.push(h("div", null, [stateBadge("running"), " Training " + tr.id]));
+  const procs = arr(D.processes);
+  kids.push(h("div", { cls: "muted", style: "margin-top:8px" }, procs.length ? "Programs: " + procs.map(p => p.name + " \u00D7" + p.count).join(", ") : "No fastchess, Coach, trainer or tuner programs running."));
+  fill("now", kids);
+}
+
+const LOOP = ["Generate data", "Train nets", "Net vs best", "Promote", "Search tune", "Tune check", "Calibrate"];
+function detectStage(D) {
+  if (runningMatches(D).some(m => m.kind === "calibration match")) return ["Calibrate", "a calibration match is running"];
+  if (runningMatches(D).some(m => m.kind === "tune check")) return ["Tune check", "a tune check match is running"];
+  if (runningTunes(D).length) return ["Search tune", "the SPSA tuner is playing games"];
+  if (runningMatches(D).some(m => /net vs (best|net)/.test(m.kind))) return ["Net vs best", "a new net is playing the best net"];
+  if (trainingNow(D)) return ["Train nets", "a net is training"];
+  return null;
+}
+function renderLoop(D) {
+  const st = D.ai && D.ai.status;
+  const det = detectStage(D);
+  let stage = det ? det[0] : (st && st.loop_stage) || "";
+  const box = fill("loop", []);
+  LOOP.forEach((s, i) => {
+    if (i) box.appendChild(h("span", { cls: "arrow" }, "\u2192"));
+    box.appendChild(h("span", { cls: "stage" + (s.toLowerCase() === stage.toLowerCase() ? " on" : "") }, s));
+  });
+  box.appendChild(h("span", { cls: "arrow" }, "\u21BA"));
+  const notes = [];
+  if (det) notes.push("Now: " + det[0] + ", because " + det[1] + " on the PC.");
+  else if (stage) notes.push("Now: " + stage + " (from the AI status file; nothing in the loop is running on the PC right now).");
+  if (st && st.loop_note) notes.push(st.loop_note);
+  const side = runningMatches(D).filter(m => /^option|^pack|release/.test(m.kind));
+  if (side.length) notes.push("Also running outside the loop: " + side.map(m => m.kind).join(", ") + ".");
+  notes.push("Planned: a self-play loop (Coach vs Coach games, scored, mixed into training data).");
+  fill("loopnote", notes.map(n => h("div", null, n)));
+}
+
+function llrBar(live) {
+  if (live.llr === undefined || live.llrLow === undefined) return null;
+  const lo = live.llrLow, hi = live.llrHigh;
+  const pct = Math.max(0, Math.min(100, (live.llr - lo) / (hi - lo) * 100));
+  return h("div", null, [
+    h("div", { cls: "llr", title: "SPRT LLR " + live.llr + " between " + lo + " (fail) and " + hi + " (pass)" }, [h("div", { cls: "zero" }), h("div", { cls: "mark", style: "left:" + pct + "%" })]),
+    h("div", { cls: "muted" }, "SPRT: LLR " + live.llr.toFixed(2) + " of " + hi + " to pass (" + lo + " fails)")
+  ]);
+}
+function matchCard(m) {
+  const L = m.live || {};
+  const total = m.totalGames || 0;
+  const pct = total && L.games ? Math.min(100, L.games / total * 100) : 0;
+  return h("div", { cls: "match" }, [
+    h("div", { style: "display:flex;justify-content:space-between;gap:8px;align-items:baseline" }, [h("h3", null, m.kind), stateBadge(m.state)]),
+    h("div", { cls: "sub", style: "word-break:break-word" }, L.players || m.id),
+    h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })),
+    h("div", { cls: "stats" }, [
+      h("span", null, [h("b", null, String(L.games || 0)), total ? " of " + total + " games" : " games"]),
+      L.score !== undefined ? h("span", null, ["Score ", h("b", null, L.score.toFixed(1) + "%")]) : null,
+      L.elo !== undefined ? h("span", null, ["Elo ", h("b", null, (+L.elo > 0 ? "+" : "") + L.elo), " \u00B1" + L.eloError]) : null,
+      L.wins !== undefined ? h("span", null, "W " + L.wins + "  L " + L.losses + "  D " + L.draws) : null,
+      L.los !== undefined ? h("span", null, "LOS " + L.los.toFixed(1) + "%") : null
+    ]),
+    llrBar(L),
+    h("div", { cls: "muted" }, (m.tc || "") + (m.sprt ? ", SPRT " + m.sprt : "") + " \u00B7 last write " + ago(parseDate(m.updated))),
+    m.verdict ? h("div", { cls: "muted" }, m.verdict) : null
+  ]);
+}
+function renderLive(D) {
+  const rm = runningMatches(D);
+  if (rm.length) return fill("live", rm.map(matchCard));
+  const recent = arr(D.matches).filter(m => m.state !== "finished").slice(0, 3);
+  const kids = [h("div", { cls: "empty" }, "No match is running right now.")];
+  for (const m of recent) kids.push(matchCard(m));
+  fill("live", kids);
+}
+
+function renderTune(D) {
+  const tunes = arr(D.tunes);
+  if (!tunes.length) return fill("tune", h("div", { cls: "empty" }, "No search tune found in coach4\\pack\\search-tune."));
+  const t = tunes[0];
+  const pct = t.rounds ? Math.min(100, t.round / t.rounds * 100) : 0;
+  const n = t.plusWins + t.plusLosses + t.draws;
+  const changed = arr(t.settings).filter(s => s.now !== s.start);
+  const kids = [
+    h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, t.run + (t.net ? " (net " + t.net + ")" : "")), stateBadge(t.state)]),
+    h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })),
+    h("div", { cls: "stats" }, [
+      h("span", null, ["Round ", h("b", null, String(t.round)), " of " + t.rounds]),
+      h("span", null, [h("b", null, (t.gamesPlayed || n).toLocaleString("en-US")), " of " + (t.totalGames || 0).toLocaleString("en-US") + " games at " + (t.tc || "?")]),
+      h("span", null, changed.length + " of " + arr(t.settings).length + " settings moved")
+    ]),
+    t.faults ? h("div", { cls: "muted" }, t.faults) : null,
+    h("div", { cls: "muted" }, "Last write " + ago(parseDate(t.updated)) + ". A finished tune still needs RUN_TUNE_CHECK_10s and 60s before it counts.")
+  ];
+  if (arr(t.settings).length) {
+    const tb = h("table", null, [h("tr", null, [h("th", null, "Setting"), h("th", null, "Start"), h("th", null, "Now"), h("th", null, "Change")])]);
+    for (const s of arr(t.settings)) {
+      const d = s.now - s.start;
+      tb.appendChild(h("tr", null, [h("td", { cls: "mono" }, s.name), h("td", null, String(s.start)), h("td", null, String(s.now)), h("td", { style: d ? "color:var(--text-primary)" : "color:var(--text-muted)" }, d ? (d > 0 ? "+" : "") + d : "0")]));
+    }
+    kids.push(h("details", { style: "margin-top:8px" }, [h("summary", null, "Settings now (start vs now)"), tb]));
+  }
+  if (tunes.length > 1) kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Older runs: " + tunes.slice(1).map(x => x.run + " (" + x.state + ", round " + x.round + " of " + x.rounds + ")").join("; ")));
+  fill("tune", kids);
+}
+
+function renderTrain(D) {
+  const T = D.training || {};
+  const kids = [];
+  const c = T.current;
+  if (c) {
+    const pct = c.superbatches ? Math.min(100, c.superbatch / c.superbatches * 100) : 0;
+    kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, c.id), stateBadge(c.state)]));
+    kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
+    kids.push(h("div", { cls: "sub" }, "Superbatch " + (c.superbatch || "?") + (c.superbatches ? " of " + c.superbatches : "") + " \u00B7 last write " + ago(parseDate(c.updated))));
+  } else kids.push(h("div", { cls: "empty" }, "No training log yet."));
+  const q = arr(T.queue);
+  if (q.length) kids.push(h("div", { cls: "sub", style: "margin-top:8px" }, "Queue: " + q.map(x => x.id + " (" + x.width + " wide, " + x.superbatches + " sb)").join(", ")));
+  const res = arr(T.results).filter(l => l && l.trim());
+  if (res.length) kids.push(h("details", { style: "margin-top:8px" }, [h("summary", null, "OVERNIGHT-RESULTS.txt (last lines)"), h("pre", { cls: "mono" }, res.join("\n"))]));
+  fill("train", kids);
+}
+
+function renderAis(D) {
+  const st = D.ai && D.ai.status;
+  const list = st ? arr(st.ais) : [];
+  if (!list.length) fill("ais", h("div", { cls: "empty" }, "No ai-status.json found."));
+  else fill("ais", list.map(a => h("div", { cls: "ai" }, [
+    h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, a.name), stateBadge(a.state)]),
+    h("p", null, a.doing || ""),
+    a.branch ? h("p", { cls: "muted mono" }, a.branch) : null,
+    a.next ? h("p", { cls: "muted" }, "Next: " + a.next) : null
+  ])));
+  const parts = [];
+  if (st && st.updated) parts.push("Written " + fmtDate(parseDate(st.updated)) + " (" + ago(parseDate(st.updated)) + ")" + (st.updated_by ? " by " + st.updated_by : ""));
+  if (D.ai && D.ai.from) parts.push("read from " + D.ai.from + ", " + ago(parseDate(D.ai.fetched)));
+  fill("aisource", parts.join(", ") + ".");
+  const steps = st ? arr(st.next_steps) : [];
+  fill("steps", steps.length ? steps.map(s => h("li", null, s)) : h("li", { cls: "empty" }, "None listed."));
+}
+
+// ---------- charts (SVG, one axis each) ----------
+function timeDomain(D) {
+  const ds = arr(D.history && D.history.rows).map(r => parseDate(r.date)).filter(Boolean);
+  ds.push(new Date());
+  let lo = Math.min(...ds), hi = Math.max(...ds);
+  const pad = Math.max(3600e3, (hi - lo) * 0.04);
+  return [lo - pad, hi + pad];
+}
+function axisTimes(lo, hi, n) {
+  const out = []; const step = (hi - lo) / n;
+  for (let i = 0; i <= n; i++) out.push(new Date(lo + step * i));
+  return out;
+}
+function niceTicks(lo, hi, n) {
+  const span = hi - lo || 1; const raw = span / n;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map(k => k * mag).find(s => s >= raw) || mag * 10;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+const NS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs || {}) el.setAttribute(k, attrs[k]);
+  for (const c of [].concat(kids || [])) el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  return el;
+}
+function frame(id, H, yLo, yHi, xLo, xHi, yLabel) {
+  const wrap = document.getElementById(id);
+  const W = Math.max(320, wrap.clientWidth);
+  const m = { l: 56, r: 18, t: 10, b: 26 };
+  const svg = s("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img" });
+  const X = t => m.l + (t - xLo) / (xHi - xLo) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - (v - yLo) / (yHi - yLo)) * (H - m.t - m.b);
+  for (const v of niceTicks(yLo, yHi, 4)) {
+    svg.appendChild(s("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "#2a2a2a", "stroke-width": 1 }));
+    svg.appendChild(s("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, String(v)));
+  }
+  for (const t of axisTimes(xLo, xHi, Math.max(2, Math.floor((W - 80) / 150)))) {
+    svg.appendChild(s("text", { x: X(+t), y: H - 6, "text-anchor": "middle" }, fmtDate(t)));
+  }
+  svg.appendChild(s("text", { x: 12, y: (H - m.b + m.t) / 2, transform: "rotate(-90 12 " + ((H - m.b + m.t) / 2) + ")", "text-anchor": "middle" }, yLabel));
+  wrap.replaceChildren(svg);
+  return { svg, X, Y, W, m, H };
+}
+function hoverDot(svg, x, y, r, lines) {
+  const hit = s("circle", { cx: x, cy: y, r: Math.max(r + 6, 10), fill: "transparent", style: "cursor:default" });
+  hit.addEventListener("mousemove", ev => showTip(ev, lines));
+  hit.addEventListener("mouseleave", hideTip);
+  hit.appendChild(s("title", {}, lines.join(" \u2014 ")));
+  svg.appendChild(hit);
+}
+function renderCharts(D) {
+  const [xLo, xHi] = timeDomain(D);
+  // Chart 1: estimated rating (one series).
+  const { points } = ratingSeries(D);
+  fill("legend1", [h("span", null, [h("b", { style: "color:var(--text-primary)" }, "Rating (CCRL Blitz)"), ": "]),
+    h("span", null, [h("span", { style: "color:var(--series-1)" }, "\u25CF"), " measured by calibration"]),
+    h("span", null, [h("span", { style: "color:var(--series-1)" }, "\u25CB"), " estimate: measured + gains kept since"])]);
+  if (!points.length) fill("chart1", h("div", { cls: "empty" }, "The rating line starts with the first calibration."));
+  else {
+    const vals = points.flatMap(p => [p.rating - (p.err || 0), p.rating + (p.err || 0)]);
+    const lo = Math.floor((Math.min(...vals) - 10) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 10) / 10) * 10;
+    const f = frame("chart1", 210, lo, hi, xLo, xHi, "CCRL Elo");
+    // Error band, then a step line.
+    let band = "", bandBack = "";
+    points.forEach((p, i) => {
+      const x = f.X(+p.date), nx = i + 1 < points.length ? f.X(+points[i + 1].date) : f.X(Date.now());
+      band += (i ? "L" : "M") + x + "," + f.Y(p.rating + (p.err || 0)) + "L" + nx + "," + f.Y(p.rating + (p.err || 0));
+      bandBack = "L" + nx + "," + f.Y(p.rating - (p.err || 0)) + "L" + x + "," + f.Y(p.rating - (p.err || 0)) + bandBack;
+    });
+    f.svg.appendChild(s("path", { d: band + bandBack + "Z", fill: "#338ced", "fill-opacity": 0.12, stroke: "none" }));
+    let d = "";
+    points.forEach((p, i) => { const x = f.X(+p.date), y = f.Y(p.rating); d += i ? "H" + x + "V" + y : "M" + x + "," + y; });
+    d += "H" + f.X(Date.now());
+    f.svg.appendChild(s("path", { d, fill: "none", stroke: "var(--series-1)", "stroke-width": 2 }));
+    for (const p of points) {
+      const x = f.X(+p.date), y = f.Y(p.rating);
+      f.svg.appendChild(s("circle", { cx: x, cy: y, r: 5, fill: p.measured ? "var(--series-1)" : "var(--surface-1)", stroke: "var(--series-1)", "stroke-width": 2 }));
+      hoverDot(f.svg, x, y, 5, [Math.round(p.rating) + " \u00B1" + Math.round(p.err || 0) + (p.measured ? " (measured)" : " (estimate)"), fmtDate(p.date), p.label, p.extra || ""]);
+    }
+    const lastP = points[points.length - 1];
+    f.svg.appendChild(s("text", { x: f.X(Date.now()) - 4, y: f.Y(lastP.rating) - 8, "text-anchor": "end", style: "fill:var(--text-primary);font-weight:600" }, String(Math.round(lastP.rating))));
+  }
+  // Chart 2: every test with an Elo figure, against its own baseline.
+  const tests = arr(D.history && D.history.rows).filter(r => r.kind !== "calibration")
+    .map(r => ({ r, d: parseDate(r.date), e: parseElo(r.elo), st: statusOf(r) }))
+    .filter(x => x.d && x.e && x.e.v !== undefined && !isNaN(x.e.v));
+  fill("legend2", [h("span", null, [h("b", { style: "color:var(--text-primary)" }, "Each test's Elo against its own baseline"), ": "]),
+    ...["kept", "dropped", "open"].map(k => h("span", null, [h("span", { style: "color:" + STATUS[k].color }, STATUS[k].icon), " " + STATUS[k].label]))]);
+  if (!tests.length) return fill("chart2", h("div", { cls: "empty" }, "No test with an Elo figure yet."));
+  const vals = tests.flatMap(t => [t.e.v - (t.e.err || 0), t.e.v + (t.e.err || 0)]).concat([0]);
+  const lo = Math.min(...vals) - 5, hi = Math.max(...vals) + 5;
+  const f = frame("chart2", 190, lo, hi, xLo, xHi, "Elo");
+  f.svg.appendChild(s("line", { x1: f.m.l, x2: f.W - f.m.r, y1: f.Y(0), y2: f.Y(0), stroke: "#555", "stroke-width": 1 }));
+  for (const t of tests) {
+    const x = f.X(+t.d), y = f.Y(t.e.v), col = STATUS[t.st].color;
+    if (t.e.err) f.svg.appendChild(s("line", { x1: x, x2: x, y1: f.Y(t.e.v - t.e.err), y2: f.Y(t.e.v + t.e.err), stroke: col, "stroke-width": 1.5, "stroke-opacity": 0.7 }));
+    if (t.st === "dropped") {
+      f.svg.appendChild(s("path", { d: `M${x - 5},${y - 5}L${x + 5},${y + 5}M${x - 5},${y + 5}L${x + 5},${y - 5}`, stroke: col, "stroke-width": 2.5 }));
+    } else {
+      f.svg.appendChild(s("circle", { cx: x, cy: y, r: 5, fill: t.st === "kept" ? col : "var(--surface-1)", stroke: col, "stroke-width": 2 }));
+    }
+    hoverDot(f.svg, x, y, 5, [(t.e.v > 0 ? "+" : "") + t.e.v + (t.e.err ? " \u00B1" + t.e.err : "") + " Elo \u00B7 " + STATUS[t.st].label, t.r.what || "", "vs " + (t.r.baseline || "?") + (t.r.tc ? " at " + t.r.tc : ""), fmtDate(t.d) + (t.r.games ? ", " + t.r.games + " games" : "")]);
+  }
+}
+
+// ---------- tables ----------
+function renderHistory(D) {
+  const rows = arr(D.history && D.history.rows).slice().sort((a, b) => (parseDate(b.date) || 0) - (parseDate(a.date) || 0));
+  fill("histsource", D.history && D.history.source ? "From " + D.history.source + " (" + rows.length + " entries)" : "");
+  const tb = fill("hist", h("tr", null, ["Date", "Kind", "What", "Against", "TC", "Games", "Score", "Elo", "Status", "Note"].map(t => h("th", null, t))));
+  for (const r of rows) {
+    tb.appendChild(h("tr", null, [
+      h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(r.date))), h("td", null, r.kind), h("td", null, r.what), h("td", null, r.baseline),
+      h("td", null, r.tc), h("td", null, r.games), h("td", null, r.score), h("td", { style: "white-space:nowrap" }, r.elo),
+      h("td", null, badge(statusOf(r), r.status || "")), h("td", { cls: "muted" }, [r.verdict, r.note ? " \u00B7 " + r.note : ""].filter(Boolean).join(""))
+    ]));
+  }
+}
+function renderRecent(D) {
+  const ms = arr(D.matches);
+  const tb = fill("recent", h("tr", null, ["Updated", "Match", "Kind", "State", "Games", "Score", "Elo", "Result"].map(t => h("th", null, t))));
+  if (!ms.length) { tb.appendChild(h("tr", null, h("td", { colspan: 8, cls: "empty" }, "No match folders found yet."))); return; }
+  for (const m of ms) {
+    const L = m.live || {};
+    tb.appendChild(h("tr", null, [
+      h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(m.updated))), h("td", { cls: "mono" }, m.id), h("td", null, m.kind), h("td", null, stateBadge(m.state)),
+      h("td", null, L.games !== undefined ? L.games + (m.totalGames ? " / " + m.totalGames : "") : ""), h("td", null, L.score !== undefined ? L.score.toFixed(1) + "%" : ""),
+      h("td", { style: "white-space:nowrap" }, L.elo !== undefined ? L.elo + " \u00B1" + L.eloError : ""), h("td", { cls: "muted" }, m.verdict || "")
+    ]));
+  }
+}
+function renderNotes(D) {
+  const errs = arr(D.errors);
+  document.getElementById("notesbox").style.display = errs.length ? "" : "none";
+  fill("notes", errs.map(e => h("div", null, e)));
+}
+
+function renderAll() {
+  const D = window.COACH_DASH;
+  if (!D) {
+    fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
+    return;
+  }
+  const parts = [renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
+}
+
+// ---------- reload data.js every 30 s (works from a file, no server) ----------
+function loadData() {
+  const old = document.getElementById("datajs");
+  const sc = document.createElement("script");
+  sc.src = "data.js?t=" + Date.now();
+  sc.onload = () => { if (old) old.remove(); sc.id = "datajs"; renderAll(); };
+  sc.onerror = () => { sc.remove(); renderAll(); };
+  document.body.appendChild(sc);
+}
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderAll, 200); });
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>

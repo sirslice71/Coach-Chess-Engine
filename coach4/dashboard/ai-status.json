@@ -1,0 +1,45 @@
+{
+  "updated": "2026-12-20T02:00:00Z",
+  "updated_by": "Claude (dashboard task)",
+  "loop_stage": "Search tune",
+  "loop_note": "SPSA re-tune of 17 search settings on the q1536 net is finishing tonight; the tune check comes next.",
+  "ais": [
+    {
+      "name": "Claude",
+      "doing": "Coach 4.0 NNUE task: pushed the tune check fixes (1,500-game rule, net pinned to the tune's) and the Elo history log. Also built this dashboard.",
+      "branch": "coach4/nnue, coach4/search-tune, coach4/dashboard",
+      "state": "working",
+      "next": "Help read the tune check results, then the clock-lead pack."
+    },
+    {
+      "name": "Codex",
+      "doing": "Finished the self-play data generator (Coach vs Coach games, scored by Stockfish 17.1, written as Bullet text data). Commit e1cd67b, CI green on Windows and Linux; not yet run on Sir's PC.",
+      "branch": "codex/coach4-datagen",
+      "state": "working",
+      "next": "A timed run mode and a speed bench (positions per hour) on the same branch."
+    },
+    {
+      "name": "Muse",
+      "doing": "Report 35: checking that the report 34 fixes on the search-tune branch are right.",
+      "branch": "coach4/search-tune",
+      "state": "working",
+      "next": ""
+    },
+    {
+      "name": "Gemini",
+      "doing": "sprt_plan v0.2: fixing the SPRT planning tool.",
+      "branch": "coach-tools (outside the repo)",
+      "state": "working",
+      "next": ""
+    }
+  ],
+  "next_steps": [
+    "When the search tune finishes: run RUN_TUNE_CHECK_10s, then RUN_TUNE_CHECK_60s. Merge only after a pass and Sir's OK.",
+    "Then the clock-lead pack: RUN_CLOCKLEAD_PACK_10s, then 60s. Merge only after a pass and Sir's OK.",
+    "Then look into why Coach 4.0 uses less of its clock than 3.0 (plan first).",
+    "Lucas test suite after the tune check.",
+    "Plan the self-play loop (Coach vs Coach, Stockfish scores, mixed training data, net vs best, promote); plan to Sir first.",
+    "First real run of Codex's self-play data generator on the PC (its own worktree, G:\\coach4-datagen), when no match or tune is running.",
+    "Suggested: calibrate the current best net (q1536) so the rating above is measured, not estimated."
+  ]
+}
