@@ -182,7 +182,7 @@ On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
    within 2 cp of the rounded net, and the output-layer gap about half the
    first net's.
 4. Drag `checkpoints\coach4-768x512-q128-40\quantised.bin` onto
-   `coach4\pack\RUN_NET_VS_BEST_10s.cmd`. The first time it asks for the
+   `coach4\pack\RUN_NET_VS_BEST_8s.cmd`. The first time it asks for the
    best net: give `checkpoints\coach4-768x256-40\quantised.bin`.
 
 ### Overnight queue
@@ -191,7 +191,7 @@ On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
 `trainer\windows\queue.txt` with no questions: for each net it trains,
 checks that Coach is within 2 cp of the rounded net and that `raw.bin`
 matches bullet's float score, then plays the net against the best net so far
-at 10+0.1 with the SPRT. Only a net that passes the SPRT becomes the best,
+at 8+0.1 with the SPRT, at most 4,000 games. Only a net that passes the SPRT becomes the best,
 so later nets face it; one that reaches the game limit undecided changes
 nothing. Results go to `trainer\windows\OVERNIGHT-RESULTS.txt` (one row per
 net: training minutes, check, rounding gap, games, score, Elo, games lost on
@@ -238,11 +238,12 @@ Add the new file's name and SHA-256 to the release credits.
 
 ### Net against net
 
-`RUN_NET_VS_BEST_10s.cmd` and `RUN_NET_VS_BEST_60s.cmd` play a new net
+`RUN_NET_VS_BEST_8s.cmd` (the usual one), `RUN_NET_VS_BEST_10s.cmd` and
+`RUN_NET_VS_BEST_60s.cmd` play a new net
 against the best net so far, both inside the same Coach engine, with the
 3.x pack rules (fastchess, 8moves_v3, Hash 16, 18 games at once). An SPRT
 (elo0 0, elo1 10, 5% error each way) stops the match as soon as it
-decides, at most 3,000 games at 10+0.1 (1,500 at 60+0.6). The best net is kept in `pack\nets\` and
+decides, at most 4,000 games at 8+0.1 or 10+0.1 (1,500 at 60+0.6). The best net is kept in `pack\nets\` and
 named in `pack\BEST_NET.txt`; after a pass against the best net the script
 offers to make the new net the best.
 

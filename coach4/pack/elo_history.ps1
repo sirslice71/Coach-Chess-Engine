@@ -215,10 +215,13 @@ function Read-Match([string]$folder) {
         $elo = [string]::Format([Globalization.CultureInfo]::InvariantCulture, "{0}{1:0.0} +/- {2}", $(if ($e -ge 0) { "+" } else { "" }), $e, $Matches[2])
     }
     $kind = Get-Kind $rowId $folder
+    $note = ""
+    $flag = $s | Where-Object { $_ -match '^TIME FORFEIT FLAG: Coach lost (\d+)' } | Select-Object -First 1
+    if ($flag -and $flag -match '^TIME FORFEIT FLAG: Coach lost (\d+)') { $note = "flagged: Coach lost $($Matches[1]) game(s) on time" }
     return [pscustomobject]@{
         Id = $rowId; Date = (Get-Item $sum).LastWriteTime.ToString("yyyy-MM-dd HH:mm"); Kind = $kind
         What = $what; Baseline = $base; TC = $tcText; Games = $g; Score = $score; Elo = $elo
-        Verdict = $s[3]; Status = (Get-Status $s[3] $kind $g); Note = ""
+        Verdict = $s[3]; Status = (Get-Status $s[3] $kind $g); Note = $note
     }
 }
 
