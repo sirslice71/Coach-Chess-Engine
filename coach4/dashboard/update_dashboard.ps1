@@ -28,6 +28,8 @@ What it reads (under -Repo, the folder you run Coach's packs from):
 Run (normally from START_DASHBOARD.cmd):
   powershell -NoProfile -ExecutionPolicy Bypass -File update_dashboard.ps1 -Repo G:\coach4
 Options: -Interval 30 (seconds between updates)  -Once (one update, then stop)
+         -StopOthers (first stop any other dashboard updater, e.g. an old one
+         still running; START_DASHBOARD.cmd does this)
          -FetchMinutes 5 (how often to fetch ai-status.json; 0 = never)
          -StatusBranch coach4/dashboard  -Out <folder for data.js>
 #>
@@ -38,7 +40,8 @@ param(
     [int]$FetchMinutes = 5,
     [string]$StatusBranch = "coach4/dashboard",
     [string]$Out = "",
-    [switch]$Timing
+    [switch]$Timing,
+    [switch]$StopOthers
 )
 
 $ErrorActionPreference = "Stop"
@@ -488,11 +491,29 @@ function Get-AiStatus {
     return $script:aiCache
 }
 
+# ---------- Only one updater ----------
+function Stop-OtherUpdaters {
+    # Stops other PowerShell processes running this script (an old updater
+    # left open). Nothing else is touched.
+    $stopped = 0
+    try {
+        $procs = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+            $_.ProcessId -ne $PID -and $_.Name -match '^(powershell|pwsh)(\.exe)?$' -and $_.CommandLine -like '*update_dashboard.ps1*'
+        })
+        foreach ($p in $procs) {
+            try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop; $stopped++ } catch { }
+        }
+    } catch { }
+    if ($stopped) { Write-Host "Stopped $stopped other dashboard updater(s)." -ForegroundColor Yellow; Start-Sleep -Seconds 1 }
+}
+
+$startedAt = Iso (Get-Date)
+
 # ---------- One update ----------
 function Update-Once {
     $script:errors = @()
     $start = Get-Date
-    $data = [ordered]@{ generated = (Iso (Get-Date)); interval = $Interval; repo = $Repo; host = [Environment]::MachineName }
+    $data = [ordered]@{ generated = (Iso (Get-Date)); interval = $Interval; repo = $Repo; host = [Environment]::MachineName; updaterPid = $PID; updaterStarted = $startedAt }
     # The page reloads itself when dashboard.html changes (after a pull).
     $page = P $here "dashboard.html"
     if (Test-Path -LiteralPath $page) { $data.pageStamp = (Get-Item -LiteralPath $page).LastWriteTimeUtc.Ticks.ToString() }
@@ -519,6 +540,8 @@ function Update-Once {
     return $data
 }
 
+if ($StopOthers) { Stop-OtherUpdaters }
+
 if ($Once) {
     $d = Update-Once
     Write-Host "Wrote $(P $Out 'data.js')"
@@ -528,7 +551,10 @@ if ($Once) {
 
 # One updater at a time (a second START_DASHBOARD.cmd only opens the page).
 $mutex = New-Object Threading.Mutex($false, "CoachDashboardUpdater")
-if (-not $mutex.WaitOne(0)) {
+$haveLock = $false
+# A stopped updater leaves the lock "abandoned": that still means it is ours now.
+try { $haveLock = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $haveLock = $true }
+if (-not $haveLock) {
     Write-Host "A Coach dashboard updater is already running; this one stops." -ForegroundColor Yellow
     return
 }

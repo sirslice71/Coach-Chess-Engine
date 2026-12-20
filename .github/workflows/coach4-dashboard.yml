@@ -83,6 +83,27 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out-nolog"
           ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim-nolog" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out-nolog"
           node -e 'global.window = {}; require(process.argv[1]); const D = window.COACH_DASH; if (!(D.history.rows.length >= 13 && /dashboard/.test(D.history.source))) { console.error("FAIL: " + D.history.source); process.exit(1); } console.log("seed fallback ok")' "$RUNNER_TEMP/out-nolog/data.js"
+      - name: A new start stops an old updater and takes over (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 2
+        run: |
+          $exe = '${{ matrix.shell }}'
+          $outLoop = Join-Path $env:RUNNER_TEMP "out-loop"
+          New-Item -ItemType Directory -Force $outLoop | Out-Null
+          $loopArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'coach4/dashboard/update_dashboard.ps1', '-Repo', (Join-Path $env:RUNNER_TEMP "sim"), '-FetchMinutes', '0', '-Out', $outLoop)
+          $old = Start-Process -FilePath $exe -ArgumentList $loopArgs -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 10
+          if ($old.HasExited) { throw "the loop updater did not keep running" }
+          & $exe -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo (Join-Path $env:RUNNER_TEMP "sim") -Once -FetchMinutes 0 -Out $outLoop -StopOthers
+          Start-Sleep -Seconds 2
+          if (-not $old.HasExited) { Stop-Process -Id $old.Id -Force; throw "the old updater was not stopped" }
+          $new = Start-Process -FilePath $exe -ArgumentList $loopArgs -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 10
+          $alive = -not $new.HasExited
+          if ($alive) { Stop-Process -Id $new.Id -Force }
+          if (-not $alive) { throw "a new updater could not take over after the old one was stopped" }
+          Write-Host "The old updater was stopped and a new one took over."
       - name: The page renders with that data
         shell: bash
         run: |

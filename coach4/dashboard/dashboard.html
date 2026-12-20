@@ -287,7 +287,8 @@ function ratingSeries(D) {
 // ---------- sections ----------
 function renderHeader(D) {
   const gen = parseDate(D.generated);
-  fill("updated", "Data from " + (D.host || "this PC") + ", " + fmtDate(gen) + " (" + ago(gen) + "). The page reloads every 30 s.");
+  fill("updated", "Data from " + (D.host || "this PC") + ", " + fmtDate(gen) + " (" + ago(gen) + "). The page reloads every 30 s." +
+    (D.updaterPid ? " Updater " + D.updaterPid + ", started " + fmtDate(parseDate(D.updaterStarted)) + "." : " Updater: an old version (restart it with START_DASHBOARD.cmd)."));
   const g = D.git || {};
   fill("gitline", g.branch ? ("Repo " + (g.repo || "") + " on " + g.branch + " at " + g.commit + ": " + (g.subject || "")) : "");
   const stale = document.getElementById("stale");
