@@ -242,7 +242,7 @@ Add the new file's name and SHA-256 to the release credits.
 against the best net so far, both inside the same Coach engine, with the
 3.x pack rules (fastchess, 8moves_v3, Hash 16, 18 games at once). An SPRT
 (elo0 0, elo1 10, 5% error each way) stops the match as soon as it
-decides, at most 1,500 games. The best net is kept in `pack\nets\` and
+decides, at most 3,000 games at 10+0.1 (1,500 at 60+0.6). The best net is kept in `pack\nets\` and
 named in `pack\BEST_NET.txt`; after a pass against the best net the script
 offers to make the new net the best.
 

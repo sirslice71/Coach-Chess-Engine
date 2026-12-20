@@ -9,16 +9,17 @@ first net, for example checkpoints\coach4-768x256-40\quantised.bin) and keeps
 a copy. When the new net passes, it offers to make it the new best.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
-18 games at once, at most 750 opening pairs (1,500 games), with an SPRT of
-elo0=0 elo1=10 (normalized Elo, 5% error each way) that stops as soon as it
-decides. Without a decision at the cap the result is UNDECIDED, which is not
+18 games at once, with an SPRT of elo0=0 elo1=10 (normalized Elo, 5% error
+each way) that stops as soon as it decides. At most 1,500 opening pairs
+(3,000 games) at fast time controls such as 10+0.1, 750 pairs (1,500 games)
+at 60+0.6 and slower; -Pairs sets it by hand. Without a decision at the cap the result is UNDECIDED, which is not
 a pass. With -NoSprt, the 3.x rule applies: over 50% pass, 48 to 50% near
 miss, under 48% reject.
 
 Run: drag the new net's quantised.bin onto RUN_NET_VS_BEST_10s.cmd (10+0.1)
 or RUN_NET_VS_BEST_60s.cmd (60+0.6), or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_net_vs_net.ps1 -New C:\path\quantised.bin -TC 10+0.1
-Options: -Old <net>  -Concurrency 18  -Pairs 750  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
+Options: -Old <net>  -Concurrency 18  -Pairs 1500  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
          -NoSprt  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
 #>
 param(
@@ -26,7 +27,7 @@ param(
     [string]$Old = "",
     [string]$TC = "10+0.1",
     [int]$Concurrency = 18,
-    [int]$Pairs = 750,
+    [int]$Pairs = 0,
     [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [switch]$NoSprt,
     [string]$FastChess = "",
@@ -37,6 +38,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# Game cap (Sir, Dec 19): 3,000 games at fast time controls (base under 30 s),
+# 1,500 at 60+0.6 and slower, unless -Pairs is given.
+if ($Pairs -le 0) {
+    $baseSeconds = 0.0
+    $null = [double]::TryParse(($TC -split '\+')[0], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$baseSeconds)
+    $Pairs = if ($baseSeconds -gt 0 -and $baseSeconds -lt 30) { 1500 } else { 750 }
+}
 $repo = (Resolve-Path (Join-Path $here "..\..")).Path
 $build = Join-Path $here "build"
 $nets = Join-Path $here "nets"

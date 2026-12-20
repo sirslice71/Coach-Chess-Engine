@@ -57,7 +57,7 @@ foreach ($line in Get-Content (Join-Path $windows "settings.cmd")) {
     if ($line -match '^\s*set\s+"([A-Z0-9_]+)=(.*)"\s*$') { $settings[$Matches[1]] = $Matches[2] }
 }
 $config = @{
-    tc = "10+0.1"; concurrency = "18"; max_pairs = "500"
+    tc = "10+0.1"; concurrency = "18"; max_pairs = "1500"
     sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05"; stop_new_after = ""; threads = $settings["THREADS"]
     train_beside_match = "no"
 }

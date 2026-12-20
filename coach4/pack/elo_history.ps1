@@ -183,11 +183,15 @@ function Get-Kind([string]$id, [string]$folder) {
     return "pack"
 }
 
-function Get-Status([string]$verdict, [string]$kind) {
+function Get-Status([string]$verdict, [string]$kind, [string]$games = "") {
     if ($kind -eq "calibration match") { return "calibration match" }
     if ($verdict -match '^PASS') { return "passed (not yet kept)" }
     if ($verdict -match '^REJECT') { return "dropped" }
-    if ($verdict -match '^UNDECIDED') { return "undecided" }
+    if ($verdict -match '^UNDECIDED') {
+        # The cap reached with no SPRT decision: not a pass, not a reject.
+        if ($games -match '^\d+$') { return "undecided at the cap (" + ([int]$games).ToString("N0", [Globalization.CultureInfo]::InvariantCulture) + " games)" }
+        return "undecided at the cap"
+    }
     if ($verdict -match '^NEAR MISS') { return "near miss" }
     return ""
 }
@@ -214,7 +218,7 @@ function Read-Match([string]$folder) {
     return [pscustomobject]@{
         Id = $rowId; Date = (Get-Item $sum).LastWriteTime.ToString("yyyy-MM-dd HH:mm"); Kind = $kind
         What = $what; Baseline = $base; TC = $tcText; Games = $g; Score = $score; Elo = $elo
-        Verdict = $s[3]; Status = (Get-Status $s[3] $kind); Note = ""
+        Verdict = $s[3]; Status = (Get-Status $s[3] $kind $g); Note = ""
     }
 }
 
