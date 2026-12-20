@@ -282,7 +282,7 @@ def main():
     assert not (OUT/"ACTIVE_RUN.txt").exists()
     run([sys.executable,"coach4/datagen/test_check_run.py"],timeout=180)
     # Public 64-row fixture only; every quiet entry, never Sir's full source.
-    import shutil
+    import shutil,tempfile
     suffix=".exe" if sys.platform=="win32" else ""
     decoder=(ROOT/"coach4/datagen/scale-audit/target/release"/("coach-datagen-scale-audit"+suffix)).resolve()
     decoded=run([str(decoder),str(OUT/"january-prefix.bin")],capture_output=True,text=True)
@@ -310,11 +310,12 @@ def main():
             else:assert int(row[key])==value
     # Run the ACTUAL copied package from a foreign cwd; no repo-relative helper
     # or decoder/Cargo fallback can be required.
-    package=OUT/"detached-audit-tools";package.mkdir()
+    detached_temp=tempfile.TemporaryDirectory(prefix="coach audit detached ")
+    package=Path(detached_temp.name)/"tools";package.mkdir()
     shutil.copy2(exe,package/exe.name);shutil.copy2(decoder,package/decoder.name)
     for name in ("leela_scale_audit.py","scale_statistics.py"):
         shutil.copy2(ROOT/"coach4/datagen"/name,package/name)
-    foreign=OUT/"foreign-cwd";foreign.mkdir()
+    foreign=Path(detached_temp.name)/"foreign-cwd";foreign.mkdir()
     detached=OUT/"detached-audit-result"
     run([str(package/exe.name),"--leela-scale-audit",str(OUT/"january-prefix.bin"),
         "--positions","2","--stockfish",str(teacher),"--audit-workers","1",
