@@ -37,7 +37,8 @@ param(
     [switch]$Once,
     [int]$FetchMinutes = 5,
     [string]$StatusBranch = "coach4/dashboard",
-    [string]$Out = ""
+    [string]$Out = "",
+    [switch]$Timing
 )
 
 $ErrorActionPreference = "Stop"
@@ -457,15 +458,19 @@ function Get-AiStatus {
 function Update-Once {
     $script:errors = @()
     $data = [ordered]@{ generated = (Iso (Get-Date)); interval = $Interval; repo = $Repo; host = [Environment]::MachineName }
-    try { $data.bestNet = Get-BestNet } catch { Note-Error "best net" $_ }
-    try { $data.history = Get-History } catch { Note-Error "Elo history" $_ }
-    try { $data.matches = Get-Matches } catch { Note-Error "matches" $_ }
-    try { $data.calibrations = Get-Calibrations } catch { Note-Error "calibrations" $_ }
-    try { $data.tunes = Get-Tunes } catch { Note-Error "search tunes" $_ }
-    try { $data.training = Get-Training } catch { Note-Error "training" $_ }
-    try { $data.processes = Get-Work } catch { Note-Error "processes" $_ }
-    $data.git = Get-GitInfo
-    $data.ai = Get-AiStatus
+    $parts = @(
+        @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
+        @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
+        @("tunes", "search tunes", { Get-Tunes }), @("training", "training", { Get-Training }),
+        @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus })
+    )
+    $times = @()
+    foreach ($part in $parts) {
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        try { $data[$part[0]] = & $part[2] } catch { Note-Error $part[1] $_ }
+        $times += ("{0} {1} ms" -f $part[1], $sw.ElapsedMilliseconds)
+    }
+    if ($Timing) { Write-Host ("Timing: " + ($times -join ", ")) }
     $data.errors = $script:errors
     $json = ConvertTo-Json -InputObject $data -Depth 8 -Compress
     $js = "window.COACH_DASH = " + $json + ";`n"

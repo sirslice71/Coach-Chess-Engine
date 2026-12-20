@@ -42,7 +42,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/updater.txt"
+          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out" -Timing | tee "$RUNNER_TEMP/updater.txt"
           if grep -q "note:" "$RUNNER_TEMP/updater.txt"; then echo "The updater reported a problem"; exit 1; fi
       - name: The updater changed no Coach file
         shell: bash
@@ -59,7 +59,7 @@ jobs:
             const run = D.matches.find(m => m.id.startsWith("tune_"));
             ok(run && run.state === "running" && run.live.games === 640 && run.totalGames === 1500, "running tune check");
             const cl = D.matches.find(m => m.id === "clocklead_vs_q1536_10p01");
-            ok(cl && cl.state === "finished" && /^UNDECIDED/.test(cl.verdict), "finished clock-lead pack");
+            ok(cl && cl.state === "finished" && /^UNDECIDED/.test(cl.verdict), "finished clock-lead pack: " + JSON.stringify(D.matches));
             ok(!D.matches.some(m => /-old-/.test(m.id)), "old runs skipped");
             ok(D.tunes[0].round === 672 && D.tunes[0].rounds === 1111 && D.tunes[0].state === "running", "search tune");
             ok(D.training.current.superbatch === 80 && D.training.queue.length === 2, "training");
