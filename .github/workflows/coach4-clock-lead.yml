@@ -1,0 +1,44 @@
+name: Coach4 clock-lead gates
+on:
+  push:
+    branches: [coach4/clock-lead, coach4/nnue]
+    paths: [coach3/**, coach4/clock-lead/**, coach4/pack/**, coach4/tools/**, .github/workflows/coach4-clock-lead.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 614c216bde9f2eafb56ab3c1e23a72621ae73170, path: .nnue-base, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Full unfiltered tests
+        shell: bash
+        run: |
+          mkdir -p clock-lead-results
+          status=0
+          for features in default coach3-corrhist,coach3-king-safety coach4-nnue coach3-corrhist,coach4-nnue,coach3-king-safety; do
+            args=()
+            if [ "$features" != default ]; then args=(--no-default-features --features "$features"); fi
+            (cd coach3 && cargo test --locked "${args[@]}") > "clock-lead-results/tests-$features.log" 2>&1 || status=1
+          done
+          cat clock-lead-results/tests-*.log
+          exit "$status"
+      - name: Option-off parity with coach4/nnue and the option-on gate
+        if: always()
+        run: python coach4/clock-lead/parity.py 614c216bde9f2eafb56ab3c1e23a72621ae73170
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-clock-lead-checks
+          path: |
+            clock-lead-results/*.log
+            clock-lead-results/*.json
+          retention-days: 30

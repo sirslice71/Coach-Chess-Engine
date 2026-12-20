@@ -44,17 +44,33 @@ param(
     [string]$ErrorMargin = "",
     [string]$Games = "",
     [string]$TC = "",
+    [switch]$AddRow,
+    [string]$HistoryDir = "",
+    [string]$Kind = "",
+    [string]$What = "",
+    [string]$Baseline = "",
+    [string]$Score = "",
+    [string]$EloText = "",
+    [string]$Verdict = "",
+    [string]$Status = "",
     [switch]$Quiet
 )
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# The seed that ships with this script, even when the log is another checkout's.
+$seed = Join-Path $here "elo-history-seed.csv"
+# -HistoryDir <pack>\history: work on that checkout's log (its BEST_NET.txt and
+# match folders too), e.g. from a separate worktree.
+if ($HistoryDir) {
+    New-Item -ItemType Directory -Force -Path $HistoryDir | Out-Null
+    $here = Split-Path -Parent (Resolve-Path $HistoryDir).Path
+}
 $repo = (Resolve-Path (Join-Path $here "..\..")).Path
 $historyDir = Join-Path $here "history"
 New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
 $csv = Join-Path $historyDir "ELO-HISTORY.csv"
 $txt = Join-Path $historyDir "ELO-HISTORY.txt"
-$seed = Join-Path $here "elo-history-seed.csv"
 $columns = @("Id", "Date", "Kind", "What", "Baseline", "TC", "Games", "Score", "Elo", "Verdict", "Status", "Note")
 
 $decided = '^(kept|dropped|merged|parked)'
@@ -176,6 +192,7 @@ function Short-Options([string]$options) {
 function Get-Kind([string]$id, [string]$folder) {
     if ($id -like "tune_*") { return "search tune" }
     if ($id -like "clocklead_*") { return "option: clock-lead" }
+    if ($id -like "gauntlet_*") { return "gauntlet match" }
     if ($id -like "calib_*") { return "calibration match" }
     if ($id -like "net_*_vs_*") { return "net vs net" }
     if ($folder -match '[\\/]overnight[\\/]matches') { return "net (overnight)" }
@@ -185,6 +202,7 @@ function Get-Kind([string]$id, [string]$folder) {
 
 function Get-Status([string]$verdict, [string]$kind, [string]$games = "") {
     if ($kind -eq "calibration match") { return "calibration match" }
+    if ($kind -eq "gauntlet match") { return "part of a gauntlet" }
     if ($verdict -match '^PASS') { return "passed (not yet kept)" }
     if ($verdict -match '^REJECT') { return "dropped" }
     if ($verdict -match '^UNDECIDED') {
@@ -292,6 +310,18 @@ $rows = Load-Log
 if ($FromMatch) {
     $row = Read-Match $FromMatch
     if ($row) { $rows = Set-Row $rows $row; Save-Log $rows; if (-not $Quiet) { Show-Summary } }
+    return
+}
+
+# One row given in full (a gauntlet's combined result, for example).
+if ($AddRow) {
+    if (-not $Id) { throw "Give -Id for the row." }
+    $row = [pscustomobject]@{
+        Id = $Id; Date = (Get-Date).ToString("yyyy-MM-dd HH:mm"); Kind = $Kind; What = $What; Baseline = $Baseline; TC = $TC
+        Games = $Games; Score = $Score; Elo = $EloText; Verdict = $Verdict; Status = $Status; Note = $Note
+    }
+    $rows = Set-Row $rows $row; Save-Log $rows
+    if (-not $Quiet) { Show-Summary }
     return
 }
 

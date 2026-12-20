@@ -289,6 +289,18 @@ CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
 allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are
 not Lichess ratings; Lichess bot ratings are on their own scale.
 
+## Clock-lead (on by default since Dec 20)
+
+`ClockLeadExtension` lets Coach think longer on a move when it is well ahead
+on the clock (at least 1 s and 20% ahead, at least 5 s left, move 13 or
+later, a timed go). Against itself it rarely acts, so it was measured in a
+gauntlet: on and off each played Jackknife-2.0.0, Mantissa and Bit-Genie at
+8+0.1 with the q1536 net, 4,002 games per version, the same openings. On beat
+off by +14.3 +/- 13.0 Elo (Jackknife +15.9, Mantissa +22.1, Bit-Genie +4.4),
+using 10.4 s per game against 9.6 s and extending on 45.7% of timed moves.
+`run_clocklead_gauntlet.ps1` runs it again; a 60+0.6 not-worse check follows.
+`setoption name ClockLeadExtension value false` gives the old clock.
+
 ## Elo history
 
 `pack\history\ELO-HISTORY.txt` (not in git) logs every test that could add

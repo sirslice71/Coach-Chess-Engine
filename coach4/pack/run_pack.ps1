@@ -22,6 +22,8 @@ Options: -TC 10+0.1  -Concurrency 18  -Pairs 750  -FastChess <path>  -Book <path
          or baseline was not sent to that engine once per game)
          -BaselineNotCoach  (the baseline is another engine: OpeningVariety is
          sent to the candidate only)
+         -Srand <n>  (fixed seed for the book order, so two matches get the
+         same openings in the same order)
 Engine paths may be full paths or names of files next to this script.
 
 If fastchess.exe or 8moves_v3.pgn is not found next to this folder or in your
@@ -50,7 +52,8 @@ param(
     [string]$OutRoot = "",
     [switch]$Unattended,
     [switch]$ClockCheck,
-    [switch]$BaselineNotCoach
+    [switch]$BaselineNotCoach,
+    [int]$Srand = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -138,7 +141,7 @@ function Get-MatchArgs([int]$rounds, [int]$threads, [string]$pgn) {
         "-concurrency", "$threads",
         "-ratinginterval", "10",
         "-pgnout", "file=$pgn"
-    ) + $sprtArgs)
+    ) + $(if ($Srand -gt 0) { @("-srand", "$Srand") } else { @() }) + $sprtArgs)
 }
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
@@ -172,6 +175,7 @@ $wanted = @(
     "sprt: $Sprt",
     "baseline not coach: $([bool]$BaselineNotCoach)"
 )
+if ($Srand -gt 0) { $wanted += "srand: $Srand" }
 
 function Move-OldRun([string]$why) {
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"

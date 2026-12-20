@@ -48,6 +48,7 @@ pub struct UciSession {
     /// `setoption name Telemetry`: print released `formatTimingTelemetry`
     /// between the info line and `bestmove`.
     telemetry: bool,
+    clock_lead_extension: bool,
     /// Test-only clock for every `go` (see [`VirtualClock`]); `None` in play.
     pub virtual_clock: Option<VirtualClock>,
 }
@@ -142,6 +143,8 @@ impl UciSession {
             position_valid: true,
             quit_requested: false,
             telemetry: false,
+            // On by default since Dec 20 (gauntlet: +14.3 +/- 13.0 Elo at 8+0.1).
+            clock_lead_extension: true,
             virtual_clock: None,
         }
     }
@@ -219,6 +222,7 @@ impl UciSession {
                     // just above uciok.
                     #[cfg(feature = "coach4-nnue")]
                     format!("option name EvalFile type string default {}", crate::nnue_uci::default_name()),
+                    "option name ClockLeadExtension type check default true".to_string(),
                     #[cfg(feature = "coach3-king-safety")]
                     "option name KingSafety type check default true".to_string(),
                     "option name TimeManagerV2 type check default false".to_string(),
@@ -387,6 +391,11 @@ impl UciSession {
                     None => return rejected("PlateauGateFloorSec"),
                 }
             }
+            "ClockLeadExtension" => match value.to_lowercase().as_str() {
+                "true" => self.clock_lead_extension = true,
+                "false" => self.clock_lead_extension = false,
+                _ => return rejected("ClockLeadExtension"),
+            },
             "TimeManagerV2" => match value.to_lowercase().as_str() {
                 "true" => s.time_manager_v2 = true,
                 "false" => s.time_manager_v2 = false,
@@ -511,11 +520,28 @@ impl UciSession {
             }
             GoPlan::NoLegalMoves => None,
             _ => {
-                let (depth, options) = plan.search(start, &settings).expect("searchable plan");
+                let (depth, mut options) = plan.search(start, &settings).expect("searchable plan");
+                options.clock_lead_extension = self.clock_lead_extension
+                    && matches!(plan, GoPlan::Clock { .. })
+                    && super::clock::clock_lead_eligible(
+                        self.search.pos.white_to_move(),
+                        self.full_move_number,
+                        tokens,
+                    );
                 Some(self.search.best_move(depth, &options))
             }
         };
-        Ok(self.report(result.as_ref(), timing.as_ref()))
+        let mut lines = self.report(result.as_ref(), timing.as_ref());
+        if self.telemetry && self.clock_lead_extension {
+            let detail = format!(
+                "info string clocklead extensions {} finalsoft {}",
+                self.search.clock_lead_extensions,
+                telemetry_ms(self.search.clock_lead_final_soft_ms)
+            );
+            let at = lines.len().saturating_sub(1);
+            lines.insert(at, detail);
+        }
+        Ok(lines)
     }
 
     /// Released `formatTimingTelemetry`.
@@ -771,7 +797,8 @@ mod tests {
             ),
         ] {
             let mut s = UciSession::new(32);
-            for line in ["uci", "setoption name OpeningVariety value false", "setoption name Telemetry value TRUE", "ucinewgame", "position startpos"] {
+            // The released rows: clock-lead off (it is on by default now).
+            for line in ["uci", "setoption name OpeningVariety value false", "setoption name ClockLeadExtension value false", "setoption name Telemetry value TRUE", "ucinewgame", "position startpos"] {
                 run(&mut s, line);
             }
             s.virtual_clock = Some(VirtualClock {
@@ -789,6 +816,8 @@ mod tests {
     fn telemetry_modes_without_a_budget() {
         let mut s = UciSession::new(1);
         run(&mut s, "setoption name OpeningVariety value false");
+        // The released telemetry rows: clock-lead off (it is on by default now).
+        run(&mut s, "setoption name ClockLeadExtension value false");
         let uci = run(&mut s, "uci");
         let at = |name: &str| {
             uci.iter()
@@ -1086,5 +1115,127 @@ mod king_safety_option_tests {
         session.handle_line("setoption name KingSafety value true");
         session.handle_line("setoption name EvalFile value none");
         assert!(session.search.king_safety());
+    }
+}
+
+#[cfg(test)]
+mod clock_lead_option_tests {
+    use super::*;
+    #[test]
+    fn strict_default_on_option_and_fixed_depth_parity() {
+        let mut a = UciSession::new(16);
+        let mut b = UciSession::new(16);
+        assert!(a.clock_lead_extension);
+        assert!(a
+            .handle_line("uci")
+            .iter()
+            .any(|s| s == "option name ClockLeadExtension type check default true"));
+        assert_eq!(
+            a.handle_line("setoption name ClockLeadExtension value yes"),
+            ["info string ClockLeadExtension rejected: yes"]
+        );
+        a.handle_line("setoption name ClockLeadExtension value FALSE");
+        assert!(!a.clock_lead_extension);
+        assert!(b.clock_lead_extension);
+        for s in [&mut a, &mut b] {
+            s.handle_line("setoption name OpeningVariety value false");
+            s.handle_line("position startpos");
+        }
+        assert_eq!(a.handle_line("go depth 4"), b.handle_line("go depth 4"));
+    }
+
+    /// Move 23, white to move (44 plies from the start).
+    const LATE: &str = "position startpos moves e2e3 d7d6 d1e2 c7c6 f2f3 d8b6 f3f4 c8h3 d2d3 g8f6 g2h3 e8d8 b1a3 b6e3 h3h4 e3d3 e1f2 d8e8 f2e1 c6c5 e2f2 f6d7 f2c5 e8d8 g1h3 f7f5 b2b4 d6d5 f1d3 b8a6 d3b5 a6b4 c5b4 g7g5 b5d7 h7h6 b4c4 d8d7 h4g5 d5c4 e1e2 h6g5 h1d1 d7e8";
+
+    fn timed(on: bool, net: Option<&str>, position: &str, go: &str) -> (Vec<String>, u32) {
+        let mut s = UciSession::new(16);
+        s.handle_line("setoption name OpeningVariety value false");
+        s.handle_line("setoption name Telemetry value true");
+        if let Some(path) = net {
+            s.handle_line(&format!("setoption name EvalFile value {path}"));
+        }
+        s.handle_line(&format!("setoption name ClockLeadExtension value {on}"));
+        s.handle_line(position);
+        s.virtual_clock = Some(VirtualClock {
+            base_ms: 0.0,
+            ms_per_node: 0.1,
+        });
+        let out = s
+            .handle_line(go)
+            .into_iter()
+            .filter(|l| !l.starts_with("info string clocklead"))
+            .collect();
+        (out, s.search.clock_lead_extensions)
+    }
+
+    fn not_eligible_cases() -> Vec<(&'static str, &'static str)> {
+        vec![
+            // Level clocks, behind on the clock, and ahead before move 13.
+            (LATE, "go wtime 20000 btime 20000 winc 300 binc 300"),
+            (LATE, "go wtime 20000 btime 30000 winc 300 binc 300"),
+            (
+                "position startpos moves e2e4 e7e5 g1f3 b8c6",
+                "go wtime 30000 btime 20000 winc 300 binc 300",
+            ),
+            // Ahead by less than 20% of our clock, and under 5 s left.
+            (LATE, "go wtime 30000 btime 24001 winc 300 binc 300"),
+            (LATE, "go wtime 4999 btime 1000 winc 300 binc 300"),
+            // Not a clock search.
+            (LATE, "go movetime 500"),
+            (LATE, "go depth 5"),
+        ]
+    }
+
+    #[test]
+    fn on_changes_nothing_outside_the_gate() {
+        for (position, go) in not_eligible_cases() {
+            let (off, _) = timed(false, None, position, go);
+            let (on, extensions) = timed(true, None, position, go);
+            assert_eq!(off, on, "{go}");
+            assert_eq!(extensions, 0, "{go}");
+        }
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn on_changes_nothing_outside_the_gate_with_a_net() {
+        let dir = std::env::temp_dir().join(format!("coach4-clock-lead-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("net.bin");
+        std::fs::write(&path, crate::nnue::tests::random_net_bytes(256, 21)).unwrap();
+        let net = path.to_str().unwrap();
+        for (position, go) in not_eligible_cases() {
+            let (off, _) = timed(false, Some(net), position, go);
+            let (on, extensions) = timed(true, Some(net), position, go);
+            assert_eq!(off, on, "{go}");
+            assert_eq!(extensions, 0, "{go}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn on_ahead_late_keeps_a_legal_move_and_the_same_allocation() {
+        let go = "go wtime 30000 btime 20000 winc 300 binc 300";
+        let (off, _) = timed(false, None, LATE, go);
+        let (on, _) = timed(true, None, LATE, go);
+        let best = on.last().unwrap();
+        assert!(
+            best.starts_with("bestmove ") && best != "bestmove 0000",
+            "{on:?}"
+        );
+        // The time line's allocation is the same; only the soft stop moves.
+        let alloc = |lines: &[String]| {
+            let line = lines
+                .iter()
+                .find(|l| l.starts_with("info string time "))
+                .unwrap()
+                .clone();
+            line.split_whitespace()
+                .skip_while(|w| *w != "alloc")
+                .nth(1)
+                .unwrap()
+                .to_string()
+        };
+        assert_eq!(alloc(&off), alloc(&on));
     }
 }

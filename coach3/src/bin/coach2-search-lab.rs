@@ -192,6 +192,8 @@ fn vclock_main() {
             "uci",
             "setoption name OpeningVariety value false",
             "setoption name Telemetry value true",
+            // The released clock: clock-lead off (it is on by default in coach2-uci now).
+            "setoption name ClockLeadExtension value false",
             "isready",
             "ucinewgame",
             position.as_str(),
