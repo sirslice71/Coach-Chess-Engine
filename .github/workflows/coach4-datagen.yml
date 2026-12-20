@@ -112,6 +112,7 @@ jobs:
           Copy-Item -LiteralPath coach4/datagen/scale-audit/target/release/coach-datagen-scale-audit.exe -Destination datagen-audit-tools
           Copy-Item -LiteralPath coach3/target/release/coach4-datagen.exe -Destination datagen-audit-tools
           Copy-Item -LiteralPath coach4/datagen/leela_scale_audit.py -Destination datagen-audit-tools
+          Copy-Item -LiteralPath coach4/datagen/scale_statistics.py -Destination datagen-audit-tools
           New-Item -ItemType Directory -Force datagen-audit-tools/scale-audit/src | Out-Null
           foreach($name in @('Cargo.toml','Cargo.lock','LICENSE','README.md')){
             Copy-Item -LiteralPath (Join-Path coach4/datagen/scale-audit $name) -Destination datagen-audit-tools/scale-audit

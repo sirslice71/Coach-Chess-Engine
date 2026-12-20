@@ -1,4 +1,8 @@
-import unittest
+import unittest, tempfile
+from pathlib import Path
+from unittest.mock import patch
+import leela_scale_audit as audit
+from scale_statistics import leela_chance,leela_cp,monotone_knots,mapped,comparisons
 from leela_scale_audit import fit,logit_cp,summarize
 class Fits(unittest.TestCase):
     def test_known_multiplier_and_intercept(self):
@@ -16,4 +20,39 @@ class Fits(unittest.TestCase):
         self.assertEqual(logit_cp(1000,0,0),(1000,None,1.0))
         self.assertEqual(logit_cp(0,0,1000),(-1000,None,0.0))
         with self.assertRaises(ValueError):logit_cp(1,1,1)
+
+    def test_producer_formula_inverse_not_display_formula(self):
+        for q in [-1,-0.9,-0.5,0,0.5,0.9,1]:
+            self.assertAlmostEqual(leela_chance(leela_cp(q)),(q+1)/2)
+        self.assertAlmostEqual(leela_chance(100)+leela_chance(-100),1)
+    def test_both_binnings_and_signed_and_absolute_chance_gaps(self):
+        rows=[dict(schema3_label_white=x,leela_white_cp=2*x,new_logit_white=float(x),chunk_index=i)
+              for i,x in enumerate([-400,-200,-100,0,100,200,400])]
+        result=summarize(rows)
+        self.assertNotEqual(result["ratio_buckets"]["100-300"]["n"],
+                            result["buckets_by_abs_new"]["100-300"]["n"])
+        self.assertAlmostEqual(result["chance_space"]["mean_new_minus_leela_pp"],0)
+        self.assertGreater(result["chance_space"]["mean_absolute_pp"],0)
+    def test_monotone_map_retains_ties_and_reports_independent_residuals(self):
+        pairs=[(x,2*x+100*(x%3==0)) for x in range(-100,101)]
+        knots=monotone_knots(pairs)
+        self.assertEqual(len(knots),17)
+        self.assertTrue(all(a["leela_cp"]<=b["leela_cp"] for a,b in zip(knots,knots[1:])))
+        self.assertEqual(mapped(-200,knots),knots[0]["leela_cp"])
+        result=comparisons(pairs,pairs[::5])
+        self.assertEqual(result["monotone_residual"]["n"],len(pairs[::5]))
+        tied=monotone_knots([(0,3),(0,7),(1,2),(2,9)])
+        self.assertEqual(tied[0]["n"],2)
+        self.assertEqual(tied[0]["leela_cp"],tied[1]["leela_cp"])
+    def test_packaged_tools_are_resolved_without_cargo(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            for name in ("leela_scale_audit.py","coach4-datagen.exe","coach-datagen-scale-audit.exe"):
+                (root/name).touch()
+            with patch.object(audit,"__file__",str(root/"leela_scale_audit.py")),patch.object(audit.subprocess,"run") as run:
+                self.assertEqual(audit.resolve_tool("coach4-datagen.exe"),root/"coach4-datagen.exe")
+                self.assertEqual(audit.resolve_tool("coach-datagen-scale-audit.exe"),root/"coach-datagen-scale-audit.exe")
+                with self.assertRaises(ValueError):audit.resolve_tool("missing.exe")
+                run.assert_not_called()
 if __name__=="__main__":unittest.main()
+

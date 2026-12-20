@@ -281,14 +281,52 @@ def main():
     assert not target.exists(), "Invalid PGN preflight must not create a dataset"
     assert not (OUT/"ACTIVE_RUN.txt").exists()
     run([sys.executable,"coach4/datagen/test_check_run.py"],timeout=180)
-    # Public fixture only: never send Sir's full binpack to CI.
+    # Public 64-row fixture only; every quiet entry, never Sir's full source.
+    import shutil
+    suffix=".exe" if sys.platform=="win32" else ""
+    decoder=(ROOT/"coach4/datagen/scale-audit/target/release"/("coach-datagen-scale-audit"+suffix)).resolve()
+    decoded=run([str(decoder),str(OUT/"january-prefix.bin")],capture_output=True,text=True)
+    quiet_rows=[r for r in csv.DictReader(io.StringIO(decoded.stdout),delimiter="\t") if r["quiet"]=="true"]
     audit_out=OUT/"leela-scale-smoke"
-    run([str(exe),"--leela-scale-audit",str(OUT/"january-prefix.bin"),"--positions","2",
+    run([str(exe),"--leela-scale-audit",str(OUT/"january-prefix.bin"),"--positions",str(len(quiet_rows)),
          "--stockfish",str(teacher),"--audit-workers","1","--audit-out",str(audit_out),"--fixture"],timeout=240)
     audit=json.loads((audit_out/"audit.json").read_text())
-    assert audit["positions"]==2 and audit["teacher_nodes"]==50000
+    assert audit["positions"]==len(quiet_rows) and audit["teacher_nodes"]==50000
     assert (audit_out/"COMPLETE").is_file()
+    # Independently call the production Teacher path; exact labels AND raw WDL
+    # must agree with the complete audit on every quiet committed-fixture row.
+    env=os.environ.copy();env.pop("COACH_DATAGEN_ARGS",None)
+    reference=run([str(exe),"--audit-teacher",str(teacher),"50000"],
+        input="".join(json.dumps(r["fen"])+"\n" for r in quiet_rows),
+        capture_output=True,text=True,env=env,timeout=240)
+    lines=reference.stdout.splitlines();assert json.loads(lines[0])["ready"]
+    labels=[json.loads(line) for line in lines[1:]]
+    with (audit_out/"leela-scale-audit.csv").open() as handle:actual=list(csv.DictReader(handle))
+    assert len(labels)==len(actual)==len(quiet_rows)
+    for expected,row in zip(labels,actual):
+        for key,value in expected.items():
+            if value is None:assert row[key]==""
+            elif isinstance(value,float):assert abs(float(row[key])-value)<1e-10
+            else:assert int(row[key])==value
+    # Run the ACTUAL copied package from a foreign cwd; no repo-relative helper
+    # or decoder/Cargo fallback can be required.
+    package=OUT/"detached-audit-tools";package.mkdir()
+    shutil.copy2(exe,package/exe.name);shutil.copy2(decoder,package/decoder.name)
+    for name in ("leela_scale_audit.py","scale_statistics.py"):
+        shutil.copy2(ROOT/"coach4/datagen"/name,package/name)
+    foreign=OUT/"foreign-cwd";foreign.mkdir()
+    detached=OUT/"detached-audit-result"
+    run([str(package/exe.name),"--leela-scale-audit",str(OUT/"january-prefix.bin"),
+        "--positions","2","--stockfish",str(teacher),"--audit-workers","1",
+        "--audit-out",str(detached),"--fixture"],cwd=foreign,env=env,timeout=240)
+    detached_report=json.loads((detached/"audit.json").read_text())
+    assert detached_report["datagen_sha256"]==hashlib.sha256(exe.read_bytes()).hexdigest()
+    assert detached_report["decoder_sha256"]==hashlib.sha256(decoder.read_bytes()).hexdigest()
     run([sys.executable,"coach4/datagen/test_scale_audit.py"],timeout=60)
+    (OUT/"audit-path-checks.json").write_text(json.dumps({
+        "allQuietFixtureRows":len(quiet_rows),"rustTeacherParity":"pass",
+        "boundTranscript64Rows":"Rust unit test","detachedActualPackage":"pass",
+        "training":"HOLD"},indent=2))
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,

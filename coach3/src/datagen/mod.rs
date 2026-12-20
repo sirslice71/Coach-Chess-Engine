@@ -1,4 +1,5 @@
 //! Coach4 self-play plus independent Stockfish relabelling. No engine defaults change.
+mod audit;
 mod pgn;
 mod runtime;
 mod score_units;
@@ -528,9 +529,19 @@ fn command_args() -> Result<Vec<String>> {
 }
 pub fn run_cli() -> Result<()> {
     let args = command_args()?;
+    if args.first().is_some_and(|a| a == "--audit-teacher") {
+        return audit::run(&args);
+    }
     if args.iter().any(|a| a == "--leela-scale-audit") {
+        let exe = std::env::current_exe()?;
+        let beside = exe.parent().unwrap_or(Path::new("."));
+        let helper = [beside.join("leela_scale_audit.py"),
+            PathBuf::from("coach4/datagen/leela_scale_audit.py")]
+            .into_iter().find(|p| p.is_file())
+            .ok_or_else(|| error("Cannot find leela_scale_audit.py beside executable or in repository"))?;
         let status = Command::new("python")
-            .arg("coach4/datagen/leela_scale_audit.py")
+            .arg(helper)
+            .env("COACH_AUDIT_DATAGEN", &exe)
             .args(args)
             .status()?;
         if !status.success() {

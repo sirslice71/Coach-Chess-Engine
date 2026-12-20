@@ -9,11 +9,11 @@ $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 Push-Location $repo
 try{
-    python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
-    if($LASTEXITCODE -ne 0){throw 'python-chess installation failed'}
-    $argsList=@('coach4/datagen/leela_scale_audit.py','--leela-scale-audit',$Binpack,'--positions',"$Positions",'--audit-workers',"$Workers")
+    cargo build --manifest-path coach3/Cargo.toml --release --locked --features coach4-datagen --bin coach4-datagen
+    if($LASTEXITCODE -ne 0){throw 'Datagen audit bridge build failed'}
+    $argsList=@('--leela-scale-audit',$Binpack,'--positions',"$Positions",'--audit-workers',"$Workers")
     if($Stockfish){$argsList+=@('--stockfish',$Stockfish)}
     if($Out){$argsList+=@('--audit-out',$Out)}
-    & python @argsList
+    & ./coach3/target/release/coach4-datagen.exe @argsList
     if($LASTEXITCODE -ne 0){throw 'Leela scale audit failed; no training dataset was changed'}
 }finally{Pop-Location}
