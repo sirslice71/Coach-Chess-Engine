@@ -46,7 +46,7 @@ class Fits(unittest.TestCase):
         self.assertEqual(tied[0]["leela_cp"],tied[1]["leela_cp"])
     def test_packaged_tools_are_resolved_without_cargo(self):
         with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
+            root=Path(directory).resolve()
             for name in ("leela_scale_audit.py","coach4-datagen.exe","coach-datagen-scale-audit.exe"):
                 (root/name).touch()
             with patch.object(audit,"__file__",str(root/"leela_scale_audit.py")),patch.object(audit.subprocess,"run") as run:
