@@ -5,23 +5,28 @@ difference. Build: this branch (coach4/clock-lead), features coach3-corrhist,
 coach4-nnue and coach3-king-safety, x86-64-v3, no PGO.
 
 The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt and
-pack\BEST_NET.txt.
+pack\BEST_NET.txt. Run from a separate worktree (such as G:\coach4-clocklead),
+it also looks in the main checkout (such as G:\coach4) for those files and
+for fastchess.exe and 8moves_v3.pgn, and puts the match folder in the main
+checkout's pack\matches, where its Elo history -Scan finds it.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
-18 games at once, at most 750 opening pairs (1,500 games, the rule for every
-pack), with an SPRT of elo0=0 elo1=10 (normalized Elo, 5% error each way)
-that stops as soon as it decides. Without a decision at the cap the result
-is UNDECIDED, which is not a pass. It first plays 2 games to check the clock
-(the first go must show wtime 10100 at 10+0.1, 60600 at 60+0.6) and stops if
-it is wrong; the line is saved in clock-check.txt in the match folder.
+18 games at once, with an SPRT of elo0=0 elo1=10 (normalized Elo, 5% error
+each way) that stops as soon as it decides: at most 4,000 games (2,000
+opening pairs) at quick time controls such as 8+0.1 (Sir, Dec 19), 1,500
+games at 60+0.6. Without a decision at the cap the result is UNDECIDED,
+which is not a pass. It first plays 2 games to check the clock (the first go
+must show the base plus one increment, wtime 8100 at 8+0.1, 60600 at
+60+0.6) and stops if it is wrong; the line is saved in clock-check.txt in
+the match folder. Any game Coach loses on time is flagged in SUMMARY.txt.
 
-Run: RUN_CLOCKLEAD_PACK_10s.cmd (10+0.1) or RUN_CLOCKLEAD_PACK_60s.cmd
-(60+0.6). Unattended; run again to resume a stopped match.
+Run: RUN_CLOCKLEAD_PACK_8s.cmd (8+0.1, the usual one) or
+RUN_CLOCKLEAD_PACK_60s.cmd (60+0.6). Unattended; run again to resume.
 #>
 param(
-    [string]$TC = "10+0.1",
+    [string]$TC = "8+0.1",
     [int]$Concurrency = 18,
-    [int]$Pairs = 750,
+    [int]$Pairs = 0,
     [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [string]$Net = "",
     [string]$FastChess = "",
@@ -35,9 +40,46 @@ $repo = (Resolve-Path (Join-Path $here "..\..")).Path
 $build = Join-Path $here "build"
 New-Item -ItemType Directory -Force -Path $build | Out-Null
 
+# Game cap (Sir, Dec 19): 4,000 games at quick time controls (base under
+# 30 s), 1,500 at 60+0.6 and slower, unless -Pairs is given.
+if ($Pairs -le 0) {
+    $baseSeconds = 0.0
+    $null = [double]::TryParse(($TC -split '\+')[0], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$baseSeconds)
+    $Pairs = if ($baseSeconds -gt 0 -and $baseSeconds -lt 30) { 2000 } else { 750 }
+}
+
+# The main checkout, when this is a separate worktree (git lists it first).
+$mainRepo = ""
+try {
+    $first = & git -C $repo worktree list --porcelain 2>$null | Select-Object -First 1
+    if ($first -match '^worktree (.+)$') {
+        $m = $Matches[1].Trim() -replace '/', '\'
+        if ((Test-Path $m) -and ((Resolve-Path $m).Path.TrimEnd('\') -ne $repo.TrimEnd('\'))) { $mainRepo = (Resolve-Path $m).Path }
+    }
+} catch { $mainRepo = "" }
+$packDirs = @($here)
+if ($mainRepo) {
+    $packDirs += (Join-Path $mainRepo "coach4\pack")
+    Write-Host "Main checkout: $mainRepo (nets, fastchess and the book are also looked for there)" -ForegroundColor Cyan
+}
+function Find-InPacks([string]$name) {
+    foreach ($d in $packDirs) {
+        foreach ($sub in @("", "fastchess", "books", "tools")) {
+            $p = if ($sub) { Join-Path (Join-Path $d $sub) $name } else { Join-Path $d $name }
+            if (Test-Path $p -PathType Leaf) { return (Resolve-Path $p).Path }
+        }
+    }
+    return ""
+}
+if (-not $FastChess) { $FastChess = Find-InPacks "fastchess.exe" }
+if (-not $Book) { $Book = Find-InPacks "8moves_v3.pgn" }
+$outRoot = if ($mainRepo) { Join-Path $mainRepo "coach4\pack\matches" } else { "" }
+
 if (-not $Net) {
     $choices = @()
-    foreach ($f in @((Join-Path $repo "coach4\trainer\overnight\BEST_NET.txt"), (Join-Path $here "BEST_NET.txt"))) {
+    $bestFiles = @((Join-Path $repo "coach4\trainer\overnight\BEST_NET.txt"), (Join-Path $here "BEST_NET.txt"))
+    if ($mainRepo) { $bestFiles += @((Join-Path $mainRepo "coach4\trainer\overnight\BEST_NET.txt"), (Join-Path $mainRepo "coach4\pack\BEST_NET.txt")) }
+    foreach ($f in $bestFiles) {
         if (Test-Path $f) {
             $p = (Get-Content $f | Select-Object -First 1).Trim()
             if (Test-Path $p -PathType Leaf) { $choices += [pscustomobject]@{ Path = $p; Time = (Get-Item $f).LastWriteTime } }
@@ -76,4 +118,4 @@ $netTag = $netSha.Substring(0, 8)
     -CandidateExe "coach4-clocklead.exe" -CandidateName "clocklead-on" -CandidateOption "EvalFile=$Net;ClockLeadExtension=true" `
     -BaselineExe "coach4-clocklead.exe" -BaselineName "clocklead-off" -BaselineOption "EvalFile=$Net;ClockLeadExtension=false" `
     -Tag "clocklead_$netTag" -Concurrency $Concurrency -Pairs $Pairs -Sprt $Sprt `
-    -FastChess $FastChess -Book $Book -Unattended -ClockCheck
+    -FastChess $FastChess -Book $Book -OutRoot $outRoot -Unattended -ClockCheck

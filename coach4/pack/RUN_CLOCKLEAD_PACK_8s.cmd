@@ -1,0 +1,6 @@
+@echo off
+rem Coach 4.0 with ClockLeadExtension on against off, same net, at 8+0.1: up to 4,000 games, SPRT 0 to 10.
+rem Run from the coach4/clock-lead branch. No questions; run again to resume.
+cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0run_clocklead_pack.ps1" -TC 8+0.1
+pause
