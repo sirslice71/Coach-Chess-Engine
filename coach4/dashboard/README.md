@@ -38,20 +38,27 @@ Only one updater runs at a time.
 ## Start it on Sir's PC
 
 The dashboard lives on branch `coach4/dashboard`. Give it its own worktree so
-the worktree that runs matches (`G:\coach4`) is never switched:
+the worktree that runs matches (`G:\coach4`) is never switched. In Command
+Prompt (cmd.exe):
 
-```powershell
-git -C G:\coach4 fetch origin coach4/dashboard; git -C G:\coach4 worktree add G:\coach4-dashboard origin/coach4/dashboard; G:\coach4-dashboard\coach4\dashboard\START_DASHBOARD.cmd G:\coach4
+```bat
+cd /d G:\coach4 && git fetch origin coach4/dashboard && git worktree add G:\coach4-dashboard origin/coach4/dashboard && G:\coach4-dashboard\coach4\dashboard\START_DASHBOARD.cmd G:\coach4
 ```
 
 Later, just double-click `G:\coach4-dashboard\coach4\dashboard\START_DASHBOARD.cmd`
 (it reads `G:\coach4` by default). To start the updater at every sign-in:
 `SCHEDULE_DASHBOARD.cmd` (and `SCHEDULE_DASHBOARD.cmd remove` to undo).
 
+To start the updater at every sign-in (Command Prompt):
+
+```bat
+G:\coach4-dashboard\coach4\dashboard\SCHEDULE_DASHBOARD.cmd G:\coach4
+```
+
 To get a newer dashboard later (this changes only the dashboard's own folder):
 
-```powershell
-git -C G:\coach4-dashboard pull --ff-only origin coach4/dashboard
+```bat
+cd /d G:\coach4-dashboard && git pull --ff-only origin coach4/dashboard
 ```
 
 ## Keeping "what each AI is working on" current
