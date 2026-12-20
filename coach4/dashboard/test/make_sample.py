@@ -45,6 +45,9 @@ def block(a, b, tc, games, w, l, d, elo, err, los, llr=None, llr_pct=None):
     return "\n".join(out) + "\n"
 
 
+# The engine's version, as coach4/nnue has it since Dec 20 (1d40781).
+write("coach3/Cargo.toml", '[package]\nname = "coach-engine"\nversion = "4.0.0"\nedition = "2021"\n\n[dependencies]\nfoo = { version = "1.2.3" }\n', 3000)
+
 net = r"G:\coach4\coach4\trainer\overnight\nets\net-a7109845c620.bin"
 write("coach4/pack/BEST_NET.txt",
       f"{net}\nSHA-256: a7109845c620e1d2f3a4b5c6d7e8f90112233445566778899aabbccddeeff00\n"

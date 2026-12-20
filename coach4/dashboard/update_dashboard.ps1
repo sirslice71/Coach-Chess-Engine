@@ -394,7 +394,7 @@ function Get-GauntletRows($list) {
             if ($each -and $nOpp) { $total = [math]::Max($total, $each * 2 * $nOpp) }
         }
         $live.games = $played
-        $live.players = "Coach 4.0 with clock-lead on and off" + $(if ($opps.Count) { " vs " + ($opps -join ", ") } else { "" })
+        $live.players = "coach4 with clock-lead on and off" + $(if ($opps.Count) { " vs " + ($opps -join ", ") } else { "" })
         $rows += [pscustomobject]@{
             id = "gauntlet_$tag"; root = "gauntlet"; group = $true; kind = "option: clock-lead gauntlet"; state = $state
             title = "Clock-lead gauntlet at $tc"; verdict = $verdict; problems = ""; timeFlag = ""
@@ -606,6 +606,20 @@ function Get-Training {
     return $result
 }
 
+# ---------- Engine version ----------
+# The engine's version from its Cargo.toml in this checkout (coach3\Cargo.toml,
+# [package] version), so the page names the engine as the branch does.
+function Get-EngineInfo {
+    $toml = P $Repo "coach3" "Cargo.toml"
+    if (-not (Test-Path -LiteralPath $toml)) { return $null }
+    $inPackage = $false
+    foreach ($l in @(Read-Lines $toml)) {
+        if ($l -match '^\s*\[(.+)\]\s*$') { $inPackage = ($Matches[1].Trim() -eq "package"); continue }
+        if ($inPackage -and $l -match '^\s*version\s*=\s*"([^"]+)"') { return [pscustomobject]@{ version = $Matches[1]; file = $toml } }
+    }
+    return $null
+}
+
 # ---------- Processes ----------
 function Get-Work {
     $names = @{}
@@ -709,7 +723,7 @@ function Update-Once {
     $parts = @(
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
-        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }),
+        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }), @("engine", "engine version", { Get-EngineInfo }),
         @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus }),
         @("selfplay", "self-play", { Get-SelfPlay $script:Data (P $Out "selfplay-state.json") (P $Out "selfplay-logs") })
     )

@@ -100,7 +100,7 @@
 </head>
 <body>
 <header>
-  <h1>Coach 4.0 live dashboard</h1>
+  <h1><span class="engname">Coach 4.0</span> live dashboard</h1>
   <span class="meta" id="updated">Waiting for data.js ...</span>
   <span class="meta" id="gitline"></span>
 </header>
@@ -111,11 +111,11 @@
 
   <div class="grid top">
     <section>
-      <h2>Coach 4.0 best net</h2>
+      <h2><span class="engname">Coach 4.0</span> best net</h2>
       <div id="best"></div>
     </section>
     <section>
-      <h2>Coach 4.0 suggested Elo (CCRL Blitz)</h2>
+      <h2><span class="engname">Coach 4.0</span> suggested Elo (CCRL Blitz)</h2>
       <div id="elo"></div>
     </section>
     <section>
@@ -465,22 +465,33 @@ function llrBar(live) {
     h("div", { cls: "muted" }, "SPRT: LLR " + live.llr.toFixed(2) + " of " + hi + " to pass (" + lo + " fails)")
   ]);
 }
-// Coach 4.0 is the engine built here (Sir, Dec 20). Its build still gives the
-// old version number in its own UCI name, so show it as Coach 4.0; the old
+// Coach 4.0 is the engine built here (Sir, Dec 20). The page takes its name
+// from the version in the checkout's Cargo.toml (data.js "engine"); a build
+// that still gives the old 3.0.0 in its UCI name shows as Coach 4.0. The old
 // 3.0.0 and 3.1.0 releases keep their numbers, marked as old releases.
+let ENGINE = "Coach 4.0";
+function engineLabel(D) {
+  const v = D && D.engine && D.engine.version;
+  return v && parseInt(v, 10) >= 4 ? "Coach " + v : "Coach 4.0";
+}
+function renderEngine(D) {
+  ENGINE = engineLabel(D);
+  for (const el of document.querySelectorAll(".engname")) el.textContent = ENGINE;
+  document.title = ENGINE + " live dashboard";
+}
 function engineNames(text) {
   if (!text) return text;
   return String(text)
     .replace(/\bcoach3-v?(3\.[01]\.0)\b/gi, "Coach $1 (old release)")
-    .replace(/\bCoach ?3 3\.0\.0 \(Coach2 port\)/g, "Coach 4.0")
-    .replace(/\bCoach 3\.0\.0\b(?! \(old release\))/g, "Coach 4.0")
-    .replace(/\bcoach4-nnue\b/gi, "Coach 4.0")
-    .replace(/\bcoach4\b(?!-)/gi, "Coach 4.0")
-    .replace(/\bcoach4-((?!nnue\b|trainer|spsa|datagen)[\w.-]+)/gi, "Coach 4.0 ($1)");
+    .replace(/\bCoach ?3 3\.0\.0 \(Coach2 port\)/g, ENGINE)
+    .replace(/\bCoach 3\.0\.0\b(?! \(old release\))/g, ENGINE)
+    .replace(/\bcoach4-nnue\b/gi, ENGINE)
+    .replace(/\bcoach4\b(?!-)/gi, ENGINE)
+    .replace(/\bcoach4-((?!nnue\b|trainer|spsa|datagen)[\w.-]+)/gi, ENGINE + " ($1)");
 }
 function programName(n) {
   if (/^coach3-v?3\.?[01]/i.test(n)) return n + " (old release)";
-  if (/^coach2-uci$|^coach4-(nnue|clocklead|tune-check)/i.test(n)) return n + " (Coach 4.0)";
+  if (/^coach2-uci$|^coach4-(nnue|clocklead|tune-check)/i.test(n)) return n + " (" + ENGINE + ")";
   return n;
 }
 // History rows about the old releases name them as such.
@@ -931,7 +942,7 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 
