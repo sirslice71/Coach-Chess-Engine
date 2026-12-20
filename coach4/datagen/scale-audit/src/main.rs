@@ -1,5 +1,5 @@
+use sfbinpack::chess::{r#move::MoveType, piecetype::PieceType};
 use sfbinpack::{ChunkReader, TrainingDataEntry};
-use sfbinpack::chess::{piecetype::PieceType, r#move::MoveType};
 use std::{
     env,
     fs::{self, File},
@@ -42,7 +42,9 @@ fn quiet(e: &TrainingDataEntry) -> bool {
     }
     if e.pos.piece_at(e.mv.from()).piece_type() == PieceType::Pawn {
         let uci = e.mv.as_uci();
-        if uci.as_bytes()[0] != uci.as_bytes()[2] { return false; }
+        if uci.as_bytes()[0] != uci.as_bytes()[2] {
+            return false;
+        }
     }
     true
 }

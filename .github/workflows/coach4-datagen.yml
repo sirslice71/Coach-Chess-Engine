@@ -119,6 +119,11 @@ jobs:
           Copy-Item -LiteralPath coach4/datagen/scale-audit/src/main.rs -Destination datagen-audit-tools/scale-audit/src
           Copy-Item -LiteralPath coach3/THIRD_PARTY_NOTICES.md -Destination datagen-audit-tools/ENGINE-THIRD-PARTY-NOTICES.md
           Copy-Item -LiteralPath LICENSE -Destination datagen-audit-tools/LICENSE-MIT.txt
+          cargo vendor --locked --manifest-path coach4/datagen/scale-audit/Cargo.toml datagen-audit-tools/scale-audit/vendor
+          if($LASTEXITCODE -ne 0){throw 'Audit corresponding-source vendoring failed'}
+          New-Item -ItemType Directory -Force datagen-audit-tools/scale-audit/.cargo | Out-Null
+          @('[source.crates-io]','replace-with = "vendored-sources"','[source.vendored-sources]','directory = "vendor"') | Set-Content -Encoding utf8 datagen-audit-tools/scale-audit/.cargo/config.toml
+          @{sourceCommit=$env:GITHUB_SHA;datagenSha256=(Get-FileHash datagen-audit-tools/coach4-datagen.exe).Hash;decoderSha256=(Get-FileHash datagen-audit-tools/coach-datagen-scale-audit.exe).Hash} | ConvertTo-Json | Set-Content -Encoding utf8 datagen-audit-tools/MANIFEST.json
       - uses: actions/upload-artifact@v4
         if: success() && runner.os == 'Windows'
         with:
