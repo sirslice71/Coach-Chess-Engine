@@ -306,11 +306,12 @@ builds don't have the options.
    run started, so don't pull new code mid-run. A round that a crash or
    stall cuts short is played again. Results, with games lost on time or by
    a crash: `pack\search-tune\run-<net>\TUNE-RESULTS.txt`.
-2. `pack\RUN_TUNE_CHECK_10s.cmd`, once the tuner has printed "Finished": the
+2. `pack\RUN_TUNE_CHECK_8s.cmd`, once the tuner has printed "Finished": the
    tuned settings against today's, same engine and net, SPRT 0 to 10
-   normalized Elo, up to 1,500 games; undecided at the cap is not a pass.
+   normalized Elo, up to 4,000 games at 8+0.1 (1,500 at 60+0.6); undecided
+   at the cap is not a pass, and any game Coach loses on time is flagged.
    It refuses an unfinished tune, first checks the clock (the first go shows
-   wtime 10100 at 10+0.1, 60600 at 60+0.6; saved in `clock-check.txt`),
+   wtime 8100 at 8+0.1, 60600 at 60+0.6; saved in `clock-check.txt`),
    then `RUN_TUNE_CHECK_60s.cmd` if it passes.
    One setting is nearly idle: HISTORY_MAX_BONUS caps the history bonus at
    depth squared, so it only acts where the remaining depth is at least its

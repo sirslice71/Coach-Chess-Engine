@@ -7,20 +7,21 @@ An unfinished tune is refused. -Options "Tune_A=1;Tune_B=2" tests given
 values instead, with -Net for the net.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
-18 games at once, at most 750 opening pairs (1,500 games, the rule for every
-pack), SPRT elo0=0 elo1=10 (normalized Elo, 5% error each way), stopping
-when it decides; at the
-cap without a decision the result is UNDECIDED, which is not a pass. It
-first plays 2 games to check the clock (the first go must show wtime 10100
-at 10+0.1, 60600 at 60+0.6) and stops if it is wrong; the line is saved in
-clock-check.txt in the match folder.
+18 games at once, SPRT elo0=0 elo1=10 (normalized Elo, 5% error each way),
+stopping when it decides: at most 4,000 games (2,000 opening pairs) at
+quick time controls such as 8+0.1 (Sir, Dec 19), 1,500 games at 60+0.6. At
+the cap without a decision the result is UNDECIDED, which is not a pass. It
+first plays 2 games to check the clock (the first go must show the base plus
+one increment, wtime 8100 at 8+0.1, 60600 at 60+0.6) and stops if it is
+wrong; the line is saved in clock-check.txt in the match folder. Any game
+Coach loses on time is flagged in SUMMARY.txt.
 
-Run: RUN_TUNE_CHECK_10s.cmd, then RUN_TUNE_CHECK_60s.cmd if it passes.
+Run: RUN_TUNE_CHECK_8s.cmd, then RUN_TUNE_CHECK_60s.cmd if it passes.
 #>
 param(
-    [string]$TC = "10+0.1",
+    [string]$TC = "8+0.1",
     [int]$Concurrency = 18,
-    [int]$Pairs = 750,
+    [int]$Pairs = 0,
     [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [string]$Options = "",
     [string]$Net = ""
@@ -28,6 +29,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# Game cap (Sir, Dec 19): 4,000 games at quick time controls (base under
+# 30 s), 1,500 at 60+0.6 and slower, unless -Pairs is given.
+if ($Pairs -le 0) {
+    $baseSeconds = 0.0
+    $null = [double]::TryParse(($TC -split '\+')[0], [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$baseSeconds)
+    $Pairs = if ($baseSeconds -gt 0 -and $baseSeconds -lt 30) { 2000 } else { 750 }
+}
 $tuneDir = Join-Path $here "search-tune"
 $exe = Join-Path $tuneDir "coach4-tune.exe"
 if (-not (Test-Path $exe)) { throw "No re-tune engine yet: run RUN_SEARCH_TUNE.cmd first." }
@@ -74,11 +82,18 @@ if ($results) {
     $state = Join-Path $results.DirectoryName "state.txt"
     $tunedNet = if (Test-Path $state) { (Get-Content $state | Where-Object { $_ -like "key net sha256 = *" } | Select-Object -First 1) -replace '^key net sha256 = ', '' } else { "" }
     $folder = $results.Directory.Name
+    # Where the tune's net was (config.txt), for the message (report 35 S1).
+    $tuneNetPath = if ($config -and (Test-Path $config)) { ((Get-Content $config | Where-Object { $_ -like "net *" } | Select-Object -First 1) -replace '^net ', '') } else { "" }
+    $fix = if ($Net) { "Run without -Net, or give -Net $tuneNetPath" } else { "Put the tune's net back at $tuneNetPath" }
     if ($tunedNet -and $tunedNet.Trim() -ne $netSha) {
-        throw "$net (SHA-256 $netSha) is not the net that tune ran with (SHA-256 $($tunedNet.Trim())). Run without -Net, or use the tune's own net."
+        throw "$net (SHA-256 $netSha) is not the net that tune ran with (SHA-256 $($tunedNet.Trim())). $fix."
     }
     if (-not $tunedNet -and $folder -match '^run-([0-9a-f]{8})$' -and $Matches[1] -ne $netTag) {
-        throw "$net (SHA-256 starting $netTag) is not the net that tune ran with (its folder is $folder). Run without -Net, or use the tune's own net."
+        throw "$net (SHA-256 starting $netTag) is not the net that tune ran with (its folder is $folder). $fix."
+    }
+    if (-not $tunedNet -and $folder -notmatch '^run-[0-9a-f]{8}$') {
+        # Report 35 S2: say so rather than skip the check silently.
+        Write-Host "Net not checked: $folder has no net SHA-256 in state.txt and is not named run-<SHA>. Make sure $net is the net the tune used." -ForegroundColor Yellow
     }
 }
 Write-Host "Net: $net (SHA-256 $netSha)" -ForegroundColor Cyan
