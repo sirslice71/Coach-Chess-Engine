@@ -666,6 +666,7 @@ pub(super) fn summary_text(report: &serde_json::Value) -> String {
         ("Net SHA-256", "net_sha256"),
         ("Stockfish", "stockfish_name"),
         ("Stockfish SHA-256", "stockfish_sha256"),
+        ("Label scale", "label_scale"),
         ("Unique positions", "positions"),
         ("Games", "games"),
         ("Generation hours", "hours"),
@@ -774,6 +775,7 @@ impl Drop for SummaryGuard {
             for key in ["net_sha256", "stockfish_name", "stockfish_sha256"] {
                 report[key] = meta[key].clone();
             }
+            report["label_scale"] = meta["policy"].get("label_scale").cloned().unwrap_or_else(||1.0.into());
             report["stockfish_path"] = self.teacher.to_string_lossy().into_owned().into();
             if let Some(path) = &self.pgn {
                 report["pgn_path"] = path.to_string_lossy().into_owned().into();

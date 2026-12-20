@@ -45,6 +45,7 @@ def validate(folder, stockfish=None):
     stats = json.loads((folder / "stats.json").read_text())
     scale=float(meta.get("policy",{}).get("label_scale",1.0))
     require(math.isfinite(scale) and 0.01<=scale<=100,"Invalid label scale")
+    require(float(stats.get("label_scale",1.0))==scale,"Stats/metadata label-scale mismatch")
     require(meta["schema"] == 3 and meta.get("score_units") == "wdl-logit-400-cap-1000-v1", "Unsupported dataset schema")
     require(stats["complete"] is True, "stats.json does not say complete")
     for key in ("positions", "weighted_rows", "games", "resolved_games", "unresolved_games"):
