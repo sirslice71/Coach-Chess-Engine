@@ -7,8 +7,9 @@ An unfinished tune is refused. -Options "Tune_A=1;Tune_B=2" tests given
 values instead, with -Net for the net.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
-18 games at once, at most 1,500 opening pairs (3,000 games), SPRT elo0=0
-elo1=5 (normalized Elo, 5% error each way), stopping when it decides; at the
+18 games at once, at most 750 opening pairs (1,500 games, the rule for every
+pack), SPRT elo0=0 elo1=10 (normalized Elo, 5% error each way), stopping
+when it decides; at the
 cap without a decision the result is UNDECIDED, which is not a pass. It
 first plays 2 games to check the clock (the first go must show wtime 10100
 at 10+0.1, 60600 at 60+0.6) and stops if it is wrong; the line is saved in
@@ -19,8 +20,8 @@ Run: RUN_TUNE_CHECK_10s.cmd, then RUN_TUNE_CHECK_60s.cmd if it passes.
 param(
     [string]$TC = "10+0.1",
     [int]$Concurrency = 18,
-    [int]$Pairs = 1500,
-    [string]$Sprt = "elo0=0 elo1=5 alpha=0.05 beta=0.05",
+    [int]$Pairs = 750,
+    [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [string]$Options = "",
     [string]$Net = ""
 )
@@ -65,8 +66,22 @@ if (-not $Options) {
 $config = if ($results) { Join-Path $results.DirectoryName "config.txt" } else { "" }
 $net = if ($Net) { (Resolve-Path $Net).Path } elseif ($config -and (Test-Path $config)) { ((Get-Content $config | Where-Object { $_ -like "net *" } | Select-Object -First 1) -replace '^net ', '') } else { "" }
 if (-not $net -or -not (Test-Path $net -PathType Leaf)) { throw "Could not find the net the settings were tuned with ($net)." }
-$netTag = (Get-FileHash -Algorithm SHA256 $net).Hash.ToLower().Substring(0, 8)
-Write-Host "Net: $net" -ForegroundColor Cyan
+$netSha = (Get-FileHash -Algorithm SHA256 $net).Hash.ToLower()
+$netTag = $netSha.Substring(0, 8)
+# The net must be the one the tune ran with: state.txt's "net sha256" (tuners
+# from report 26 on), else the run folder's name (run-<first 8 of its SHA>).
+if ($results) {
+    $state = Join-Path $results.DirectoryName "state.txt"
+    $tunedNet = if (Test-Path $state) { (Get-Content $state | Where-Object { $_ -like "key net sha256 = *" } | Select-Object -First 1) -replace '^key net sha256 = ', '' } else { "" }
+    $folder = $results.Directory.Name
+    if ($tunedNet -and $tunedNet.Trim() -ne $netSha) {
+        throw "$net (SHA-256 $netSha) is not the net that tune ran with (SHA-256 $($tunedNet.Trim())). Run without -Net, or use the tune's own net."
+    }
+    if (-not $tunedNet -and $folder -match '^run-([0-9a-f]{8})$' -and $Matches[1] -ne $netTag) {
+        throw "$net (SHA-256 starting $netTag) is not the net that tune ran with (its folder is $folder). Run without -Net, or use the tune's own net."
+    }
+}
+Write-Host "Net: $net (SHA-256 $netSha)" -ForegroundColor Cyan
 
 $probe = "uci`nquit`n" | & $exe 2>&1 | Out-String
 if ($probe -notmatch "option name Tune_") { throw "$exe is not a re-tune engine." }

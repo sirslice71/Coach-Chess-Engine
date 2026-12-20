@@ -2,7 +2,7 @@ name: Coach4 search re-tune gates
 on:
   push:
     branches: [coach4/search-tune]
-    paths: [coach3/**, coach4/search-tune/**, coach4/spsa/**, coach4/tools/**, .github/workflows/coach4-search-tune.yml]
+    paths: [coach3/**, coach4/search-tune/**, coach4/spsa/**, coach4/tools/**, coach4/pack/**, .github/workflows/coach4-search-tune.yml]
   workflow_dispatch:
 permissions:
   contents: read
