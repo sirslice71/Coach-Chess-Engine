@@ -438,6 +438,8 @@ try {
             $best = $new
             Set-Best $new "Passed $tag at $($config['tc']) on $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
             $row.Best = "yes"
+            try { & (Join-Path $pack "elo_history.ps1") -Kept -Id "$($tag)_$tcTag" -Note "promoted by the overnight queue" -Quiet }
+            catch { Say "The Elo history was not updated: $($_.Exception.Message)" Yellow }
         }
         Save-Result $row
         } catch {
@@ -448,6 +450,7 @@ try {
         }
     }
     Say "Queue finished. Results: $resultsTxt" Green
+    try { & (Join-Path $pack "elo_history.ps1") -Show } catch { Say "The Elo history could not be shown: $($_.Exception.Message)" Yellow }
 } finally {
     [Coach.Power]::SetThreadExecutionState($ES_CONTINUOUS) | Out-Null
     Stop-Transcript | Out-Null

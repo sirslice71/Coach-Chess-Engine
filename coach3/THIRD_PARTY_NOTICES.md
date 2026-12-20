@@ -55,3 +55,20 @@ playing strength or precise search behavior.
 
 The six standard perft reference positions/counts are correctness fixtures,
 not strength-tuning data. No held-out Coach validation set was accessed.
+
+## Coach 4.0 net training data
+
+Coach 4.0's nets (NNUE) are trained with bullet (MIT,
+https://github.com/jw1912/bullet) on Leela Chess Zero test80 training data
+in Stockfish binpack form, which is made available under the Open Database
+License (ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/). The nets
+are trained weights, not a copy of the database, and no training data is
+stored in this repository. Data files used so far:
+
+| File | SHA-256 |
+|---|---|
+| `test80-2024-01-jan-2tb7p.min-v2.v6.binpack` | `8278a51bfb9de55d64b59b025fae99f75cc4aa311fe7e1fd17a6c5bf66c1d7d3` |
+| `test80-2024-02-feb-2tb7p.min-v2.v6.binpack` | `34170e4af1f66c0302888a9d1b45774c842a574d2cda88b660aa96674fd022a7` |
+
+A release names the files its own net was trained on (the release net so
+far, q1536-w30-sb80, used the January file only).

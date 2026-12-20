@@ -426,3 +426,10 @@ $summary = @(
 $summary | Set-Content (Join-Path $out "SUMMARY.txt")
 Write-Host ""
 $summary | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
+# A finished match goes into the Elo history (history\ELO-HISTORY.txt here).
+if ($verdict -notmatch '^Not finished') {
+    try {
+        & (Join-Path $here "elo_history.ps1") -FromMatch $out -Quiet:([bool]$Unattended)
+        if ($Unattended) { Write-Host "Logged in the Elo history: $(Join-Path $here 'history\ELO-HISTORY.txt')" -ForegroundColor Cyan }
+    } catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
+}

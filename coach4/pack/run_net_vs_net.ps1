@@ -136,6 +136,10 @@ if ((Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
         Write-Host "so it was not offered as the new best. Play it against the best net to promote it." -ForegroundColor Yellow
     } else {
         $ans = Read-Host "The new net passed. Make it the best net for the next test? (Y/n)"
-        if ($ans -notmatch '^[Nn]') { Set-Best $newCopy $newSha "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')" }
+        if ($ans -notmatch '^[Nn]') {
+            Set-Best $newCopy $newSha "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')"
+            try { & (Join-Path $here "elo_history.ps1") -Kept -Id "$($tag)_$tcTag" -Note "promoted after this net-vs-net pack" }
+            catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
+        }
     }
 }

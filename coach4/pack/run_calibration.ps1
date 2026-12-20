@@ -336,4 +336,10 @@ Set-Content -Path $results -Value $lines
 Write-Host ""
 $lines | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
 Write-Host "Saved to $results"
+if ($rows) {
+    try {
+        & (Join-Path $here "elo_history.ps1") -Calibration -Net $Net -Rating ("{0:0}" -f $r) -ErrorMargin ("{0:0}" -f $err) `
+            -Games "$total" -TC $TC -Note "from $(@($rows).Count) opponents; allow 50 to 100 more either way"
+    } catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
+}
 Stop-Transcript | Out-Null
