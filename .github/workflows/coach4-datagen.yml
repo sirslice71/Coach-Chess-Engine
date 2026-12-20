@@ -74,6 +74,12 @@ jobs:
             if($errors.Count){throw ($errors|Out-String)}
           }
           & ./coach4/datagen/test_helpers.ps1
+      - name: Windows PowerShell 5.1 launcher helper regressions
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_helpers.ps1
+          if($LASTEXITCODE -ne 0){throw 'Windows PowerShell launcher helper tests failed'}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
