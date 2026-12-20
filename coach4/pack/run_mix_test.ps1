@@ -27,7 +27,7 @@ try{
   $best=(Get-Content $bestFile|Where-Object {$_ -and -not $_.StartsWith('#')}|Select-Object -First 1).Trim().Trim('"')
   if(-not [IO.Path]::IsPathRooted($best)){$best=Join-Path (Split-Path $bestFile) $best}
   if(-not (Test-Path $best)){throw "Current BEST_NET target is missing: $best"}
-  & (Join-Path $PSScriptRoot 'run_net_vs_net.ps1') -New $new -Old $best -TC '8+0.1' -Pairs 2000 -Concurrency 18 -Book 'G:\nnue-data\8moves_v3.pgn'
+  & (Join-Path $PSScriptRoot 'run_net_vs_net.ps1') -New $new -Old $best -TC '8+0.1' -Pairs 2000 -Concurrency 18 -Book 'G:\nnue-data\8moves_v3.pgn' -NoPromote
   if($LASTEXITCODE -ne 0){throw 'Net-vs-best pack failed'}
  }
 }finally{Pop-Location}

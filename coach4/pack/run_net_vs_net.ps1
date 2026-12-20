@@ -29,6 +29,7 @@ param(
     [int]$Pairs = 750,
     [string]$Sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05",
     [switch]$NoSprt,
+    [switch]$NoPromote,
     [string]$FastChess = "",
     [string]$Book = "",
     [switch]$SkipCheck,
@@ -83,7 +84,7 @@ $oldSha = Get-Sha $Old
 if ($newSha -eq $oldSha) { throw "The new net and the best net are the same file (SHA-256 $newSha)." }
 $newCopy = Keep-Net $New $newSha
 $oldCopy = Keep-Net $Old $oldSha
-if ($firstBest -or -not (Test-Path $bestFile)) { Set-Best $oldCopy $oldSha "First best: $Old" }
+if (-not $NoPromote -and ($firstBest -or -not (Test-Path $bestFile))) { Set-Best $oldCopy $oldSha "First best: $Old" }
 $newTag = $newSha.Substring(0, 8)
 $oldTag = $oldSha.Substring(0, 8)
 Write-Host "New:  $New (SHA-256 $newSha)" -ForegroundColor Cyan
@@ -125,7 +126,7 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
 $summary = Join-Path $here "matches\$($tag)_$tcTag\SUMMARY.txt"
-if ((Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
+if (-not $NoPromote -and (Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
     $currentBest = $oldSha
     if (Test-Path $bestFile) {
         $bestLine = Get-Content $bestFile | Where-Object { $_ -match '^SHA-256: ([0-9a-f]{64})' } | Select-Object -First 1

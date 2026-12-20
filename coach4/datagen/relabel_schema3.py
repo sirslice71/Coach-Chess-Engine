@@ -14,7 +14,7 @@ def source_lock(folder):
         else:
             import fcntl
             fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
-        try:yield
+        try:yield handle
         finally:
             if os.name=="nt":
                 handle.seek(0);msvcrt.locking(handle.fileno(),msvcrt.LK_UNLCK,1)
@@ -36,8 +36,8 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
     if out.is_relative_to(source) or source.is_relative_to(out):raise ValueError("Output must be separate from source")
     if out.exists():raise ValueError("Output already exists; never overwritten")
     start=time.perf_counter()
-    with source_lock(source):
-        before=folder_hashes(source)
+    with source_lock(source) as lock_handle:
+        before=folder_hashes(source,lock_handle)
         validate(source,stockfish,allow_source_mates=transform is not None) # No SF process.
         meta=json.loads((source/"metadata.json").read_text())
         stats=json.loads((source/"stats.json").read_text())
@@ -111,7 +111,7 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
         (out/"INCOMPLETE").unlink()
         try:
             checked=validate(out,stockfish)
-            after=folder_hashes(source)
+            after=folder_hashes(source,lock_handle)
             if before!=after:raise ValueError("Source folder changed during relabel")
         except BaseException:
             (out/"INCOMPLETE").write_text("Final validation failed; do not train.\n")
@@ -123,14 +123,22 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
         return dict(source=str(source),output=str(out),label_scale=meta["policy"]["label_scale"],label_transform=spec,positions=positions,
                     weighted_rows=weighted,stockfish_searches=0,training_only=True,source_byte_unchanged=True,
                     uniform_weight=bool(uniform_weight),share_at_cap=diagnostic_report["share_at_cap"],share_weight_2=diagnostic_report["share_weight_2"])
-def folder_hashes(folder):
+def folder_hashes(folder,lock_handle=None):
     result={}
     for path in sorted(folder.rglob("*")):
-        if path.is_file():
-            h=hashlib.sha256()
+        if not path.is_file():continue
+        h=hashlib.sha256()
+        if path==folder/".datagen.lock" and lock_handle is not None:
+            # Windows mandatory byte locks reject a second handle, even here.
+            offset=lock_handle.tell()
+            try:
+                lock_handle.seek(0)
+                for chunk in iter(lambda:lock_handle.read(1024*1024),b""):h.update(chunk)
+            finally:lock_handle.seek(offset)
+        else:
             with path.open("rb") as source:
                 for chunk in iter(lambda:source.read(1024*1024),b""):h.update(chunk)
-            result[str(path.relative_to(folder))]=h.hexdigest()
+        result[str(path.relative_to(folder))]=h.hexdigest()
     return result
 def main():
     ap=argparse.ArgumentParser(description=__doc__)

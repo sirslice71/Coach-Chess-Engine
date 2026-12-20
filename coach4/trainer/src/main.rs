@@ -16,8 +16,8 @@
 //!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
 //!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
 //!   coach4-trainer count  <binpack> [--limit N]
-mod text_data;
 mod mix_reader;
+mod text_data;
 
 use bullet::{
     game::inputs::Chess768,
@@ -178,12 +178,27 @@ fn train(args: &Args) {
     let selfplay = args.value("--selfplay");
     let selfplay_share: f64 = args.num("--selfplay-share", 0.1);
     if selfplay.is_some() {
-        assert!(args.rest.iter().any(|x| x=="--sir-approved"), "HOLD TRAINING: --sir-approved is required for a mixed test");
-        assert!(selfplay_share.is_finite() && selfplay_share>0.0 && selfplay_share<1.0, "Invalid selfplay share");
-        assert!(args.value("--resume").is_none(), "Mixed test resume is not supported; do not silently change a saved mix");
-        assert!(!args.rest.iter().any(|x|x=="--text"), "Base data must be Leela binpack when --selfplay is supplied");
+        assert!(
+            args.rest.iter().any(|x| x == "--sir-approved"),
+            "HOLD TRAINING: --sir-approved is required for a mixed test"
+        );
+        assert!(
+            selfplay_share.is_finite() && selfplay_share > 0.0 && selfplay_share < 1.0,
+            "Invalid selfplay share"
+        );
+        assert!(
+            args.value("--resume").is_none(),
+            "Mixed test resume is not supported; do not silently change a saved mix"
+        );
+        assert!(
+            !args.rest.iter().any(|x| x == "--text"),
+            "Base data must be Leela binpack when --selfplay is supplied"
+        );
     } else {
-        assert!(args.value("--selfplay-share").is_none(), "--selfplay-share needs --selfplay");
+        assert!(
+            args.value("--selfplay-share").is_none(),
+            "--selfplay-share needs --selfplay"
+        );
     }
     let shape = Shape::from_args(args);
     println!(
@@ -196,7 +211,7 @@ fn train(args: &Args) {
     }
 
     let schedule = TrainingSchedule {
-        net_id,
+        net_id: net_id.clone(),
         eval_scale: SCALE,
         steps: TrainingSteps {
             batch_size: BATCH_SIZE,
@@ -240,8 +255,10 @@ fn train(args: &Args) {
         let leela = loader::SfBinpackLoader::new_concat_multiple(&files, 256, threads, filter);
         let own = loader::DirectSequentialDataLoader::new(&paths);
         let mixed = mix_reader::MixedReader::new(leela, own, selfplay_share);
-        let rows = std::fs::metadata(&prepared.files[0]).unwrap().len()/32;
-        println!("Mixed test: selfplay share {selfplay_share:.6}, {rows} selfplay records; dataset repeats cyclically");
+        let rows = std::fs::metadata(&prepared.files[0]).unwrap().len() / 32;
+        println!(
+            "Mixed test: selfplay share {selfplay_share:.6}, {rows} selfplay records; dataset repeats cyclically"
+        );
         std::fs::create_dir_all(&out).expect("create mixed output directory");
         std::fs::write(format!("{out}/{net_id}-mix.json"),serde_json::to_vec_pretty(&serde_json::json!({
             "base_binpacks":files,"selfplay":selfplay,"selfplay_share":selfplay_share,
@@ -249,6 +266,7 @@ fn train(args: &Args) {
             "superbatches":superbatches,"wdl":wdl_share,"eval_scale":SCALE,
             "source_commit":option_env!("COACH_DATAGEN_COMMIT").unwrap_or("unrecorded"),
             "selfplay_presentations_approx":selfplay_share*(superbatches*BATCHES_PER_SUPERBATCH*BATCH_SIZE) as f64,
+            "selfplay_epochs_approx":selfplay_share*(superbatches*BATCHES_PER_SUPERBATCH*BATCH_SIZE) as f64/rows as f64,
             "training":"explicitly approved at invocation"
         })).unwrap()).expect("write mix manifest");
         trainer.run(&schedule, &settings, &mixed);
