@@ -1,5 +1,5 @@
 """Exactly two self-play games; independent legal replay and training-row audit."""
-import csv,hashlib,io,json,os,subprocess,sys,time,urllib.request,zipfile
+import math,csv,hashlib,io,json,os,subprocess,sys,time,urllib.request,zipfile
 from pathlib import Path
 import chess
 ROOT=Path.cwd();OUT=ROOT/"datagen-artifacts";OUT.mkdir(exist_ok=True)
@@ -40,7 +40,7 @@ def main():
          "--out",str(folder),"--games","2","--threads","2","--nodes","5000","--sf-nodes","50000",
          "--seed","12345","--max-plies","160","--win-cp","2000","--win-plies","4",
          "--draw-cp","1999","--draw-plies","8","--adjudicate-after","32",
-         "--weight-disagreement","--disagreement-cp","1"]
+         "--weight-disagreement","--disagreement-wdl","1"]
     (OUT/"command.json").write_text(json.dumps(cmd,indent=2))
     start=time.perf_counter()
     done=run(cmd,capture_output=True,text=True,timeout=1200)
@@ -53,6 +53,7 @@ def main():
     assert (folder/"COMPLETE").exists() and not (folder/"INCOMPLETE").exists()
     metadata=json.loads((folder/"metadata.json").read_text())
     assert metadata["stockfish_name"].startswith("Stockfish 19")
+    assert metadata["schema"]==3 and metadata["score_units"]=="wdl-logit-400-cap-1000-v1"
     assert metadata["stockfish_sha256"]==hashlib.sha256(teacher.read_bytes()).hexdigest()
     assert metadata["net_sha256"]==hashlib.sha256(net.read_bytes()).hexdigest()
     ready=done.stdout.index("DATAGEN_READY")
@@ -62,7 +63,8 @@ def main():
     for path in folder.glob("games-*.tsv"):
         for row in csv.DictReader(path.open(),delimiter="\t"):
             moves=row["moves"].split();board=chess.Board();boards=[board.copy()]
-            assert 4<=int(row["random_plies"])<=8
+            assert 0<=int(row["random_plies"])<=2
+            assert abs(int(row["start_stockfish_cp_white"]))<=150
             for text in moves:
                 mv=chess.Move.from_uci(text);assert mv in board.legal_moves
                 board.push(mv);boards.append(board.copy())
@@ -80,18 +82,24 @@ def main():
             prev=chess.Move.from_uci(moves[ply-1])
             assert not boards[ply-1].is_capture(prev) and not prev.promotion
             assert int(row["coach_nodes"])<=5000 and int(row["sf_nodes"])>0
-            assert abs(int(row["coach_cp_white"]))<90000 and abs(int(row["stockfish_cp_white"]))<=10000
+            assert abs(int(row["coach_cp_white"]))<90000 and abs(int(row["stockfish_cp_white"]))<=1000
             assert row["result_white"]==game["result_white"] and row["result_white"] in ["0.0","0.5","1.0"]
             weight=int(row["weight"])
-            delta=abs(int(row["coach_cp_white"])-int(row["stockfish_cp_white"]))
-            assert weight==(2 if delta>=1 else 1)
+            chance=lambda cp:1/(1+math.exp(-max(-1000,min(1000,cp))/400))
+            delta=100*abs(chance(int(row["coach_cp_white"]))-chance(int(row["stockfish_cp_white"])))
+            assert weight==(2 if delta>1 else 1)
+            assert abs(float(row["disagreement_points"])-delta)<1e-7
+            assert sum(int(row[k]) for k in ("sf_w","sf_d","sf_l"))==1000
+            assert abs(int(row["raw_stockfish_cp_white"]))<1000
+            cutoff=game["sampling_stop_ply"]
+            assert cutoff=="-" or ply<int(cutoff)
             expected_lines += [row["fen"]+" | "+row["stockfish_cp_white"]+" | "+row["result_white"]]*weight
             unique.append(row)
     actual_lines=[l for p in folder.glob("positions-*.txt") for l in p.read_text().splitlines()]
     assert sorted(actual_lines)==sorted(expected_lines)
     assert len(unique)==stats["positions"] and len(actual_lines)==stats["weighted_rows"]
     assert len({r["zobrist_key"] for r in unique})==len(unique)
-    assert sum(stats["histogram_0_49_50_99_100_199_200_399_400plus"])==len(unique)
+    assert sum(stats["histogram_points_0_5_5_10_10_20_20_40_40_100"])==len(unique)
     if sys.platform=="win32":
         escaped=str(teacher).replace("'","''")
         code="@((Get-CimInstance Win32_Process) | Where-Object { $_.ExecutablePath -eq '"+escaped+"' }).Count"
@@ -229,6 +237,13 @@ def main():
     failed=subprocess.run([""+str(exe),"--net",str(invalid_net),"--stockfish",str(teacher),"--book",str(prepared),"--out",str(OUT/"bad-net-refused")],capture_output=True,text=True,timeout=180)
     assert failed.returncode!=0 and str(invalid_net) in failed.stderr
     assert not (OUT/"bad-net-refused").exists()
+    old=OUT/"schema-two-refused";old.mkdir()
+    (old/"metadata.json").write_text('{"schema":2}')
+    (old/"checkpoint.json").write_text("{}")
+    before={p.name:p.read_bytes() for p in old.iterdir()}
+    failed=subprocess.run([str(exe),"--net",str(net),"--stockfish",str(teacher),"--resume",str(old)],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and "schema 3" in failed.stderr
+    assert before=={p.name:p.read_bytes() for p in old.iterdir()}
     checker=[sys.executable,"coach4/datagen/check_run.py"]
     for target in [folder]+[OUT/name for name in modes]:
         checked=run(checker+[str(target)],capture_output=True,text=True,timeout=180)

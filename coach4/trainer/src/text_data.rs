@@ -17,6 +17,10 @@ impl PreparedText {
         assert!(!files.is_empty(), "No training text inputs");
         for file in files {
             let parent = Path::new(file).parent().unwrap_or(Path::new("."));
+            let metadata_path = parent.join("metadata.json");
+            let metadata: serde_json::Value = serde_json::from_reader(File::open(&metadata_path).unwrap_or_else(|e| panic!("{}: {e}", metadata_path.display()))).expect("read datagen metadata");
+            assert!(metadata["schema"] == 3 && metadata["score_units"] == "wdl-logit-400-cap-1000-v1",
+                "Pre-score-unit dataset refused: require schema 3 WDL/logit-400 labels: {file}");
             assert!(
                 parent.join("COMPLETE").is_file(),
                 "Datagen COMPLETE marker missing: {file}"
@@ -53,9 +57,10 @@ impl PreparedText {
                 .enumerate()
             {
                 let line = line.expect("read training text");
-                let pos = line
+                let pos: ChessBoard = line
                     .parse()
                     .unwrap_or_else(|e| panic!("{file}:{}: {e}", line_no + 1));
+                assert!(pos.score().unsigned_abs() <= 1000, "Training score exceeds schema 3 cap: {file}:{}", line_no+1);
                 buffer.push(pos);
                 total += 1;
                 if buffer.len() == buffer.capacity() {

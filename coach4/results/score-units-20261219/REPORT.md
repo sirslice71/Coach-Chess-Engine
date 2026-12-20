@@ -1,0 +1,140 @@
+# WDL Score-Unit Correction: Schema 3
+
+Base b0753755aad2116c16dfa4e51e0456dbf84c53e5; codex/coach4-datagen only.
+No search/eval changes, merge/tag/release, or coach4/* pushes.
+
+Implementation/check details and full cmd.exe commands:
+
+# Coach 4 Self-Play: Schema 3 WDL Labels
+
+Only codex/coach4-datagen. No engine search/evaluation changes.
+Do not train on the earlier raw-SF-cp self-play data. Schema 2 and older are
+refused by resume and the text trainer; automatic latest selection skips them.
+The original Leela binpack input path remains supported, unchanged.
+
+## Score Units
+
+Stockfish 19 runs with UCI_ShowWDL=true. Its exact cp and WDL must be on the
+same info row; missing/malformed WDL fails closed. Counts sum to 1000.
+Swap W and L when Black is to move, giving White-relative W/D/L.
+
+Expected score p = (W + D/2) / 1000, not decisive-only win probability.
+Trainer target = sigmoid(cp / 400). Thus the label is:
+cp = round(400 * ln(p/(1-p))), capped to [-1000,+1000].
+p=0 and p=1 map directly to -1000 and +1000. No infinities enter the text file.
+The pinned trainer SCALE=400 and default 0.3 game-result blend are unchanged. This maps a WDL expected score to the
+scale the trainer already consumes; it does not claim SF and Leela are equally
+calibrated or that a score is a material advantage.
+
+Weighting is ON in the launcher by default. The chance used for disagreement
+is sigmoid(clamp(cp,-1000,1000)/400), for both Coach and the converted teacher.
+Duplicate twice only when the absolute difference is STRICTLY over 10 percentage
+points (--disagreement-wdl 10 / -DisagreementWdl 10). -NoWeight disables it.
+The old --disagreement-cp / -DisagreementCp options are deliberately refused.
+Histogram buckets are [0,5],(5,10],(10,20],(20,40],(40,100] percentage points.
+Raw SF cp and raw W/D/L are retained separately; nothing is silently reinterpreted.
+
+Audit: the standalone decoder reads a small prefix from the January binpack locally,
+without publishing its positions or scores. It uses with sfbinpack 0.6.5 (the trainer's exact version). Sixty-four local rows verify
+side-to-move/White orientation and the sigmoid/logit inverse. That binpack stores
+scores and results, NOT original Leela WDL, so this is a format/target-unit check,
+not a statistical cross-engine calibration. See results/score-units-20261219.
+
+## Sampling
+
+Each game uses a random 16-ply 8moves_v3 line plus 0-2 legal random plies.
+Before Coach plays, Stockfish scores the randomized start at the teacher budget;
+reject mate scores or |raw SF cp| > 150, retry up to 128 starts, count rejects.
+Accepted raw start scores are recorded in games-00.tsv.
+Coach remains fixed at 5000 nodes (interior+quiescence), teacher at 50000 nodes.
+One persistent SF19 process per worker, Threads 1, Hash 16; default 18 workers.
+
+Quiet candidates exclude checks, captures/promotions, castling, a previous
+capture/promotion and mate-class Coach scores. Every played position from the accepted start is checked in chronological
+order, including tactical/ineligible positions. On the first |raw SF cp| >= 1000 (or mate),
+stop keeping samples for the remainder of that game; record cutoff ply/counters.
+The game still plays through its normal result/adjudication and remains fully
+annotated in the PGN. Labels beyond the cutoff are NOT training data.
+Worker-local and persistent dataset Zobrist dedupe remain active.
+Result-less ply caps produce PGN Result * and no training rows.
+
+## Data And Safety
+
+metadata.json: schema 3, score_units wdl-logit-400-cap-1000-v1, net/teacher SHA,
+saved immutable label policy. Output is Bullet text FEN | training_cp_white |
+result_white. scores-00.tsv includes Coach cp, converted teacher cp, raw teacher
+cp, White W/D/L and disagreement points. games-00.tsv includes start SF cp and
+sampling cutoff. Net snapshot, book snapshot, checkpoint and Zobrist index remain.
+Trainer requires matching schema/units, COMPLETE and no INCOMPLETE for EVERY
+text input; values outside +/-1000 are refused before training.
+
+Timed/position limits, Ctrl+C and STOP halt dispatch, drain games/labels/PGN,
+flush and mark COMPLETE. Caps can overshoot while in-flight work finishes.
+RUN-SUMMARY.txt preserves the exact final console block, including counts/rates,
+win-chance histogram, skipped starts, cutoffs, hashes and PGN path.
+Handled failures after ownership say INCOMPLETE; refused preflight does not
+overwrite good data. Abrupt kill/disk failure cannot guarantee cleanup.
+
+ACTIVE_RUN.txt beside run folders contains the absolute active folder from
+DATAGEN_READY to handled exit, protected by an OS lock. STOP in that folder
+takes the same graceful drain path, then is removed; final reason stop-file.
+SIGTERM/SIGHUP are handled on Linux. Windows console close is OS-time-limited:
+use STOP/Ctrl+C and WAIT for COMPLETE before closing the console.
+Progress every 60 seconds reports session unique positions/hour and an ETA to
+the first time/position dispatch threshold, with extra drain time excluded.
+
+Resume validates schema, snapshots, net/teacher/book hashes, saved policy.
+All committed file lengths are checked before crash-tail truncation. PGN lock
+is acquired before touching a dataset. Shared annotated PGN uses a durable
+pending journal to recover torn writes on restart, not physically atomic append.
+Each ply's sf/coach comment remains raw White-relative cp for game inspection;
+training conversions live in TSV/text, not in those historical PGN comments.
+
+## Full CMD Commands
+
+Wait for any running old generator to exit before updating. Do not switch the
+G:\coach4 checkout another session uses. Existing separate worktree:
+```cmd
+cd /d G:\coach4-datagen && git pull --ff-only origin codex/coach4-datagen
+```
+
+Copy/discover the book once; preserves an existing copy:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\COPY_DATAGEN_BOOK.cmd
+```
+
+Start a NEW schema 3 dataset for 30 minutes:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RUN_DATAGEN.cmd -Minutes 30
+```
+
+Five-minute active-window benchmark:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RUN_DATAGEN_BENCH.cmd
+```
+
+Resume latest nonzero-game schema 3 dataset for another 30 minutes:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RESUME_LATEST.cmd -Minutes 30
+```
+
+Validate latest run (fails on old schema, missing PGN or corrupt data):
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\CHECK_DATAGEN_RUN.cmd -Latest
+```
+
+Stop active generation; wait for its COMPLETE summary:
+```cmd
+cd /d G:\coach4-datagen && for /f "usebackq delims=" %R in ("G:\nnue-data\selfplay\ACTIVE_RUN.txt") do type nul > "%R\STOP"
+```
+
+Defaults: worktree G:\coach4-datagen, data G:\nnue-data, BEST_NET
+G:\coach4\coach4\pack\BEST_NET.txt, shared PGN G:\nnue-data\selfplay\coach-selfplay.pgn.
+Stockfish 19 official universal build is auto-cached/verified in stockfish-19.
+No separate SF19 AVX2 ZIP exists. Automatic discovery refuses ambiguous EXEs;
+explicit -Stockfish chooses. Net paths resolve beside BEST_NET first; hashes print.
+Do not run training until a schema 3 run passes the checker and its quality is
+reviewed. CUDA training and a real-net PC benchmark are NOT run by CI.
+
+
+CI verification pending. No self-play training or real PC generation started by the agent.

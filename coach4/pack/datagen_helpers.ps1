@@ -4,14 +4,14 @@ function Select-DatagenTeacher($Candidates) {
     if($items.Count -eq 1){return $items[0]}
     return $null
 }
-function Get-DatagenWeightArgs([bool]$Enabled,[bool]$NoWeight,[int]$Cp,[bool]$Resuming,[bool]$WeightExplicit,[bool]$CpExplicit) {
-    if($Cp -lt 1){throw 'DisagreementCp must be positive'}
+function Get-DatagenWeightArgs([bool]$Enabled,[bool]$NoWeight,[int]$Wdl,[bool]$Resuming,[bool]$WeightExplicit,[bool]$WdlExplicit) {
+    if($Wdl -lt 0 -or $Wdl -gt 100){throw 'DisagreementWdl must be from 0 to 100'}
     if($NoWeight -and $Enabled -and $WeightExplicit){throw 'Choose -NoWeight or -WeightDisagreement, not both'}
     $result=@()
     if(-not $Resuming -or $WeightExplicit -or $NoWeight){
         if($Enabled -and -not $NoWeight){$result+='--weight-disagreement'}else{$result+='--no-weight'}
     }
-    if(-not $Resuming -or $CpExplicit){$result+=@('--disagreement-cp',"$Cp")}
+    if(-not $Resuming -or $WdlExplicit){$result+=@('--disagreement-wdl',"$Wdl")}
     return $result
 }
 function Find-LatestDatagenDataset([string]$Data,[switch]$CompleteOnly) {
@@ -19,6 +19,8 @@ function Find-LatestDatagenDataset([string]$Data,[switch]$CompleteOnly) {
     if(-not(Test-Path -LiteralPath $root)){throw "No dataset directory: $root"}
     $runs=@(foreach($dir in (Get-ChildItem -LiteralPath $root -Directory)){
         if(-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'metadata.json'))){continue}
+        try{$metadata=Get-Content -LiteralPath (Join-Path $dir.FullName 'metadata.json') -Raw | ConvertFrom-Json}catch{continue}
+        if($metadata.schema -ne 3 -or $metadata.score_units -ne 'wdl-logit-400-cap-1000-v1'){continue}
         $checkpoint=Join-Path $dir.FullName 'checkpoint.json'
         if(-not(Test-Path -LiteralPath $checkpoint)){continue}
         if($CompleteOnly -and (-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'COMPLETE')) -or (Test-Path -LiteralPath (Join-Path $dir.FullName 'INCOMPLETE')))){continue}
@@ -29,7 +31,7 @@ function Find-LatestDatagenDataset([string]$Data,[switch]$CompleteOnly) {
         [pscustomobject]@{Path=$dir.FullName;Games=$games;Positions=$positions;Time=$dir.LastWriteTime}
     })
     $runs=@($runs | Sort-Object Time -Descending)
-    if(-not $runs.Count){throw 'No eligible checkpointed dataset with at least one finished game found'}
+    if(-not $runs.Count){throw 'No eligible schema 3 checkpointed dataset with at least one finished game found'}
     $selected=$runs[0]
     Write-Host ("Selected dataset: {0}; games={1} positions={2}" -f $selected.Path,$selected.Games,$selected.Positions)
     return $selected.Path

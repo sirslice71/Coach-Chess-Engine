@@ -17,16 +17,16 @@ class GateTests(unittest.TestCase):
                 teacher=root/"stockfish.exe";teacher.write_bytes(b"teacher")
                 (run/"net.snapshot.bin").write_bytes(b"net")
                 sha=lambda b:hashlib.sha256(b).hexdigest()
-                meta=dict(schema=2,dataset_id="fixture",net_sha256=sha(b"net"),
+                meta=dict(schema=3,score_units="wdl-logit-400-cap-1000-v1",dataset_id="fixture",net_sha256=sha(b"net"),
                     stockfish_sha256=sha(b"teacher"),stockfish_name="Stockfish 19",
-                    policy=dict(weight_disagreement=False,disagreement_cp=200))
+                    policy=dict(weight_disagreement=False,disagreement_wdl=10))
                 fen=chess.STARTING_FEN
-                (run/"positions-00.txt").write_text(f"{fen} | 20 | 1.0\n")
-                (run/"scores-00.tsv").write_text("game_id\tfen\tstockfish_cp_white\tcoach_cp_white\tresult_white\tweight\n0\t"+fen+"\t20\t10\t1.0\t1\n")
+                (run/"positions-00.txt").write_text(f"{fen} | 0 | 1.0\n")
+                (run/"scores-00.tsv").write_text("game_id\tfen\tstockfish_cp_white\tcoach_cp_white\tresult_white\tweight\traw_stockfish_cp_white\tsf_w\tsf_d\tsf_l\tdisagreement_points\n0\t"+fen+"\t0\t0\t1.0\t1\t0\t0\t1000\t0\t0\n")
                 (run/"games-00.tsv").write_text("game_id\tresult_white\tmoves\n0\t1.0\te2e4\n")
                 (run/"zobrist.bin").write_bytes(b"12345678")
                 counts=dict(positions=1,weighted_rows=1,games=1,resolved_games=1,unresolved_games=0,
-                    histogram_0_49_50_99_100_199_200_399_400plus=[1,0,0,0,0])
+                    histogram_points_0_5_5_10_10_20_20_40_40_100=[1,0,0,0,0])
                 game=chess.pgn.Game();game.headers.update(DatasetId="fixture",GameId="0",Result="1-0",
                     NetSHA256=meta["net_sha256"],Stockfish="Stockfish 19",StockfishSHA256=meta["stockfish_sha256"])
                 game.add_variation(chess.Move.from_uci("e2e4"))

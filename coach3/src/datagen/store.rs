@@ -36,7 +36,10 @@ pub(super) struct Counts {
     pub dedupe_skipped: u64,
     pub teacher_mates_skipped: u64,
     pub score_filtered: u64,
-    #[serde(rename = "histogram_0_49_50_99_100_199_200_399_400plus")]
+    pub start_positions_skipped: u64,
+    pub sampling_cutoffs: u64,
+    pub after_cutoff_skipped: u64,
+    #[serde(rename = "histogram_points_0_5_5_10_10_20_20_40_40_100")]
     pub histogram: [u64; 5],
     pub coach_nodes: u64,
     pub sf_nodes: u64,
@@ -55,6 +58,9 @@ impl Counts {
         self.dedupe_skipped += other.dedupe_skipped;
         self.teacher_mates_skipped += other.teacher_mates_skipped;
         self.score_filtered += other.score_filtered;
+        self.start_positions_skipped += other.start_positions_skipped;
+        self.sampling_cutoffs += other.sampling_cutoffs;
+        self.after_cutoff_skipped += other.after_cutoff_skipped;
         self.coach_nodes += other.coach_nodes;
         self.sf_nodes += other.sf_nodes;
         self.coach_searches += other.coach_searches;
@@ -78,7 +84,7 @@ pub(super) struct Policy {
     draw_plies: usize,
     adjudicate_after: usize,
     weight_disagreement: bool,
-    disagreement_cp: i32,
+    disagreement_wdl: i32,
 }
 impl Policy {
     fn from(c: &Config) -> Self {
@@ -93,7 +99,7 @@ impl Policy {
             draw_plies: c.draw_plies,
             adjudicate_after: c.adjudicate_after,
             weight_disagreement: c.weight_disagreement,
-            disagreement_cp: c.disagreement_cp,
+            disagreement_wdl: c.disagreement_wdl,
         }
     }
     fn restore(&self, c: &mut Config) -> Result<()> {
@@ -126,13 +132,14 @@ impl Policy {
         c.draw_plies = self.draw_plies;
         c.adjudicate_after = self.adjudicate_after;
         c.weight_disagreement = self.weight_disagreement;
-        c.disagreement_cp = self.disagreement_cp;
+        c.disagreement_wdl = self.disagreement_wdl;
         Ok(())
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(super) struct Manifest {
     pub schema: u32,
+    pub score_units: String,
     #[serde(default)]
     pub dataset_id: String,
     pub net_sha256: String,
@@ -153,6 +160,8 @@ struct Checkpoint {
 pub(super) struct Labelled {
     pub sample: Sample,
     pub sf: i32,
+    pub raw_sf: i32,
+    pub wdl_white: [u16; 3],
     pub sf_nodes: u64,
 }
 pub(super) struct Finished {
@@ -216,7 +225,7 @@ impl Dataset {
                 return Err(error("Legacy/uncheckpointed dataset cannot be resumed safely. Keep it unchanged and start a new Stockfish 19 dataset."));
             }
             let mut manifest: Manifest = serde_json::from_reader(File::open(&manifest_path)?)?;
-            if manifest.schema != 2 {
+            if manifest.schema != super::score_units::SCHEMA || manifest.score_units != super::score_units::UNITS {
                 return Err(error("Unsupported dataset schema"));
             }
             let snapshot_path = c.out.join("net.snapshot.bin");
@@ -255,7 +264,8 @@ impl Dataset {
                 ));
             }
             let manifest = Manifest {
-                schema: 2,
+                schema: super::score_units::SCHEMA,
+                score_units: super::score_units::UNITS.into(),
                 dataset_id: format!(
                     "{}-{}-{}",
                     std::process::id(),
@@ -312,9 +322,9 @@ impl Dataset {
             }
         }
         if !c.resume {
-            files[1].write_all(b"game_id\tply\tfen\tmove\tcoach_cp_white\tstockfish_cp_white\tresult_white\tweight\tcoach_nodes\tsf_nodes\tzobrist_key\n")?;
+            files[1].write_all(b"game_id\tply\tfen\tmove\tcoach_cp_white\tstockfish_cp_white\tresult_white\tweight\tcoach_nodes\tsf_nodes\tzobrist_key\traw_stockfish_cp_white\tsf_w\tsf_d\tsf_l\tdisagreement_points\n")?;
             files[2]
-                .write_all(b"game_id\tresult_white\treason\tbook_line\trandom_plies\tmoves\n")?;
+                .write_all(b"game_id\tresult_white\treason\tbook_line\trandom_plies\tmoves\tstart_stockfish_cp_white\tsampling_stop_ply\n")?;
         }
         files[3].seek(SeekFrom::Start(0))?;
         let mut keys = Vec::new();
@@ -393,9 +403,9 @@ impl Dataset {
             let result = game
                 .result
                 .ok_or_else(|| error("Label on unresolved game"))?;
-            let delta = (row.coach - labelled.sf).abs();
+            let delta = super::score_units::disagreement(row.coach, labelled.sf);
             let policy = &self.manifest.policy;
-            let weight = if policy.weight_disagreement && delta >= policy.disagreement_cp {
+            let weight = if policy.weight_disagreement && delta > f64::from(policy.disagreement_wdl) {
                 2
             } else {
                 1
@@ -406,7 +416,7 @@ impl Dataset {
             }
             writeln!(
                 self.files[1],
-                "{id}\t{}\t{}\t{}\t{}\t{}\t{}\t{weight}\t{}\t{}\t{:016x}",
+                "{id}\t{}\t{}\t{}\t{}\t{}\t{}\t{weight}\t{}\t{}\t{:016x}\t{}\t{}\t{}\t{}\t{delta:.9}",
                 row.ply,
                 row.fen,
                 row.mv,
@@ -415,28 +425,26 @@ impl Dataset {
                 result_string(result),
                 row.nodes,
                 labelled.sf_nodes,
-                row.key
+                row.key,
+                labelled.raw_sf,
+                labelled.wdl_white[0], labelled.wdl_white[1], labelled.wdl_white[2]
             )?;
             self.files[3].write_all(&row.key.to_le_bytes())?;
             counts.positions += 1;
             counts.weighted_rows += weight;
-            counts.histogram[match delta {
-                0..=49 => 0,
-                50..=99 => 1,
-                100..=199 => 2,
-                200..=399 => 3,
-                _ => 4,
-            }] += 1;
+            counts.histogram[super::score_units::bucket(delta)] += 1;
         }
         drop(seen);
         writeln!(
             self.files[2],
-            "{id}\t{}\t{}\t{}\t{}\t{}",
+            "{id}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             game.result.map(result_string).unwrap_or("*"),
             game.reason,
             game.line,
             game.random_plies,
-            game.moves.join(" ")
+            game.moves.join(" "),
+            game.start_sf_white,
+            game.sampling_stop_ply.map(|p|p.to_string()).unwrap_or_else(|| "-".into())
         )?;
         let before = self.counts.clone();
         let next = self.next_game_id;

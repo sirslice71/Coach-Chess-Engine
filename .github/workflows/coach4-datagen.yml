@@ -35,6 +35,22 @@ jobs:
             python -c "import json,pathlib; print('DATAGEN_LOCK '+json.dumps(pathlib.Path('coach3/Cargo.lock').read_text()))"
             exit 1
           fi
+      - name: Trainer and audit dependency locks
+        if: always()
+        shell: bash
+        run: |
+          cargo metadata --manifest-path coach4/trainer/Cargo.toml --format-version 1 > /dev/null
+          cargo metadata --manifest-path coach4/datagen/scale-audit/Cargo.toml --format-version 1 > /dev/null
+          python - <<'PY'
+          import json,pathlib,subprocess
+          changed=False
+          for label,path in [('DATAGEN_TRAINER_LOCK','coach4/trainer/Cargo.lock'),('DATAGEN_AUDIT_LOCK','coach4/datagen/scale-audit/Cargo.lock')]:
+              old=subprocess.run(['git','show','HEAD:'+path],capture_output=True,text=True)
+              content=pathlib.Path(path).read_text()
+              if old.returncode or old.stdout!=content:
+                  print(label+' '+json.dumps(content));changed=True
+          raise SystemExit(1 if changed else 0)
+          PY
       - name: Formatting (export exact repair if needed)
         if: always()
         shell: bash
@@ -42,10 +58,10 @@ jobs:
           mkdir -p datagen-artifacts
           status=0
           (cd coach3 && cargo fmt --all --check) > datagen-artifacts/fmt.log 2>&1 || status=1
-          rustfmt --edition 2024 --check coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs >> datagen-artifacts/fmt.log 2>&1 || status=1
+          rustfmt --edition 2024 --check coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs coach4/datagen/scale-audit/src/main.rs >> datagen-artifacts/fmt.log 2>&1 || status=1
           if [ "$status" != 0 ]; then
             (cd coach3 && cargo fmt --all)
-            rustfmt --edition 2024 coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs
+            rustfmt --edition 2024 coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs coach4/datagen/scale-audit/src/main.rs
             python -c "import json,subprocess,pathlib; paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines(); print('DATAGEN_FORMAT '+json.dumps({p:pathlib.Path(p).read_text() for p in paths if p.endswith('.rs')}))"
           fi
           exit "$status"
@@ -58,6 +74,10 @@ jobs:
           cargo test --release --locked --features coach4-datagen
           cargo clippy --all-targets --locked --features coach4-datagen -- -D warnings
           cargo build --release --locked --features coach4-datagen --bin coach4-datagen --bin coach2-uci
+      - name: Build standalone binpack audit tool
+        if: always()
+        shell: bash
+        run: cargo build --release --locked --manifest-path coach4/datagen/scale-audit/Cargo.toml
       - name: Two games and independent legal/format replay
         if: always()
         shell: bash
@@ -85,6 +105,8 @@ jobs:
         with:
           name: coach4-datagen-smoke-${{ matrix.os }}
           path: |
+            coach4/datagen/scale-audit/target/release/coach-datagen-scale-audit.exe
+            coach4/datagen/scale-audit/target/release/coach-datagen-scale-audit
             datagen-artifacts/*.json
             datagen-artifacts/*.log
             datagen-artifacts/*.pgn

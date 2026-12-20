@@ -5,6 +5,7 @@ import hashlib
 import itertools
 import json
 import math
+import math
 import re
 import sys
 from pathlib import Path
@@ -42,7 +43,7 @@ def validate(folder, stockfish=None):
     checkpoint = json.loads(checkpoint_bytes)
     meta = json.loads((folder / "metadata.json").read_text())
     stats = json.loads((folder / "stats.json").read_text())
-    require(meta["schema"] == 2, "Unsupported dataset schema")
+    require(meta["schema"] == 3 and meta.get("score_units") == "wdl-logit-400-cap-1000-v1", "Unsupported dataset schema")
     require(stats["complete"] is True, "stats.json does not say complete")
     for key in ("positions", "weighted_rows", "games", "resolved_games", "unresolved_games"):
         require(type(stats[key]) is int and stats[key] >= 0, f"Invalid stats count: {key}")
@@ -74,6 +75,8 @@ def validate(folder, stockfish=None):
     with (folder / "games-00.tsv").open(newline="") as source:
         for row in csv.DictReader(source, delimiter="\t"):
             require(row["game_id"] not in games, "Duplicate game ID")
+            require(0 <= int(row.get("random_plies",0)) <= 2, "Old random-ply policy")
+            require(abs(int(row.get("start_stockfish_cp_white",0))) <= 150, "Unbalanced start")
             games[row["game_id"]] = row
     require(len(games) == stats["games"], "games.tsv count mismatch")
     histogram = [0] * 5
@@ -85,11 +88,22 @@ def validate(folder, stockfish=None):
             require(result in ("0.0", "0.5", "1.0"), "Invalid score result")
             require(result == games[row["game_id"]]["result_white"], "Score/game result mismatch")
             sf, coach, weight = int(row["stockfish_cp_white"]), int(row["coach_cp_white"]), int(row["weight"])
-            require(abs(sf) <= 10000 and abs(coach) < 90000, "Score outside training limits")
-            delta = abs(coach - sf)
-            expected_weight = 2 if meta["policy"]["weight_disagreement"] and delta >= meta["policy"]["disagreement_cp"] else 1
+            require(abs(sf) <= 1000 and abs(coach) < 90000, "Score outside training limits")
+            w,d,l=(int(row[k]) for k in ("sf_w","sf_d","sf_l"))
+            require(min(w,d,l)>=0 and w+d+l==1000, "Invalid WDL counts")
+            expected=(w+0.5*d)/1000
+            raw_logit=0 if expected in (0,1) else 400*math.log(expected/(1-expected))
+            mapped=1000 if expected>=1 else -1000 if expected<=0 else max(-1000,min(1000,math.floor(raw_logit+0.5) if raw_logit>=0 else math.ceil(raw_logit-0.5)))
+            require(sf==mapped, "WDL/training scale mismatch")
+            require(abs(int(row["raw_stockfish_cp_white"]))<1000, "Sampling exceeded raw SF cutoff")
+            chance=lambda cp:1/(1+math.exp(-max(-1000,min(1000,cp))/400))
+            delta=100*abs(chance(coach)-chance(sf))
+            require(abs(float(row["disagreement_points"])-delta)<1e-7,"Disagreement points mismatch")
+            cutoff=games[row["game_id"]].get("sampling_stop_ply","-")
+            require(cutoff=="-" or int(row["ply"])<int(cutoff),"Sample after SF cutoff")
+            expected_weight = 2 if meta["policy"]["weight_disagreement"] and delta > meta["policy"]["disagreement_wdl"] else 1
             require(weight == expected_weight, "Disagreement weight mismatch")
-            histogram[next((i for i, cap in enumerate((50, 100, 200, 400)) if delta < cap), 4)] += 1
+            histogram[next((i for i, cap in enumerate((5, 10, 20, 40)) if delta <= cap), 4)] += 1
             expected = row["fen"] + " | " + str(sf) + " | " + result
             for _ in range(weight):
                 line = next(positions, None)
@@ -106,8 +120,8 @@ def validate(folder, stockfish=None):
     require(unique == stats["positions"], "Unique position count mismatch")
     require(weighted == stats["weighted_rows"], "Weighted row count mismatch")
     require((folder / "zobrist.bin").stat().st_size == unique * 8, "Zobrist row count mismatch")
-    require(histogram == stats["histogram_0_49_50_99_100_199_200_399_400plus"], "Histogram mismatch")
-    require(histogram == checkpoint["counts"]["histogram_0_49_50_99_100_199_200_399_400plus"], "Checkpoint histogram mismatch")
+    require(histogram == stats["histogram_points_0_5_5_10_10_20_20_40_40_100"], "Histogram mismatch")
+    require(histogram == checkpoint["counts"]["histogram_points_0_5_5_10_10_20_20_40_40_100"], "Checkpoint histogram mismatch")
     require(stats.get("pgn_path"), "No shared PGN recorded; cannot verify games")
     found = set()
     with Path(stats["pgn_path"]).open(encoding="utf-8") as archive:

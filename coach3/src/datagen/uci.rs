@@ -10,7 +10,9 @@ use std::{
 
 use super::{error, Result};
 
+#[derive(Clone, Debug)]
 pub struct Label {
+    pub wdl_stm: Option<[u16; 3]>,
     pub cp_stm: Option<i32>,
     pub mate_stm: Option<i32>,
     pub nodes: u64,
@@ -82,7 +84,7 @@ impl Teacher {
                 this.name
             )));
         }
-        for option in ["Threads", "Hash"] {
+        for option in ["Threads", "Hash", "UCI_ShowWDL"] {
             if !lines
                 .iter()
                 .any(|l| l.starts_with(&format!("option name {option} ")))
@@ -92,6 +94,7 @@ impl Teacher {
         }
         this.send("setoption name Threads value 1")?;
         this.send(&format!("setoption name Hash value {hash}"))?;
+        this.send("setoption name UCI_ShowWDL value true")?;
         this.send("isready")?;
         this.until("readyok")?;
         Ok(this)
@@ -135,6 +138,7 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
     let mut mate = None;
     let mut nodes = 0;
     let mut found = false;
+    let mut wdl = None;
     for line in lines {
         if !line.starts_with("info ") {
             continue;
@@ -150,6 +154,7 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
             continue;
         }
         if let Some(i) = words.iter().position(|&w| w == "score") {
+            wdl = None;
             match words.get(i + 1) {
                 Some(&"cp") => {
                     mate = None;
@@ -159,6 +164,13 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
                             .ok_or_else(|| error("Missing teacher score"))?
                             .parse()?,
                     );
+                    let index = words.iter().position(|&w| w == "wdl")
+                        .ok_or_else(|| error("Stockfish exact cp row missing WDL"))?;
+                    let values: Vec<u16> = words.iter().skip(index+1).take(3).map(|v| v.parse()).collect::<std::result::Result<_,_>>()?;
+                    if values.len()!=3 || values.iter().map(|v|u32::from(*v)).sum::<u32>()!=1000 {
+                        return Err(error("Invalid Stockfish WDL (must sum to 1000)"));
+                    }
+                    wdl = Some([values[0],values[1],values[2]]);
                     found = true;
                 }
                 Some(&"mate") => {
@@ -179,6 +191,7 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
         return Err(error("Teacher returned no exact cp/mate score"));
     }
     Ok(Label {
+        wdl_stm: wdl,
         cp_stm: cp,
         mate_stm: mate,
         nodes,

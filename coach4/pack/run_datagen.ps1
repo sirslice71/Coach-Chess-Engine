@@ -17,7 +17,7 @@ param(
     [long]$SfNodes = 0,
     [switch]$WeightDisagreement = $true,
     [switch]$NoWeight,
-    [int]$DisagreementCp = 200
+    [int]$DisagreementWdl = 10
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'datagen_helpers.ps1')
@@ -54,7 +54,7 @@ if($Minutes -lt 0 -or $MaxPositions -lt 0 -or $Bench -lt 0 -or $Games -lt 0){thr
 if($Minutes -gt 0 -and $Bench -gt 0){throw 'Choose -Minutes or -Bench'}
 if($ResumeLatest -and $Resume){throw 'Choose -ResumeLatest or -Resume'}
 if($ResumeLatest){$Resume=Find-LatestDatagenDataset $Data}
-$weightArgs=@(Get-DatagenWeightArgs $WeightDisagreement.IsPresent $NoWeight.IsPresent $DisagreementCp ([bool]$Resume) ($PSBoundParameters.ContainsKey('WeightDisagreement')) ($PSBoundParameters.ContainsKey('DisagreementCp')))
+$weightArgs=@(Get-DatagenWeightArgs $WeightDisagreement.IsPresent $NoWeight.IsPresent $DisagreementWdl ([bool]$Resume) ($PSBoundParameters.ContainsKey('WeightDisagreement')) ($PSBoundParameters.ContainsKey('DisagreementWdl')))
 New-Item -ItemType Directory -Force -Path $Data | Out-Null
 $Stockfish=Get-Teacher
 $identity=@('uci','quit') | & $Stockfish

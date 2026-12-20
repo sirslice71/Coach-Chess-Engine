@@ -1,6 +1,7 @@
 //! Coach4 self-play plus independent Stockfish relabelling. No engine defaults change.
 mod pgn;
 mod runtime;
+mod score_units;
 mod store;
 mod uci;
 
@@ -51,7 +52,7 @@ pub struct Config {
     pub draw_plies: usize,
     pub adjudicate_after: usize,
     pub weight_disagreement: bool,
-    pub disagreement_cp: i32,
+    pub disagreement_wdl: i32,
 }
 
 fn resolved_net(best_file: &Path) -> Result<PathBuf> {
@@ -120,7 +121,7 @@ impl Config {
             "--draw-cp",
             "--draw-plies",
             "--adjudicate-after",
-            "--disagreement-cp",
+            "--disagreement-wdl",
         ];
         let mut map = HashMap::new();
         let mut weighted = false;
@@ -233,7 +234,7 @@ impl Config {
             draw_plies: value("--draw-plies", "24").parse()?,
             adjudicate_after: value("--adjudicate-after", "80").parse()?,
             weight_disagreement: weighted,
-            disagreement_cp: value("--disagreement-cp", "200").parse()?,
+            disagreement_wdl: value("--disagreement-wdl", "10").parse()?,
         };
         if !(1..=256).contains(&c.threads)
             || c.games == 0
@@ -246,7 +247,7 @@ impl Config {
             || c.draw_cp < 0
             || c.draw_cp >= c.win_cp
             || c.draw_plies == 0
-            || c.disagreement_cp <= 0
+            || !(0..=100).contains(&c.disagreement_wdl)
         {
             return Err(error("Invalid positive budget/thread/adjudication setting"));
         }
@@ -328,6 +329,8 @@ struct Sample {
 }
 
 struct Game {
+    start_sf_white: i32,
+    sampling_stop_ply: Option<usize>,
     samples: Vec<Sample>,
     coach_after: Vec<Option<i32>>,
     result: Option<u8>,
@@ -346,18 +349,21 @@ fn game(
     net: Arc<Network>,
     id: u64,
     stop: &AtomicBool,
+    mut start_ok: impl FnMut(&Pos) -> Result<bool>,
 ) -> Result<Game> {
     let mut rng = Rng(c.seed ^ id.wrapping_mul(0xd1342543de82ef95));
     let mut start = None;
     for _ in 0..128 {
         let line = rng.index(book.len());
-        let random_plies = 4 + rng.index(5);
+        let random_plies = rng.index(3);
         let mut pos = Pos::startpos();
         let mut moves = book[line].clone();
+        let mut previous_tactical = false;
         for mv in &moves {
+            let legal = pos.find_uci(mv).ok_or_else(|| error("Illegal book move"))?;
+            previous_tactical = legal.is_capture() || legal.is_promotion();
             pos.apply_uci(mv).map_err(|e| error(e.0))?;
         }
-        let mut previous_tactical = false;
         let mut valid = true;
         for _ in 0..random_plies {
             let legal = pos.legal_moves();
@@ -370,7 +376,7 @@ fn game(
             moves.push(mv.uci());
             pos.make(&mv);
         }
-        if valid && pos.has_legal_move() && !pos.is_rule_draw() {
+        if valid && pos.has_legal_move() && !pos.is_rule_draw() && start_ok(&pos)? {
             start = Some((pos, moves, line, random_plies, previous_tactical));
             break;
         }
@@ -477,6 +483,8 @@ fn game(
         }
     };
     Ok(Game {
+        start_sf_white: 0,
+        sampling_stop_ply: None,
         samples,
         coach_after,
         result,
@@ -496,7 +504,7 @@ fn result_string(result: u8) -> &'static str {
 
 pub fn bullet_line(fen: &str, score_white: i32, result_white: u8) -> Result<String> {
     Pos::from_fen(fen).map_err(|e| error(e.0))?;
-    if score_white.abs() > 10_000 || result_white > 2 {
+    if score_white.abs() > score_units::CAP || result_white > 2 {
         return Err(error("Invalid training target"));
     }
     Ok(format!(

@@ -13,6 +13,7 @@ description = "bullet training setup for Coach 4.0's first NNUE"
 bullet = { git = "https://github.com/jw1912/bullet", rev = "d8a6bee2654fa47c2ac826a5562d72287d703016", package = "bullet_lib" }
 
 bulletformat = "=1.8.0"
+serde_json = "=1.0.145"
 
 [features]
 cuda = ["bullet/cuda"]
