@@ -51,6 +51,7 @@ pub struct Config {
 fn resolved_net(best_file: &Path) -> Result<PathBuf> {
     let data = fs::read_to_string(best_file)?;
     let name = data
+        .trim_start_matches('\u{feff}')
         .lines()
         .map(str::trim)
         .find(|l| !l.is_empty() && !l.starts_with('#'))

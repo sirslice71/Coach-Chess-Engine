@@ -11,8 +11,10 @@ def main():
         name=next(n for n in z.namelist() if n.endswith("8moves_v3.pgn"))
         book=OUT/"8moves_v3.pgn";book.write_bytes(z.read(name))
     assert hashlib.sha256(book.read_bytes()).hexdigest()=="5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e"
-    net=OUT/"ci-test-net.bin"
+    net=OUT/"ci test net.bin"
     run([sys.executable,"coach4/tools/make_test_net.py",str(net)])
+    best=OUT/"BEST_NET.txt"
+    best.write_text('"ci test net.bin"\nSHA-256: fixture\nCI selection\n',encoding="utf-8-sig")
     teacher=Path("/usr/games/stockfish")
     if sys.platform=="win32":
         source="https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-windows-x86-64-avx2.zip"
@@ -24,7 +26,7 @@ def main():
         teacher=next(external.rglob("stockfish*.exe")).resolve()
     exe=ROOT/("coach3/target/release/coach4-datagen"+(".exe" if sys.platform=="win32" else ""))
     folder=OUT/"smoke"
-    cmd=[str(exe),"--net",str(net),"--book",str(book),"--stockfish",str(teacher),
+    cmd=[str(exe),"--best-net",str(best),"--book",str(book),"--stockfish",str(teacher),
          "--out",str(folder),"--games","2","--threads","2","--nodes","5000","--sf-nodes","50000",
          "--seed","12345","--max-plies","160","--win-cp","2000","--win-plies","4",
          "--draw-cp","1999","--draw-plies","8","--adjudicate-after","32",
@@ -84,6 +86,7 @@ def main():
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,
        "coachNodes":5000,"teacherNodes":50000,"workers":2,"platform":sys.platform,"orphanStockfish":remaining,
+       "bestNetSelection":"UTF-8 BOM, quoted relative path with spaces, metadata lines",
        "testNetSha256":hashlib.sha256(net.read_bytes()).hexdigest(),
        "bookSha256":hashlib.sha256(book.read_bytes()).hexdigest(),
        "limits":"Synthetic material net, short CI-only draw adjudication; hosted throughput is NOT a PC forecast or training-quality result.",
