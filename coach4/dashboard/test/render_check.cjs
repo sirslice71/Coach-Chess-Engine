@@ -13,8 +13,13 @@ const vc = new VirtualConsole();
 vc.on("jsdomError", e => errors.push(String(e.message || e)));
 vc.on("error", (...a) => errors.push(a.join(" ")));
 // Run data.js first, then the page script, as the browser would.
-const dom = new JSDOM(html.replace("<script>", "<script>" + dataJs + "\n"), {
-  runScripts: "dangerously", virtualConsole: vc, pretendToBeVisual: true, url: "file:///dash/dashboard.html"
+// HTTP_MODE=1: as served by the control helper (token in the page), so the
+// Update and self-play buttons show.
+const httpMode = process.env.HTTP_MODE === "1";
+let page = html.replace("<script>", "<script>" + dataJs + "\n");
+if (httpMode) page = page.replace(/(<meta name="coach-control" content=")[^"]*(")/, "$1test-token$2");
+const dom = new JSDOM(page, {
+  runScripts: "dangerously", virtualConsole: vc, pretendToBeVisual: true, url: httpMode ? "http://127.0.0.1:8765/" : "file:///dash/dashboard.html"
 });
 const { window } = dom;
 window.addEventListener("error", e => errors.push(e.message));
@@ -25,7 +30,7 @@ setTimeout(() => {
   const d = window.document;
   const text = id => (d.getElementById(id) ? d.getElementById(id).textContent.replace(/\s+/g, " ").trim() : "(missing)");
   const out = {};
-  for (const id of ["updated", "gitline", "stale", "overlap", "updatebar", "best", "elo", "now", "loop", "loopnote", "live", "selfplay", "spcontrols", "tune", "train", "totals", "ais", "aisource", "steps", "legend1", "legend2", "histsource", "notes"]) out[id] = text(id);
+  for (const id of ["updated", "gitline", "stale", "overlap", "updatebar", "updhead", "best", "elo", "now", "loop", "loopnote", "live", "selfplay", "spcontrols", "tune", "train", "totals", "ais", "aisource", "steps", "legend1", "legend2", "histsource", "notes"]) out[id] = text(id);
   out.chart1Svg = !!d.querySelector("#chart1 svg");
   out.chart2Svg = !!d.querySelector("#chart2 svg");
   out.chart1Points = d.querySelectorAll("#chart1 circle[fill='transparent']").length;
@@ -41,7 +46,9 @@ setTimeout(() => {
     // The engine built here is Coach 4.0 (Sir, Dec 20); 3.0.0 shows only as an old release.
     new RegExp("^" + (process.env.EXPECT_ENGINE || "Coach 4.0").replace(/\./g, "\\.") + " live dashboard$").test(d.querySelector("h1").textContent) && d.title === d.querySelector("h1").textContent,
     !["live", "now", "best", "elo"].some(id => /Coach 3\.0\.0/.test(text(id))),
-    !/Coach 3\.0\.0(?! \(old release\))/.test(text("hist"))];
+    !/Coach 3\.0\.0(?! \(old release\))/.test(text("hist")),
+    // The Update button is always there when the helper serves the page.
+    httpMode ? /^Update dashboard/.test(text("updhead")) : text("updhead") === ""];
   out.coach300 = (d.body.innerHTML.match(/Coach 3\.0\.0[^<]{0,16}/g) || []).join(" | ");
   console.log("coach300: " + out.coach300);
   if (errors.length || must.includes(false)) { console.log("FAIL"); process.exit(1); }

@@ -103,6 +103,7 @@
   <h1><span class="engname">Coach 4.0</span> live dashboard</h1>
   <span class="meta" id="updated">Waiting for data.js ...</span>
   <span class="meta" id="gitline"></span>
+  <span class="meta" id="updhead"></span>
 </header>
 <main>
   <div class="banner hidden" id="stale"></div>
@@ -918,6 +919,15 @@ function renderOverlap(D) {
 let updMessage = null, updBusy = false;
 function renderUpdate(D) {
   const v = D && D.ai && D.ai.version;
+  // The Update button is always in the header (Sir, Dec 20): it checks GitHub
+  // and updates when something is new, or says the dashboard is up to date.
+  if (CONTROL_MODE) {
+    const hb = h("button", { cls: "btn" + (v && v.behind ? " primary" : ""), id: "updHeadBtn", style: "padding:3px 10px" },
+      updBusy ? "Updating..." : (v && v.behind ? "Update dashboard (" + v.behind + " new)" : "Update dashboard"));
+    if (updBusy) hb.setAttribute("disabled", "");
+    hb.addEventListener("click", pressUpdate);
+    fill("updhead", [hb, v && !v.behind && v.current ? h("span", { cls: "muted", style: "margin-left:8px" }, "Up to date at " + v.current) : null]);
+  } else fill("updhead", "");
   const el = document.getElementById("updatebar");
   if (!v || !v.behind) { if (!updMessage) { el.className = "banner info hidden"; return; } }
   el.className = "banner info";
@@ -951,7 +961,12 @@ async function pressUpdate() {
   catch (e) { updBusy = false; updMessage = { ok: false, text: "The dashboard helper did not answer. Is the Coach dashboard control window open?" }; renderUpdate(window.COACH_DASH); return; }
   updMessage = { ok: !!r.body.ok, text: r.body.message || ("Update failed (" + r.status + ")") };
   renderUpdate(window.COACH_DASH);
-  if (!r.body.ok || !r.body.restarting) { updBusy = false; renderUpdate(window.COACH_DASH); return; }
+  if (!r.body.ok || !r.body.restarting) {
+    updBusy = false; renderUpdate(window.COACH_DASH);
+    // "Already up to date" fades after a while; an error stays.
+    if (r.body.ok) { const m = updMessage; setTimeout(() => { if (updMessage === m) { updMessage = null; renderUpdate(window.COACH_DASH); } }, 15000); }
+    return;
+  }
   // Wait for the new helper (new process, new commit), then reload this tab.
   const until = Date.now() + 90000;
   while (Date.now() < until) {
