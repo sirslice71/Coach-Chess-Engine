@@ -495,3 +495,30 @@ fn explicit_no_weight_is_not_silently_overridden_on_resume() {
     assert!(c.explicit.contains("--weight-disagreement"));
     fs::remove_dir_all(path).unwrap();
 }
+
+#[test]
+fn progress_eta_uses_session_rate_and_earliest_dispatch_limit() {
+    let mut c = test_config();
+    c.minutes = Some(2.0);
+    c.max_positions = Some(100);
+    let line = runtime::progress_line(&c, 60.0, 90, 30, 2, 2, false);
+    assert!(line.contains("positions/hour=1800.0"));
+    assert!(line.contains("20s to dispatch limit"));
+    c.minutes = None;
+    assert!(runtime::progress_line(&c, 60.0, 0, 0, 0, 2, false).contains("unknown"));
+    c.minutes = Some(2.0);
+    assert!(runtime::progress_line(&c, 60.0, 0, 0, 0, 2, false).contains("60s"));
+    assert!(runtime::progress_line(&c, 130.0, 90, 30, 2, 2, true).contains("draining; 0s"));
+}
+#[test]
+fn summary_formats_complete_and_incomplete_in_the_same_pasteable_block() {
+    let mut report = serde_json::json!({"complete":true,"positions":12,"games":2,
+        "net_sha256":"net","stockfish_name":"Stockfish 19","stockfish_sha256":"teacher"});
+    let text = runtime::summary_text(&report);
+    assert!(text.contains("Status: COMPLETE"));
+    assert!(text.contains("Unique positions: 12"));
+    assert!(text.contains("Stockfish SHA-256: teacher"));
+    assert!(text.contains("PGN: disabled"));
+    report["complete"] = false.into();
+    assert!(runtime::summary_text(&report).contains("Status: INCOMPLETE"));
+}

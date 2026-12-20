@@ -7,6 +7,7 @@ use crate::{
     nnue::Network,
 };
 use serde::Serialize;
+use std::fmt::Write as _;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -282,6 +283,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let net =
         Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(e.0))?);
     let mut dataset = Dataset::open(&mut c, &book, &net_bytes, &teacher_name, &teacher_sha)?;
+    let mut summary = SummaryGuard { out: c.out.clone(), teacher: c.stockfish.clone(), pgn: c.pgn.clone(), saved: false };
     let mut pgn = match &c.pgn {
         Some(path) => Some(super::pgn::Writer::open(path)?),
         None => None,
@@ -398,6 +400,11 @@ pub(super) fn run(mut c: Config) -> Result<()> {
                 cpu.sample();
             }
         }
+        if last_print.elapsed() >= Duration::from_secs(60) {
+            println!("{}", progress_line(&c, elapsed, dataset.counts.positions, session.positions, dataset.counts.games, pending, reason.is_some()));
+            std::io::Write::flush(&mut std::io::stdout())?;
+            last_print = Instant::now();
+        }
         match receive.recv_timeout(Duration::from_millis(100)) {
             Ok(Event::Done(worker, done)) => {
                 pending -= 1;
@@ -431,15 +438,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
                     dispatched += 1;
                     pending += 1;
                 }
-                if last_print.elapsed() >= Duration::from_secs(30) {
-                    println!(
-                        "DATAGEN_PROGRESS positions={} games={} deduped={}",
-                        dataset.counts.positions,
-                        dataset.counts.games,
-                        dataset.counts.dedupe_skipped
-                    );
-                    last_print = Instant::now();
-                }
+
             }
             Ok(Event::Failed(message)) => return Err(error(message)),
             Ok(Event::Ready) => return Err(error("Duplicate worker startup")),
@@ -489,6 +488,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         "net_sha256".into(),
         dataset.manifest.net_sha256.clone().into(),
     );
+    object.insert("stockfish_path".into(), c.stockfish.to_string_lossy().into_owned().into());
     object.insert("stockfish_name".into(), teacher_name.into());
     object.insert("stockfish_sha256".into(), teacher_sha.into());
     object.insert(
@@ -521,15 +521,17 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         &report,
     )?;
     println!("DATAGEN_STATS {}", serde_json::to_string(&report)?);
-    final_block(&report);
+    save_summary(&c.out, &report)?;
+    summary.saved = true;
     drop(pool);
     Ok(())
 }
-fn final_block(report: &serde_json::Value) {
+pub(super) fn summary_text(report: &serde_json::Value) -> String {
+    let mut text = String::new();
     let session = &report["session"];
-    println!("=== COACH4 DATAGEN FINAL SUMMARY ===");
+    writeln!(&mut text,"=== COACH4 DATAGEN FINAL SUMMARY ===" ).expect("format summary");
+    writeln!(&mut text, "Status: {}", if report["complete"] == true { "COMPLETE" } else { "INCOMPLETE" }).expect("format status");
     for (label, key) in [
-        ("Status", "complete"),
         ("Stop reason", "stop_reason"),
         ("Output", "output_path"),
         ("Net SHA-256", "net_sha256"),
@@ -545,12 +547,12 @@ fn final_block(report: &serde_json::Value) {
             "histogram_0_49_50_99_100_199_200_399_400plus",
         ),
     ] {
-        println!(
+        writeln!(&mut text,
             "{label}: {}",
             report[key]
                 .as_str()
                 .map_or_else(|| report[key].to_string(), str::to_string)
-        );
+         ).expect("format summary");
     }
     for (label, key) in [
         ("Active seconds (startup/drain excluded)", "active_seconds"),
@@ -570,10 +572,66 @@ fn final_block(report: &serde_json::Value) {
         ),
         ("Datagen + Stockfish CPU (% machine)", "cpu_percent_machine"),
     ] {
-        println!("{label}: {}", session[key]);
+        writeln!(&mut text,"{label}: {}", session[key] ).expect("format summary");
     }
     if let Some(path) = report.get("pgn_path").and_then(serde_json::Value::as_str) {
-        println!("PGN: {path}; last Round: {}", report["pgn_last_round"]);
+        writeln!(&mut text,"PGN: {path}; last Round: {}", report["pgn_last_round"] ).expect("format summary");
     }
-    println!("=== END COACH4 DATAGEN SUMMARY ===");
+    if report.get("pgn_path").is_none() { writeln!(&mut text, "PGN: disabled").expect("format PGN"); }
+    writeln!(&mut text,"=== END COACH4 DATAGEN SUMMARY ===" ).expect("format summary");
+    text
+}
+
+fn save_summary(out: &Path, report: &serde_json::Value) -> Result<()> {
+    let text = summary_text(report);
+    let pending = out.join("RUN-SUMMARY.txt.pending");
+    let mut file = fs::File::create(&pending)?;
+    std::io::Write::write_all(&mut file, text.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(pending, out.join("RUN-SUMMARY.txt"))?;
+    print!("{text}");
+    std::io::Write::flush(&mut std::io::stdout())?;
+    Ok(())
+}
+// Armed only after Dataset::open succeeds: refused reruns cannot alter good data.
+struct SummaryGuard {
+    out: PathBuf,
+    teacher: PathBuf,
+    pgn: Option<PathBuf>,
+    saved: bool,
+}
+impl Drop for SummaryGuard {
+    fn drop(&mut self) {
+        if self.saved { return; }
+        let result = || -> Result<()> {
+            let state: serde_json::Value = serde_json::from_slice(&fs::read(self.out.join("checkpoint.json"))?)?;
+            let meta: serde_json::Value = serde_json::from_slice(&fs::read(self.out.join("metadata.json"))?)?;
+            let complete = self.out.join("COMPLETE").is_file() && !self.out.join("INCOMPLETE").exists();
+            let mut report = if complete {
+                serde_json::from_slice(&fs::read(self.out.join("stats.json"))?)?
+            } else { state["counts"].clone() };
+            let seconds = state["generation_seconds"].as_f64().unwrap_or(0.0);
+            report["complete"] = complete.into();
+            report["stop_reason"] = if complete { report["stop_reason"].clone() } else { "error; committed counts only".into() };
+            report["output_path"] = self.out.to_string_lossy().into_owned().into();
+            report["hours"] = (seconds/3600.0).into();
+            report["positions_per_hour"] = (3600.0 * report["positions"].as_u64().unwrap_or(0) as f64 / seconds.max(0.001)).into();
+            for key in ["net_sha256", "stockfish_name", "stockfish_sha256"] { report[key] = meta[key].clone(); }
+            report["stockfish_path"] = self.teacher.to_string_lossy().into_owned().into();
+            if let Some(path) = &self.pgn { report["pgn_path"] = path.to_string_lossy().into_owned().into(); }
+            save_summary(&self.out, &report)
+        };
+        if let Err(error) = result() { eprintln!("Could not save RUN-SUMMARY.txt: {error}"); }
+    }
+}
+pub(super) fn progress_line(c: &Config, elapsed: f64, total: u64, session: u64, games: u64, pending: usize, draining: bool) -> String {
+    let rate = 3600.0 * session as f64 / elapsed.max(0.001);
+    let time_eta = c.minutes.map(|m| (m*60.0-elapsed).max(0.0));
+    let position_eta = c.max_positions.and_then(|cap| {
+        if total >= cap { Some(0.0) } else if rate > 0.0 { Some((cap-total) as f64*3600.0/rate) } else { None }
+    });
+    let eta = match (time_eta,position_eta) { (Some(a),Some(b))=>Some(a.min(b)),(a,b)=>a.or(b) };
+    let eta = eta.map_or_else(|| "unknown (no completed positions or no limit)".into(), |s| format!("{s:.0}s to dispatch limit (drain extra)"));
+    format!("DATAGEN_PROGRESS positions={total} games={games} positions/hour={rate:.1} pending={pending} ETA={} {eta}", if draining { "draining;" } else { "" })
 }

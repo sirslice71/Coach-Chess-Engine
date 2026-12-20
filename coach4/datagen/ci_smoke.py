@@ -46,6 +46,8 @@ def main():
     done=run(cmd,capture_output=True,text=True,timeout=1200)
     seconds=time.perf_counter()-start
     (OUT/"smoke.log").write_text(done.stdout+"\n"+done.stderr);print(done.stdout,flush=True)
+    block=done.stdout[done.stdout.index("=== COACH4 DATAGEN FINAL SUMMARY ==="):]
+    assert (folder/"RUN-SUMMARY.txt").read_text()==block
     stats=json.loads((folder/"stats.json").read_text())
     assert stats["complete"] and stats["games"]==2 and stats["positions"]>0
     assert (folder/"COMPLETE").exists() and not (folder/"INCOMPLETE").exists()
@@ -184,6 +186,18 @@ def main():
     for g in archived:
         assert not g.errors
         assert all("sf=" in n.comment and "coach=" in n.comment for n in g.mainline())
+    checker=[sys.executable,"coach4/datagen/check_run.py"]
+    for target in [folder]+[OUT/name for name in modes]:
+        checked=run(checker+[str(target)],capture_output=True,text=True,timeout=180)
+        assert checked.stdout.startswith("PASS:")
+        assert "Status: COMPLETE" in (target/"RUN-SUMMARY.txt").read_text()
+    bad_pgn=OUT/"pgn-is-directory";bad_pgn.mkdir()
+    target=OUT/"summary-on-error"
+    failed=subprocess.run(common[:1]+common[3:]+policy+["--out",str(target),"--games","1","--pgn",str(bad_pgn)],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0
+    assert (target/"INCOMPLETE").exists() and not (target/"COMPLETE").exists()
+    assert "Status: INCOMPLETE" in (target/"RUN-SUMMARY.txt").read_text()
+    run([sys.executable,"coach4/datagen/test_check_run.py"],timeout=180)
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,

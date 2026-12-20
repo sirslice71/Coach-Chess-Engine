@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           $tokens=$null;$errors=$null
-          foreach($path in @('coach4/pack/run_datagen.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
+          foreach($path in @('coach4/pack/run_datagen.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors) | Out-Null
             if($errors.Count){throw ($errors|Out-String)}
           }
@@ -85,6 +85,7 @@ jobs:
             datagen-artifacts/smoke/*.json
             datagen-artifacts/smoke/*.tsv
             datagen-artifacts/smoke/*.txt
+            datagen-artifacts/*/RUN-SUMMARY.txt
             datagen-artifacts/*/stats.json
             datagen-artifacts/*/metadata.json
           retention-days: 14

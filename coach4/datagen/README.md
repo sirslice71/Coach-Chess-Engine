@@ -165,3 +165,40 @@ changed net/teacher rejection, exclusive locks, torn-tail recovery, persistent d
 benchmark metrics, PGN two-run append/global rounds/all-ply comments via python-chess.
 Synthetic nets and short CI-only adjudication are not a production benchmark.
 No 5-minute real-net PC benchmark or CUDA training is run by the agent.
+
+## Saved Summary And Run Gate
+
+Every owned run writes RUN-SUMMARY.txt in its dataset folder, with the SAME final
+pasteable block printed to the console. Success, timed stops and Ctrl+C say
+COMPLETE; handled fatal errors say INCOMPLETE with committed checkpoint counts.
+Preflight failures before acquiring/validating a dataset do not modify that
+folder or overwrite a good prior summary. Abrupt kill/power loss cannot execute
+cleanup; resume is required to recover and produce a new final summary.
+Disk failures may prevent writing the summary and are reported on stderr.
+A resumed session replaces the summary with its latest cumulative results.
+
+Progress is printed every 60 seconds during active work AND drain, even when no
+game has finished. Positions/hour uses unique positions committed THIS session.
+ETA is to the earliest requested minute/position dispatch threshold; finishing
+in-flight games takes extra time. Position ETA is unknown before the first
+completed positions. With no time/position limit there is no ETA.
+
+Validate the latest checkpointed run (returns nonzero if still INCOMPLETE):
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\CHECK_DATAGEN_RUN.cmd -Latest
+```
+
+CHECK_DATAGEN_RUN.cmd also accepts a specific run folder as its first, quoted
+argument. -Data changes the default G:\nnue-data root; -Stockfish selects an
+explicit teacher executable if older runs need help locating it.
+The checker prints PASS or the first FAIL and exits 0 or nonzero respectively.
+It never repairs or writes data. It requires python-chess (installed by generation).
+
+Checks: COMPLETE and no INCOMPLETE; stats/checkpoint counts and byte lengths;
+net snapshot and actual teacher executable hashes against metadata/stats; worker
+teacher identities; every training line's valid FEN, score/result and weighted
+sidecar match; histogram; games.tsv count; and each dataset game in the shared
+PGN, with matching moves/result/net/teacher headers. An absent PGN fails rather
+than claiming a successful archive check. Old runs without stockfish_path use
+the unique executable in the data root's stockfish-19 cache, or -Stockfish.
+An active/restarted dataset or changing checkpoint is refused.
