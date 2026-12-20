@@ -400,8 +400,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
                 if let Some(writer) = pgn.as_mut() {
                     writer.append(&c, &dataset.manifest, &done)?;
                 }
-                let counts =
-                    dataset.commit(*done, base_seconds + start.elapsed().as_secs_f64())?;
+                let counts = dataset.commit(*done, base_seconds + start.elapsed().as_secs_f64())?;
                 let elapsed = start.elapsed().as_secs_f64();
                 let within_window =
                     reason.is_none() && c.minutes.is_none_or(|m| elapsed <= m * 60.0);
