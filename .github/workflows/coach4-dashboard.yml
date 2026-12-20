@@ -40,6 +40,7 @@ jobs:
           python -c "import os,sys,json; r=sys.argv[1]; print(json.dumps(sorted((os.path.relpath(os.path.join(d,f),r), os.path.getmtime(os.path.join(d,f)), os.path.getsize(os.path.join(d,f))) for d,_,fs in os.walk(r) if '.git' not in d.split(os.sep) for f in fs)))" "$sim" > "$RUNNER_TEMP/before.json"
       - name: Run the updater once (${{ matrix.shell }})
         shell: bash
+        timeout-minutes: 1
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out" -Timing | tee "$RUNNER_TEMP/updater.txt"

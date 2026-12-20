@@ -76,13 +76,35 @@ function Note-Error([string]$part, $err) {
 
 function Iso($t) { return $t.ToString("yyyy-MM-ddTHH:mm:ss", $inv) }
 
+# Files are read with a stream that lets fastchess and the tuner keep writing,
+# and give plain strings: Windows PowerShell 5.1's Get-Content tags each line
+# with its drive and provider, which ConvertTo-Json would then write out.
+function Read-Text([string]$file, [long]$lastBytes = 0) {
+    $fs = New-Object IO.FileStream($file, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+    try {
+        if ($lastBytes -gt 0 -and $fs.Length -gt $lastBytes) { $fs.Seek(-$lastBytes, [IO.SeekOrigin]::End) | Out-Null }
+        $sr = New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8, $true)
+        $text = $sr.ReadToEnd()
+    } finally { $fs.Dispose() }
+    $lines = $text -split "\r?\n"
+    if ($lines.Count -and $lines[$lines.Count - 1] -eq "") { $lines = $lines[0..($lines.Count - 2)] }
+    if ($lastBytes -gt 0 -and $fs.Length -gt $lastBytes -and $lines.Count -gt 1) { $lines = $lines[1..($lines.Count - 1)] }
+    return $lines
+}
+
+function Read-Tail([string]$file, [int]$count) {
+    $lines = @(Read-Text $file 32768)
+    if ($lines.Count -gt $count) { $lines = $lines[($lines.Count - $count)..($lines.Count - 1)] }
+    return $lines
+}
+
 function Read-Lines([string]$file) {
     # Reads a small text file once and again only when it changes.
     $item = Get-Item -LiteralPath $file
     $key = $item.FullName
     $stamp = $item.LastWriteTimeUtc.Ticks.ToString() + ":" + $item.Length
     if ($script:cache.ContainsKey($key) -and $script:cache[$key].Stamp -eq $stamp) { return $script:cache[$key].Lines }
-    $lines = @(Get-Content -LiteralPath $file)
+    $lines = @(Read-Text $file)
     $script:cache[$key] = @{ Stamp = $stamp; Lines = $lines }
     return $lines
 }
@@ -232,7 +254,7 @@ function Get-Matches {
             $stamp = $m.Log.LastWriteTimeUtc.Ticks.ToString() + ":" + $m.Log.Length
             if ($script:cache.ContainsKey($key) -and $script:cache[$key].Stamp -eq $stamp) { $live = $script:cache[$key].Lines }
             else {
-                $tail = @(Get-Content -LiteralPath $m.Log.FullName -Tail 80 -ErrorAction SilentlyContinue)
+                $tail = @(Read-Tail $m.Log.FullName 80)
                 $live = Read-LiveBlock $tail
                 $script:cache[$key] = @{ Stamp = $stamp; Lines = $live }
             }
@@ -352,7 +374,7 @@ function Get-Training {
         $newest = Get-ChildItem -LiteralPath $logs -Filter "*-train.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if ($newest) {
             $id = $newest.Name -replace '-train\.log$', ''
-            $tail = @(Get-Content -LiteralPath $newest.FullName -Tail 60 -ErrorAction SilentlyContinue)
+            $tail = @(Read-Tail $newest.FullName 60)
             $sb = 0; $total = 0
             foreach ($raw in $tail) {
                 $l = $raw -replace "\x1b\[[0-9;]*m", ""
@@ -457,6 +479,7 @@ function Get-AiStatus {
 # ---------- One update ----------
 function Update-Once {
     $script:errors = @()
+    $start = Get-Date
     $data = [ordered]@{ generated = (Iso (Get-Date)); interval = $Interval; repo = $Repo; host = [Environment]::MachineName }
     $parts = @(
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
@@ -470,7 +493,6 @@ function Update-Once {
         try { $data[$part[0]] = & $part[2] } catch { Note-Error $part[1] $_ }
         $times += ("{0} {1} ms" -f $part[1], $sw.ElapsedMilliseconds)
     }
-    if ($Timing) { Write-Host ("Timing: " + ($times -join ", ")) }
     $data.errors = $script:errors
     $json = ConvertTo-Json -InputObject $data -Depth 8 -Compress
     $js = "window.COACH_DASH = " + $json + ";`n"
@@ -478,6 +500,7 @@ function Update-Once {
     $tmp = $target + ".tmp"
     [IO.File]::WriteAllText($tmp, $js, (New-Object Text.UTF8Encoding $false))
     Move-Item -LiteralPath $tmp -Destination $target -Force
+    if ($Timing) { Write-Host ("Timing: " + ($times -join ", ") + "; writing data.js " + [int]((Get-Date) - $start).TotalMilliseconds + " ms in all, " + $js.Length + " characters") }
     return $data
 }
 
