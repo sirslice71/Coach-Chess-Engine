@@ -105,11 +105,12 @@ impl Policy {
         {
             let flag = format!("--{}", key.replace('_', "-"));
             if c.explicit.contains(&flag) && saved[key] != *value {
-                let given_flag = if flag == "--weight-disagreement" && c.explicit.contains("--no-weight") {
-                    "--no-weight"
-                } else {
-                    flag.as_str()
-                };
+                let given_flag =
+                    if flag == "--weight-disagreement" && c.explicit.contains("--no-weight") {
+                        "--no-weight"
+                    } else {
+                        flag.as_str()
+                    };
                 return Err(error(format!(
                     "Resume label-policy mismatch: {given_flag}; omit it to inherit saved settings"
                 )));
