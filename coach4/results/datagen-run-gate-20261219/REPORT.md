@@ -51,3 +51,25 @@ PGN, with matching moves/result/net/teacher headers. An absent PGN fails rather
 than claiming a successful archive check. Old runs without stockfish_path use
 the unique executable in the data root's stockfish-19 cache, or -Stockfish.
 An active/restarted dataset or changing checkpoint is refused.
+
+## Dashboard Stop And Active Run
+
+At DATAGEN_READY, the generator publishes the absolute run folder in
+G:\nnue-data\selfplay\ACTIVE_RUN.txt (beside the run directories). An OS lock
+prevents two runs claiming the same dashboard pointer. Stale pointers from an
+abrupt prior crash are replaced once that lock is acquired. COMPLETE or handled
+INCOMPLETE exit removes the pointer; abrupt kill/power loss cannot run cleanup.
+
+Create STOP inside the active folder to stop NEW game dispatch, drain current
+games/labels/PGN exactly like Ctrl+C, write COMPLETE, remove STOP, and finish with
+Stop reason: stop-file. The file is checked on coordinator polls and before
+dispatch. It is removed only after a durable graceful finish; failed runs keep it.
+
+Stop the current run from any Command Prompt:
+```cmd
+cd /d G:\coach4-datagen && for /f "usebackq delims=" %R in ("G:\nnue-data\selfplay\ACTIVE_RUN.txt") do type nul > "%R\STOP"
+```
+This interactive cmd.exe command uses %R; a batch-file controller uses %%R.
+Keep RUN-SUMMARY.txt after the console closes; it is replaced by the next resumed
+session's summary. The current running older binary does not gain these features
+until it exits and you update/relaunch.

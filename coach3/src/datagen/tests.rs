@@ -522,3 +522,13 @@ fn summary_formats_complete_and_incomplete_in_the_same_pasteable_block() {
     report["complete"] = false.into();
     assert!(runtime::summary_text(&report).contains("Status: INCOMPLETE"));
 }
+
+#[test]
+fn stop_file_uses_graceful_dispatch_stop() {
+    let path = temp_dataset("stop-file");fs::create_dir(&path).unwrap();
+    let mut c = test_config();c.out = path.clone();
+    assert_eq!(runtime::limit_reason(&c, false, 0.0, 0), None);
+    fs::write(path.join("STOP"), "").unwrap();
+    assert_eq!(runtime::limit_reason(&c, false, 0.0, 0), Some("stop-file"));
+    fs::remove_dir_all(path).unwrap();
+}

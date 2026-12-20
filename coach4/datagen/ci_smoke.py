@@ -180,6 +180,25 @@ def main():
     assert interrupted["complete"] and interrupted["stop_reason"]=="ctrl-c" and interrupted["games"]>=1
     assert (target/"COMPLETE").exists() and not (target/"INCOMPLETE").exists()
     modes["interrupt"]=interrupted
+    target=OUT/"stop-file"
+    process=subprocess.Popen(common+policy+["--out",str(target),"--games","100000"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    lines=[]
+    while True:
+        line=process.stdout.readline()
+        assert line, "Generator exited before DATAGEN_READY"
+        lines.append(line)
+        if "DATAGEN_READY:" in line:
+            break
+    active_path=OUT/"ACTIVE_RUN.txt"
+    assert Path(active_path.read_text().strip())==target.resolve()
+    (target/"STOP").touch()
+    rest,_=process.communicate(timeout=240)
+    assert process.returncode==0, "".join(lines)+rest
+    stopped=json.loads((target/"stats.json").read_text())
+    assert stopped["complete"] and stopped["stop_reason"]=="stop-file" and stopped["games"]>=1
+    assert not (target/"STOP").exists() and not active_path.exists()
+    assert "Stop reason: stop-file" in (target/"RUN-SUMMARY.txt").read_text()
+    modes["stop-file"]=stopped
     archived=read_pgn()
     assert len(archived)==after["games"]+sum(v["games"] for v in modes.values())
     assert [int(g.headers["Round"]) for g in archived]==list(range(1,len(archived)+1))
@@ -197,6 +216,7 @@ def main():
     assert failed.returncode!=0
     assert (target/"INCOMPLETE").exists() and not (target/"COMPLETE").exists()
     assert "Status: INCOMPLETE" in (target/"RUN-SUMMARY.txt").read_text()
+    assert not (OUT/"ACTIVE_RUN.txt").exists()
     run([sys.executable,"coach4/datagen/test_check_run.py"],timeout=180)
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,

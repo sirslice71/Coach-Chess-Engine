@@ -53,6 +53,8 @@ pub(super) fn limit_reason(
 ) -> Option<&'static str> {
     if interrupted {
         Some("ctrl-c")
+    } else if c.out.join("STOP").is_file() {
+        Some("stop-file")
     } else if c.minutes.is_some_and(|m| elapsed >= m * 60.0) {
         Some("minutes")
     } else if c.max_positions.is_some_and(|p| positions >= p) {
@@ -284,6 +286,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(e.0))?);
     let mut dataset = Dataset::open(&mut c, &book, &net_bytes, &teacher_name, &teacher_sha)?;
     let mut summary = SummaryGuard { out: c.out.clone(), teacher: c.stockfish.clone(), pgn: c.pgn.clone(), saved: false };
+    let mut active_run = ActiveRun::new(&c.out);
     let mut pgn = match &c.pgn {
         Some(path) => Some(super::pgn::Writer::open(path)?),
         None => None,
@@ -367,7 +370,10 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let mut dispatched = 0u64;
     let mut next_id = dataset.next_game_id;
     let mut pending = 0usize;
+    active_run.publish()?;
     for channel in &pool.jobs {
+        if reason.is_none() { reason = limit_reason(&c, interrupt.load(Ordering::Relaxed), start.elapsed().as_secs_f64(), dataset.counts.positions); }
+        if reason.is_some() && stopped_at.is_none() { stopped_at = Some(start.elapsed().as_secs_f64()); }
         if reason.is_none() && dispatched < c.games {
             channel
                 .send(Work::Game(next_id))
@@ -512,6 +518,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         object.insert("pgn_games_appended_session".into(), writer.appended.into());
     }
     dataset.finish(seconds, &report)?;
+    if c.out.join("STOP").is_file() { fs::remove_file(c.out.join("STOP"))?; }
     atomic_json(
         &c.out.join(format!(
             "session-{}-{}.json",
@@ -634,4 +641,58 @@ pub(super) fn progress_line(c: &Config, elapsed: f64, total: u64, session: u64, 
     let eta = match (time_eta,position_eta) { (Some(a),Some(b))=>Some(a.min(b)),(a,b)=>a.or(b) };
     let eta = eta.map_or_else(|| "unknown (no completed positions or no limit)".into(), |s| format!("{s:.0}s to dispatch limit (drain extra)"));
     format!("DATAGEN_PROGRESS positions={total} games={games} positions/hour={rate:.1} pending={pending} ETA={} {eta}", if draining { "draining;" } else { "" })
+}
+
+struct ActiveRun {
+    run: PathBuf,
+    path: PathBuf,
+    lock: Option<fs::File>,
+}
+impl ActiveRun {
+    fn new(run: &Path) -> Self {
+        let path = run.parent().unwrap_or(Path::new(".")).join("ACTIVE_RUN.txt");
+        Self { run: run.to_path_buf(), path, lock: None }
+    }
+    fn publish(&mut self) -> Result<()> {
+        let lock = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false)
+            .open(self.path.with_extension("lock"))?;
+        fs2::FileExt::try_lock_exclusive(&lock)
+            .map_err(|_| error("Another active datagen run owns ACTIVE_RUN.txt"))?;
+        self.lock = Some(lock);
+        let pending = self.path.with_extension("txt.pending");
+        let mut file = fs::File::create(&pending)?;
+        std::io::Write::write_all(&mut file, format!("{}\n", std::path::absolute(&self.run)?.display()).as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(pending, &self.path)?;
+        Ok(())
+    }
+}
+impl Drop for ActiveRun {
+    fn drop(&mut self) {
+        if self.lock.is_some() {
+            if let Err(error) = fs::remove_file(&self.path) {
+                if error.kind() != std::io::ErrorKind::NotFound { eprintln!("Could not remove ACTIVE_RUN.txt: {error}"); }
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod active_tests {
+    use super::*;
+    #[test]
+    fn active_run_is_published_exclusively_and_cleaned_at_exit() {
+        let root = std::env::temp_dir().join(format!("coach-active-{}-{}", std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let run = root.join("run");fs::create_dir_all(&run).unwrap();
+        let path = root.join("ACTIVE_RUN.txt");
+        fs::write(&path, "stale prior crash").unwrap();
+        {
+            let mut active = ActiveRun::new(&run); active.publish().unwrap();
+            assert_eq!(fs::read_to_string(&path).unwrap().trim(), std::path::absolute(&run).unwrap().to_string_lossy());
+            let mut other = ActiveRun::new(&run);assert!(other.publish().is_err());
+            drop(other);assert!(path.is_file());
+        }
+        assert!(!path.exists());fs::remove_dir_all(root).unwrap();
+    }
 }
