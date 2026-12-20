@@ -210,14 +210,20 @@ def main():
     active_path=OUT/"ACTIVE_RUN.txt"
     assert Path(active_path.read_text().strip())==target.resolve()
     # Shared-PGN refusal must not create any dataset, snapshots or marker.
-    refused=OUT/"pgn-lock-refused"
+    refused=OUT/"pgn-refusal-parent"/"run"
     failed=subprocess.run(common+policy+["--out",str(refused),"--games","1"],capture_output=True,text=True,timeout=180)
     assert failed.returncode!=0 and not refused.exists()
-    # A later failure after dataset ownership still writes the INCOMPLETE summary.
-    owned=OUT/"summary-on-owned-error"
-    failed=subprocess.run(common[:1]+common[3:]+policy+["--out",str(owned),"--games","1","--pgn",str(OUT/"other.pgn")],capture_output=True,text=True,timeout=180)
+    # Losing ACTIVE_RUN must not create a new run or mutate a completed resume.
+    refused=OUT/"active-new-refused"
+    failed=subprocess.run(common[:1]+common[3:]+policy+["--out",str(refused),"--games","1","--pgn",str(OUT/"other.pgn")],capture_output=True,text=True,timeout=180)
     assert failed.returncode!=0 and "ACTIVE_RUN" in failed.stderr
-    assert (owned/"INCOMPLETE").exists() and "Status: INCOMPLETE" in (owned/"RUN-SUMMARY.txt").read_text()
+    assert not refused.exists() and not (OUT/"other.pgn").exists()
+    before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    failed=subprocess.run(common[:1]+common[3:]+["--resume",str(folder),"--games","1","--pgn",str(OUT/"other.pgn")],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and "ACTIVE_RUN" in failed.stderr
+    assert before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    assert (folder/"COMPLETE").is_file() and not (folder/"INCOMPLETE").exists()
+    assert not (OUT/"other.pgn").exists()
     assert Path(active_path.read_text().strip())==target.resolve()
     (target/"STOP").touch()
     rest,_=process.communicate(timeout=240)

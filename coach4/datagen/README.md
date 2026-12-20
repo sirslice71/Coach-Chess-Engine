@@ -130,3 +130,35 @@ No separate SF19 AVX2 ZIP exists. Automatic discovery refuses ambiguous EXEs;
 explicit -Stockfish chooses. Net paths resolve beside BEST_NET first; hashes print.
 Do not run training until a schema 3 run passes the checker and its quality is
 reviewed. CUDA training and a real-net PC benchmark are NOT run by CI.
+
+## ACTIVE_RUN Preflight And PGN Label Reuse
+
+The ACTIVE_RUN OS lock is now acquired BEFORE Dataset::open, like the shared
+PGN lock. Acquisition does not publish a path or create a run folder; the path
+is still published only at DATAGEN_READY. A losing new run leaves no skeleton;
+a refused resume preserves all existing files, COMPLETE and RUN-SUMMARY.txt.
+Unpublished lock cleanup never removes another/stale pointer.
+
+Within one game, PGN annotation reuses the first computed SF label for a board
+position (pieces, side to move, castling and en-passant identity). This cache
+is primed by accepted-start and chronological labels and is discarded after
+the game. CP, WDL and mate fields are reused together; failed queries never
+populate it. A cached annotation is an earlier position estimate, not a fresh
+halfmove-clock-sensitive evaluation. Terminal mate/stalemate/rule-draw values
+are resolved before the cache. Training labels and the chronological sampling
+cutoff remain ply-specific and are NEVER replaced by this annotation cache.
+
+After any active generator exits, update from any Command Prompt:
+```cmd
+cd /d G:\coach4-datagen && git pull --ff-only origin codex/coach4-datagen
+```
+
+Start a new schema 3 run:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RUN_DATAGEN.cmd -Minutes 30
+```
+
+Validate the latest run:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\CHECK_DATAGEN_RUN.cmd -Latest
+```

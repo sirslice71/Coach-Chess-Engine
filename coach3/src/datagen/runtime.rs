@@ -139,6 +139,7 @@ fn label_game(
     seen: &std::sync::RwLock<std::collections::HashSet<u64>>,
 ) -> Result<Finished> {
     let mut opening_counts = Counts::default();
+    let mut annotation_labels = std::collections::HashMap::new();
     let mut accepted_start = 0;
     let mut start_label = None;
     let mut played = game(c, book, net.clone(), id, fatal, |pos| {
@@ -152,6 +153,7 @@ fn label_game(
             opening_counts.start_positions_skipped += 1;
         } else {
             accepted_start = label.cp_stm.unwrap_or(0) * pos.side_sign();
+            annotation_labels.insert(pos.hash(), label.clone());
             start_label = Some(label);
         }
         Ok(accepted)
@@ -190,6 +192,7 @@ fn label_game(
                     labels.insert(ply, label.clone());
                     label
                 };
+                annotation_labels.entry(replay.hash()).or_insert_with(|| label.clone());
                 if label.cp_stm.is_none_or(|cp| cp.abs() >= 1000) {
                     counts.sampling_cutoffs += 1;
                     played.sampling_stop_ply = Some(ply);
@@ -262,24 +265,21 @@ fn label_game(
                 counts.coach_nodes += value.stats.nodes + value.stats.leaf_nodes;
                 value.score
             };
-            let sf = if let Some(label) = labels.get(&(index + 1)) {
-                super::pgn::sf_score(label, replay.pos.white_to_move())
-            } else if !replay.pos.has_legal_move() {
+            let sf = if !replay.pos.has_legal_move() {
                 if replay.pos.in_check() {
-                    if replay.pos.white_to_move() {
-                        "#-0".into()
-                    } else {
-                        "#0".into()
-                    }
-                } else {
-                    "+0.00".into()
-                }
+                    if replay.pos.white_to_move() { "#-0".into() } else { "#0".into() }
+                } else { "+0.00".into() }
+            } else if replay.pos.is_rule_draw() {
+                "+0.00".into()
             } else {
-                let timer = Instant::now();
-                let label = teacher.label(&replay.pos.board().to_string(), c.sf_nodes)?;
-                counts.stockfish_ms += timer.elapsed().as_secs_f64() * 1000.0;
-                counts.teacher_positions += 1;
-                counts.sf_nodes += label.nodes;
+                let label = cached_annotation(replay.pos.hash(), &mut annotation_labels, || {
+                    if let Some(label) = labels.get(&(index+1)) { return Ok(label.clone()); }
+                    let timer = Instant::now();
+                    let label = teacher.label(&replay.pos.board().to_string(), c.sf_nodes)?;
+                    counts.stockfish_ms += timer.elapsed().as_secs_f64()*1000.0;
+                    counts.teacher_positions += 1; counts.sf_nodes += label.nodes;
+                    Ok(label)
+                })?;
                 super::pgn::sf_score(&label, replay.pos.white_to_move())
             };
             annotations.push(super::pgn::Annotation {
@@ -350,6 +350,9 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         Network::from_bytes(&net_bytes, "datagen-best-net")
             .map_err(|e| error(format!("Invalid net {}: {}", c.net.display(), e.0)))?,
     );
+    // Acquire both global locks before a dataset can be created or resumed.
+    let mut active_run = ActiveRun::new(&c.out);
+    active_run.acquire()?;
     // Refuse a busy/bad shared archive before touching the requested dataset.
     let mut pgn = match &c.pgn {
         Some(path) => Some(super::pgn::Writer::open(path)?),
@@ -362,7 +365,6 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         pgn: c.pgn.clone(),
         saved: false,
     };
-    let mut active_run = ActiveRun::new(&c.out);
     println!("Net SHA-256: {}", dataset.manifest.net_sha256);
     println!("Stockfish id name: {teacher_name}");
     println!("Stockfish executable SHA-256: {teacher_sha}");
@@ -805,20 +807,24 @@ struct ActiveRun {
     run: PathBuf,
     path: PathBuf,
     lock: Option<fs::File>,
+    published: bool,
 }
 impl ActiveRun {
     fn new(run: &Path) -> Self {
         let path = run
             .parent()
+            .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or(Path::new("."))
             .join("ACTIVE_RUN.txt");
         Self {
             run: run.to_path_buf(),
             path,
             lock: None,
+            published: false,
         }
     }
-    fn publish(&mut self) -> Result<()> {
+    fn acquire(&mut self) -> Result<()> {
+        fs::create_dir_all(self.path.parent().unwrap_or(Path::new(".")))?;
         let lock = fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -828,6 +834,10 @@ impl ActiveRun {
         fs2::FileExt::try_lock_exclusive(&lock)
             .map_err(|_| error("Another active datagen run owns ACTIVE_RUN.txt"))?;
         self.lock = Some(lock);
+        Ok(())
+    }
+    fn publish(&mut self) -> Result<()> {
+        if self.lock.is_none() { return Err(error("ACTIVE_RUN lock must be acquired before publication")); }
         let pending = self.path.with_extension("txt.pending");
         let mut file = fs::File::create(&pending)?;
         std::io::Write::write_all(
@@ -837,12 +847,13 @@ impl ActiveRun {
         file.sync_all()?;
         drop(file);
         fs::rename(pending, &self.path)?;
+        self.published = true;
         Ok(())
     }
 }
 impl Drop for ActiveRun {
     fn drop(&mut self) {
-        if self.lock.is_some() {
+        if self.published {
             if let Err(error) = fs::remove_file(&self.path) {
                 if error.kind() != std::io::ErrorKind::NotFound {
                     eprintln!("Could not remove ACTIVE_RUN.txt: {error}");
@@ -861,6 +872,17 @@ pub(super) fn first_sample(
         .map_err(|_| error("Dedupe lock poisoned"))?
         .contains(&key)
         && local.insert(key))
+}
+
+pub(super) fn cached_annotation(
+    key: u64,
+    labels: &mut std::collections::HashMap<u64, super::uci::Label>,
+    query: impl FnOnce() -> Result<super::uci::Label>,
+) -> Result<super::uci::Label> {
+    if let Some(label) = labels.get(&key) { return Ok(label.clone()); }
+    let label = query()?;
+    labels.insert(key, label.clone());
+    Ok(label)
 }
 
 #[cfg(test)]
@@ -882,17 +904,56 @@ mod active_tests {
         fs::write(&path, "stale prior crash").unwrap();
         {
             let mut active = ActiveRun::new(&run);
+            active.acquire().unwrap();
+            assert_eq!(fs::read_to_string(&path).unwrap(), "stale prior crash");
             active.publish().unwrap();
             assert_eq!(
                 fs::read_to_string(&path).unwrap().trim(),
                 std::path::absolute(&run).unwrap().to_string_lossy()
             );
             let mut other = ActiveRun::new(&run);
-            assert!(other.publish().is_err());
+            assert!(other.acquire().is_err());
             drop(other);
             assert!(path.is_file());
         }
         assert!(!path.exists());
         fs::remove_dir_all(root).unwrap();
     }
+    #[test]
+    fn acquiring_and_releasing_unpublished_lock_preserves_existing_pointer() {
+        let root=std::env::temp_dir().join(format!("coach-active-preflight-{}-{}",std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let run=root.join("new-run");
+        fs::create_dir_all(&root).unwrap();
+        let pointer=root.join("ACTIVE_RUN.txt");
+        fs::write(&pointer,"stale pointer stays unchanged until publication").unwrap();
+        {
+            let mut active=ActiveRun::new(&run);active.acquire().unwrap();
+            assert!(!run.exists());
+            assert_eq!(fs::read_to_string(&pointer).unwrap(),"stale pointer stays unchanged until publication");
+        }
+        assert_eq!(fs::read_to_string(&pointer).unwrap(),"stale pointer stays unchanged until publication");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn owned_run_failure_still_writes_incomplete_summary() {
+        let root=std::env::temp_dir().join(format!("coach-owned-summary-{}-{}",std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        fs::create_dir_all(&root).unwrap();
+        let net=root.join("net.bin");fs::write(&net,b"net").unwrap();
+        let run=root.join("run");
+        let mut c=Config::from_args(vec!["--net".into(),net.to_string_lossy().into_owned(),
+            "--out".into(),run.to_string_lossy().into_owned()]).unwrap();
+        {
+            let mut active=ActiveRun::new(&run);active.acquire().unwrap();
+            let _data=Dataset::open(&mut c,&[],b"net","Stockfish 19","hash").unwrap();
+            let _summary=SummaryGuard {out:run.clone(),teacher:PathBuf::from("teacher"),pgn:None,saved:false};
+        }
+        assert!(run.join("INCOMPLETE").is_file());
+        assert!(!run.join("COMPLETE").exists());
+        assert!(fs::read_to_string(run.join("RUN-SUMMARY.txt")).unwrap().contains("Status: INCOMPLETE"));
+        assert!(!root.join("ACTIVE_RUN.txt").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
 }
