@@ -1,8 +1,10 @@
 # Leela Scale Audit And Muse 39 Batch
 
 Branch codex/coach4-datagen only; N-S8 lock ordering and annotation cache retained.
-Audit implementation and CI verification in progress. The 2,000-row CSV stays
-local; no extra private dataset rows or samples are committed. No training.
+Implemented audit, explicit label scaling, offline relabel and N-S8 fixes.
+Verified code: d0224d674fd532bdc8e161db68f56dc7726655fa.
+The 2,000-row audit is complete locally; no extra private dataset rows, samples
+or fitted statistics are published. No training.
 
 ## Spread-Sampled Leela Scale Audit (Before Training)
 
@@ -63,3 +65,41 @@ Offline rewrite example with the neutral multiplier, after source completion:
 ```cmd
 cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -LabelScale 1
 ```
+
+## Actual Private Audit And Decision
+
+The frozen sampler/driver from 384f5867be1c16da5a1370e38115ceb283c02ec9,
+green CI 50602970888, was run against Sir's January file at 2,000 positions,
+50,000 SF19 nodes, 1 thread, Hash 16 and one worker. This used the packaged
+Windows executables after checking their manifest SHA-256 values. The decoder
+and audit driver are unchanged in the final implementation. Existing generation
+was not stopped or altered. No local source checkout was rebuilt or updated.
+
+Private CSV and JSON:
+G:\nnue-data\leela-scale-audit\codex-20261220-2000-384f586
+The full source SHA is Sir's supplied identity, not independently rehashed.
+
+HOLD TRAINING: central and tail fits disagree, with strong bucket dependence
+and WDL endpoint/rounding effects. The printed central multiplier is diagnostic,
+not a globally validated calibration. The opt-in tools implement the requested
+mechanism without silently adopting it. A scalar cannot be assumed to fix
+nonlinear cross-engine target differences. Only the previously authorized
+4 KB prefix and 64-row fixture remain public under their ODbL notice.
+
+Scope: no playing-engine search/eval changes, no merge/tag/release and no pushes
+outside codex/coach4-datagen. The trainer change only validates declared scale
+metadata; its numerical target SCALE and defaults are unchanged.
+
+## Verification
+
+Verified code d0224d674fd532bdc8e161db68f56dc7726655fa:
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50606067481
+GREEN on Windows and Linux: full 217 default + 263 datagen tests per platform,
+strict Clippy, formatting/dependency locks, standalone sampler test, frozen
+64-row fixture, actual SF19 audit smoke, fit/relabel tests, source-preserving
+offline relabel, scaled generation, failed-resume/new-run byte preservation,
+PGN/ACTIVE_RUN lock contention, legal replay/format checks, STOP/resume/limits.
+PS7 helper checks passed on both; native Windows PowerShell 5.1 also passed.
+Artifacts: coach4-local-audit-tools and per-platform lifecycle evidence.
+Only the separate 4 KB/64-row authorized fixture, never the private 2,000 rows,
+is used/uploaded by CI. No training or strength claim.

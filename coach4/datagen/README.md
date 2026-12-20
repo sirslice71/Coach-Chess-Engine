@@ -1,6 +1,9 @@
 # Coach 4 Self-Play: Schema 3 WDL Labels
 
 Only codex/coach4-datagen. No engine search/evaluation changes.
+HOLD TRAINING: the spread audit found nonuniform cross-engine score calibration.
+Schema 3 format validity does not establish correct training targets. The audit's
+suggested scalar is diagnostic, not an approved setting or permission to train.
 Do not train on the earlier raw-SF-cp self-play data. Schema 2 and older are
 refused by resume and the text trainer; automatic latest selection skips them.
 The original Leela binpack input path remains supported, unchanged.

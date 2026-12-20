@@ -1,0 +1,58 @@
+{
+  "branch": "codex/coach4-datagen",
+  "verifiedCode": "d0224d674fd532bdc8e161db68f56dc7726655fa",
+  "workflowRun": 50606067481,
+  "conclusion": "success",
+  "platforms": [
+    {
+      "name": "datagen (ubuntu-latest)",
+      "jobId": 156151542338,
+      "conclusion": "success",
+      "defaultTests": 217,
+      "datagenTests": 263,
+      "strictClippy": "pass",
+      "format": "pass",
+      "lifecycleAndRelabel": "pass"
+    },
+    {
+      "name": "datagen (windows-latest)",
+      "jobId": 156151542491,
+      "conclusion": "success",
+      "defaultTests": 217,
+      "datagenTests": 263,
+      "strictClippy": "pass",
+      "format": "pass",
+      "lifecycleAndRelabel": "pass"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17358151153,
+      "name": "coach4-datagen-smoke-ubuntu-latest"
+    },
+    {
+      "id": 17358111827,
+      "name": "coach4-datagen-smoke-windows-latest"
+    },
+    {
+      "id": 17357508872,
+      "name": "coach4-local-audit-tools"
+    }
+  ],
+  "privateAudit": {
+    "status": "completed-locally",
+    "sampleCount": 2000,
+    "teacher": "Stockfish 19",
+    "teacherNodes": 50000,
+    "rawRowsCommitted": false,
+    "fitStatisticsCommitted": false,
+    "training": "HOLD"
+  },
+  "scope": {
+    "searchEvaluationChanged": false,
+    "merge": false,
+    "tag": false,
+    "release": false,
+    "onlyBranch": "codex/coach4-datagen"
+  }
+}

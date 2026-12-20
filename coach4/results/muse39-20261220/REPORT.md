@@ -20,7 +20,10 @@ Full-binary contention smoke checks a losing new run creates no directory and a
 losing resume leaves every completed dataset file byte-identical (including
 COMPLETE and RUN-SUMMARY). Shared-PGN contention is independently exercised with
 a different ACTIVE_RUN parent. Owned failure summaries remain covered separately.
-CI verification pending. No local generation/build/search was run.
+Verified implementation: d0224d674fd532bdc8e161db68f56dc7726655fa.
+CI evidence is recorded in the adjacent scale-audit report/checks.json. No local
+self-play generation, strength match, training or engine build was run. A separate
+read-only source-data SF19 scale audit was run locally, as requested.
 
 ## ACTIVE_RUN Preflight And PGN Label Reuse
 
@@ -53,3 +56,17 @@ Validate the latest run:
 ```cmd
 cd /d G:\coach4-datagen && coach4\pack\CHECK_DATAGEN_RUN.cmd -Latest
 ```
+
+## Verification
+
+Verified code d0224d674fd532bdc8e161db68f56dc7726655fa:
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50606067481
+GREEN on Windows and Linux: full 217 default + 263 datagen tests per platform,
+strict Clippy, formatting/dependency locks, standalone sampler test, frozen
+64-row fixture, actual SF19 audit smoke, fit/relabel tests, source-preserving
+offline relabel, scaled generation, failed-resume/new-run byte preservation,
+PGN/ACTIVE_RUN lock contention, legal replay/format checks, STOP/resume/limits.
+PS7 helper checks passed on both; native Windows PowerShell 5.1 also passed.
+Artifacts: coach4-local-audit-tools and per-platform lifecycle evidence.
+Only the separate 4 KB/64-row authorized fixture, never the private 2,000 rows,
+is used/uploaded by CI. No training or strength claim.
