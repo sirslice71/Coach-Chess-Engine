@@ -629,18 +629,14 @@ fn worker_skips_local_and_already_committed_keys_before_labelling() {
 fn missing_net_errors_identify_the_selected_file() {
     let path = temp_dataset("missing-net");
     let result = Config::from_args(vec!["--net".into(), path.to_string_lossy().into_owned()]);
-    assert!(
-        result
-            .unwrap_err()
-            .to_string()
-            .contains(&path.to_string_lossy().into_owned())
-    );
-    assert!(
-        resolved_net(&path)
-            .unwrap_err()
-            .to_string()
-            .contains(&path.to_string_lossy().into_owned())
-    );
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .contains(&path.to_string_lossy().into_owned()));
+    assert!(resolved_net(&path)
+        .unwrap_err()
+        .to_string()
+        .contains(&path.to_string_lossy().into_owned()));
 }
 
 #[test]
@@ -804,15 +800,13 @@ fn label_scale_is_opt_in_validated_and_reproduces_default_labels() {
     let net = path.join("net.bin");
     fs::write(&net, b"net").unwrap();
     for bad in ["0", "-1", "NaN", "inf", "101"] {
-        assert!(
-            Config::from_args(vec![
-                "--net".into(),
-                net.to_string_lossy().into_owned(),
-                "--label-scale".into(),
-                bad.into()
-            ])
-            .is_err()
-        );
+        assert!(Config::from_args(vec![
+            "--net".into(),
+            net.to_string_lossy().into_owned(),
+            "--label-scale".into(),
+            bad.into()
+        ])
+        .is_err());
     }
     fs::remove_dir_all(path).unwrap();
 }

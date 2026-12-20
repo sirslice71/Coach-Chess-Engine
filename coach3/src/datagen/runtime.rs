@@ -1,7 +1,7 @@
 //! Graceful job scheduling: limits/signals stop dispatch, never abandon in-flight games.
-use super::store::{Counts, Dataset, Finished, Labelled, atomic_json, sha};
+use super::store::{atomic_json, sha, Counts, Dataset, Finished, Labelled};
 use super::uci::Teacher;
-use super::{Config, Result, error, game, load_book};
+use super::{error, game, load_book, Config, Result};
 use crate::{
     coach2_search::{Pos, Search},
     nnue::Network,
@@ -12,9 +12,8 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{
-        Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc,
+        mpsc, Arc,
     },
     thread,
     time::{Duration, Instant},
@@ -1066,11 +1065,9 @@ mod active_tests {
         }
         assert!(run.join("INCOMPLETE").is_file());
         assert!(!run.join("COMPLETE").exists());
-        assert!(
-            fs::read_to_string(run.join("RUN-SUMMARY.txt"))
-                .unwrap()
-                .contains("Status: INCOMPLETE")
-        );
+        assert!(fs::read_to_string(run.join("RUN-SUMMARY.txt"))
+            .unwrap()
+            .contains("Status: INCOMPLETE"));
         assert!(!root.join("ACTIVE_RUN.txt").exists());
         fs::remove_dir_all(root).unwrap();
     }
