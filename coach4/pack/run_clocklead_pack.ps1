@@ -6,9 +6,10 @@ coach4-nnue and coach3-king-safety, x86-64-v3, no PGO.
 
 The net: -Net if given, else the newest of trainer\overnight\BEST_NET.txt and
 pack\BEST_NET.txt. Run from a separate worktree (such as G:\coach4-clocklead),
-it also looks in the main checkout (such as G:\coach4) for those files and
-for fastchess.exe and 8moves_v3.pgn, and puts the match folder in the main
-checkout's pack\matches, where its Elo history -Scan finds it.
+it also looks in the pack checkout (-Main G:\coach4, else the other worktree
+with the newest BEST_NET.txt) for those files and for fastchess.exe and
+8moves_v3.pgn, and puts the match folder in that checkout's pack\matches,
+where its Elo history -Scan finds it.
 
 Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
 18 games at once, with an SPRT of elo0=0 elo1=10 (normalized Elo, 5% error
@@ -31,6 +32,7 @@ param(
     [string]$Net = "",
     [string]$FastChess = "",
     [string]$Book = "",
+    [string]$Main = "",
     [switch]$SkipBuild
 )
 
@@ -48,19 +50,38 @@ if ($Pairs -le 0) {
     $Pairs = if ($baseSeconds -gt 0 -and $baseSeconds -lt 30) { 2000 } else { 750 }
 }
 
-# The main checkout, when this is a separate worktree (git lists it first).
+# The checkout where the packs run (nets, BEST_NET.txt, fastchess, the book,
+# pack\matches), when this is a separate worktree: -Main, else the worktree
+# of this repository whose BEST_NET.txt is newest. That is not always git's
+# main checkout (G:\coach4 can itself be a worktree of another clone).
 $mainRepo = ""
-try {
-    $first = & git -C $repo worktree list --porcelain 2>$null | Select-Object -First 1
-    if ($first -match '^worktree (.+)$') {
-        $m = $Matches[1].Trim() -replace '/', '\'
-        if ((Test-Path $m) -and ((Resolve-Path $m).Path.TrimEnd('\') -ne $repo.TrimEnd('\'))) { $mainRepo = (Resolve-Path $m).Path }
-    }
-} catch { $mainRepo = "" }
+if ($Main) {
+    if (-not (Test-Path (Join-Path $Main "coach4\pack") -PathType Container)) { throw "-Main $Main has no coach4\pack folder." }
+    $mainRepo = (Resolve-Path $Main).Path
+} else {
+    $best = $null
+    try {
+        foreach ($line in (& git -C $repo worktree list --porcelain 2>$null)) {
+            if ($line -notmatch '^worktree (.+)$') { continue }
+            $w = $Matches[1].Trim() -replace '/', '\'
+            if (-not (Test-Path $w -PathType Container)) { continue }
+            $w = (Resolve-Path $w).Path
+            if ($w.TrimEnd('\') -eq $repo.TrimEnd('\')) { continue }
+            foreach ($f in @((Join-Path $w "coach4\pack\BEST_NET.txt"), (Join-Path $w "coach4\trainer\overnight\BEST_NET.txt"))) {
+                if (Test-Path $f -PathType Leaf) {
+                    $t = (Get-Item $f).LastWriteTime
+                    if (-not $best -or $t -gt $best.Time) { $best = [pscustomobject]@{ Path = $w; Time = $t } }
+                }
+            }
+        }
+    } catch { $best = $null }
+    if ($best) { $mainRepo = $best.Path }
+}
 $packDirs = @($here)
 if ($mainRepo) {
     $packDirs += (Join-Path $mainRepo "coach4\pack")
-    Write-Host "Main checkout: $mainRepo (nets, fastchess and the book are also looked for there)" -ForegroundColor Cyan
+    $packDirs += (Join-Path $mainRepo "coach4")
+    Write-Host "Pack checkout: $mainRepo (nets, fastchess, the book and the match folder are there)" -ForegroundColor Cyan
 }
 function Find-InPacks([string]$name) {
     foreach ($d in $packDirs) {
