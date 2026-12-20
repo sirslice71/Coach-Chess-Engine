@@ -109,4 +109,4 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/jsdom" && cd "$RUNNER_TEMP/jsdom" && npm init -y > /dev/null && npm install --silent jsdom@24
           cd "$GITHUB_WORKSPACE"
-          NODE_PATH="$RUNNER_TEMP/jsdom/node_modules" node coach4/dashboard/test/render_check.cjs coach4/dashboard/dashboard.html "$RUNNER_TEMP/out/data.js"
+          EXPECT_ELO=3200 NODE_PATH="$RUNNER_TEMP/jsdom/node_modules" node coach4/dashboard/test/render_check.cjs coach4/dashboard/dashboard.html "$RUNNER_TEMP/out/data.js"

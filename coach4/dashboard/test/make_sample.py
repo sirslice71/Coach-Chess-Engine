@@ -54,7 +54,14 @@ write("coach4/trainer/overnight/BEST_NET.txt", r"G:\coach4\coach4\trainer\overni
 # Elo history: the seed plus two rows the pack scripts would have added.
 seed = (repo / "coach4/pack/elo-history-seed.csv").read_text(encoding="utf-8")
 write("coach4/pack/elo-history-seed.csv", seed, 2000)
-rows = seed.rstrip("\n") + "\n" + "\n".join([
+# As on Sir's PC: -Scan logged the q1536 match as "undecided" (same Id as the
+# seed's "kept (by hand)" row) and the calibration file at its own time.
+scanned = [l for l in seed.rstrip("\n").split("\n") if not l.startswith('"q1536-w30-sb80_vs_a4fdb2f2_10p01"')]
+scanned += [
+    '"q1536-w30-sb80_vs_a4fdb2f2_10p01","2026-12-19 00:20","net (overnight)","new-q1536-w30-sb80","best-a4fdb2f2","10+0.1","1000","53%","+20.9 +/- 15.4","UNDECIDED: the SPRT did not decide in 1000 games (LLR 2.01 of 2.94)","undecided",""',
+    '"calibration-20261218-2135","2026-12-18 21:35","calibration","net net-a4fdb2f27676.bin","CCRL Blitz ladder","10+0.1","1200","","CCRL 3179 +/- 26","estimate","measured","found by -Scan"',
+]
+rows = "\n".join(scanned) + "\n" + "\n".join([
     '"clocklead_vs_q1536_10p01","2026-12-19 20:40","option: clock-lead","coach4-clocklead (ClockLead=true)","coach4 (ClockLead=false)","10+0.1","1500","50.6%","+4.2 +/- 9.8","UNDECIDED: the SPRT did not decide in 1500 games (LLR 0.61 of 2.94); coach4-clocklead scored 50.6%.","undecided",""',
 ]) + "\n"
 write("coach4/pack/history/ELO-HISTORY.csv", rows, 300)

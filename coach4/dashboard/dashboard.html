@@ -252,36 +252,53 @@ function hideTip() { tip.style.display = "none"; }
 // ---------- derived numbers ----------
 function ratingSeries(D) {
   const rows = arr(D.history && D.history.rows);
-  const cals = [];
+  const raw = [];
   for (const r of rows) {
     if ((r.kind || "") !== "calibration") continue;
     const e = parseElo(r.elo); const d = parseDate(r.date);
-    if (e && e.ccrl && d) cals.push({ date: d, rating: e.ccrl, err: e.err, what: r.what, note: r.note, tc: r.tc });
+    if (e && e.ccrl && d) raw.push({ date: d, rating: e.ccrl, err: e.err, what: r.what || "", note: r.note, tc: r.tc });
   }
   for (const c of arr(D.calibrations)) {
     const d = parseDate(c.date);
-    if (!c.rating || !d) continue;
-    // The same calibration logged in ELO-HISTORY.csv (its time may differ from the file's).
-    if (cals.some(x => Math.abs(x.rating - c.rating) < 2 && Math.abs((x.err || 0) - (c.error || 0)) < 2 && Math.abs(x.date - d) < 3 * 86400e3)) continue;
-    cals.push({ date: d, rating: c.rating, err: c.error, what: c.net ? "net " + c.net : "", note: c.file, tc: "" });
+    if (c.rating && d) raw.push({ date: d, rating: c.rating, err: c.error, what: c.net ? "net " + c.net : "", note: c.file, tc: "" });
   }
-  cals.sort((a, b) => a.date - b.date);
+  // One measurement can be logged more than once (the seed's approximate time,
+  // a -Scan row with the file's time, the results file itself): keep one, at
+  // the earliest time, so gains kept after it are never cut off.
+  raw.sort((a, b) => a.date - b.date);
+  const cals = [];
+  for (const c of raw) {
+    const same = cals.find(x => Math.abs(x.rating - c.rating) < 2 && Math.abs((x.err || 0) - (c.err || 0)) < 2 && Math.abs(x.date - c.date) < 3 * 86400e3);
+    if (same) { if (!/net-/.test(same.what) && /net-/.test(c.what)) same.what = c.what; continue; }
+    cals.push(Object.assign({}, c));
+  }
   const gains = rows.filter(r => statusOf(r) === "kept" && (r.kind || "") !== "calibration")
     .map(r => ({ r, d: parseDate(r.date), e: parseElo(r.elo) }))
     .filter(x => x.d && x.e && x.e.v !== undefined && !isNaN(x.e.v))
     .sort((a, b) => a.d - b.d);
+  const best = (D.bestNet && D.bestNet.name) || "";
   const points = [];
+  let counted = [], why = "";
   cals.forEach((c, i) => {
     points.push({ date: c.date, rating: c.rating, err: c.err, measured: true, label: "Calibration: " + (c.what || ""), extra: (c.tc ? c.tc + ", " : "") + (c.note || "") });
     const next = cals[i + 1] ? cals[i + 1].date : null;
+    // A gain that made the calibrated net itself is already in the measured number.
+    const calNet = ((c.what || "").match(/net-[0-9a-f]{6,}/) || [""])[0];
+    const seg = gains.filter(g => g.d > c.date && !(next && g.d >= next) && !(calNet && (g.r.what || "").indexOf(calNet) >= 0));
+    // The test that made today's best net counts after the latest calibration
+    // when that calibration measured an older net, whatever the logged times say.
+    if (!next && best && c.what.indexOf(best) < 0) {
+      const promo = gains.filter(g => (g.r.what || "").indexOf(best) >= 0).pop();
+      if (promo && seg.indexOf(promo) < 0) { seg.unshift(Object.assign({}, promo, { d: new Date(Math.max(+promo.d, +c.date + 60e3)) })); why = "the calibration measured an earlier net"; }
+    }
     let cur = c.rating, varSum = (c.err || 0) ** 2;
-    for (const g of gains) {
-      if (g.d <= c.date || (next && g.d >= next)) continue;
+    for (const g of seg) {
       cur += g.e.v; varSum += (g.e.err || 0) ** 2;
       points.push({ date: g.d, rating: cur, err: Math.sqrt(varSum), measured: false, label: "Kept: " + (g.r.what || ""), extra: (g.e.v >= 0 ? "+" : "") + g.e.v + " Elo vs " + (g.r.baseline || "its baseline") });
     }
+    if (!next) counted = seg;
   });
-  return { cals, points };
+  return { cals, points, counted, why };
 }
 
 // ---------- sections ----------
@@ -313,7 +330,7 @@ function renderBest(D) {
 }
 
 function renderElo(D) {
-  const { cals, points } = ratingSeries(D);
+  const { cals, points, counted } = ratingSeries(D);
   if (!cals.length) return fill("elo", h("div", { cls: "empty" }, "No calibration logged yet."));
   const last = points[points.length - 1];
   const cal = cals[cals.length - 1];
@@ -322,6 +339,7 @@ function renderElo(D) {
     h("div", { cls: "big" }, [String(Math.round(last.rating)), h("small", null, " \u00B1" + Math.round(last.err || 0))]),
     h("div", { cls: "sub" }, "Measured " + cal.rating + " \u00B1" + (cal.err || "?") + " on " + fmtDate(cal.date) + (cal.what ? " (" + cal.what + ")" : "") +
       (gained ? ", plus " + (gained > 0 ? "+" : "") + gained + " from gains kept since." : ", with no gains kept since.")),
+    counted.length ? h("div", { cls: "sub" }, "Counted: " + counted.map(g => (g.e.v >= 0 ? "+" : "") + g.e.v + " " + (g.r.what || "").replace(/\s*\(net [^)]*\)/, "")).join("; ") + ".") : null,
     h("div", { cls: "muted" }, "Gains against Coach itself usually shrink against other engines, so treat anything above the measured number as an estimate until the next calibration.")
   ]);
 }

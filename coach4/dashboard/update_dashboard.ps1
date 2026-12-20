@@ -162,7 +162,18 @@ function Get-History {
         $have = @{}
         foreach ($r in $rows) { $have[$r.Id] = $true }
         $added = 0
-        foreach ($s in Import-Csv -LiteralPath $seed) { if (-not $have.ContainsKey($s.Id)) { $rows += $s; $added++ } }
+        $byId = @{}
+        foreach ($r in $rows) { $byId[$r.Id] = $r }
+        foreach ($s in Import-Csv -LiteralPath $seed) {
+            if (-not $have.ContainsKey($s.Id)) { $rows += $s; $added++; continue }
+            # The same match found by -Scan: a decision in the seed (kept by hand,
+            # dropped) wins over a scanned "undecided", as elo_history.ps1 keeps decisions.
+            $r = $byId[$s.Id]
+            if ($s.Status -match '^(kept|dropped|merged|parked)' -and $r.Status -notmatch '^(kept|dropped|merged|parked)') {
+                $r.Status = $s.Status
+                if ($s.Note -and -not $r.Note) { $r.Note = $s.Note }
+            }
+        }
         if ($added) { $source = if ($source) { "$source + seed" } else { $seedName } }
     }
     $out = @()
