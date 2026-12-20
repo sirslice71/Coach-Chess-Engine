@@ -69,7 +69,7 @@ Check ((& git -C $wt rev-parse --short HEAD).Trim() -eq $before) "checking for a
 
 $base = "http://127.0.0.1:$Port"
 $ctlArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + (Join-Path $wtDash "control_server.ps1") + '"'), "-Repo", ('"' + $Sim + '"'),
-    "-Data", ('"' + $data + '"'), "-DatagenRepo", ('"' + (Join-Path $Work "none") + '"'), "-Port", "$Port", "-Out", ('"' + $wtDash + '"'))
+    "-Data", ('"' + $data + '"'), "-DatagenRepo", ('"' + (Join-Path $Work "none") + '"'), "-Port", "$Port", "-Out", ('"' + $wtDash + '"'), "-StopOthers")
 if ($IsWindows) { Start-Process -FilePath $Shell -ArgumentList $ctlArgs -WindowStyle Hidden | Out-Null } else { Start-Process -FilePath $Shell -ArgumentList $ctlArgs | Out-Null }
 try {
     Wait-Until { try { (Invoke-WebRequest -Uri "$base/control/version" -UseBasicParsing -SkipHttpErrorCheck).StatusCode -eq 200 } catch { $false } } 30 "the control helper answers"

@@ -123,6 +123,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"minutes":5}' http://127.0.0.1:8765/control/start)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example:8765' http://127.0.0.1:8765/)" = 403
           echo "control helper ok"
+          pkill -f control_server.ps1 || true
       - name: The Update button fetches, checks out, restarts and comes back (${{ matrix.shell }})
         shell: pwsh
         timeout-minutes: 4
