@@ -13,9 +13,15 @@ prefix=out/"january-prefix.bin";prefix.write_bytes(data)
 command=[sys.argv[3],str(prefix)] if len(sys.argv)>3 else ["cargo","run","--release","--locked","--manifest-path","coach4/datagen/scale-audit/Cargo.toml","--",str(prefix)]
 done=subprocess.run(command,check=True,capture_output=True,text=True)
 rows=list(csv.DictReader(io.StringIO(done.stdout),delimiter="\t"));assert len(rows)==64
+raw_rows=[{"fen":r["fen"],"stm_score":int(r["stm_score"]),"ply":int(r["ply"]),"stm_result":int(r["stm_result"])} for r in rows]
+if is_fixture:
+    golden=json.loads((fixture/"decoded-64.json").read_text())
+    assert raw_rows==golden["rows"]
+    assert hashlib.sha256(data).hexdigest()==golden["prefixSha256"]
 for row in rows:
     score=int(row["stm_score"]);white=row["fen"].split()[1]=="w"
     row["white_score"]=score if white else -score
+    row["in_original_trainer_score_filter"]=abs(score)<=10000
     p=1/(1+math.exp(-score/400));row["trainer_stm_target"]=p
     row["trainer_white_target"]=p if white else 1-p
     row["default_blended_stm_target"]=0.7*p+0.3*((int(row["stm_result"])+1)/2)
