@@ -182,7 +182,7 @@ On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
    within 2 cp of the rounded net, and the output-layer gap about half the
    first net's.
 4. Drag `checkpoints\coach4-768x512-q128-40\quantised.bin` onto
-   `coach4\pack\RUN_NET_VS_BEST_10s.cmd`. The first time it asks for the
+   `coach4\pack\RUN_NET_VS_BEST_8s.cmd`. The first time it asks for the
    best net: give `checkpoints\coach4-768x256-40\quantised.bin`.
 
 ### Overnight queue
@@ -191,7 +191,7 @@ On Sir's PC (`G:\coach4`, branch `coach4/nnue`):
 `trainer\windows\queue.txt` with no questions: for each net it trains,
 checks that Coach is within 2 cp of the rounded net and that `raw.bin`
 matches bullet's float score, then plays the net against the best net so far
-at 10+0.1 with the SPRT. Only a net that passes the SPRT becomes the best,
+at 8+0.1 with the SPRT, at most 4,000 games. Only a net that passes the SPRT becomes the best,
 so later nets face it; one that reaches the game limit undecided changes
 nothing. Results go to `trainer\windows\OVERNIGHT-RESULTS.txt` (one row per
 net: training minutes, check, rounding gap, games, score, Elo, games lost on
@@ -238,11 +238,12 @@ Add the new file's name and SHA-256 to the release credits.
 
 ### Net against net
 
-`RUN_NET_VS_BEST_10s.cmd` and `RUN_NET_VS_BEST_60s.cmd` play a new net
+`RUN_NET_VS_BEST_8s.cmd` (the usual one), `RUN_NET_VS_BEST_10s.cmd` and
+`RUN_NET_VS_BEST_60s.cmd` play a new net
 against the best net so far, both inside the same Coach engine, with the
 3.x pack rules (fastchess, 8moves_v3, Hash 16, 18 games at once). An SPRT
 (elo0 0, elo1 10, 5% error each way) stops the match as soon as it
-decides, at most 1,500 games. The best net is kept in `pack\nets\` and
+decides, at most 4,000 games at 8+0.1 or 10+0.1 (1,500 at 60+0.6). The best net is kept in `pack\nets\` and
 named in `pack\BEST_NET.txt`; after a pass against the best net the script
 offers to make the new net the best.
 
@@ -288,6 +289,24 @@ CCRL's 2'+1". The estimate is on this PC at a faster control than CCRL, so
 allow about 50 to 100 Elo either way beyond the interval. CCRL ratings are
 not Lichess ratings; Lichess bot ratings are on their own scale.
 
+## Elo history
+
+`pack\history\ELO-HISTORY.txt` (not in git) logs every test that could add
+Elo: each finished pack (nets, options, search tunes, calibration matches),
+each promotion (by the overnight queue, by `run_net_vs_net.ps1`, or by
+hand), and each calibration estimate. It starts with the best net now, the
+latest calibration and the gains that were kept, then lists every test,
+dropped ones included. `ELO-HISTORY.csv` beside it holds the same rows.
+Earlier results come from `pack\elo-history-seed.csv`.
+
+- Show it: `powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4\coach4\pack\elo_history.ps1 -Show`
+- Add matches and calibrations already on the PC:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4\coach4\pack\elo_history.ps1 -Scan`
+- Make a net the best by hand and log it: `elo_history.ps1 -Promote -Net`
+  with the net file (writes `pack\BEST_NET.txt`).
+- Mark a test kept or dropped later (for example after a merge):
+  `elo_history.ps1 -Kept -Id` or `-Dropped -Id` with the match folder name.
+
 ## What a 4.0 release needs
 
 Coach 3.1.0 is the current release, so 4.0 is measured against it.
@@ -308,11 +327,10 @@ Coach 3.1.0 is the current release, so 4.0 is measured against it.
    (`EvalFile none` switches to the hand-written evaluation), and records
    the net's SHA-256. The version becomes 4.0.0. x86-64-v3 needs a CPU with
    AVX2, as the 3.x release builds do.
-5. **Credits.** `THIRD_PARTY_NOTICES.md` gets the training data: Leela Chess
-   Zero test80 data, ODbL 1.0, file
-   `test80-2024-01-jan-2tb7p.min-v2.v6.binpack`, SHA-256
-   `8278a51bfb9de55d64b59b025fae99f75cc4aa311fe7e1fd17a6c5bf66c1d7d3`, plus
-   every later data file. bullet (MIT) trained the net.
+5. **Credits.** `coach3/THIRD_PARTY_NOTICES.md` lists the training data:
+   Leela Chess Zero test80 data, ODbL 1.0, with each file's SHA-256
+   (January and February 2024 so far). The release names the files its own
+   net used. bullet (MIT) trained the net.
 6. **Release notes, tag and publish** as for 3.1.0, with Sir's OK before the
    tag.
 

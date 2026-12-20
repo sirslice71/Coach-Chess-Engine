@@ -9,7 +9,8 @@ For each "net" line of queue.txt:
 2. Check it: Coach's integer score must be within 2 cp of the rounded float
    net, and the float net in raw.bin must match bullet's own score. A net
    that fails is logged and not played.
-3. Play it against the best net at 10+0.1 with an SPRT (fastchess, 8moves_v3).
+3. Play it against the best net at 8+0.1 with an SPRT (fastchess, 8moves_v3),
+   at most 4,000 games.
    Only an SPRT pass (H1) makes it the best net, so later nets face it. With
    no sprt line, the 3.x rule applies and needs at least 1,500 games.
 4. Write a row to OVERNIGHT-RESULTS.txt next to this script.
@@ -57,7 +58,7 @@ foreach ($line in Get-Content (Join-Path $windows "settings.cmd")) {
     if ($line -match '^\s*set\s+"([A-Z0-9_]+)=(.*)"\s*$') { $settings[$Matches[1]] = $Matches[2] }
 }
 $config = @{
-    tc = "10+0.1"; concurrency = "18"; max_pairs = "500"
+    tc = "8+0.1"; concurrency = "18"; max_pairs = "2000"
     sprt = "elo0=0 elo1=10 alpha=0.05 beta=0.05"; stop_new_after = ""; threads = $settings["THREADS"]
     train_beside_match = "no"
 }
@@ -438,6 +439,8 @@ try {
             $best = $new
             Set-Best $new "Passed $tag at $($config['tc']) on $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
             $row.Best = "yes"
+            try { & (Join-Path $pack "elo_history.ps1") -Kept -Id "$($tag)_$tcTag" -Note "promoted by the overnight queue" -Quiet }
+            catch { Say "The Elo history was not updated: $($_.Exception.Message)" Yellow }
         }
         Save-Result $row
         } catch {
@@ -448,6 +451,7 @@ try {
         }
     }
     Say "Queue finished. Results: $resultsTxt" Green
+    try { & (Join-Path $pack "elo_history.ps1") -Show } catch { Say "The Elo history could not be shown: $($_.Exception.Message)" Yellow }
 } finally {
     [Coach.Power]::SetThreadExecutionState($ES_CONTINUOUS) | Out-Null
     Stop-Transcript | Out-Null

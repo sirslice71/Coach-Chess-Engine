@@ -406,6 +406,19 @@ foreach ($k in $lost.Keys) { $lostGames += $lost[$k][0] + $lost[$k][1] + $lost[$
 if ($n -gt 0 -and $lostGames -gt [math]::Max(2, 0.01 * $n)) {
     $problems += ". Over 1% of games: check the engines and whether the PC was too busy."
 }
+# Any game Coach lost on time flags the run: at quick time controls with many
+# games at once, a busy PC shows up as time losses and can skew the score.
+$coachNames = @($CandidateName)
+if (-not $BaselineNotCoach) { $coachNames += $BaselineName }
+$coachTimeLosses = 0
+$timeWho = @()
+foreach ($k in $lost.Keys) {
+    if ($coachNames -contains $k -and $lost[$k][0] -gt 0) { $coachTimeLosses += $lost[$k][0]; $timeWho += "$k $($lost[$k][0])" }
+}
+$timeFlag = ""
+if ($coachTimeLosses -gt 0) {
+    $timeFlag = "TIME FORFEIT FLAG: Coach lost $coachTimeLosses game(s) on time ($($timeWho -join ', ')). Check that nothing else ran on this PC (training, another match) before trusting this result."
+}
 # PV warnings by engine (fastchess names the engine at the end of the line).
 $pvWarnings = [ordered]@{}
 foreach ($m in (Select-String -Path $log -Pattern '^Warning; (.*\bPV\b|Bestmove does not match|Incomplete mating|Too long mating|Mating PV).* from (.+?)\s*$')) {
@@ -423,6 +436,14 @@ $summary = @(
     $verdict,
     $problems
 )
+if ($timeFlag) { $summary += $timeFlag }
 $summary | Set-Content (Join-Path $out "SUMMARY.txt")
 Write-Host ""
-$summary | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
+$summary | ForEach-Object { Write-Host $_ -ForegroundColor $(if ($_ -like "TIME FORFEIT FLAG*") { "Red" } else { "Yellow" }) }
+# A finished match goes into the Elo history (history\ELO-HISTORY.txt here).
+if ($verdict -notmatch '^Not finished') {
+    try {
+        & (Join-Path $here "elo_history.ps1") -FromMatch $out -Quiet:([bool]$Unattended)
+        if ($Unattended) { Write-Host "Logged in the Elo history: $(Join-Path $here 'history\ELO-HISTORY.txt')" -ForegroundColor Cyan }
+    } catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
+}

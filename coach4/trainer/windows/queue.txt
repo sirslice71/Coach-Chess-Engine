@@ -26,9 +26,11 @@ net  q1536-w30-sb80   1536  128  80   0.3
 # the last good one is used.
 # sprt bounds are fastchess's normalized Elo. Only an SPRT pass (H1) makes a
 # net the best; reaching max_pairs without a decision changes nothing.
-tc              10+0.1
+# 8+0.1 with max_pairs 2000 = at most 4,000 quick games (Sir, Dec 19): more
+# games per hour, so a small real gain is more likely to be settled.
+tc              8+0.1
 concurrency     18
-max_pairs       500
+max_pairs       2000
 sprt            elo0=0 elo1=10 alpha=0.05 beta=0.05
 # yes: a net may train while another fastchess match runs on this PC (that
 # match may then lose games on time). no: training waits for it to finish.
