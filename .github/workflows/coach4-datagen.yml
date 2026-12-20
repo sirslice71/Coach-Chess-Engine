@@ -78,6 +78,7 @@ jobs:
           path: |
             datagen-artifacts/*.json
             datagen-artifacts/*.log
+            datagen-artifacts/*.pgn
             datagen-artifacts/smoke/*.json
             datagen-artifacts/smoke/*.tsv
             datagen-artifacts/smoke/*.txt

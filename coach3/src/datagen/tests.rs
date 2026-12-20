@@ -390,10 +390,19 @@ fn timed_bench_and_resume_args_inherit_sensible_limits() {
 
 #[test]
 fn pgn_comments_are_white_relative_for_cp_and_mate() {
-    let label=uci::Label{cp_stm:Some(35),mate_stm:None,nodes:1};
-    assert_eq!(pgn::sf_score(&label,true),"+0.35");
-    assert_eq!(pgn::sf_score(&label,false),"-0.35");
-    let label=uci::Label{cp_stm:None,mate_stm:Some(-2),nodes:1};
-    assert_eq!(pgn::sf_score(&label,false),"#2");
-    assert_eq!(pgn::cp(-20),"-0.20");
+    let label = uci::Label {
+        cp_stm: Some(35),
+        mate_stm: None,
+        nodes: 1,
+    };
+    assert_eq!(pgn::sf_score(&label, true), "+0.35");
+    assert_eq!(pgn::sf_score(&label, false), "-0.35");
+    let label = uci::Label {
+        cp_stm: None,
+        mate_stm: Some(-2),
+        nodes: 1,
+    };
+    assert_eq!(pgn::sf_score(&label, false), "#2");
+    assert_eq!(pgn::cp(-20), "-0.20");
+    assert_eq!(pgn::cp(-100000), "#-0");
 }

@@ -191,28 +191,44 @@ fn label_game(
         let mut replay = Search::new(Pos::startpos(), c.hash);
         replay.set_network(Some(net));
         for (index, text) in played.moves.iter().enumerate() {
-            if fatal.load(Ordering::Relaxed) { return Err(error("Another worker failed")); }
-            replay.pos.apply_uci(text).map_err(|e|error(e.0))?;
-            let coach = if let Some(value) = played.coach_after[index] { value } else {
-                let timer=Instant::now();
-                let value=replay.best_move_nodes(c.nodes);
-                counts.coach_ms+=timer.elapsed().as_secs_f64()*1000.0;
-                counts.coach_searches+=1;
-                counts.coach_nodes+=value.stats.nodes+value.stats.leaf_nodes;
+            if fatal.load(Ordering::Relaxed) {
+                return Err(error("Another worker failed"));
+            }
+            replay.pos.apply_uci(text).map_err(|e| error(e.0))?;
+            let coach = if let Some(value) = played.coach_after[index] {
+                value
+            } else {
+                let timer = Instant::now();
+                let value = replay.best_move_nodes(c.nodes);
+                counts.coach_ms += timer.elapsed().as_secs_f64() * 1000.0;
+                counts.coach_searches += 1;
+                counts.coach_nodes += value.stats.nodes + value.stats.leaf_nodes;
                 value.score
             };
-            let sf = if let Some(row)=rows.iter().find(|row|row.sample.ply==index+1) {
+            let sf = if let Some(row) = rows.iter().find(|row| row.sample.ply == index + 1) {
                 super::pgn::cp(row.sf)
             } else if !replay.pos.has_legal_move() {
-                if replay.pos.in_check() {"#0".into()}else{"+0.00".into()}
+                if replay.pos.in_check() {
+                    if replay.pos.white_to_move() {
+                        "#-0".into()
+                    } else {
+                        "#0".into()
+                    }
+                } else {
+                    "+0.00".into()
+                }
             } else {
-                let timer=Instant::now();
-                let label=teacher.label(&replay.pos.board().to_string(),c.sf_nodes)?;
-                counts.stockfish_ms+=timer.elapsed().as_secs_f64()*1000.0;
-                counts.teacher_positions+=1;counts.sf_nodes+=label.nodes;
-                super::pgn::sf_score(&label,replay.pos.white_to_move())
+                let timer = Instant::now();
+                let label = teacher.label(&replay.pos.board().to_string(), c.sf_nodes)?;
+                counts.stockfish_ms += timer.elapsed().as_secs_f64() * 1000.0;
+                counts.teacher_positions += 1;
+                counts.sf_nodes += label.nodes;
+                super::pgn::sf_score(&label, replay.pos.white_to_move())
             };
-            annotations.push(super::pgn::Annotation{sf,coach:super::pgn::cp(coach)});
+            annotations.push(super::pgn::Annotation {
+                sf,
+                coach: super::pgn::cp(coach),
+            });
         }
     }
     Ok(Finished {
@@ -241,8 +257,12 @@ struct Session {
     logical_cpus: u64,
 }
 pub(super) fn run(mut c: Config) -> Result<()> {
-    if c.resume && (!c.out.join("metadata.json").is_file() || !c.out.join("checkpoint.json").is_file()) {
-        return Err(error("Legacy/uncheckpointed dataset: keep it unchanged and start a new Stockfish19 dataset."));
+    if c.resume
+        && (!c.out.join("metadata.json").is_file() || !c.out.join("checkpoint.json").is_file())
+    {
+        return Err(error(
+            "Legacy/uncheckpointed dataset: keep it unchanged and start a new Stockfish19 dataset.",
+        ));
     }
     let interrupt = Arc::new(AtomicBool::new(false));
     let signal = interrupt.clone();
@@ -262,7 +282,10 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let net =
         Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(e.0))?);
     let mut dataset = Dataset::open(&mut c, &book, &net_bytes, &teacher_name, &teacher_sha)?;
-    let mut pgn=match &c.pgn {Some(path)=>Some(super::pgn::Writer::open(path)?),None=>None};
+    let mut pgn = match &c.pgn {
+        Some(path) => Some(super::pgn::Writer::open(path)?),
+        None => None,
+    };
     let base_seconds = dataset.generation_seconds;
     let c = Arc::new(c);
     let fatal = Arc::new(AtomicBool::new(false));
@@ -374,13 +397,14 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         match receive.recv_timeout(Duration::from_millis(100)) {
             Ok(Event::Done(worker, done)) => {
                 pending -= 1;
+                if let Some(writer) = pgn.as_mut() {
+                    writer.append(&c, &dataset.manifest, &done)?;
+                }
+                let counts =
+                    dataset.commit(*done, base_seconds + start.elapsed().as_secs_f64())?;
                 let elapsed = start.elapsed().as_secs_f64();
                 let within_window =
                     reason.is_none() && c.minutes.is_none_or(|m| elapsed <= m * 60.0);
-                if let Some(writer)=pgn.as_mut() {
-                    writer.append(&c,&dataset.manifest,&done)?;
-                }
-                let counts = dataset.commit(*done, base_seconds + elapsed)?;
                 session.add(&counts);
                 if within_window {
                     active.add(&counts);
@@ -464,13 +488,25 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     );
     object.insert("stockfish_name".into(), teacher_name.into());
     object.insert("stockfish_sha256".into(), teacher_sha.into());
+    object.insert(
+        "session_parameters".into(),
+        serde_json::json!({
+            "minutes":c.minutes,"max_positions":c.max_positions,"workers":c.threads,
+            "game_cap":if c.games==u64::MAX {None}else{Some(c.games)}
+        }),
+    );
     object.insert("bench".into(), c.bench.into());
     object.insert("session".into(), serde_json::to_value(&report_session)?);
-    if let Some(writer)=pgn.as_ref() {
-        let object=report.as_object_mut().ok_or_else(||error("Invalid PGN summary"))?;
-        object.insert("pgn_path".into(),writer.path().to_string_lossy().into_owned().into());
-        object.insert("pgn_last_round".into(),writer.round.into());
-        object.insert("pgn_games_appended_session".into(),writer.appended.into());
+    if let Some(writer) = pgn.as_ref() {
+        let object = report
+            .as_object_mut()
+            .ok_or_else(|| error("Invalid PGN summary"))?;
+        object.insert(
+            "pgn_path".into(),
+            writer.path().to_string_lossy().into_owned().into(),
+        );
+        object.insert("pgn_last_round".into(), writer.round.into());
+        object.insert("pgn_games_appended_session".into(), writer.appended.into());
     }
     dataset.finish(seconds, &report)?;
     atomic_json(
@@ -533,6 +569,8 @@ fn final_block(report: &serde_json::Value) {
     ] {
         println!("{label}: {}", session[key]);
     }
-    if report.get("pgn_path").is_some() { println!("PGN: {}; last Round: {}",report["pgn_path"],report["pgn_last_round"]); }
+    if let Some(path) = report.get("pgn_path").and_then(serde_json::Value::as_str) {
+        println!("PGN: {path}; last Round: {}", report["pgn_last_round"]);
+    }
     println!("=== END COACH4 DATAGEN SUMMARY ===");
 }

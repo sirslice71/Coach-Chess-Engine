@@ -220,8 +220,8 @@ impl Dataset {
                 return Err(error("Resume seed differs; omit --seed to inherit it"));
             }
             if manifest.dataset_id.is_empty() {
-                manifest.dataset_id = format!("{}-{}",manifest.net_sha256,c.out.display());
-                atomic_json(&manifest_path,&manifest)?;
+                manifest.dataset_id = format!("{}-{}", manifest.net_sha256, c.out.display());
+                atomic_json(&manifest_path, &manifest)?;
             }
             manifest.policy.restore(c)?;
             c.seed = manifest.seed;
@@ -237,7 +237,14 @@ impl Dataset {
             }
             let manifest = Manifest {
                 schema: 2,
-                dataset_id: format!("{}-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_nanos(),c.seed),
+                dataset_id: format!(
+                    "{}-{}-{}",
+                    std::process::id(),
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)?
+                        .as_nanos(),
+                    c.seed
+                ),
                 net_sha256: net_sha,
                 stockfish_name: name.into(),
                 stockfish_sha256: teacher_sha.into(),

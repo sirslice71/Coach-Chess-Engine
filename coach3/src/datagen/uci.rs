@@ -24,18 +24,17 @@ pub struct Teacher {
 }
 
 pub(super) fn isolate(command: &mut Command) {
-        #[cfg(unix)]
-        {
-            use std::os::unix::process::CommandExt;
-            command.process_group(0);
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            // Isolate teacher processes from console Ctrl+C/Break so draining can finish.
-            command.creation_flags(0x0000_0200 | 0x0800_0000);
-        }
-
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // Isolate teacher processes from console Ctrl+C/Break so draining can finish.
+        command.creation_flags(0x0000_0200 | 0x0800_0000);
+    }
 }
 
 pub(super) fn is_stockfish19(name: &str) -> bool {
@@ -163,7 +162,12 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
                     found = true;
                 }
                 Some(&"mate") => {
-                    mate = Some(words.get(i+2).ok_or_else(|| error("Missing teacher mate distance"))?.parse()?);
+                    mate = Some(
+                        words
+                            .get(i + 2)
+                            .ok_or_else(|| error("Missing teacher mate distance"))?
+                            .parse()?,
+                    );
                     cp = None;
                     found = true;
                 }
@@ -174,7 +178,11 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
     if !found {
         return Err(error("Teacher returned no exact cp/mate score"));
     }
-    Ok(Label { cp_stm: cp, mate_stm: mate, nodes })
+    Ok(Label {
+        cp_stm: cp,
+        mate_stm: mate,
+        nodes,
+    })
 }
 
 impl Drop for Teacher {

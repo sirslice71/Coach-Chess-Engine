@@ -1,6 +1,6 @@
 //! Coach4 self-play plus independent Stockfish relabelling. No engine defaults change.
-mod runtime;
 mod pgn;
+mod runtime;
 mod store;
 mod uci;
 
@@ -411,7 +411,9 @@ fn game(
             return Err(error("Coach returned illegal move"));
         }
         let cp = out.score; // SearchResult is White-relative, NOT side-to-move.
-        if let Some(previous) = coach_after.last_mut() { *previous = Some(cp); }
+        if let Some(previous) = coach_after.last_mut() {
+            *previous = Some(cp);
+        }
         if quiet_sample(&search.pos, &mv, previous_tactical, cp, out.completed_depth) {
             samples.push(Sample {
                 key: search.pos.hash(),

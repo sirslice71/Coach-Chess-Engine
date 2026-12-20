@@ -1,131 +1,168 @@
-# Coach4 self-play data generator
+# Coach4 Datagen: SF19, Timed Runs, Resume And PGN
 
-Branch codex/coach4-datagen, based on coach4/nnue at
-409a123e949b1f12552f4919730d7ff69c12c91e. No pushes to the other working branches.
-CPU-only generation/relabel; RTX3080 is for subsequent CUDA training.
+Only branch codex/coach4-datagen. No merge/tag/release. Engine tuning/defaults unchanged.
+Outputs and the shared PGN live on G:\nnue-data, not in the worktree.
 
-## Ready to run on Sir's PC
+## Ready-To-Run PowerShell
 
-Keep the active G:\coach4 worktree intact. Create a separate worktree once:
-
+Update the existing separate worktree (no changes to G:\coach4):
 ```powershell
-git -C G:\coach4 fetch origin codex/coach4-datagen
-git -C G:\coach4 worktree add G:\coach4-datagen origin/codex/coach4-datagen
-powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4-datagen\coach4\pack\run_datagen.ps1 -Repo G:\coach4-datagen -BestNet G:\coach4\coach4\pack\BEST_NET.txt -Data G:\nnue-data
+git -C G:\coach4-datagen pull --ff-only origin codex/coach4-datagen
 ```
 
-The launcher builds the Rust binary, uses BEST_NET.txt (absolute net path, or
-path relative to that file/source repo/trainer), and resolves actual Stockfish
-and 8moves_v3.pgn paths using Get-ChildItem under G:\nnue-data, Downloads and
-the pack folder. Missing files fail with a message; no guessed net or engine
-substitution. It selects the most recently modified matching Stockfish EXE;
-check the reported identity before trusting a production run.
-
-Defaults:18workers,1000games,Coach5000nodes per move,Stockfish50000nodes per
-kept position,1Stockfish search thread per worker,Hash16MB per engine.
-Each worker alternates self-play and relabel work, not36 simultaneous searches.
-Output goes to a NEW G:\nnue-data\selfplay\run-TIMESTAMP directory. No overwrites/resume
-of a partly written dataset. Use fewer workers if any engine matches are running.
-
-Explicit discovery and direct binary invocation (after the launcher build):
-
+Five-minute benchmark, current real BEST_NET,18workers:
 ```powershell
-Set-Location G:\coach4-datagen
-$roots = @('G:\nnue-data', "$env:USERPROFILE\Downloads", 'G:\coach4\coach4\pack')
-$sf = $roots | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter '*stockfish*.exe' -File -Recurse -ErrorAction SilentlyContinue } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-$book = $roots | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter '8moves_v3.pgn' -File -Recurse -ErrorAction SilentlyContinue } | Select-Object -First 1
-if (-not $sf -or -not $book) { throw 'Stockfish or 8moves_v3.pgn not found' }
-$out = Join-Path 'G:\nnue-data\selfplay' ('run-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
-& G:\coach4-datagen\coach3\target\release\coach4-datagen.exe --best-net G:\coach4\coach4\pack\BEST_NET.txt --book $book.FullName --stockfish $sf.FullName --out $out --threads 18 --games 1000 --nodes 5000 --sf-nodes 50000 --hash 16 --seed 20261219 --weight-disagreement --disagreement-cp 200
-if ($LASTEXITCODE -ne 0) { throw 'Datagen incomplete; inspect output before training' }
+powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4-datagen\coach4\pack\run_datagen.ps1 -Repo G:\coach4-datagen -Data G:\nnue-data -BestNet G:\coach4\coach4\pack\BEST_NET.txt -StockfishVersion 19 -Bench 5 -Threads 18 -Pgn G:\nnue-data\selfplay\coach-selfplay.pgn
+```
+Equivalent shortcut (same defaults):
+```powershell
+& G:\coach4-datagen\coach4\pack\RUN_DATAGEN_BENCH.cmd
 ```
 
-To run without PGN parsing/Python at runtime, prepare a UCI book once:
+Thirty-minute generation, or1million cumulative unique positions, whichever first:
 ```powershell
-Set-Location G:\coach4-datagen
-python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
-$book = Get-ChildItem -LiteralPath G:\nnue-data,"$env:USERPROFILE\Downloads" -Filter 8moves_v3.pgn -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $book) { throw '8moves_v3.pgn not found' }
-python coach4\datagen\prepare_book.py $book.FullName | Set-Content -Encoding ascii G:\nnue-data\8moves_v3.uci
+powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4-datagen\coach4\pack\run_datagen.ps1 -Repo G:\coach4-datagen -Data G:\nnue-data -BestNet G:\coach4\coach4\pack\BEST_NET.txt -StockfishVersion 19 -Minutes 30 -MaxPositions 1000000 -Threads 18 -Nodes 5000 -SfNodes 50000 -WeightDisagreement -DisagreementCp 200 -Pgn G:\nnue-data\selfplay\coach-selfplay.pgn
 ```
-Use --book G:\nnue-data\8moves_v3.uci for direct binary calls.
-python-chess is an external PGN parser, not linked/copied into the MIT engine.
 
-## Sampling and labels
+Resume the latest checkpointed dataset for another30minutes, same1million total cap:
+```powershell
+$run = Get-ChildItem -LiteralPath G:\nnue-data\selfplay -Directory | Where-Object { (Test-Path -LiteralPath (Join-Path $_.FullName 'metadata.json')) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'checkpoint.json')) } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $run) { throw 'No checkpointed dataset found' }
+powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4-datagen\coach4\pack\run_datagen.ps1 -Repo G:\coach4-datagen -Data G:\nnue-data -BestNet G:\coach4\coach4\pack\BEST_NET.txt -StockfishVersion 19 -Resume $run.FullName -Minutes 30 -MaxPositions 1000000 -Threads 18 -Pgn G:\nnue-data\selfplay\coach-selfplay.pgn
+```
+Resume inherits saved seed,label budgets,adjudication,weights and book snapshot.
+An explicitly different label-policy flag is rejected. Limits/workers may change.
+If BEST_NET now names a different net, resume REFUSES; it never silently swaps nets.
 
-Random16-ply book line +4..8 uniformly chosen legal plies, seeded per game.
-Self-play uses the loaded net for both colours and a datagen-only hard node
-budget counting interior plus quiescence visits. Normal UCI/default search
-behavior is unchanged. Fewer visits are possible for terminal/depth-exhausted
-searches; no visits exceed the budget.
-Positions in check, immediately after a capture/promotion, with a tactical or
-castling next move, with no completed search depth, or mate-class Coach scores
-are not emitted. Stockfish mates and labels beyond10000cp are skipped.
-Every chosen move and book line is checked legally.
+No limits means1000new games. Timed/position-limited/bench runs have no implicit
+1000-game cap; an explicit -Games or --games remains another stopping condition.
+All launcher commands build the Rust binary, locate the book, validate SF19,
+and use18workers by default. Data-generation and PGN jobs share the same worker
+pool; they do not start36simultaneous CPU searches. Avoid concurrent matches/training
+unless lowering -Threads. RTX3080 is for subsequent CUDA training, not generation.
 
-Stockfish is a persistent subprocess per worker, Threads1, clear TT/newgame
-before each independent go nodes50000. Record both scores White-relative.
-Teacher faults/timeouts abort the run, retain INCOMPLETE and reap children.
-No failed search is silently turned into a draw/zero label.
+## Stockfish19 Only
 
-Actual mate/stalemate/rule draws take precedence. Default heuristic adjudication
-starts after80plies: >=1500cp for8 consecutive plies with the same winning colour,
-or |score|<=10cp for24 consecutive plies. Scores are Coach search scores.
-512-ply unresolved games are logged with result* and ALL their samples dropped:
-a game-length cap is not assumed to be a genuine draw.
-Heuristic results are not tablebase proofs. Audit a sample before expensive training.
+If G:\nnue-data\stockfish-19 has no Stockfish EXE, the launcher downloads from:
+https://github.com/official-stockfish/Stockfish/releases/tag/sf_19
+and verifies the archive against the release asset's SHA-256 digest.
 
-## Output and Bullet training
+SF19 changed to universal binaries; there is NO separate AVX2 ZIP in this release.
+The official stockfish-windows-x86-64-universal.zip selects the best available
+CPU implementation automatically (including AVX2). The launcher says so explicitly.
+It prints the executable SHA-256 and checks the UCI id name before generation.
+The Rust binary independently rejects any teacher not identifying Stockfish19.
+metadata.json and the final pasteable block include actual name and executable
+SHA-256. Resume rejects a changed teacher binary as well as a changed net.
+CI uses the official SF19 universal binaries on both Windows and Linux.
 
-- positions-NN.txt: exactly FEN | stockfish_cp_white | result_white.
-- scores-NN.tsv: FEN,move,ply,Coach/SF scores,result,weight and actual node counts.
-- games-NN.tsv: full legal UCI game,opening index,random plies,result and end reason.
-- CONFIG.txt, teacher-NN.txt, net.snapshot.bin: settings,teacher identity and exact
-  loaded net bytes (preserved locally, not committed).
-- stats.json: unique kept positions,games,resolved/unresolved,weighted rows,
-  disagreement bins[0..49,50..99,100..199,200..399,>=400]cp and positions/hour.
-- COMPLETE only on success; INCOMPLETE stays after failure. Periodic stats every30s.
+Optional explicit discovery (not needed for the default cache):
+```powershell
+Get-ChildItem -LiteralPath G:\nnue-data\stockfish-19 -Filter '*stockfish*.exe' -File -Recurse | Select-Object FullName
+Get-ChildItem -LiteralPath G:\nnue-data,"$env:USERPROFILE\Downloads" -Filter 8moves_v3.pgn -File -Recurse -ErrorAction SilentlyContinue | Select-Object FullName
+```
 
-With --weight-disagreement, |Coach-SF|>=--disagreement-cp (default200) gives2
-identical training rows, otherwise1. Sidecar stores one unique record withweight.
-This changes sampling, not score targets. Split train/validation by GAME before
-duplication; never treat duplicates as independent validation evidence.
+## Stop And Benchmark Semantics
 
-sfbinpack's available writer is GPL-3.0; we do not link it into the MIT engine.
-Bullet text is documented by https://github.com/jw1912/bulletformat (MIT).
-Existing trainer binpack behavior stays unchanged. New --text path parses using
-the same pinned bulletformat1.8.0 as Bullet, streams to temporary32-byte records
-with a32MB bounded block shuffle, then uses Bullet's direct loader.
-No entire text corpus is loaded into RAM. Temporary binary disk space is32bytes
-per weighted row; staging is cleaned after training, but inspect stale .bullet-stage
-directories after a forcible process kill. Shuffle is per block/per shard, not a
-uniform global shuffle across arbitrarily large files; data mixing remains important.
+- --minutes N / -Minutes N and --max-positions N / -MaxPositions N stop dispatching
+  new games. Active games,Stockfish relabelling and PGN work finish and flush.
+- Ctrl+C (or Windows Ctrl+Break) takes the same drain path; COMPLETE is written.
+- Limits are dispatch thresholds. Finishing the remaining games may overshoot
+  the position cap and extend wall time past the requested minutes.
+- Fatal engine/protocol/I/O errors remain INCOMPLETE, not falsely COMPLETE.
+- -Bench 5 / --bench 5 uses a5minute ACTIVE
+  window after book/net/teacher/formatter warmup. Startup is excluded.
+- Benchmark positions/hour and games/hour count fully committed games within
+  that active window. Drain is reported separately, not credited to the5minutes.
+- Average Coach ms is per searched position (including separate PGN diagnostics);
+  average Stockfish ms is per label/annotation search. Not per duplicated row.
+- CPU is sampled datagen plus child-process CPU, normalized to logical CPUs.
+  Tiny windows can have no CPU sample (null). This is a sampled estimate.
+- Final block also gives cumulative dataset positions,games,generation hours,
+  positions/hour,histogram,output path,net SHA-256,SF name/SHA and PGN last Round.
 
-Train the latest completed run with the CUDA trainer (ready-to-run discovery):
+## Resume, Dedupe And Crash Recovery
 
+Schema2 datasets have metadata.json,checkpoint.json,book.snapshot.uci,net.snapshot.bin,
+positions-00.txt,scores-00.tsv,games-00.tsv and zobrist.bin.
+One coordinator appends output; OS file locks reject concurrent writers.
+Checkpointed file lengths are authoritative: on resume an uncommitted crash tail
+is truncated; committed rows/counts remain. A truncated committed file is an error.
+Net bytes and snapshot SHA-256 must match metadata; teacher name/SHA and book
+are also verified. Completed or checkpointed INCOMPLETE runs can resume.
+Older uncheckpointed SF17.1 datasets are NOT migrated or mixed into SF19 data:
+keep them unchanged and start a new dataset.
+
+The dataset's full-position Zobrist keys form a shared in-memory set, rebuilt
+from zobrist.bin on resume. Repeated keys are skipped; dedupe_skipped is reported.
+Memory grows with unique keys. Deliberate disagreement weight2 copies are NOT
+unique positions; they remain two training rows but one sidecar/key record.
+Train/validation splits must group by dataset+game BEFORE duplication.
+
+## Shared Annotated PGN
+
+run_datagen.ps1 defaults to G:\nnue-data\selfplay\coach-selfplay.pgn
+(or Data\selfplay\coach-selfplay.pgn when Data changes).
+Binary option: --pgn FILE. PGN logging is optional in the binary, on in the launcher.
+Every completed game is appended, including unresolved ply caps (Result*, not fake draws).
+Headers: Event Coach selfplay,Date,global Round,White/Black Coach4.0,NetSHA256,
+Stockfish,StockfishSHA256,Nodes,SFNodes,Result,Termination,DatasetId,GameId.
+Round continues from the ACTUAL PGN across new datasets and resumes.
+Each ply has post-move White-relative {sf=+0.35 coach=+0.20} style annotations;
+mate values use#N (negative for Black's advantage;#-0 for an already mated White).
+Played-search scores are reused where available; book/random/final positions get
+separate Coach analysis. Missing SF evaluations are scored independently at
+the teacher budget, including positions excluded from training. Exact terminal
+mate/stalemate values require no additional teacher search.
+This extra analysis is included in benchmark cost and cannot change played moves.
+
+python-chess generates SAN and validates the whole game before the append.
+One complete game buffer is appended, with a durable pending journal and separate
+file lock. On restart, a torn UNCOMMITTED tail matching that journal is recovered;
+committed prior games are never rewritten. DatasetId+GameId prevents duplicate
+archive entries after a crash/replay. A corrupt/unowned PGN tail is refused.
+Plain filesystem append is NOT physically crash-atomic: a sudden power/process
+failure can leave a torn tail UNTIL recovery; we do not claim otherwise.
+External readers should reopen after recovery; do not edit an active archive.
+.state.json/.pending.json/.lock sidecars belong to this archive.
+
+## Sampling And Training
+
+Random16-ply8moves_v3 opening +4..8legal random plies.
+Default Coach5000nodes (interior+quiescence),Stockfish50000nodes,Hash16,Threads1
+per teacher. Quiet-position filters exclude checks,previous/current captures and
+promotions,castling and mate scores. Teacher labels beyond10000cp are filtered.
+Heuristic result adjudication starts at80plies:1500cp same winner8plies,or
+|score|<=10cp24plies. Unresolved512ply games have no training samples.
+These are heuristics,not tablebase proofs.
+
+Bullet text FEN | SF_cp_white | result_white; TSV keeps Coach/SF scores and result.
+The GPL sfbinpack writer is not linked into the MIT engine; pinned MIT Bullet
+format1.8.0 parses the text. Existing trainer binpack path stays unchanged.
+The --text adapter streams into temporary32-byte records with a bounded32MB
+per-block shuffle, then the direct Bullet loader. It is not a global uniform
+shuffle over arbitrary-sized corpora. Staging is removed on normal exit; inspect
+stale .bullet-stage directories after a forcible kill.
+
+Train the latest COMPLETE dataset (existing CUDA setup required):
 ```powershell
 Set-Location G:\coach4-datagen\coach4\trainer
 cargo build --release --locked --features cuda
 if ($LASTEXITCODE -ne 0) { throw 'CUDA trainer build failed' }
 $run = Get-ChildItem -LiteralPath G:\nnue-data\selfplay -Directory | Where-Object { (Test-Path -LiteralPath (Join-Path $_.FullName 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $_.FullName 'INCOMPLETE')) } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $run) { throw 'No completed datagen run found' }
+if (-not $run) { throw 'No completed dataset' }
 $files = Get-ChildItem -LiteralPath $run.FullName -Filter 'positions-*.txt' -File | Where-Object Length -gt 0
-if (-not $files) { throw 'No kept positions' }
-$data = ($files.FullName -join '+')
-& .\target\release\coach4-trainer.exe train $data --text --id coach4-selfplay --superbatches 40 --threads 6 --out G:\nnue-data\checkpoints --hidden 512 --qb 128 --l1-clip 0.99
+if (-not $files) { throw 'No training positions' }
+& .\target\release\coach4-trainer.exe train ($files.FullName -join '+') --text --id coach4-selfplay --superbatches 40 --threads 6 --out G:\nnue-data\checkpoints --hidden 512 --qb 128 --l1-clip 0.99
 ```
+Small batches establish pipeline correctness,not a sufficient training corpus.
+Mix/audit/hold out independent games before spending GPU time.
 
-A1000-game dataset is a pipeline start, not enough diverse data to justify40
-superbatches alone. Mix with the established corpus and hold out independent games.
-The command shows mechanics, not an accepted training schedule/strength claim.
+## Tests
 
-## Verification
-
-Rust unit tests use Bullet's actual parser on White/Black positions, checking
-score/result orientation, board round-trip, quiet filtering, hard-node limits and
-legal self-play replay. They exercise the actual trainer text adapter without GPU.
-CI runs full default+datagen tests and strict Clippy, plus exactly2self-play games,
-Stockfish relabel at50000nodes and independent python-chess replay/row audit.
-CI uses a synthetic material net and deliberately short draw adjudication; it is
-not training-quality data or a Windows throughput forecast. See the result report
-for measured positions/hour and CI IDs. No model training or long matches in CI.
+Full default and datagen tests,strict Clippy,Windows/Linux matrix.
+CI covers timed/position stops,real SIGINT/Windows Ctrl+Break draining,append/resume,
+changed net/teacher rejection,exclusive locks,torn-tail recovery,persistent dedupe,
+benchmark metrics,PGN two-run append/global rounds/all-ply comments via python-chess.
+Synthetic nets and short CI-only adjudication are not a production benchmark.
+No5minute real-net PC benchmark or CUDA training is run by the agent.
