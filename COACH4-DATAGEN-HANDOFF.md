@@ -1,21 +1,28 @@
-# Coach4 Datagen Handoff: Ready For Sir To Run
+# Coach4 Datagen: Lifecycle + SF19 + PGN Ready
 
-Branch codex/coach4-datagen only. Base409a123; verified codee1cd67b.
-CI50566534497 green (Windows+Linux,217default/234datagen tests each,Clippy,format,
-2-game smoke each with5000Coach/50000SF nodes,actual Bullet parser/adapter,
-BEST_NET BOM/quoted-path handling,legal replay,0orphan Stockfish).
-See coach4/results/datagen-20261219/REPORT.md and checks.json.
+Branch codex/coach4-datagen only; verified code20959ea.
+CI50572366057 SUCCESS Windows/Linux:217default/241datagen tests each,
+strict Clippy,format,lock,legal replay,actual SIGINT/Ctrl+Break drains,
+resume/hash refusal,dedupe,crash recovery,11parseable PGN games per platform.
+See coach4/results/datagen-lifecycle-20261219/REPORT.md and checks.json.
 
-Run in separate G:\coach4-datagen worktree; use original
-G:\coach4\coach4\pack\BEST_NET.txt, output G:\nnue-data.
-Launcher coach4/pack/RUN_DATAGEN.cmd / run_datagen.ps1; default18workers/1000games.
-No generation or GPU training started on Sir's PC.
-Bullet text + TSV sidecars; trainer --text does bounded32MB block-shuffle conversion.
-Do not claim training quality, sustained throughput or Elo from the synthetic smoke.
-Latest PPH699.90Windows/1214.48Linux includes startup,6unique positions per platform.
-Full CUDA trainer is not exercised in hosted CI; exact adapter module is tested.
+Sir PC:G:\coach4-datagen, dataG:\nnue-data, real BEST_NET:
+G:\coach4\coach4\pack\BEST_NET.txt.
+RUN_DATAGEN_BENCH.cmd defaults5minutes/18workers; launcher -Minutes/-MaxPositions/
+-Resume/-Pgn. Default shared PGN G:\nnue-data\selfplay\coach-selfplay.pgn.
+SF19 official universal binary (no standalone AVX2 ZIP),auto-cached,identity/hash
+verified before games and recorded in metadata/final summary/PGN headers.
+No real-net five-minute PC benchmark or CUDA training has run here.
 
-No push/merge to coach4/nnue,coach4/search-tune,coach4/clock-lead; no tags/releases.
-Node budget is datagen-feature-only; normal engine defaults are unchanged.
-Next action belongs to Sir: run a small real-net batch, audit labels/game results
-and throughput, then decide production scale/mixing/independent validation.
+Store single-writer transactional append/checkpoint with OS lock and Zobrist index.
+Resume inherits label policy; rejects changed net/teacher/book. Legacy uncheckpointed
+SF17.1 datasets are NOT migrated. Caps stop dispatch; in-flight work can overshoot.
+Bench excludes startup/drain; only active-window committed work earns throughput.
+PGN every move annotated post-move White-relative; separate diagnostics never affect
+played moves. PGN archive counter scans actual file,ID keys prevent crash duplicates.
+Complete game buffer +durable journal recovers a torn tail on restart; NOT a claim
+of physically atomic filesystem writes. Python-chess handles SAN,not hand-written code.
+
+No merge/tag/release/push to coach4/nnue,coach4/search-tune,coach4/clock-lead,
+coach4/dashboard. Next action: Sir runs real BEST_NET benchmark; inspect data quality
+and memory/throughput before scaling. Do not infer Elo from synthetic CI smokes.
