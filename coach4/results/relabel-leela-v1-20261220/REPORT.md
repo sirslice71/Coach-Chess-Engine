@@ -84,3 +84,31 @@ After training completes, separate net-vs-best pack (not started automatically):
     cd /d G:\coach4-datagen && coach4\pack\RUN_MIX_NET_8s.cmd
 
 No merge, tag, release or coach4/* pushes. Private full-data metrics remain local.
+
+## Completion Evidence
+
+Verified code 55df77ef8f3faad5392d39812a76004cdd2a1cc3; Windows/Linux green:
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50677580303
+Full 217 default + 266 datagen Rust tests per platform, strict Clippy,
+format/dependency gates, 3 CPU trainer/mixer tests and strict trainer Clippy,
+6 relabel tests including 1000-row sampling/tamper detection, 2 checker tests
+including latest selection, 8 audit-statistics tests, PS7 and native Windows
+PowerShell 5.1 helpers, complete synthetic lifecycle/legal replay and all
+offline relabel variants. No CUDA training was run by CI.
+
+The real requested uniform relabel was performed using this run's downloaded
+offline tools after verifying every file SHA against the artifact manifest.
+Output:
+G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1
+Full-output checker passed, independent 1000-row self-check passed, and every
+source file SHA was unchanged. No Stockfish calls, no training, no strength
+match, no promotion. Source and shared PGN were not rewritten.
+Private RELABEL-STATS.txt/JSON hold all raw-bin/phase/STM metrics;
+SELF-CHECK.json preserves sampling seed; TOOL-MANIFEST.json and
+EXECUTION-PROVENANCE.json preserve the exact tool provenance.
+No private source FENs or full-data result tables were published.
+The authorized knot table/provenance alone were committed, retaining ODbL.
+
+The output already exists; do not rerun the named relabel or overwrite it.
+Use the checker command to inspect it. Training remains HOLD until Sir's OK.
+Default engine, version, released tags and all other branches untouched.

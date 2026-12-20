@@ -1,0 +1,47 @@
+{
+  "branch": "codex/coach4-datagen",
+  "base": "5d08deffd9e80959d471e1ad0cb436e664341191",
+  "verifiedCode": "55df77ef8f3faad5392d39812a76004cdd2a1cc3",
+  "workflowRun": 50677580303,
+  "status": "success",
+  "platforms": [
+    {
+      "jobId": 156375620817,
+      "name": "datagen (ubuntu-latest)",
+      "status": "success",
+      "defaultRustTests": 217,
+      "datagenRustTests": 266,
+      "trainerCpuTests": 3
+    },
+    {
+      "jobId": 156375620938,
+      "name": "datagen (windows-latest)",
+      "status": "success",
+      "defaultRustTests": 217,
+      "datagenRustTests": 266,
+      "trainerCpuTests": 3
+    }
+  ],
+  "python": {
+    "relabelTests": 6,
+    "checkerTests": 2,
+    "statisticsTests": 8
+  },
+  "realRelabel": {
+    "completed": true,
+    "rows": 606796,
+    "weightedRows": 606796,
+    "uniformWeight": true,
+    "independentCheckRows": 1000,
+    "sourceByteUnchanged": true,
+    "stockfishCalls": 0,
+    "privateDataPublished": false
+  },
+  "training": "HOLD",
+  "trainingStarted": false,
+  "strengthMatchesStarted": false,
+  "engineSearchEvaluationChanged": false,
+  "tag": false,
+  "release": false,
+  "merge": false
+}

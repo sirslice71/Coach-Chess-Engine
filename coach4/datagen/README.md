@@ -64,7 +64,8 @@ result_white. scores-00.tsv includes Coach cp, converted teacher cp, raw teacher
 cp, White W/D/L and disagreement points. games-00.tsv includes start SF cp and
 sampling cutoff. Net snapshot, book snapshot, checkpoint and Zobrist index remain.
 Trainer requires matching schema/units, COMPLETE and no INCOMPLETE for EVERY
-text input; values outside +/-1000 are refused before training.
+text input. Default WDL labels are capped at +/-1000; explicit raw-cp copies
+validate and use their declared cap.
 
 Timed/position limits, Ctrl+C and STOP halt dispatch, drain games/labels/PGN,
 flush and mark COMPLETE. Caps can overshoot while in-flight work finishes.
@@ -264,7 +265,7 @@ space. It saves raw-cp-monotone-map.json with an explicit raw-cp input identifie
 Do not use a WDL-label knot table as a raw-cp map.
 
 Offline relabel requires exactly one of -LabelScale (existing WDL transform),
--RawCpScale or -RawCpMap. Raw mode defaults to cap 1000; -LabelCap explicitly
+-RawCpScale or -RawCpMap. Raw modes default to cap 2500; -LabelCap explicitly
 permits 1..10000. It does not change live datagen defaults or trainer SCALE.
 Raw copies have separate score_units and embedded transform/cap metadata,
 are validated before COMPLETE and cannot resume generation. Mates/post-cutoff
@@ -277,3 +278,64 @@ Mechanics example only; no proposed calibration is silently accepted:
     cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -RawCpScale 1 -LabelCap 2500
 
 HOLD TRAINING until Sir approves the calibration after reviewing held-out error.
+
+## Symmetric Leela V1 Relabel And Muse 43
+
+The committed maps/leela-raw-cp-v1.tsv is the explicit 17-knot odd-symmetric
+candidate, with source model, derivation and ODbL provenance beside it.
+Interpolation and end-segment extrapolation are linear; rounding/clamping comes
+last. Raw modes default cap 2500; mate-like |raw|>=20000 or explicit White mate
+fields map straight to signed cap. Non-mate source cutoff rules stay unchanged.
+--uniform-weight / -UniformWeight disables duplication for the first experiment.
+No source is overwritten; existing output folders are refused.
+
+RUN-SUMMARY.txt includes cap share. RELABEL-STATS.txt/JSON contain the original
+label_cap_check signed raw-cp bins, phase/side breakdowns, mean |label|,
+mean(label)-mean(coach), and ratio of means (N/A at zero denominator).
+All values stay White-relative. Phase uses BOTH-colour N=3 B=3 R=5 Q=9,
+with bands >=24 / 12-23 / <12, pawns/kings excluded.
+
+Before COMPLETE, a mandatory independent second pass reloads the map and checks
+1000 distinct random source rows (or every row if smaller), labels AND weights.
+SELF-CHECK.json records seed/result, and the console and saved summary print it.
+Every source file is byte-hashed before/after, including the Windows lock using
+its owning handle. Checker still validates the full output.
+
+Python --latest now skips schema 2, malformed/zero-game checkpoints and
+training-only copies like the PowerShell resume selector. Generator summaries
+scan ONLY committed TSV bytes for cap share, including older resumed runs;
+no search, evaluation, clocks or engine defaults change.
+
+First relabel command (the named output must not already exist):
+
+    cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -Source G:\nnue-data\selfplay\run-20261220-003515-438 -Out G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1 -RawCpMap G:\coach4-datagen\coach4\datagen\maps\leela-raw-cp-v1.tsv -LabelCap 2500 -UniformWeight
+
+Validate an already completed output instead of rerunning the relabel:
+
+    cd /d G:\coach4-datagen && python coach4\datagen\check_run.py G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1
+
+## Mixed Q1536 Test: Training Still On Hold
+
+Trainer --selfplay enables mixing with Leela binpack, --selfplay-share defaults
+to 0.10 only then. Sampling is by training records, not file count or file size.
+Queues are bounded, cancellation drops both source receivers, and CPU tests
+verify the quota. Unmixed training is unchanged. Mixed resume is not supported
+for this first experiment. The mix manifest records sources/share/shape and
+approximate repeated presentations.
+
+Preset: hidden1536, QB128, clip0.99, WDL0.3, LR0.001, 80 superbatches, 6 loaders.
+10% means roughly 800 million presentations of the small selfplay set: heavy
+reuse, not fresh data. Inspect overfit and net-vs-best evidence. No net has
+been trained by this task; CI compiles/tests the CPU mock, not CUDA training.
+
+Only after Sir's explicit OK; helper AND trainer require an approval flag:
+
+    cd /d G:\coach4-datagen && coach4\pack\TRAIN_MIX_Q1536.cmd -SirApproved
+
+After training, separately run net-vs-current-best, 8+0.1, 2000 paired starts
+cap (4000 games), concurrency18, Hash16, 8moves_v3, existing SPRT. It reads
+G:\coach4's current BEST_NET at invocation; -NoPromote prevents any promotion.
+
+    cd /d G:\coach4-datagen && coach4\pack\RUN_MIX_NET_8s.cmd
+
+Neither command was executed by this task.
