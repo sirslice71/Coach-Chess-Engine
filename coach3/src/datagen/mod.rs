@@ -124,7 +124,9 @@ impl Config {
             if flag == "--weight-disagreement" || flag == "--no-weight" {
                 let enabled = flag == "--weight-disagreement";
                 if weight_explicit.is_some_and(|previous| previous != enabled) {
-                    return Err(error("Choose --weight-disagreement or --no-weight, not both"));
+                    return Err(error(
+                        "Choose --weight-disagreement or --no-weight, not both",
+                    ));
                 }
                 weighted = enabled;
                 weight_explicit = Some(enabled);

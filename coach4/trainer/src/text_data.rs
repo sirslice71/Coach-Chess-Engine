@@ -17,8 +17,14 @@ impl PreparedText {
         assert!(!files.is_empty(), "No training text inputs");
         for file in files {
             let parent = Path::new(file).parent().unwrap_or(Path::new("."));
-            assert!(parent.join("COMPLETE").is_file(), "Datagen COMPLETE marker missing: {file}");
-            assert!(!parent.join("INCOMPLETE").exists(), "Datagen run is incomplete: {file}");
+            assert!(
+                parent.join("COMPLETE").is_file(),
+                "Datagen COMPLETE marker missing: {file}"
+            );
+            assert!(
+                !parent.join("INCOMPLETE").exists(),
+                "Datagen run is incomplete: {file}"
+            );
         }
         let parent = Path::new(files[0]).parent().unwrap_or(Path::new("."));
         let stamp = SystemTime::now()
