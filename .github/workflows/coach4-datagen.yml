@@ -1,8 +1,8 @@
-name: Coach4 datagen tests and two-game smoke
+name: Coach4 datagen lifecycle and SF19 checks
 on:
   push:
     branches: [codex/coach4-datagen]
-    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/RUN_DATAGEN.cmd, coach4/pack/run_datagen.ps1, .github/workflows/coach4-datagen.yml]
+    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/RUN_DATAGEN.cmd, coach4/pack/RUN_DATAGEN_BENCH.cmd, coach4/pack/run_datagen.ps1, .github/workflows/coach4-datagen.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 45
     env:
       COACH_DATAGEN_COMMIT: ${{ github.sha }}
-      BASE_COMMIT: 409a123e949b1f12552f4919730d7ff69c12c91e
+      BASE_COMMIT: 1b40611d0582d9ff2a330e40d24ad357763ce433
     steps:
       - run: git config --global core.autocrlf false
         shell: bash
@@ -26,7 +26,17 @@ jobs:
         with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
+      - name: Dependency lock gate
+        shell: bash
+        run: |
+          mkdir -p datagen-artifacts
+          cargo metadata --manifest-path coach3/Cargo.toml --format-version 1 > /dev/null
+          if ! git diff --exit-code -- coach3/Cargo.lock; then
+            python -c "import json,pathlib; print('DATAGEN_LOCK '+json.dumps(pathlib.Path('coach3/Cargo.lock').read_text()))"
+            exit 1
+          fi
       - name: Formatting (export exact repair if needed)
+        if: always()
         shell: bash
         run: |
           mkdir -p datagen-artifacts
@@ -47,16 +57,12 @@ jobs:
           cargo test --release --locked
           cargo test --release --locked --features coach4-datagen
           cargo clippy --all-targets --locked --features coach4-datagen -- -D warnings
-          cargo build --release --locked --features coach4-datagen --bin coach4-datagen
+          cargo build --release --locked --features coach4-datagen --bin coach4-datagen --bin coach2-uci
       - name: Two games and independent legal/format replay
         if: always()
         shell: bash
         run: |
           python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
-          if [ "$RUNNER_OS" = Linux ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y stockfish
-          fi
           python coach4/datagen/ci_smoke.py
       - name: Windows launcher syntax
         if: always()
@@ -75,5 +81,7 @@ jobs:
             datagen-artifacts/smoke/*.json
             datagen-artifacts/smoke/*.tsv
             datagen-artifacts/smoke/*.txt
+            datagen-artifacts/*/stats.json
+            datagen-artifacts/*/metadata.json
           retention-days: 14
           if-no-files-found: warn

@@ -22,13 +22,26 @@ pub struct Teacher {
     pub name: String,
 }
 
+pub(super) fn is_stockfish19(name: &str) -> bool {
+    name == "Stockfish 19" || name.starts_with("Stockfish 19 ")
+}
+
 impl Teacher {
     pub fn new(path: &Path, hash: usize) -> Result<Self> {
-        let mut child = Command::new(path)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?;
+        let mut command = Command::new(path);
+        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            command.process_group(0);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // Isolate teacher processes from console Ctrl+C/Break so draining can finish.
+            command.creation_flags(0x0000_0200 | 0x0800_0000);
+        }
+        let mut child = command.spawn()?;
         let input = child.stdin.take().ok_or_else(|| error("Stockfish stdin"))?;
         let stdout = child
             .stdout
@@ -55,8 +68,8 @@ impl Teacher {
             .find_map(|l| l.strip_prefix("id name "))
             .unwrap_or("")
             .to_string();
-        if !this.name.to_ascii_lowercase().contains("stockfish") {
-            return Err(error("Teacher must identify itself as Stockfish"));
+        if !is_stockfish19(&this.name) {
+            return Err(error(format!("Teacher must report id name Stockfish 19; got {:?}", this.name)));
         }
         for option in ["Threads", "Hash"] {
             if !lines

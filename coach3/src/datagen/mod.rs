@@ -1,25 +1,24 @@
 //! Coach4 self-play plus independent Stockfish relabelling. No engine defaults change.
 mod uci;
+mod runtime;
+mod store;
 
 use crate::{
     coach2_search::{pos::JsMove, Pos, Search},
     nnue::Network,
 };
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     error::Error,
-    fs::{self, File, OpenOptions},
-    io::{BufWriter, Write},
+    fs,
     path::{Path, PathBuf},
     process::Command,
     sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc, Arc,
+        atomic::{AtomicBool, Ordering},
+        Arc,
     },
-    thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Instant, SystemTime, UNIX_EPOCH},
 };
-use uci::Teacher;
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 fn error(message: impl Into<String>) -> Box<dyn Error + Send + Sync> {
@@ -28,6 +27,11 @@ fn error(message: impl Into<String>) -> Box<dyn Error + Send + Sync> {
 
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub minutes: Option<f64>,
+    pub max_positions: Option<u64>,
+    pub bench: bool,
+    pub resume: bool,
+    pub explicit: HashSet<String>,
     pub net: PathBuf,
     pub book: PathBuf,
     pub stockfish: PathBuf,
@@ -78,10 +82,18 @@ fn resolved_net(best_file: &Path) -> Result<PathBuf> {
 
 impl Config {
     pub fn parse() -> Result<Self> {
-        Self::from_args(std::env::args().skip(1).collect())
+        let args = match std::env::var("COACH_DATAGEN_ARGS") {
+            Ok(json) => serde_json::from_str(&json)?,
+            Err(_) => std::env::args().skip(1).collect(),
+        };
+        Self::from_args(args)
     }
     fn from_args(args: Vec<String>) -> Result<Self> {
         let allowed = [
+            "--minutes",
+            "--max-positions",
+            "--bench",
+            "--resume",
             "--net",
             "--best-net",
             "--book",
@@ -129,13 +141,33 @@ impl Config {
             None => resolved_net(Path::new(&value("--best-net", "coach4/pack/BEST_NET.txt")))?,
         };
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        if map.contains_key("--bench") && map.contains_key("--minutes") {
+            return Err(error("Choose --bench or --minutes, not both"));
+        }
+        if map.contains_key("--resume") && map.contains_key("--out") {
+            return Err(error("--resume supplies the existing output folder; omit --out"));
+        }
+        let minutes = map.get("--bench").or_else(|| map.get("--minutes"))
+            .map(|v| v.parse::<f64>()).transpose()?;
+        let max_positions = map.get("--max-positions").map(|v| v.parse::<u64>()).transpose()?;
+        if minutes.is_some_and(|v| !v.is_finite() || v <= 0.0 || v > 525600.0)
+            || max_positions == Some(0) {
+            return Err(error("Minutes/max-positions must be finite and positive"));
+        }
+        let out: PathBuf = map.get("--resume").cloned()
+            .unwrap_or_else(|| value("--out", &format!(r"G:\nnue-data\selfplay\run-{stamp}"))).into();
+        let mut explicit: HashSet<String> = map.keys().cloned().collect();
+        if weighted { explicit.insert("--weight-disagreement".into()); }
         let c = Self {
+            minutes, max_positions, bench:map.contains_key("--bench"), resume:map.contains_key("--resume"), explicit,
             net,
-            book: value("--book", r"G:\nnue-data\8moves_v3.pgn").into(),
+            book: if map.contains_key("--resume") && !map.contains_key("--book") {
+                out.join("book.snapshot.uci")
+            } else { value("--book", r"G:\nnue-data\8moves_v3.pgn").into() },
             stockfish: value("--stockfish", "stockfish").into(),
-            out: value("--out", &format!(r"G:\nnue-data\selfplay\run-{stamp}")).into(),
+            out,
             threads: value("--threads", "18").parse()?,
-            games: value("--games", "1000").parse()?,
+            games: value("--games", if minutes.is_some() || max_positions.is_some() {"18446744073709551615"} else {"1000"}).parse()?,
             nodes: value("--nodes", "5000").parse()?,
             sf_nodes: value("--sf-nodes", "50000").parse()?,
             seed: match map.get("--seed") {
@@ -236,6 +268,7 @@ pub fn quiet_sample(pos: &Pos, mv: &JsMove, previous_tactical: bool, cp: i32, de
 }
 
 struct Sample {
+    key: u64,
     fen: String,
     mv: String,
     ply: usize,
@@ -251,6 +284,8 @@ struct Game {
     random_plies: usize,
     moves: Vec<String>,
     visited_nodes: u64,
+    coach_ms: f64,
+    searches: u64,
 }
 
 fn game(
@@ -295,6 +330,8 @@ fn game(
     let mut samples = Vec::new();
     let (mut win_sign, mut win_count, mut draw_count) = (0, 0, 0);
     let mut visited_nodes = 0;
+    let mut coach_ms = 0.0;
+    let mut searches = 0;
     let (result, reason) = loop {
         if stop.load(Ordering::Relaxed) {
             return Err(error("Stopped after another worker failed"));
@@ -324,7 +361,10 @@ fn game(
         if moves.len() >= c.max_plies {
             break (None, "unresolved-cap");
         }
+        let timer = Instant::now();
         let out = search.best_move_nodes(c.nodes);
+        coach_ms += timer.elapsed().as_secs_f64()*1000.0;
+        searches += 1;
         let used = out.stats.nodes + out.stats.leaf_nodes;
         if used > c.nodes {
             return Err(error("Coach exceeded hard node budget"));
@@ -339,6 +379,7 @@ fn game(
         let cp = out.score; // SearchResult is White-relative, NOT side-to-move.
         if quiet_sample(&search.pos, &mv, previous_tactical, cp, out.completed_depth) {
             samples.push(Sample {
+                key: search.pos.hash(),
                 fen: search.pos.board().to_string(),
                 mv: mv.uci(),
                 ply: moves.len(),
@@ -386,47 +427,11 @@ fn game(
         random_plies: actual_random,
         moves,
         visited_nodes,
+        coach_ms,
+        searches,
     })
 }
 
-#[derive(Default, Clone, Debug)]
-struct Counts {
-    games: u64,
-    resolved: u64,
-    unresolved: u64,
-    positions: u64,
-    written: u64,
-    teacher_mates: u64,
-    score_filtered: u64,
-    histogram: [u64; 5],
-    coach_nodes: u64,
-    sf_nodes: u64,
-}
-impl Counts {
-    fn add(&mut self, b: &Self) {
-        self.games += b.games;
-        self.resolved += b.resolved;
-        self.unresolved += b.unresolved;
-        self.positions += b.positions;
-        self.written += b.written;
-        self.teacher_mates += b.teacher_mates;
-        self.score_filtered += b.score_filtered;
-        self.coach_nodes += b.coach_nodes;
-        self.sf_nodes += b.sf_nodes;
-        for (a, v) in self.histogram.iter_mut().zip(b.histogram) {
-            *a += v;
-        }
-    }
-}
-fn bucket(cp: i32) -> usize {
-    match cp {
-        0..=49 => 0,
-        50..=99 => 1,
-        100..=199 => 2,
-        200..=399 => 3,
-        _ => 4,
-    }
-}
 fn result_string(result: u8) -> &'static str {
     ["0.0", "0.5", "1.0"][result as usize]
 }
@@ -442,203 +447,8 @@ pub fn bullet_line(fen: &str, score_white: i32, result_white: u8) -> Result<Stri
     ))
 }
 
-fn new_writer(path: PathBuf) -> Result<BufWriter<File>> {
-    Ok(BufWriter::new(
-        OpenOptions::new().write(true).create_new(true).open(path)?,
-    ))
-}
-
-fn worker(
-    c: &Config,
-    book: &[Vec<String>],
-    net: Arc<Network>,
-    worker_id: usize,
-    next: &AtomicU64,
-    stop: &AtomicBool,
-    sender: mpsc::SyncSender<Counts>,
-) -> Result<()> {
-    let mut teacher = Teacher::new(&c.stockfish, c.hash)?;
-    fs::write(
-        c.out.join(format!("teacher-{worker_id:02}.txt")),
-        &teacher.name,
-    )?;
-    let mut text = new_writer(c.out.join(format!("positions-{worker_id:02}.txt")))?;
-    let mut side = new_writer(c.out.join(format!("scores-{worker_id:02}.tsv")))?;
-    let mut games = new_writer(c.out.join(format!("games-{worker_id:02}.tsv")))?;
-    writeln!(side,"game_id\tply\tfen\tmove\tcoach_cp_white\tstockfish_cp_white\tresult_white\tweight\tcoach_nodes\tsf_nodes")?;
-    writeln!(
-        games,
-        "game_id\tresult_white\treason\tbook_line\trandom_plies\tmoves"
-    )?;
-    loop {
-        if stop.load(Ordering::Relaxed) {
-            break;
-        }
-        let id = next.fetch_add(1, Ordering::Relaxed);
-        if id >= c.games {
-            break;
-        }
-        let played = game(c, book, net.clone(), id, stop)?;
-        let mut count = Counts {
-            games: 1,
-            coach_nodes: played.visited_nodes,
-            ..Counts::default()
-        };
-        writeln!(
-            games,
-            "{id}\t{}\t{}\t{}\t{}\t{}",
-            played.result.map(result_string).unwrap_or("*"),
-            played.reason,
-            played.line,
-            played.random_plies,
-            played.moves.join(" ")
-        )?;
-        if let Some(result) = played.result {
-            count.resolved = 1;
-            for row in played.samples {
-                let label = teacher.label(&row.fen, c.sf_nodes)?;
-                count.sf_nodes += label.nodes;
-                let Some(cp_stm) = label.cp_stm else {
-                    count.teacher_mates += 1;
-                    continue;
-                };
-                let white = row.fen.split_whitespace().nth(1) == Some("w");
-                let sf = if white { cp_stm } else { -cp_stm };
-                if sf.abs() > 10_000 {
-                    count.score_filtered += 1;
-                    continue;
-                }
-                let delta = (row.coach - sf).abs();
-                let weight = if c.weight_disagreement && delta >= c.disagreement_cp {
-                    2
-                } else {
-                    1
-                };
-                let line = bullet_line(&row.fen, sf, result)?;
-                for _ in 0..weight {
-                    writeln!(text, "{line}")?;
-                }
-                writeln!(
-                    side,
-                    "{id}\t{}\t{}\t{}\t{}\t{sf}\t{}\t{weight}\t{}\t{}",
-                    row.ply,
-                    row.fen,
-                    row.mv,
-                    row.coach,
-                    result_string(result),
-                    row.nodes,
-                    label.nodes
-                )?;
-                count.positions += 1;
-                count.written += weight;
-                count.histogram[bucket(delta)] += 1;
-            }
-        } else {
-            count.unresolved = 1;
-        }
-        // Only completed, fully labelled games are durable progress.
-        text.flush()?;
-        side.flush()?;
-        games.flush()?;
-        sender
-            .send(count)
-            .map_err(|_| error("Progress channel closed"))?;
-    }
-    Ok(())
-}
-
-fn stats(c: &Counts, seconds: f64, ok: bool) -> String {
-    format!("{{\"complete\":{ok},\"games\":{},\"resolved_games\":{},\"unresolved_games\":{},\"positions\":{},\"weighted_rows\":{},\"teacher_mates_skipped\":{},\"score_filtered\":{},\"histogram_0_49_50_99_100_199_200_399_400plus\":{:?},\"coach_nodes\":{},\"sf_nodes\":{},\"seconds\":{seconds:.6},\"positions_per_hour\":{:.2}}}",
-        c.games,c.resolved,c.unresolved,c.positions,c.written,c.teacher_mates,c.score_filtered,c.histogram,c.coach_nodes,c.sf_nodes,3600.0*c.positions as f64/seconds.max(0.001))
-}
-
 pub fn run(c: Config) -> Result<()> {
-    let start = Instant::now();
-    let book = Arc::new(load_book(&c.book)?);
-    let net_bytes = fs::read(&c.net)?;
-    let net =
-        Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(e.0))?);
-    fs::create_dir_all(&c.out)?;
-    // A run is never appended/relabelled under new settings.
-    let _guard = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(c.out.join("INCOMPLETE"))?;
-    if fs::read_dir(&c.out)?.count() != 1 {
-        return Err(error("Output directory must be empty/new"));
-    }
-    fs::write(c.out.join("net.snapshot.bin"), net_bytes)?;
-    fs::write(
-        c.out.join("CONFIG.txt"),
-        format!(
-            "{c:#?}\nbase={}\n",
-            option_env!("COACH_DATAGEN_COMMIT").unwrap_or("unrecorded")
-        ),
-    )?;
-    let c = Arc::new(c);
-    let next = Arc::new(AtomicU64::new(0));
-    let stop = Arc::new(AtomicBool::new(false));
-    let (sender, receiver) = mpsc::sync_channel(c.threads * 2);
-    let mut handles = Vec::new();
-    for worker_id in 0..c.threads.min(c.games as usize) {
-        let (c, book, net, next, stop, sender) = (
-            c.clone(),
-            book.clone(),
-            net.clone(),
-            next.clone(),
-            stop.clone(),
-            sender.clone(),
-        );
-        handles.push(thread::spawn(move || {
-            let result = worker(&c, &book, net, worker_id, &next, &stop, sender);
-            if result.is_err() {
-                stop.store(true, Ordering::Relaxed);
-            }
-            result
-        }));
-    }
-    drop(sender);
-    let mut total = Counts::default();
-    let mut last = Instant::now();
-    for count in receiver {
-        total.add(&count);
-        if last.elapsed() >= Duration::from_secs(30) {
-            println!(
-                "DATAGEN_STATS {}",
-                stats(&total, start.elapsed().as_secs_f64(), false)
-            );
-            last = Instant::now();
-        }
-    }
-    let mut failure = None;
-    for handle in handles {
-        match handle.join() {
-            Ok(Ok(())) => {}
-            Ok(Err(e)) => {
-                failure = Some(e);
-            }
-            Err(_) => {
-                failure = Some(error("Worker panicked"));
-            }
-        }
-    }
-    let ok = failure.is_none() && total.games == c.games;
-    let final_stats = stats(&total, start.elapsed().as_secs_f64(), ok);
-    fs::write(c.out.join("stats.json"), &final_stats)?;
-    println!("DATAGEN_STATS {final_stats}");
-    if let Some(e) = failure {
-        return Err(e);
-    }
-    if !ok {
-        return Err(error("Not all requested games completed"));
-    }
-    fs::write(
-        c.out.join("COMPLETE"),
-        "All requested games completed; see unresolved_games before training.\n",
-    )?;
-    drop(_guard);
-    fs::remove_file(c.out.join("INCOMPLETE"))?;
-    Ok(())
+    runtime::run(c)
 }
 
 #[cfg(test)]

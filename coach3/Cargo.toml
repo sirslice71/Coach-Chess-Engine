@@ -53,6 +53,12 @@ required-features = ["coach4-datagen"]
 
 [dependencies]
 cozy-chess = "=0.3.4"
+ctrlc = { version = "=3.4.7", optional = true }
+fs2 = { version = "=0.4.3", optional = true }
+serde = { version = "=1.0.228", features = ["derive"], optional = true }
+serde_json = { version = "=1.0.145", optional = true }
+sha2 = { version = "=0.10.9", optional = true }
+sysinfo = { version = "=0.33.1", default-features = false, features = ["system"], optional = true }
 
 [dev-dependencies]
 bulletformat = "=1.8.0"
@@ -72,7 +78,7 @@ coach3-king-safety = ["coach2-search"]
 # release builds. With no EvalFile set, the hand-written evaluation is used.
 coach4-nnue = ["coach2-search"]
 # Self-play tooling only; node budget is absent from normal engine builds.
-coach4-datagen = ["coach4-nnue"]
+coach4-datagen = ["coach4-nnue", "dep:ctrlc", "dep:fs2", "dep:serde", "dep:serde_json", "dep:sha2", "dep:sysinfo"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
 # executable as the default EvalFile.
 coach4-nnue-embed = ["coach4-nnue"]

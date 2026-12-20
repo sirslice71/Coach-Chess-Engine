@@ -1,0 +1,255 @@
+//! Graceful job scheduling: limits/signals stop dispatch, never abandon in-flight games.
+use super::{error, game, load_book, Config, Result};
+use super::store::{atomic_json, sha, Counts, Dataset, Finished, Labelled};
+use super::uci::Teacher;
+use crate::{coach2_search::{Pos, Search}, nnue::Network};
+use serde::Serialize;
+use std::{
+    fs, path::{Path,PathBuf}, sync::{Arc,atomic::{AtomicBool,Ordering},mpsc},
+    thread, time::{Duration,Instant},
+};
+use sysinfo::{Pid,ProcessesToUpdate,System};
+
+enum Work { Game(u64), Stop }
+enum Event { Ready, Done(usize,Box<Finished>), Failed(String) }
+struct Pool {
+    jobs:Vec<mpsc::SyncSender<Work>>,
+    threads:Vec<thread::JoinHandle<()>>,
+    fatal:Arc<AtomicBool>,
+}
+impl Drop for Pool {
+    fn drop(&mut self) {
+        self.fatal.store(true,Ordering::Relaxed);
+        for channel in &self.jobs {let _=channel.try_send(Work::Stop);}
+        for handle in self.threads.drain(..) {let _=handle.join();}
+    }
+}
+pub(super) fn limit_reason(c:&Config,interrupted:bool,elapsed:f64,positions:u64)->Option<&'static str> {
+    if interrupted {Some("ctrl-c")}
+    else if c.minutes.is_some_and(|m|elapsed>=m*60.0) {Some("minutes")}
+    else if c.max_positions.is_some_and(|p|positions>=p) {Some("max-positions")}
+    else {None}
+}
+fn executable(path:&Path)->Result<PathBuf> {
+    if path.is_file() {return Ok(path.canonicalize()?);}
+    if path.components().count()==1 {
+        for root in std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()) {
+            let file=root.join(path);
+            if file.is_file(){return Ok(file.canonicalize()?);}
+        }
+    }
+    Err(error(format!("Stockfish executable not found: {}",path.display())))
+}
+struct Cpu {
+    system:System,
+    pid:Pid,
+    last:Instant,
+    sum:f64,
+    seconds:f64,
+    samples:u64,
+    cores:f64,
+}
+impl Cpu {
+    fn new()->Self {
+        let mut system=System::new();
+        system.refresh_processes(ProcessesToUpdate::All,true);
+        Self{system,pid:Pid::from_u32(std::process::id()),last:Instant::now(),sum:0.0,
+            seconds:0.0,samples:0,cores:thread::available_parallelism().map_or(1,usize::from) as f64}
+    }
+    fn sample(&mut self) {
+        if self.last.elapsed()<Duration::from_millis(500){return;}
+        self.system.refresh_processes(ProcessesToUpdate::All,true);
+        let elapsed=self.last.elapsed().as_secs_f64();self.last=Instant::now();
+        let cpu:f64=self.system.processes().iter()
+            .filter(|(pid,p)|**pid==self.pid || p.parent()==Some(self.pid))
+            .map(|(_,p)|f64::from(p.cpu_usage())).sum();
+        self.sum+=(cpu/self.cores).clamp(0.0,100.0)*elapsed;
+        self.seconds+=elapsed;self.samples+=1;
+    }
+    fn value(&self)->Option<f64> {if self.seconds>0.0 {Some(self.sum/self.seconds)} else {None}}
+}
+fn label_game(c:&Config,book:&[Vec<String>],net:Arc<Network>,id:u64,fatal:&AtomicBool,
+    teacher:&mut Teacher,seen:&std::sync::RwLock<std::collections::HashSet<u64>>)->Result<Finished> {
+    let mut played=game(c,book,net,id,fatal)?;
+    let mut counts=Counts{games:1,coach_nodes:played.visited_nodes,coach_ms:played.coach_ms,
+        coach_searches:played.searches,..Counts::default()};
+    let mut rows=Vec::new();
+    if played.result.is_some() {
+        counts.resolved_games=1;
+        for sample in std::mem::take(&mut played.samples) {
+            if fatal.load(Ordering::Relaxed){return Err(error("Another worker failed"));}
+            if seen.read().map_err(|_|error("Dedupe lock poisoned"))?.contains(&sample.key) {
+                counts.dedupe_skipped+=1;continue;
+            }
+            let timer=Instant::now();let label=teacher.label(&sample.fen,c.sf_nodes)?;
+            counts.stockfish_ms+=timer.elapsed().as_secs_f64()*1000.0;
+            counts.teacher_positions+=1;counts.sf_nodes+=label.nodes;
+            let Some(cp)=label.cp_stm else {counts.teacher_mates_skipped+=1;continue;};
+            let sf=if sample.fen.split_whitespace().nth(1)==Some("w"){cp}else{-cp};
+            if sf.abs()>10000 {counts.score_filtered+=1;continue;}
+            rows.push(Labelled{sample,sf,sf_nodes:label.nodes});
+        }
+    }else{counts.unresolved_games=1;}
+    Ok(Finished{id,game:played,rows,counts})
+}
+#[derive(Serialize)]
+struct Session {
+    active_seconds:f64, drain_seconds:f64, generation_seconds:f64,
+    #[serde(flatten)] counts:Counts,
+    active_completed_positions:u64,active_completed_games:u64,
+    unique_positions_per_hour:f64,games_per_hour:f64,
+    avg_coach_ms_per_searched_position:f64,
+    avg_stockfish_ms_per_labelled_position:f64,
+    cpu_percent_machine:Option<f64>,cpu_samples:u64,logical_cpus:u64,
+}
+pub(super) fn run(mut c:Config)->Result<()> {
+    let interrupt=Arc::new(AtomicBool::new(false));let signal=interrupt.clone();
+    ctrlc::set_handler(move || {
+        if !signal.swap(true,Ordering::Relaxed) {
+            eprintln!("Ctrl+C: stopping new games; finishing in-flight games and flushing.");
+        }
+    })?;
+    c.stockfish=executable(&c.stockfish)?;
+    let teacher_sha=sha(&fs::read(&c.stockfish)?);
+    // Refuse the wrong teacher before any game, even when invoked without the launcher.
+    let probe=Teacher::new(&c.stockfish,c.hash)?;let teacher_name=probe.name.clone();drop(probe);
+    let book=Arc::new(load_book(&c.book)?);
+    let net_bytes=fs::read(&c.net)?;
+    let net=Arc::new(Network::from_bytes(&net_bytes,"datagen-best-net").map_err(|e|error(e.0))?);
+    let mut dataset=Dataset::open(&mut c,&book,&net_bytes,&teacher_name,&teacher_sha)?;
+    let base_seconds=dataset.generation_seconds;
+    let c=Arc::new(c);
+    let fatal=Arc::new(AtomicBool::new(false));
+    let (send,receive)=mpsc::channel();
+    let mut pool=Pool{jobs:Vec::new(),threads:Vec::new(),fatal:fatal.clone()};
+    let workers=c.threads.min(usize::try_from(c.games).unwrap_or(usize::MAX));
+    for worker_id in 0..workers {
+        let (jobs,commands)=mpsc::sync_channel(1);pool.jobs.push(jobs);
+        let (c,book,net,fatal,send,seen)=(c.clone(),book.clone(),net.clone(),fatal.clone(),send.clone(),dataset.seen.clone());
+        pool.threads.push(thread::spawn(move || {
+            let work=||->Result<()>{
+                let mut teacher=Teacher::new(&c.stockfish,c.hash)?;
+                teacher.label("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",128)?;
+                let mut warm=Search::new(Pos::startpos(),c.hash);
+                warm.set_network(Some(net.clone()));warm.best_move_nodes(128);
+                fs::write(c.out.join(format!("teacher-{worker_id:02}.txt")),&teacher.name)?;
+                send.send(Event::Ready).map_err(|_|error("Coordinator stopped"))?;
+                while let Ok(Work::Game(id))=commands.recv() {
+                    let done=label_game(&c,&book,net.clone(),id,&fatal,&mut teacher,&seen)?;
+                    send.send(Event::Done(worker_id,Box::new(done))).map_err(|_|error("Coordinator stopped"))?;
+                }
+                Ok(())
+            };
+            if let Err(e)=work(){fatal.store(true,Ordering::Relaxed);let _=send.send(Event::Failed(e.to_string()));}
+        }));
+    }
+    drop(send);
+    for _ in 0..workers {
+        match receive.recv().map_err(|_|error("Workers stopped during warmup"))? {
+            Event::Ready=>{},
+            Event::Failed(message)=>return Err(error(message)),
+            _=>return Err(error("Unexpected startup message")),
+        }
+    }
+    let mut cpu=Cpu::new();
+    let start=Instant::now();
+    let mut reason=limit_reason(&c,interrupt.load(Ordering::Relaxed),0.0,dataset.counts.positions);
+    let mut stopped_at=reason.map(|_|0.0);
+    let mut dispatched=0u64;
+    let mut next_id=dataset.next_game_id;
+    let mut pending=0usize;
+    for channel in &pool.jobs {
+        if reason.is_none() && dispatched<c.games {
+            channel.send(Work::Game(next_id)).map_err(|_|error("Worker stopped"))?;
+            next_id+=1;dispatched+=1;pending+=1;
+        }
+    }
+    println!("DATAGEN_READY: startup excluded; {} workers; Stockfish19 verified; press Ctrl+C to drain.",workers);
+    std::io::Write::flush(&mut std::io::stdout())?;
+    let mut session=Counts::default();let mut active=Counts::default();
+    let mut last_print=Instant::now();
+    while pending>0 {
+        let elapsed=start.elapsed().as_secs_f64();
+        if reason.is_none() {
+            reason=limit_reason(&c,interrupt.load(Ordering::Relaxed),elapsed,dataset.counts.positions);
+            if reason.is_some(){stopped_at=Some(c.minutes.map_or(elapsed,|m|elapsed.min(m*60.0)));}
+            else{cpu.sample();}
+        }
+        match receive.recv_timeout(Duration::from_millis(100)) {
+            Ok(Event::Done(worker,done))=>{
+                pending-=1;
+                let elapsed=start.elapsed().as_secs_f64();
+                let within_window=reason.is_none() && c.minutes.is_none_or(|m|elapsed<=m*60.0);
+                let counts=dataset.commit(*done,base_seconds+elapsed)?;
+                session.add(&counts);
+                if within_window {active.add(&counts);}
+                if reason.is_none() {
+                    reason=limit_reason(&c,interrupt.load(Ordering::Relaxed),elapsed,dataset.counts.positions);
+                    if reason.is_some(){stopped_at=Some(c.minutes.map_or(elapsed,|m|elapsed.min(m*60.0)));}
+                }
+                if reason.is_none() && dispatched<c.games {
+                    pool.jobs[worker].send(Work::Game(next_id)).map_err(|_|error("Worker stopped"))?;
+                    next_id+=1;dispatched+=1;pending+=1;
+                }
+                if last_print.elapsed()>=Duration::from_secs(30) {
+                    println!("DATAGEN_PROGRESS positions={} games={} deduped={}",dataset.counts.positions,dataset.counts.games,dataset.counts.dedupe_skipped);
+                    last_print=Instant::now();
+                }
+            }
+            Ok(Event::Failed(message))=>return Err(error(message)),
+            Ok(Event::Ready)=>return Err(error("Duplicate worker startup")),
+            Err(mpsc::RecvTimeoutError::Timeout)=>{},
+            Err(mpsc::RecvTimeoutError::Disconnected)=>return Err(error("Workers disconnected")),
+        }
+    }
+    let elapsed=start.elapsed().as_secs_f64();
+    if reason.is_none(){cpu.sample();}
+    let measured=stopped_at.unwrap_or(elapsed);
+    let report_session=Session{
+        active_seconds:measured,drain_seconds:(elapsed-measured).max(0.0),generation_seconds:elapsed,
+        unique_positions_per_hour:3600.0*active.positions as f64/measured.max(0.001),
+        games_per_hour:3600.0*active.games as f64/measured.max(0.001),
+        avg_coach_ms_per_searched_position:session.coach_ms/session.coach_searches.max(1) as f64,
+        avg_stockfish_ms_per_labelled_position:session.stockfish_ms/session.teacher_positions.max(1) as f64,
+        active_completed_positions:active.positions,active_completed_games:active.games,
+        cpu_percent_machine:cpu.value(),cpu_samples:cpu.samples,logical_cpus:cpu.cores as u64,
+        counts:session,
+    };
+    let mut report=serde_json::to_value(&dataset.counts)?;
+    let object=report.as_object_mut().ok_or_else(||error("Invalid summary"))?;
+    let seconds=base_seconds+elapsed;
+    object.insert("complete".into(),true.into());
+    object.insert("seconds".into(),seconds.into());object.insert("hours".into(),(seconds/3600.0).into());
+    object.insert("positions_per_hour".into(),(3600.0*dataset.counts.positions as f64/seconds.max(0.001)).into());
+    object.insert("stop_reason".into(),reason.unwrap_or("games").into());
+    object.insert("output_path".into(),c.out.to_string_lossy().into_owned().into());
+    object.insert("net_sha256".into(),dataset.manifest.net_sha256.clone().into());
+    object.insert("stockfish_name".into(),teacher_name.into());
+    object.insert("stockfish_sha256".into(),teacher_sha.into());
+    object.insert("bench".into(),c.bench.into());object.insert("session".into(),serde_json::to_value(&report_session)?);
+    dataset.finish(seconds,&report)?;
+    atomic_json(&c.out.join(format!("session-{}-{}.json",dataset.counts.games,std::process::id())),&report)?;
+    println!("DATAGEN_STATS {}",serde_json::to_string(&report)?);
+    final_block(&report);
+    drop(pool);
+    Ok(())
+}
+fn final_block(report:&serde_json::Value) {
+    let session=&report["session"];
+    println!("=== COACH4 DATAGEN FINAL SUMMARY ===");
+    for (label,key) in [("Status","complete"),("Stop reason","stop_reason"),("Output","output_path"),
+        ("Net SHA-256","net_sha256"),("Stockfish","stockfish_name"),("Stockfish SHA-256","stockfish_sha256"),
+        ("Unique positions","positions"),("Games","games"),("Generation hours","hours"),
+        ("Dataset positions/hour","positions_per_hour"),("Dedupe skipped","dedupe_skipped"),
+        ("Disagreement histogram [0-49,50-99,100-199,200-399,400+]","histogram_0_49_50_99_100_199_200_399_400plus")] {
+        println!("{label}: {}",report[key].as_str().map_or_else(||report[key].to_string(),str::to_string));
+    }
+    for (label,key) in [("Active seconds (startup/drain excluded)","active_seconds"),
+        ("Drain seconds","drain_seconds"),("Active completed positions/hour","unique_positions_per_hour"),
+        ("Active completed games/hour","games_per_hour"),("Avg Coach ms/searched position","avg_coach_ms_per_searched_position"),
+        ("Avg Stockfish ms/labelled position","avg_stockfish_ms_per_labelled_position"),
+        ("Datagen + Stockfish CPU (% machine)","cpu_percent_machine")] {
+        println!("{label}: {}",session[key]);
+    }
+    println!("=== END COACH4 DATAGEN SUMMARY ===");
+}

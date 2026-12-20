@@ -15,15 +15,24 @@ def main():
     run([sys.executable,"coach4/tools/make_test_net.py",str(net)])
     best=OUT/"BEST_NET.txt"
     best.write_text('"ci test net.bin"\nSHA-256: fixture\nCI selection\n',encoding="utf-8-sig")
-    teacher=Path("/usr/games/stockfish")
+    release="https://github.com/official-stockfish/Stockfish/releases/download/sf_19/"
+    external=OUT/"stockfish-external";external.mkdir()
     if sys.platform=="win32":
-        source="https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-windows-x86-64-avx2.zip"
-        data=urllib.request.urlopen(source,timeout=180).read()
-        external=OUT/"stockfish-external";external.mkdir()
+        url=release+"stockfish-windows-x86-64-universal.zip"
+        digest="3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7"
+    else:
+        url=release+"stockfish-linux-x86-64-universal.tar.gz"
+        digest="9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f"
+    data=urllib.request.urlopen(url,timeout=180).read();assert hashlib.sha256(data).hexdigest()==digest
+    if sys.platform=="win32":
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             for n in z.namelist():assert (external/n).resolve().is_relative_to(external.resolve())
             z.extractall(external)
         teacher=next(external.rglob("stockfish*.exe")).resolve()
+    else:
+        import tarfile
+        with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz") as tar:tar.extractall(external,filter="data")
+        teacher=next(p for p in external.rglob("stockfish*") if p.is_file() and p.suffix not in [".md",".txt",".nnue"] and os.access(p,os.X_OK)).resolve()
     exe=ROOT/("coach3/target/release/coach4-datagen"+(".exe" if sys.platform=="win32" else ""))
     folder=OUT/"smoke"
     cmd=[str(exe),"--best-net",str(best),"--book",str(book),"--stockfish",str(teacher),
@@ -39,6 +48,10 @@ def main():
     stats=json.loads((folder/"stats.json").read_text())
     assert stats["complete"] and stats["games"]==2 and stats["positions"]>0
     assert (folder/"COMPLETE").exists() and not (folder/"INCOMPLETE").exists()
+    metadata=json.loads((folder/"metadata.json").read_text())
+    assert metadata["stockfish_name"].startswith("Stockfish 19")
+    assert metadata["stockfish_sha256"]==hashlib.sha256(teacher.read_bytes()).hexdigest()
+    assert metadata["net_sha256"]==hashlib.sha256(net.read_bytes()).hexdigest()
     games={}
     for path in folder.glob("games-*.tsv"):
         for row in csv.DictReader(path.open(),delimiter="\t"):
@@ -71,6 +84,7 @@ def main():
     actual_lines=[l for p in folder.glob("positions-*.txt") for l in p.read_text().splitlines()]
     assert sorted(actual_lines)==sorted(expected_lines)
     assert len(unique)==stats["positions"] and len(actual_lines)==stats["weighted_rows"]
+    assert len({r["zobrist_key"] for r in unique})==len(unique)
     assert sum(stats["histogram_0_49_50_99_100_199_200_399_400plus"])==len(unique)
     if sys.platform=="win32":
         escaped=str(teacher).replace("'","''")
@@ -82,6 +96,60 @@ def main():
             try:remaining+=int(Path(os.readlink(p))==teacher.resolve())
             except (OSError,PermissionError):pass
     assert remaining==0,"Orphan Stockfish process"
+    # Resume an existing dataset and inherit saved label policy/seed.
+    prepared=folder/"book.snapshot.uci"
+    common=[str(exe),"--best-net",str(best),"--stockfish",str(teacher),"--threads","2"]
+    resume=run(common+["--resume",str(folder),"--games","1"],capture_output=True,text=True,timeout=180)
+    (OUT/"resume.log").write_text(resume.stdout+resume.stderr)
+    after=json.loads((folder/"stats.json").read_text())
+    assert after["games"]==3 and after["positions"]>=stats["positions"]
+    rows=list(csv.DictReader((folder/"scores-00.tsv").open(),delimiter="\t"))
+    assert len({r["zobrist_key"] for r in rows})==len(rows)==after["positions"]
+    run(common+["--resume",str(folder),"--max-positions","1"],capture_output=True,text=True,timeout=180)
+    capped=json.loads((folder/"stats.json").read_text())
+    assert capped["games"]==after["games"] and capped["positions"]==after["positions"] and capped["stop_reason"]=="max-positions"
+    baseline=(folder/"positions-00.txt").read_bytes()
+    bad=OUT/"changed-net.bin";payload=bytearray(net.read_bytes());payload[0]^=1;bad.write_bytes(payload)
+    failed=subprocess.run([str(exe),"--net",str(bad),"--stockfish",str(teacher),"--resume",str(folder),"--games","1"],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and "SHA-256" in failed.stderr
+    assert (folder/"positions-00.txt").read_bytes()==baseline and (folder/"COMPLETE").exists()
+    wrong=ROOT/("coach3/target/release/coach2-uci"+(".exe" if sys.platform=="win32" else ""))
+    failed=subprocess.run([str(exe),"--net",str(net),"--stockfish",str(wrong),"--book",str(prepared),"--out",str(OUT/"wrong-teacher"),"--games","1"],capture_output=True,text=True,timeout=60)
+    assert failed.returncode!=0 and "Stockfish 19" in failed.stderr
+    policy=["--book",str(prepared),"--seed","12345","--max-plies","160",
+            "--win-cp","2000","--win-plies","4","--draw-cp","1999","--draw-plies","8","--adjudicate-after","32"]
+    modes={}
+    for mode,flags,expected in [
+        ("position-limit",["--max-positions","1"],"max-positions"),
+        ("time-limit",["--minutes","0.001"],"minutes"),
+        ("bench",["--bench","0.02"],"minutes")]:
+        target=OUT/mode
+        done=run(common+policy+["--out",str(target)]+flags,capture_output=True,text=True,timeout=180)
+        (OUT/(mode+".log")).write_text(done.stdout+done.stderr)
+        s=json.loads((target/"stats.json").read_text())
+        assert s["complete"] and s["stop_reason"]==expected
+        assert (target/"COMPLETE").exists() and not (target/"INCOMPLETE").exists()
+        assert "=== COACH4 DATAGEN FINAL SUMMARY ===" in done.stdout
+        if mode=="bench":
+            assert s["bench"] and abs(s["session"]["active_seconds"]-1.2)<.01
+            assert s["session"]["cpu_samples"]>0
+            assert 0<=s["session"]["cpu_percent_machine"]<=100
+            assert s["session"]["avg_coach_ms_per_searched_position"]>0
+            assert s["session"]["avg_stockfish_ms_per_labelled_position"]>0
+        modes[mode]=s
+    target=OUT/"interrupt"
+    command=common+policy+["--out",str(target),"--games","100000"]
+    args_file=OUT/"interrupt-command.json";args_file.write_text(json.dumps(command))
+    helper=[sys.executable,"coach4/datagen/ci_interrupt.py",str(args_file),str(OUT/"interrupt.log")]
+    kwargs={}
+    if sys.platform=="win32":
+        info=subprocess.STARTUPINFO();info.dwFlags|=subprocess.STARTF_USESHOWWINDOW;info.wShowWindow=0
+        kwargs={"creationflags":subprocess.CREATE_NEW_CONSOLE,"startupinfo":info}
+    run(helper,timeout=240,**kwargs)
+    interrupted=json.loads((target/"stats.json").read_text())
+    assert interrupted["complete"] and interrupted["stop_reason"]=="ctrl-c" and interrupted["games"]>=1
+    assert (target/"COMPLETE").exists() and not (target/"INCOMPLETE").exists()
+    modes["interrupt"]=interrupted
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,
@@ -90,6 +158,8 @@ def main():
        "testNetSha256":hashlib.sha256(net.read_bytes()).hexdigest(),
        "bookSha256":hashlib.sha256(book.read_bytes()).hexdigest(),
        "limits":"Synthetic material net, short CI-only draw adjudication; hosted throughput is NOT a PC forecast or training-quality result.",
-       "stockfishIdentity":[p.read_text() for p in folder.glob("teacher-*.txt")]}
+       "stockfishIdentity":[p.read_text() for p in folder.glob("teacher-*.txt")],
+       "stockfishSha256":metadata["stockfish_sha256"],"netSha256":metadata["net_sha256"],
+       "resumeGames":after["games"],"lifecycleModes":modes}
     (OUT/"summary.json").write_text(json.dumps(summary,indent=2));print("DATAGEN_SMOKE "+json.dumps(summary),flush=True)
 if __name__=="__main__":main()
