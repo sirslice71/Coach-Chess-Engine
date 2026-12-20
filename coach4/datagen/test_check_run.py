@@ -56,4 +56,23 @@ class GateTests(unittest.TestCase):
                 self.assertEqual(result.returncode,0 if fault=="pass" else 1,result.stderr)
                 self.assertTrue(("PASS:" in result.stdout) if fault=="pass" else result.stderr.startswith("FAIL:"))
                 self.assertEqual(before,{p.name:p.read_bytes() for p in run.iterdir()})
+
+    def test_latest_skips_old_schema_zero_game_skeleton_and_training_copy(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);base=root/"selfplay";base.mkdir()
+            for index,(name,schema,games,training) in enumerate([
+                ("good",3,2,False),("schema2",2,10,False),
+                ("skeleton",3,0,False),("training",3,10,True)]):
+                folder=base/name;folder.mkdir()
+                (folder/"metadata.json").write_text(json.dumps(dict(schema=schema,
+                    score_units="wdl-logit-400-cap-1000-v1",relabelled_training_only=training)))
+                (folder/"checkpoint.json").write_text(json.dumps({"counts":{"games":games,"positions":5}}))
+                os.utime(folder,(100+index,100+index))
+            malformed=base/"newest-broken";malformed.mkdir()
+            (malformed/"metadata.json").write_text("{")
+            self.assertEqual(latest(root),base/"good")
+            (base/"good"/"checkpoint.json").write_text('{"counts":{"games":0,"positions":0}}')
+            with self.assertRaises(ValueError):latest(root)
 if __name__=="__main__":unittest.main()
+

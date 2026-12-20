@@ -260,6 +260,7 @@ def main():
         checked=run(checker+[str(target)],capture_output=True,text=True,timeout=180)
         assert checked.stdout.startswith("PASS:")
         assert "Status: COMPLETE" in (target/"RUN-SUMMARY.txt").read_text()
+        assert "Share of rows at label cap:" in (target/"RUN-SUMMARY.txt").read_text()
     source_before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
     revised=OUT/"relabelled-half"
     run([sys.executable,"coach4/datagen/relabel_schema3.py","--source",str(folder),"--out",str(revised),"--label-scale","0.5"],timeout=180)
@@ -304,11 +305,13 @@ def main():
     with patch("subprocess.Popen",side_effect=AssertionError("Uniform relabel must be offline")):
         uniform=offline_rewrite(folder,symmetric,raw_cp_map=ROOT/"coach4/datagen/maps/leela-raw-cp-v1.tsv",uniform_weight=True)
     assert uniform["stockfish_searches"]==0 and uniform["source_byte_unchanged"]
+    assert uniform["self_check"]["passed"] and uniform["self_check"]["checked"]==min(1000,uniform["positions"])
     assert uniform["positions"]==uniform["weighted_rows"] and uniform["share_weight_2"]==0
     assert source_before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
     diagnostics=json.loads((symmetric/"RELABEL-STATS.json").read_text())
     assert diagnostics["rows"]==uniform["positions"]
     assert (symmetric/"RELABEL-STATS.txt").is_file()
+    assert "Share at label cap:" in (symmetric/"RUN-SUMMARY.txt").read_text()
     with (symmetric/"scores-00.tsv").open() as handle:
         assert all(r["weight"]=="1" for r in csv.DictReader(handle,delimiter="\t"))
     run([sys.executable,"coach4/datagen/test_relabel_scale.py"],timeout=60)

@@ -4,6 +4,7 @@ from pathlib import Path
 from check_run import validate
 from label_transforms import RAW_UNITS,raw_spec,specification,value as label_value,chance as target_chance
 from relabel_statistics import Statistics,render as render_statistics
+from relabel_self_check import verify as verify_relabel
 from leela_scale_audit import round_away
 @contextlib.contextmanager
 def source_lock(folder):
@@ -83,7 +84,10 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
             counts["weighted_rows"]=weighted
             counts["histogram_points_0_5_5_10_10_20_20_40_40_100"]=histogram
         if positions!=stats["positions"]:raise ValueError("Position count changed during rewrite")
+        self_check=verify_relabel(source,out,spec,meta["policy"],positions,raw_cp_map)
+        (out/"SELF-CHECK.json").write_text(json.dumps(self_check,indent=2))
         diagnostic_report=diagnostics.report()
+        stats["self_check"]=self_check
         (out/"RELABEL-STATS.json").write_text(json.dumps(diagnostic_report,indent=2))
         (out/"RELABEL-STATS.txt").write_text(render_statistics(diagnostic_report))
         stats["relabel_diagnostics"]=diagnostic_report
@@ -100,7 +104,7 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
         (out/"stats.json").write_text(json.dumps(stats,indent=2))
         summary=(f"Status: COMPLETE\nTraining only: true\nSource: {source}\nOutput: {out}\n"
             f"Label source: {meta['score_units']}\nTransform: {spec}\nHOLD TRAINING: calibration not approved\nLabel scale: {meta['policy']['label_scale']}\nPositions: {positions}\nWeighted rows: {weighted}\n"
-            f"Games: {stats['games']}\nGeneration hours: {stats.get('hours')}\nPositions/hour: {stats.get('positions_per_hour')}\n"
+            f"Share at label cap: {diagnostic_report['share_at_cap']:.6%}\nShare with weight 2: {diagnostic_report['share_weight_2']:.6%}\nSelf-check: PASS ({self_check['checked']} random rows)\nUniform weights: {bool(uniform_weight)}\nGames: {stats['games']}\nGeneration hours: {stats.get('hours')}\nPositions/hour: {stats.get('positions_per_hour')}\n"
             f"Win-chance histogram: {histogram}\nNet SHA-256: {meta['net_sha256']}\n"
             f"Stockfish: {meta['stockfish_name']}\nStockfish SHA-256: {meta['stockfish_sha256']}\nPGN: {stats.get('pgn_path')}\n")
         (out/"RUN-SUMMARY.txt").write_text(summary)
@@ -119,10 +123,11 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
             raise
         print(checked)
         print("Source folder byte-unchanged: PASS")
+        print(f"Relabel self-check: PASS ({self_check['checked']} random rows; 0 Stockfish calls)")
         print(render_statistics(diagnostic_report),flush=True)
         return dict(source=str(source),output=str(out),label_scale=meta["policy"]["label_scale"],label_transform=spec,positions=positions,
                     weighted_rows=weighted,stockfish_searches=0,training_only=True,source_byte_unchanged=True,
-                    uniform_weight=bool(uniform_weight),share_at_cap=diagnostic_report["share_at_cap"],share_weight_2=diagnostic_report["share_weight_2"])
+                    uniform_weight=bool(uniform_weight),self_check=self_check,share_at_cap=diagnostic_report["share_at_cap"],share_weight_2=diagnostic_report["share_weight_2"])
 def folder_hashes(folder,lock_handle=None):
     result={}
     for path in sorted(folder.rglob("*")):

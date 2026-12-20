@@ -75,5 +75,37 @@ class SymmetricTsv(unittest.TestCase):
         self.assertEqual(result["share_weight_2"],0)
         self.assertEqual(phase("4k3/8/8/8/8/8/R6R/3NK3 w - - 0 1"),"12-23")
         self.assertEqual(phase("4k3/8/8/8/8/8/8/3BK3 w - - 0 1"),"<12")
+
+class SecondPassCheck(unittest.TestCase):
+    def test_one_thousand_distinct_random_rows_and_tamper_failure(self):
+        import csv,random,tempfile
+        from pathlib import Path
+        from relabel_self_check import verify
+        from label_transforms import raw_spec,value,chance
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/"source";out=Path(tmp)/"out";source.mkdir();out.mkdir()
+            spec=raw_spec(scale=1.5,cap=2500)
+            policy={"weight_disagreement":False,"disagreement_wdl":10}
+            rows=[]
+            for i in range(1100):
+                raw=i%900
+                rows.append(dict(fen="4k3/8/8/8/8/8/8/4K3 w - - 0 1",raw_stockfish_cp_white=str(raw),
+                    coach_cp_white="10",stockfish_cp_white="0",result_white="0.5",weight="1",disagreement_points="0"))
+            def write(folder,values):
+                with (folder/"scores-00.tsv").open("w",newline="") as h:
+                    writer=csv.DictWriter(h,fieldnames=list(values[0]),delimiter="\t");writer.writeheader();writer.writerows(values)
+            write(source,rows)
+            revised=[]
+            for row in rows:
+                label=value(row,spec);delta=100*abs(chance(10,spec)-chance(label,spec))
+                revised.append({**row,"stockfish_cp_white":str(label),"disagreement_points":str(delta)})
+            write(out,revised)
+            result=verify(source,out,spec,policy,1100,seed=123)
+            self.assertTrue(result["passed"]);self.assertEqual(result["checked"],1000)
+            index=random.Random(123).sample(range(1100),1000)[0]
+            revised[index]["stockfish_cp_white"]="999"
+            write(out,revised)
+            with self.assertRaisesRegex(ValueError,"self-check failed"):verify(source,out,spec,policy,1100,seed=123)
 if __name__=="__main__":unittest.main()
+
 

@@ -29,10 +29,21 @@ def digest(path):
 
 def latest(data):
     root = Path(data) / "selfplay"
-    runs = [p for p in root.iterdir() if p.is_dir() and
-            (p / "metadata.json").is_file() and (p / "checkpoint.json").is_file()]
-    require(runs, f"No checkpointed run under {root}")
-    return max(runs, key=lambda p: p.stat().st_mtime_ns)
+    runs=[]
+    for p in root.iterdir():
+        if not p.is_dir():continue
+        try:
+            meta=json.loads((p/"metadata.json").read_text())
+            state=json.loads((p/"checkpoint.json").read_text())
+            counts=state["counts"]
+            if meta.get("schema")!=3 or meta.get("score_units")!="wdl-logit-400-cap-1000-v1":continue
+            if meta.get("relabelled_training_only"):continue
+            if type(counts.get("games")) is not int or counts["games"]<=0:continue
+            if type(counts.get("positions")) is not int or counts["positions"]<0:continue
+        except (OSError,ValueError,KeyError,TypeError):continue
+        runs.append(p)
+    require(runs, f"No eligible schema 3 checkpointed run with finished games under {root}")
+    return max(runs, key=lambda p:p.stat().st_mtime_ns)
 
 
 def validate(folder, stockfish=None, allow_source_mates=False):

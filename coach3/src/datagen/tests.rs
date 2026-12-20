@@ -488,11 +488,12 @@ fn trainer_rejects_missing_complete_and_conflicting_markers() {
         let result =
             std::panic::catch_unwind(|| text_data::PreparedText::new(&[file.to_str().unwrap()]));
         assert!(result.is_err());
-        assert!(!fs::read_dir(&path).unwrap().any(|e| e
-            .unwrap()
-            .file_name()
-            .to_string_lossy()
-            .starts_with(".bullet-stage")));
+        assert!(!fs::read_dir(&path).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".bullet-stage")
+        }));
         fs::remove_dir_all(path).unwrap();
     }
 }
@@ -628,14 +629,18 @@ fn worker_skips_local_and_already_committed_keys_before_labelling() {
 fn missing_net_errors_identify_the_selected_file() {
     let path = temp_dataset("missing-net");
     let result = Config::from_args(vec!["--net".into(), path.to_string_lossy().into_owned()]);
-    assert!(result
-        .unwrap_err()
-        .to_string()
-        .contains(&path.to_string_lossy().into_owned()));
-    assert!(resolved_net(&path)
-        .unwrap_err()
-        .to_string()
-        .contains(&path.to_string_lossy().into_owned()));
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains(&path.to_string_lossy().into_owned())
+    );
+    assert!(
+        resolved_net(&path)
+            .unwrap_err()
+            .to_string()
+            .contains(&path.to_string_lossy().into_owned())
+    );
 }
 
 #[test]
@@ -799,13 +804,15 @@ fn label_scale_is_opt_in_validated_and_reproduces_default_labels() {
     let net = path.join("net.bin");
     fs::write(&net, b"net").unwrap();
     for bad in ["0", "-1", "NaN", "inf", "101"] {
-        assert!(Config::from_args(vec![
-            "--net".into(),
-            net.to_string_lossy().into_owned(),
-            "--label-scale".into(),
-            bad.into()
-        ])
-        .is_err());
+        assert!(
+            Config::from_args(vec![
+                "--net".into(),
+                net.to_string_lossy().into_owned(),
+                "--label-scale".into(),
+                bad.into()
+            ])
+            .is_err()
+        );
     }
     fs::remove_dir_all(path).unwrap();
 }
@@ -848,6 +855,29 @@ fn trainer_accepts_explicit_raw_relabel_cap_and_rejects_invalid_map() {
     assert!(
         std::panic::catch_unwind(|| text_data::PreparedText::new(&[file.to_str().unwrap()]))
             .is_err()
+    );
+    fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn cap_report_uses_only_committed_rows_and_prints_percent() {
+    let path = temp_dataset("cap-report");
+    fs::create_dir_all(&path).unwrap();
+    let committed = "stockfish_cp_white\tother\n1000\tx\n17\ty\n";
+    fs::write(
+        path.join("scores-00.tsv"),
+        format!("{committed}-1000\tuncommitted\n"),
+    )
+    .unwrap();
+    fs::write(
+        path.join("checkpoint.json"),
+        serde_json::to_vec(&serde_json::json!({"lengths":[0,committed.len(),0,0]})).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(runtime::label_cap_counts(&path, 1000).unwrap(), (1, 2));
+    assert!(
+        runtime::summary_text(&serde_json::json!({"label_cap_share":0.5}))
+            .contains("Share of rows at label cap: 50.000000%")
     );
     fs::remove_dir_all(path).unwrap();
 }

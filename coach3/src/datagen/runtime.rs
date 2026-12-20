@@ -1,7 +1,7 @@
 //! Graceful job scheduling: limits/signals stop dispatch, never abandon in-flight games.
-use super::store::{atomic_json, sha, Counts, Dataset, Finished, Labelled};
+use super::store::{Counts, Dataset, Finished, Labelled, atomic_json, sha};
 use super::uci::Teacher;
-use super::{error, game, load_book, Config, Result};
+use super::{Config, Result, error, game, load_book};
 use crate::{
     coach2_search::{Pos, Search},
     nnue::Network,
@@ -12,8 +12,9 @@ use std::{
     fs,
     path::{Path, PathBuf},
     sync::{
+        Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc, Arc,
+        mpsc,
     },
     thread,
     time::{Duration, Instant},
@@ -343,7 +344,9 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         if meta["schema"] != super::score_units::SCHEMA
             || meta["score_units"] != super::score_units::UNITS
         {
-            return Err(error("Pre-score-unit dataset refused: require schema 3 WDL/logit-400 labels; start a new dataset"));
+            return Err(error(
+                "Pre-score-unit dataset refused: require schema 3 WDL/logit-400 labels; start a new dataset",
+            ));
         }
     }
     let interrupt = Arc::new(AtomicBool::new(false));
@@ -587,6 +590,16 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         .as_object_mut()
         .ok_or_else(|| error("Invalid summary"))?;
     let seconds = base_seconds + elapsed;
+    let (cap_rows, label_rows) = label_cap_counts(&c.out, super::score_units::CAP)?;
+    if label_rows != dataset.counts.positions {
+        return Err(error("Label-cap report row count differs from checkpoint"));
+    }
+    object.insert("labels_at_cap".into(), cap_rows.into());
+    object.insert("label_cap".into(), super::score_units::CAP.into());
+    object.insert(
+        "label_cap_share".into(),
+        (cap_rows as f64 / label_rows.max(1) as f64).into(),
+    );
     object.insert("complete".into(), true.into());
     object.insert("label_scale".into(), c.label_scale.into());
     object.insert("schema".into(), super::score_units::SCHEMA.into());
@@ -650,6 +663,36 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     drop(pool);
     Ok(())
 }
+pub(super) fn label_cap_counts(out: &Path, cap: i32) -> Result<(u64, u64)> {
+    use std::io::{BufRead, BufReader, Read};
+    let checkpoint: serde_json::Value =
+        serde_json::from_slice(&fs::read(out.join("checkpoint.json"))?)?;
+    let length = checkpoint["lengths"][1]
+        .as_u64()
+        .ok_or_else(|| error("Missing committed score length"))?;
+    let source = fs::File::open(out.join("scores-00.tsv"))?.take(length);
+    let mut lines = BufReader::new(source).lines();
+    let Some(header) = lines.next().transpose()? else {
+        return Ok((0, 0));
+    };
+    let column = header
+        .split('\t')
+        .position(|v| v == "stockfish_cp_white")
+        .ok_or_else(|| error("Missing label column"))?;
+    let mut rows = 0;
+    let mut capped = 0;
+    for line in lines {
+        let line = line?;
+        let value: i32 = line
+            .split('\t')
+            .nth(column)
+            .ok_or_else(|| error("Short score row"))?
+            .parse()?;
+        rows += 1;
+        capped += u64::from(value.abs() == cap);
+    }
+    Ok((capped, rows))
+}
 pub(super) fn summary_text(report: &serde_json::Value) -> String {
     let mut text = String::new();
     let session = &report["session"];
@@ -664,6 +707,11 @@ pub(super) fn summary_text(report: &serde_json::Value) -> String {
         }
     )
     .expect("format status");
+    let cap_share = report["label_cap_share"]
+        .as_f64()
+        .map(|v| format!("{:.6}%", v * 100.0))
+        .unwrap_or_else(|| "N/A".into());
+    writeln!(&mut text, "Share of rows at label cap: {cap_share}").expect("format cap share");
     for (label, key) in [
         ("Stop reason", "stop_reason"),
         ("Output", "output_path"),
@@ -671,6 +719,8 @@ pub(super) fn summary_text(report: &serde_json::Value) -> String {
         ("Stockfish", "stockfish_name"),
         ("Stockfish SHA-256", "stockfish_sha256"),
         ("Label scale", "label_scale"),
+        ("Label cap", "label_cap"),
+        ("Rows at label cap", "labels_at_cap"),
         ("Unique positions", "positions"),
         ("Games", "games"),
         ("Generation hours", "hours"),
@@ -787,6 +837,11 @@ impl Drop for SummaryGuard {
             if let Some(path) = &self.pgn {
                 report["pgn_path"] = path.to_string_lossy().into_owned().into();
             }
+            if let Ok((at_cap, rows)) = label_cap_counts(&self.out, super::score_units::CAP) {
+                report["labels_at_cap"] = at_cap.into();
+                report["label_cap"] = super::score_units::CAP.into();
+                report["label_cap_share"] = (at_cap as f64 / rows.max(1) as f64).into();
+            }
             save_summary(&self.out, &report)
         };
         if let Err(error) = result() {
@@ -822,7 +877,10 @@ pub(super) fn progress_line(
         || "unknown (no completed positions or no limit)".into(),
         |s| format!("{s:.0}s to dispatch limit (drain extra)"),
     );
-    format!("DATAGEN_PROGRESS positions={total} games={games} positions/hour={rate:.1} pending={pending} ETA={} {eta}", if draining { "draining;" } else { "" })
+    format!(
+        "DATAGEN_PROGRESS positions={total} games={games} positions/hour={rate:.1} pending={pending} ETA={} {eta}",
+        if draining { "draining;" } else { "" }
+    )
 }
 
 struct ActiveRun {
@@ -1008,9 +1066,11 @@ mod active_tests {
         }
         assert!(run.join("INCOMPLETE").is_file());
         assert!(!run.join("COMPLETE").exists());
-        assert!(fs::read_to_string(run.join("RUN-SUMMARY.txt"))
-            .unwrap()
-            .contains("Status: INCOMPLETE"));
+        assert!(
+            fs::read_to_string(run.join("RUN-SUMMARY.txt"))
+                .unwrap()
+                .contains("Status: INCOMPLETE")
+        );
         assert!(!root.join("ACTIVE_RUN.txt").exists());
         fs::remove_dir_all(root).unwrap();
     }
