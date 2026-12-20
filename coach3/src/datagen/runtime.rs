@@ -335,7 +335,11 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     if c.resume {
         let meta: serde_json::Value =
             serde_json::from_slice(&fs::read(c.out.join("metadata.json"))?)?;
-        if meta["relabelled_training_only"] == true { return Err(error("Offline relabelled dataset is training-only; start a fresh generation")); }
+        if meta["relabelled_training_only"] == true {
+            return Err(error(
+                "Offline relabelled dataset is training-only; start a fresh generation",
+            ));
+        }
         if meta["schema"] != super::score_units::SCHEMA
             || meta["score_units"] != super::score_units::UNITS
         {
@@ -775,7 +779,10 @@ impl Drop for SummaryGuard {
             for key in ["net_sha256", "stockfish_name", "stockfish_sha256"] {
                 report[key] = meta[key].clone();
             }
-            report["label_scale"] = meta["policy"].get("label_scale").cloned().unwrap_or_else(||1.0.into());
+            report["label_scale"] = meta["policy"]
+                .get("label_scale")
+                .cloned()
+                .unwrap_or_else(|| 1.0.into());
             report["stockfish_path"] = self.teacher.to_string_lossy().into_owned().into();
             if let Some(path) = &self.pgn {
                 report["pgn_path"] = path.to_string_lossy().into_owned().into();

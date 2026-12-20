@@ -88,7 +88,9 @@ pub(super) struct Policy {
     #[serde(default = "default_label_scale")]
     label_scale: f64,
 }
-fn default_label_scale() -> f64 { 1.0 }
+fn default_label_scale() -> f64 {
+    1.0
+}
 impl Policy {
     fn from(c: &Config) -> Self {
         Self {
@@ -107,7 +109,9 @@ impl Policy {
         }
     }
     fn restore(&self, c: &mut Config) -> Result<()> {
-        if !self.label_scale.is_finite() || !(0.01..=100.0).contains(&self.label_scale) { return Err(error("Invalid saved label scale")); }
+        if !self.label_scale.is_finite() || !(0.01..=100.0).contains(&self.label_scale) {
+            return Err(error("Invalid saved label scale"));
+        }
         let supplied = serde_json::to_value(Self::from(c))?;
         let saved = serde_json::to_value(self)?;
         for (key, value) in supplied
@@ -411,7 +415,11 @@ impl Dataset {
             let result = game
                 .result
                 .ok_or_else(|| error("Label on unresolved game"))?;
-            let delta = super::score_units::disagreement_scaled(row.coach, labelled.sf, self.manifest.policy.label_scale);
+            let delta = super::score_units::disagreement_scaled(
+                row.coach,
+                labelled.sf,
+                self.manifest.policy.label_scale,
+            );
             let policy = &self.manifest.policy;
             let weight = if policy.weight_disagreement && delta > f64::from(policy.disagreement_wdl)
             {

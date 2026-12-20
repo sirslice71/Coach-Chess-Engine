@@ -23,8 +23,14 @@ impl PreparedText {
                     .unwrap_or_else(|e| panic!("{}: {e}", metadata_path.display())),
             )
             .expect("read datagen metadata");
-            let scale = metadata["policy"].get("label_scale").map(|v|v.as_f64().expect("Invalid label scale")).unwrap_or(1.0);
-            assert!(scale.is_finite() && (0.01..=100.0).contains(&scale), "Invalid label scale");
+            let scale = metadata["policy"]
+                .get("label_scale")
+                .map(|v| v.as_f64().expect("Invalid label scale"))
+                .unwrap_or(1.0);
+            assert!(
+                scale.is_finite() && (0.01..=100.0).contains(&scale),
+                "Invalid label scale"
+            );
             assert!(
                 metadata["schema"] == 3 && metadata["score_units"] == "wdl-logit-400-cap-1000-v1",
                 "Pre-score-unit dataset refused: require schema 3 WDL/logit-400 labels: {file}"
