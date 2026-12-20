@@ -3,7 +3,12 @@ use bulletformat::{BulletFormat, ChessBoard};
 
 fn test_config() -> Config {
     Config {
-        minutes: None, max_positions: None, bench: false, resume: false, explicit: HashSet::new(),
+        pgn: None,
+        minutes: None,
+        max_positions: None,
+        bench: false,
+        resume: false,
+        explicit: HashSet::new(),
         net: PathBuf::new(),
         book: PathBuf::new(),
         stockfish: PathBuf::new(),
@@ -200,93 +205,195 @@ fn actual_trainer_adapter_streams_bullet_text_and_cleans_staging() {
 }
 
 fn temp_dataset(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("coach-datagen-{name}-{}-{}",std::process::id(),
-        SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()))
+    std::env::temp_dir().join(format!(
+        "coach-datagen-{name}-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ))
 }
-fn finished(id:u64,key:u64)->store::Finished {
-    let pos=Pos::startpos();
-    store::Finished{id,game:Game{samples:Vec::new(),result:Some(1),reason:"test",line:0,
-        random_plies:4,moves:vec!["e2e4".into()],visited_nodes:1,coach_ms:1.0,searches:1},
-        rows:vec![store::Labelled{sample:Sample{key,fen:pos.board().to_string(),mv:"e2e4".into(),ply:20,coach:10,nodes:1},sf:20,sf_nodes:1}],
-        counts:store::Counts{games:1,resolved_games:1,..store::Counts::default()}}
+fn finished(id: u64, key: u64) -> store::Finished {
+    let pos = Pos::startpos();
+    store::Finished {
+        id,
+        game: Game {
+            coach_after: Vec::new(),
+            samples: Vec::new(),
+            result: Some(1),
+            reason: "test",
+            line: 0,
+            random_plies: 4,
+            moves: vec!["e2e4".into()],
+            visited_nodes: 1,
+            coach_ms: 1.0,
+            searches: 1,
+        },
+        annotations: Vec::new(),
+        rows: vec![store::Labelled {
+            sample: Sample {
+                key,
+                fen: pos.board().to_string(),
+                mv: "e2e4".into(),
+                ply: 20,
+                coach: 10,
+                nodes: 1,
+            },
+            sf: 20,
+            sf_nodes: 1,
+        }],
+        counts: store::Counts {
+            games: 1,
+            resolved_games: 1,
+            ..store::Counts::default()
+        },
+    }
 }
 #[test]
 fn stop_limits_and_interrupt_are_graceful_dispatch_conditions() {
-    let mut c=test_config();
-    c.minutes=Some(0.5);
-    assert_eq!(runtime::limit_reason(&c,false,29.0,0),None);
-    assert_eq!(runtime::limit_reason(&c,false,30.0,0),Some("minutes"));
-    c.minutes=None;c.max_positions=Some(10);
-    assert_eq!(runtime::limit_reason(&c,false,0.0,10),Some("max-positions"));
-    assert_eq!(runtime::limit_reason(&c,true,0.0,0),Some("ctrl-c"));
+    let mut c = test_config();
+    c.minutes = Some(0.5);
+    assert_eq!(runtime::limit_reason(&c, false, 29.0, 0), None);
+    assert_eq!(runtime::limit_reason(&c, false, 30.0, 0), Some("minutes"));
+    c.minutes = None;
+    c.max_positions = Some(10);
+    assert_eq!(
+        runtime::limit_reason(&c, false, 0.0, 10),
+        Some("max-positions")
+    );
+    assert_eq!(runtime::limit_reason(&c, true, 0.0, 0), Some("ctrl-c"));
 }
 #[test]
 fn resume_dedupes_appends_restores_policy_and_rejects_changed_net_or_teacher() {
-    let path=temp_dataset("resume");
-    let mut c=test_config();c.out=path.clone();c.weight_disagreement=true;
-    let book=vec![vec!["test-book".into()]];
+    let path = temp_dataset("resume");
+    let mut c = test_config();
+    c.out = path.clone();
+    c.weight_disagreement = true;
+    let book = vec![vec!["test-book".into()]];
     {
-        let mut data=store::Dataset::open(&mut c,&book,b"netA","Stockfish 19","teacherHash").unwrap();
-        data.commit(finished(0,123),1.0).unwrap();
-        data.commit(finished(1,123),2.0).unwrap();
-        assert_eq!(data.counts.positions,1);assert_eq!(data.counts.dedupe_skipped,1);
-        data.finish(2.0,&serde_json::json!({"complete":true})).unwrap();
+        let mut data =
+            store::Dataset::open(&mut c, &book, b"netA", "Stockfish 19", "teacherHash").unwrap();
+        data.commit(finished(0, 123), 1.0).unwrap();
+        data.commit(finished(1, 123), 2.0).unwrap();
+        assert_eq!(data.counts.positions, 1);
+        assert_eq!(data.counts.dedupe_skipped, 1);
+        data.finish(2.0, &serde_json::json!({"complete":true}))
+            .unwrap();
     }
-    c.resume=true;c.weight_disagreement=false;
+    c.resume = true;
+    c.weight_disagreement = false;
     {
-        let mut data=store::Dataset::open(&mut c,&book,b"netA","Stockfish 19","teacherHash").unwrap();
+        let mut data =
+            store::Dataset::open(&mut c, &book, b"netA", "Stockfish 19", "teacherHash").unwrap();
         assert!(c.weight_disagreement);
-        assert_eq!(data.counts.games,2);assert_eq!(data.next_game_id,2);
-        data.commit(finished(2,456),3.0).unwrap();
-        assert_eq!(data.counts.positions,2);assert_eq!(data.counts.games,3);
-        data.commit(finished(3,123),3.1).unwrap();
-        assert_eq!(data.counts.dedupe_skipped,2);assert_eq!(data.counts.positions,2);
-        data.finish(3.1,&serde_json::json!({"complete":true})).unwrap();
+        assert_eq!(data.counts.games, 2);
+        assert_eq!(data.next_game_id, 2);
+        data.commit(finished(2, 456), 3.0).unwrap();
+        assert_eq!(data.counts.positions, 2);
+        assert_eq!(data.counts.games, 3);
+        data.commit(finished(3, 123), 3.1).unwrap();
+        assert_eq!(data.counts.dedupe_skipped, 2);
+        assert_eq!(data.counts.positions, 2);
+        data.finish(3.1, &serde_json::json!({"complete":true}))
+            .unwrap();
     }
-    let before=fs::read(path.join("positions-00.txt")).unwrap();
-    assert!(store::Dataset::open(&mut c,&book,b"netB","Stockfish 19","teacherHash").is_err());
-    assert!(store::Dataset::open(&mut c,&book,b"netA","Stockfish 19","changedHash").is_err());
-    assert_eq!(fs::read(path.join("positions-00.txt")).unwrap(),before);
+    let before = fs::read(path.join("positions-00.txt")).unwrap();
+    assert!(store::Dataset::open(&mut c, &book, b"netB", "Stockfish 19", "teacherHash").is_err());
+    assert!(store::Dataset::open(&mut c, &book, b"netA", "Stockfish 19", "changedHash").is_err());
+    assert_eq!(fs::read(path.join("positions-00.txt")).unwrap(), before);
     assert!(path.join("COMPLETE").exists());
     fs::remove_dir_all(path).unwrap();
 }
 #[test]
 fn checkpoint_discards_uncommitted_tail_and_excludes_concurrent_writers() {
     use std::io::Write;
-    let path=temp_dataset("tail");
-    let mut c=test_config();c.out=path.clone();let book=vec![];
+    let path = temp_dataset("tail");
+    let mut c = test_config();
+    c.out = path.clone();
+    let book = vec![];
     {
-        let mut data=store::Dataset::open(&mut c,&book,b"netA","Stockfish 19","teacher").unwrap();
-        data.commit(finished(0,1),1.0).unwrap();
-        let mut second=c.clone();second.resume=true;
-        assert!(store::Dataset::open(&mut second,&book,b"netA","Stockfish 19","teacher").is_err());
+        let mut data =
+            store::Dataset::open(&mut c, &book, b"netA", "Stockfish 19", "teacher").unwrap();
+        data.commit(finished(0, 1), 1.0).unwrap();
+        let mut second = c.clone();
+        second.resume = true;
+        assert!(
+            store::Dataset::open(&mut second, &book, b"netA", "Stockfish 19", "teacher").is_err()
+        );
     }
-    let good=fs::metadata(path.join("positions-00.txt")).unwrap().len();
-    fs::OpenOptions::new().append(true).open(path.join("positions-00.txt")).unwrap().write_all(b"uncommitted tail").unwrap();
-    c.resume=true;
+    let good = fs::metadata(path.join("positions-00.txt")).unwrap().len();
+    fs::OpenOptions::new()
+        .append(true)
+        .open(path.join("positions-00.txt"))
+        .unwrap()
+        .write_all(b"uncommitted tail")
+        .unwrap();
+    c.resume = true;
     {
-        let data=store::Dataset::open(&mut c,&book,b"netA","Stockfish 19","teacher").unwrap();
-        assert_eq!(data.counts.positions,1);
-        assert_eq!(fs::metadata(path.join("positions-00.txt")).unwrap().len(),good);
+        let data = store::Dataset::open(&mut c, &book, b"netA", "Stockfish 19", "teacher").unwrap();
+        assert_eq!(data.counts.positions, 1);
+        assert_eq!(
+            fs::metadata(path.join("positions-00.txt")).unwrap().len(),
+            good
+        );
     }
     fs::remove_dir_all(path).unwrap();
 }
 #[test]
 fn teacher_version_and_functional_sha256_are_exact() {
     assert!(uci::is_stockfish19("Stockfish 19"));
-    for wrong in ["Stockfish 17.1","Stockfish 190","Stockfish 18","Other 19"] {
+    for wrong in [
+        "Stockfish 17.1",
+        "Stockfish 190",
+        "Stockfish 18",
+        "Other 19",
+    ] {
         assert!(!uci::is_stockfish19(wrong));
     }
-    assert_eq!(store::sha(b"abc"),"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert_eq!(
+        store::sha(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
 }
 #[test]
 fn timed_bench_and_resume_args_inherit_sensible_limits() {
-    let path=temp_dataset("args");fs::create_dir(&path).unwrap();
-    let net=path.join("net.bin");fs::write(&net,b"net").unwrap();
-    let args=vec!["--net".into(),net.to_str().unwrap().into(),"--bench".into(),"5".into()];
-    let c=Config::from_args(args).unwrap();
-    assert!(c.bench);assert_eq!(c.minutes,Some(5.0));assert_eq!(c.threads,18);assert_eq!(c.games,u64::MAX);
-    let c=Config::from_args(vec!["--net".into(),net.to_str().unwrap().into(),"--resume".into(),path.to_str().unwrap().into(),"--max-positions".into(),"50".into()]).unwrap();
-    assert!(c.resume);assert_eq!(c.max_positions,Some(50));assert_eq!(c.book,path.join("book.snapshot.uci"));
+    let path = temp_dataset("args");
+    fs::create_dir(&path).unwrap();
+    let net = path.join("net.bin");
+    fs::write(&net, b"net").unwrap();
+    let args = vec![
+        "--net".into(),
+        net.to_str().unwrap().into(),
+        "--bench".into(),
+        "5".into(),
+    ];
+    let c = Config::from_args(args).unwrap();
+    assert!(c.bench);
+    assert_eq!(c.minutes, Some(5.0));
+    assert_eq!(c.threads, 18);
+    assert_eq!(c.games, u64::MAX);
+    let c = Config::from_args(vec![
+        "--net".into(),
+        net.to_str().unwrap().into(),
+        "--resume".into(),
+        path.to_str().unwrap().into(),
+        "--max-positions".into(),
+        "50".into(),
+    ])
+    .unwrap();
+    assert!(c.resume);
+    assert_eq!(c.max_positions, Some(50));
+    assert_eq!(c.book, path.join("book.snapshot.uci"));
     fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn pgn_comments_are_white_relative_for_cp_and_mate() {
+    let label=uci::Label{cp_stm:Some(35),mate_stm:None,nodes:1};
+    assert_eq!(pgn::sf_score(&label,true),"+0.35");
+    assert_eq!(pgn::sf_score(&label,false),"-0.35");
+    let label=uci::Label{cp_stm:None,mate_stm:Some(-2),nodes:1};
+    assert_eq!(pgn::sf_score(&label,false),"#2");
+    assert_eq!(pgn::cp(-20),"-0.20");
 }

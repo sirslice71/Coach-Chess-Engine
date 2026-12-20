@@ -35,7 +35,8 @@ def main():
         teacher=next(p for p in external.rglob("stockfish*") if p.is_file() and p.suffix not in [".md",".txt",".nnue"] and os.access(p,os.X_OK)).resolve()
     exe=ROOT/("coach3/target/release/coach4-datagen"+(".exe" if sys.platform=="win32" else ""))
     folder=OUT/"smoke"
-    cmd=[str(exe),"--best-net",str(best),"--book",str(book),"--stockfish",str(teacher),
+    pgn=OUT/"coach-selfplay.pgn"
+    cmd=[str(exe),"--pgn",str(pgn),"--best-net",str(best),"--book",str(book),"--stockfish",str(teacher),
          "--out",str(folder),"--games","2","--threads","2","--nodes","5000","--sf-nodes","50000",
          "--seed","12345","--max-plies","160","--win-cp","2000","--win-plies","4",
          "--draw-cp","1999","--draw-plies","8","--adjudicate-after","32",
@@ -98,11 +99,29 @@ def main():
     assert remaining==0,"Orphan Stockfish process"
     # Resume an existing dataset and inherit saved label policy/seed.
     prepared=folder/"book.snapshot.uci"
-    common=[str(exe),"--best-net",str(best),"--stockfish",str(teacher),"--threads","2"]
+    common=[str(exe),"--pgn",str(pgn),"--best-net",str(best),"--stockfish",str(teacher),"--threads","2"]
     resume=run(common+["--resume",str(folder),"--games","1"],capture_output=True,text=True,timeout=180)
     (OUT/"resume.log").write_text(resume.stdout+resume.stderr)
     after=json.loads((folder/"stats.json").read_text())
     assert after["games"]==3 and after["positions"]>=stats["positions"]
+    from chess import pgn as chess_pgn
+    def read_pgn():
+        games=[]
+        with pgn.open(encoding="utf-8") as handle:
+            while (game:=chess_pgn.read_game(handle)) is not None:
+                assert not game.errors;games.append(game)
+        return games
+    archived=read_pgn()
+    assert len(archived)==3 and [int(g.headers["Round"]) for g in archived]==[1,2,3]
+    for g in archived:
+        assert g.headers["Event"]=="Coach selfplay" and g.headers["White"]==g.headers["Black"]=="Coach 4.0"
+        assert g.headers["NetSHA256"]==metadata["net_sha256"] and g.headers["Stockfish"]=="Stockfish 19"
+        assert g.headers["StockfishSHA256"]==metadata["stockfish_sha256"]
+        assert g.headers["Nodes"]=="5000" and g.headers["SFNodes"]=="50000"
+        for node in g.mainline():
+            assert "sf=" in node.comment and "coach=" in node.comment
+    before_pgn=pgn.read_bytes()
+
     rows=list(csv.DictReader((folder/"scores-00.tsv").open(),delimiter="\t"))
     assert len({r["zobrist_key"] for r in rows})==len(rows)==after["positions"]
     run(common+["--resume",str(folder),"--max-positions","1"],capture_output=True,text=True,timeout=180)
@@ -113,9 +132,15 @@ def main():
     failed=subprocess.run([str(exe),"--net",str(bad),"--stockfish",str(teacher),"--resume",str(folder),"--games","1"],capture_output=True,text=True,timeout=180)
     assert failed.returncode!=0 and "SHA-256" in failed.stderr
     assert (folder/"positions-00.txt").read_bytes()==baseline and (folder/"COMPLETE").exists()
+    assert pgn.read_bytes()==before_pgn
     wrong=ROOT/("coach3/target/release/coach2-uci"+(".exe" if sys.platform=="win32" else ""))
     failed=subprocess.run([str(exe),"--net",str(net),"--stockfish",str(wrong),"--book",str(prepared),"--out",str(OUT/"wrong-teacher"),"--games","1"],capture_output=True,text=True,timeout=60)
     assert failed.returncode!=0 and "Stockfish 19" in failed.stderr
+    legacy=OUT/"legacy";legacy.mkdir()
+    (legacy/"positions-00.txt").write_text("legacy data")
+    failed=subprocess.run([str(exe),"--net",str(net),"--stockfish",str(teacher),"--resume",str(legacy)],capture_output=True,text=True,timeout=60)
+    assert failed.returncode!=0 and "Legacy/uncheckpointed" in failed.stderr
+    assert (legacy/"positions-00.txt").read_text()=="legacy data"
     policy=["--book",str(prepared),"--seed","12345","--max-plies","160",
             "--win-cp","2000","--win-plies","4","--draw-cp","1999","--draw-plies","8","--adjudicate-after","32"]
     modes={}
@@ -150,6 +175,12 @@ def main():
     assert interrupted["complete"] and interrupted["stop_reason"]=="ctrl-c" and interrupted["games"]>=1
     assert (target/"COMPLETE").exists() and not (target/"INCOMPLETE").exists()
     modes["interrupt"]=interrupted
+    archived=read_pgn()
+    assert len(archived)==after["games"]+sum(v["games"] for v in modes.values())
+    assert [int(g.headers["Round"]) for g in archived]==list(range(1,len(archived)+1))
+    for g in archived:
+        assert not g.errors
+        assert all("sf=" in n.comment and "coach=" in n.comment for n in g.mainline())
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,
@@ -160,6 +191,6 @@ def main():
        "limits":"Synthetic material net, short CI-only draw adjudication; hosted throughput is NOT a PC forecast or training-quality result.",
        "stockfishIdentity":[p.read_text() for p in folder.glob("teacher-*.txt")],
        "stockfishSha256":metadata["stockfish_sha256"],"netSha256":metadata["net_sha256"],
-       "resumeGames":after["games"],"lifecycleModes":modes}
+       "resumeGames":after["games"],"lifecycleModes":modes,"pgnGames":len(archived)}
     (OUT/"summary.json").write_text(json.dumps(summary,indent=2));print("DATAGEN_SMOKE "+json.dumps(summary),flush=True)
 if __name__=="__main__":main()

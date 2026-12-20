@@ -1,7 +1,8 @@
 //! Coach4 self-play plus independent Stockfish relabelling. No engine defaults change.
-mod uci;
 mod runtime;
+mod pgn;
 mod store;
+mod uci;
 
 use crate::{
     coach2_search::{pos::JsMove, Pos, Search},
@@ -27,6 +28,7 @@ fn error(message: impl Into<String>) -> Box<dyn Error + Send + Sync> {
 
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub pgn: Option<PathBuf>,
     pub minutes: Option<f64>,
     pub max_positions: Option<u64>,
     pub bench: bool,
@@ -90,6 +92,7 @@ impl Config {
     }
     fn from_args(args: Vec<String>) -> Result<Self> {
         let allowed = [
+            "--pgn",
             "--minutes",
             "--max-positions",
             "--bench",
@@ -145,29 +148,58 @@ impl Config {
             return Err(error("Choose --bench or --minutes, not both"));
         }
         if map.contains_key("--resume") && map.contains_key("--out") {
-            return Err(error("--resume supplies the existing output folder; omit --out"));
+            return Err(error(
+                "--resume supplies the existing output folder; omit --out",
+            ));
         }
-        let minutes = map.get("--bench").or_else(|| map.get("--minutes"))
-            .map(|v| v.parse::<f64>()).transpose()?;
-        let max_positions = map.get("--max-positions").map(|v| v.parse::<u64>()).transpose()?;
+        let minutes = map
+            .get("--bench")
+            .or_else(|| map.get("--minutes"))
+            .map(|v| v.parse::<f64>())
+            .transpose()?;
+        let max_positions = map
+            .get("--max-positions")
+            .map(|v| v.parse::<u64>())
+            .transpose()?;
         if minutes.is_some_and(|v| !v.is_finite() || v <= 0.0 || v > 525600.0)
-            || max_positions == Some(0) {
+            || max_positions == Some(0)
+        {
             return Err(error("Minutes/max-positions must be finite and positive"));
         }
-        let out: PathBuf = map.get("--resume").cloned()
-            .unwrap_or_else(|| value("--out", &format!(r"G:\nnue-data\selfplay\run-{stamp}"))).into();
+        let out: PathBuf = map
+            .get("--resume")
+            .cloned()
+            .unwrap_or_else(|| value("--out", &format!(r"G:\nnue-data\selfplay\run-{stamp}")))
+            .into();
         let mut explicit: HashSet<String> = map.keys().cloned().collect();
-        if weighted { explicit.insert("--weight-disagreement".into()); }
+        if weighted {
+            explicit.insert("--weight-disagreement".into());
+        }
         let c = Self {
-            minutes, max_positions, bench:map.contains_key("--bench"), resume:map.contains_key("--resume"), explicit,
+            pgn: map.get("--pgn").map(PathBuf::from),
+            minutes,
+            max_positions,
+            bench: map.contains_key("--bench"),
+            resume: map.contains_key("--resume"),
+            explicit,
             net,
             book: if map.contains_key("--resume") && !map.contains_key("--book") {
                 out.join("book.snapshot.uci")
-            } else { value("--book", r"G:\nnue-data\8moves_v3.pgn").into() },
+            } else {
+                value("--book", r"G:\nnue-data\8moves_v3.pgn").into()
+            },
             stockfish: value("--stockfish", "stockfish").into(),
             out,
             threads: value("--threads", "18").parse()?,
-            games: value("--games", if minutes.is_some() || max_positions.is_some() {"18446744073709551615"} else {"1000"}).parse()?,
+            games: value(
+                "--games",
+                if minutes.is_some() || max_positions.is_some() {
+                    "18446744073709551615"
+                } else {
+                    "1000"
+                },
+            )
+            .parse()?,
             nodes: value("--nodes", "5000").parse()?,
             sf_nodes: value("--sf-nodes", "50000").parse()?,
             seed: match map.get("--seed") {
@@ -278,6 +310,7 @@ struct Sample {
 
 struct Game {
     samples: Vec<Sample>,
+    coach_after: Vec<Option<i32>>,
     result: Option<u8>,
     reason: &'static str,
     line: usize,
@@ -328,6 +361,7 @@ fn game(
     let mut search = Search::new(pos, c.hash);
     search.set_network(Some(net));
     let mut samples = Vec::new();
+    let mut coach_after = vec![None; moves.len()];
     let (mut win_sign, mut win_count, mut draw_count) = (0, 0, 0);
     let mut visited_nodes = 0;
     let mut coach_ms = 0.0;
@@ -363,7 +397,7 @@ fn game(
         }
         let timer = Instant::now();
         let out = search.best_move_nodes(c.nodes);
-        coach_ms += timer.elapsed().as_secs_f64()*1000.0;
+        coach_ms += timer.elapsed().as_secs_f64() * 1000.0;
         searches += 1;
         let used = out.stats.nodes + out.stats.leaf_nodes;
         if used > c.nodes {
@@ -377,6 +411,7 @@ fn game(
             return Err(error("Coach returned illegal move"));
         }
         let cp = out.score; // SearchResult is White-relative, NOT side-to-move.
+        if let Some(previous) = coach_after.last_mut() { *previous = Some(cp); }
         if quiet_sample(&search.pos, &mv, previous_tactical, cp, out.completed_depth) {
             samples.push(Sample {
                 key: search.pos.hash(),
@@ -390,6 +425,7 @@ fn game(
         previous_tactical = mv.is_capture() || mv.is_promotion();
         search.pos.make(&mv);
         moves.push(mv.uci());
+        coach_after.push(None);
         // Check actual endings next iteration before any heuristic adjudication.
         if !search.pos.has_legal_move() || search.pos.is_rule_draw() {
             continue;
@@ -421,6 +457,7 @@ fn game(
     };
     Ok(Game {
         samples,
+        coach_after,
         result,
         reason,
         line,

@@ -12,6 +12,7 @@ use super::{error, Result};
 
 pub struct Label {
     pub cp_stm: Option<i32>,
+    pub mate_stm: Option<i32>,
     pub nodes: u64,
 }
 
@@ -22,14 +23,7 @@ pub struct Teacher {
     pub name: String,
 }
 
-pub(super) fn is_stockfish19(name: &str) -> bool {
-    name == "Stockfish 19" || name.starts_with("Stockfish 19 ")
-}
-
-impl Teacher {
-    pub fn new(path: &Path, hash: usize) -> Result<Self> {
-        let mut command = Command::new(path);
-        command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+pub(super) fn isolate(command: &mut Command) {
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
@@ -41,6 +35,21 @@ impl Teacher {
             // Isolate teacher processes from console Ctrl+C/Break so draining can finish.
             command.creation_flags(0x0000_0200 | 0x0800_0000);
         }
+
+}
+
+pub(super) fn is_stockfish19(name: &str) -> bool {
+    name == "Stockfish 19" || name.starts_with("Stockfish 19 ")
+}
+
+impl Teacher {
+    pub fn new(path: &Path, hash: usize) -> Result<Self> {
+        let mut command = Command::new(path);
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        isolate(&mut command);
         let mut child = command.spawn()?;
         let input = child.stdin.take().ok_or_else(|| error("Stockfish stdin"))?;
         let stdout = child
@@ -69,7 +78,10 @@ impl Teacher {
             .unwrap_or("")
             .to_string();
         if !is_stockfish19(&this.name) {
-            return Err(error(format!("Teacher must report id name Stockfish 19; got {:?}", this.name)));
+            return Err(error(format!(
+                "Teacher must report id name Stockfish 19; got {:?}",
+                this.name
+            )));
         }
         for option in ["Threads", "Hash"] {
             if !lines
@@ -121,6 +133,7 @@ impl Teacher {
 
 pub fn parse_label(lines: &[String]) -> Result<Label> {
     let mut cp = None;
+    let mut mate = None;
     let mut nodes = 0;
     let mut found = false;
     for line in lines {
@@ -140,6 +153,7 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
         if let Some(i) = words.iter().position(|&w| w == "score") {
             match words.get(i + 1) {
                 Some(&"cp") => {
+                    mate = None;
                     cp = Some(
                         words
                             .get(i + 2)
@@ -149,6 +163,7 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
                     found = true;
                 }
                 Some(&"mate") => {
+                    mate = Some(words.get(i+2).ok_or_else(|| error("Missing teacher mate distance"))?.parse()?);
                     cp = None;
                     found = true;
                 }
@@ -159,7 +174,7 @@ pub fn parse_label(lines: &[String]) -> Result<Label> {
     if !found {
         return Err(error("Teacher returned no exact cp/mate score"));
     }
-    Ok(Label { cp_stm: cp, nodes })
+    Ok(Label { cp_stm: cp, mate_stm: mate, nodes })
 }
 
 impl Drop for Teacher {

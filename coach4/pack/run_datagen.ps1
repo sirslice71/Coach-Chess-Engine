@@ -11,6 +11,7 @@ param(
     [long]$MaxPositions = 0,
     [double]$Bench = 0,
     [string]$Resume = "",
+    [string]$Pgn = "",
     [long]$Nodes = 0,
     [long]$SfNodes = 0,
     [switch]$WeightDisagreement,
@@ -71,9 +72,10 @@ if($Resume){
     if(-not $Book){$Book=Join-Path $out 'book.snapshot.uci'}
 }else{$out=Join-Path $Data ('selfplay\run-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}
 $Book=Find-Book $Book
+if(-not $Pgn){$Pgn=Join-Path $Data 'selfplay\coach-selfplay.pgn'}
 Push-Location $Repo
 try {
-    if([IO.Path]::GetExtension($Book) -eq '.pgn'){
+    if($Pgn -or [IO.Path]::GetExtension($Book) -eq '.pgn'){
         python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
         if($LASTEXITCODE -ne 0){throw 'python-chess installation failed'}
     }
@@ -90,7 +92,7 @@ try {
         if(-not [IO.Path]::IsPathRooted($target)){$target=Join-Path (Join-Path $Repo 'coach3') $target}
         $exe=Join-Path $target 'release\coach4-datagen.exe'
     }
-    $argsList=@('--best-net',$BestNet,'--book',$Book,'--stockfish',$Stockfish,'--threads',"$Threads")
+    $argsList=@('--pgn',$Pgn,'--best-net',$BestNet,'--book',$Book,'--stockfish',$Stockfish,'--threads',"$Threads")
     if($Resume){$argsList+=@('--resume',$out)}else{$argsList+=@('--out',$out)}
     if($Games -gt 0){$argsList+=@('--games',"$Games")}
     $inv=[Globalization.CultureInfo]::InvariantCulture
