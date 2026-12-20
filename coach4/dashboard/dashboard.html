@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="coach-control" content="">
 <title>Coach live dashboard</title>
 <style>
   :root {
@@ -30,12 +31,10 @@
   .grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 900px) {
     .grid.top, .grid.work { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid.work > section:first-child { grid-column: 1 / -1; }
   }
   @media (min-width: 1500px) {
     .grid.top { grid-template-columns: 1fr 1fr 1fr 1.35fr; }
-    .grid.work { grid-template-columns: 1.1fr 1fr 1fr; }
-    .grid.work > section:first-child { grid-column: auto; }
+    .grid.work { grid-template-columns: 1.1fr 1.1fr 1fr 1fr; }
     .grid.team { grid-template-columns: 3fr 1fr; }
     .grid.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .scroll.tall { max-height: 520px; }
@@ -50,6 +49,16 @@
   .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
   .banner { border-radius: 8px; padding: 10px 14px; background: #3a2a05; border: 1px solid var(--warning); }
   .banner.hidden { display: none; }
+  .banner.danger { background: #3a1414; border-color: var(--critical); }
+  .controls { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .controls label { font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
+  .controls input[type=number] { width: 110px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font: inherit; }
+  .controls .rowc { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  button.btn { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer; }
+  button.btn.primary { background: #13304f; border-color: var(--series-1); }
+  button.btn.warn { background: #3a1414; border-color: var(--critical); }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  .okline { color: var(--good); font-size: 13px; }
   .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); white-space: nowrap; }
   .badge .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .loop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -95,6 +104,7 @@
 </header>
 <main>
   <div class="banner hidden" id="stale"></div>
+  <div class="banner danger hidden" id="overlap"></div>
 
   <div class="grid top">
     <section>
@@ -120,6 +130,11 @@
     <section>
       <h2>Matches running</h2>
       <div id="live" class="matches"></div>
+    </section>
+    <section>
+      <h2>Self-play data</h2>
+      <div id="selfplay"></div>
+      <div id="spcontrols"></div>
     </section>
     <section>
       <h2>Search tune</h2>
@@ -352,10 +367,12 @@ function trainingNow(D) { const c = D.training && D.training.current; return c &
 function renderNow(D) {
   const kids = [];
   const rm = runningMatches(D), rt = runningTunes(D), tr = trainingNow(D);
-  if (!rm.length && !rt.length && !tr) kids.push(h("div", { cls: "big", style: "font-size:22px" }, "Nothing running"));
+  if (!rm.length && !rt.length && !tr && !(selfplayData(D) && selfplayData(D).running)) kids.push(h("div", { cls: "big", style: "font-size:22px" }, "Nothing running"));
   for (const m of rm) kids.push(h("div", null, [stateBadge("running"), " Match: " + m.kind + " (" + (m.tc || "?") + ")"]));
   for (const t of rt) kids.push(h("div", null, [stateBadge("running"), " Search tune, round " + t.round + " of " + t.rounds]));
   if (tr) kids.push(h("div", null, [stateBadge("running"), " Training " + tr.id]));
+  const sp = selfplayData(D);
+  if (sp && sp.running) kids.push(h("div", null, [stateBadge("running"), " Self-play" + (sp.run ? ", " + fmtNum(sp.run.positions) + " positions" : "")]));
   const procs = arr(D.processes);
   kids.push(h("div", { cls: "muted", style: "margin-top:8px" }, procs.length ? "Programs: " + procs.map(p => p.name + " \u00D7" + p.count).join(", ") : "No fastchess, Coach, trainer or tuner programs running."));
   fill("now", kids);
@@ -368,6 +385,8 @@ function detectStage(D) {
   if (runningTunes(D).length) return ["Search tune", "the SPSA tuner is playing games"];
   if (runningMatches(D).some(m => /net vs (best|net)/.test(m.kind))) return ["Net vs best", "a new net is playing the best net"];
   if (trainingNow(D)) return ["Train nets", "a net is training"];
+  const sp = selfplayData(D);
+  if (sp && sp.running) return ["Generate data", "self-play is generating positions"];
   return null;
 }
 function renderLoop(D) {
@@ -637,6 +656,148 @@ function renderNotes(D) {
   fill("notes", errs.map(e => h("div", null, e)));
 }
 
+
+// ---------- self-play ----------
+const CONTROL_TOKEN = (document.querySelector('meta[name="coach-control"]') || {}).content || "";
+const CONTROL_MODE = location.protocol.indexOf("http") === 0 && CONTROL_TOKEN.length > 0;
+let spLive = null, spMessage = null, spBusyPress = false;
+function fmtNum(n) { return Number(n || 0).toLocaleString("en-US"); }
+function selfplayData(D) { return spLive || (D && D.selfplay) || null; }
+function renderSelfplay(D) {
+  const S = selfplayData(D);
+  const kids = [];
+  if (!S) { fill("selfplay", h("div", { cls: "empty" }, "No self-play data yet.")); renderControls(D, S); return; }
+  const r = S.run;
+  const busy = arr(S.busy);
+  if (r) {
+    const st = S.state || {};
+    const badge = S.running ? "running" : (r.status === "complete" ? "done" : "stopped");
+    kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline;gap:8px" }, [h("h3", { style: "word-break:break-all" }, r.name), stateBadge(badge)]));
+    let pct = null, left = "";
+    if (S.running && st.started && (st.minutes || st.positions)) {
+      const startT = parseDate(st.started); const mins = (Date.now() - startT) / 60000;
+      const parts = [];
+      if (st.minutes) { pct = Math.min(100, mins / st.minutes * 100); parts.push(Math.max(0, Math.round(st.minutes - mins)) + " min left"); }
+      if (st.positions && r.perHour) {
+        const p2 = Math.min(100, r.positions / st.positions * 100); pct = pct === null ? p2 : Math.max(pct, p2);
+        parts.push("about " + Math.max(0, Math.round((st.positions - r.positions) / r.perHour * 60)) + " min to " + fmtNum(st.positions) + " positions");
+      }
+      left = parts.join(", ");
+    }
+    if (pct !== null) kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
+    kids.push(h("div", { cls: "stats" }, [
+      h("span", null, [h("b", null, fmtNum(r.positions)), " positions"]),
+      h("span", null, [h("b", null, fmtNum(r.games)), " games"]),
+      r.perHour ? h("span", null, [h("b", null, fmtNum(r.perHour)), " per hour"]) : null,
+      h("span", null, fmtNum(r.deduped) + " repeats skipped")
+    ]));
+    const sub = [];
+    if (r.status === "complete" && !S.running) sub.push("Finished cleanly (COMPLETE)");
+    else if (!S.running && r.status !== "complete") sub.push("Not running; the run is open, so Resume latest carries it on");
+    if (left) sub.push(left);
+    if (r.stopRequested && S.running) sub.push("stop requested: finishing the games in progress");
+    if (r.updated) sub.push("last game " + ago(parseDate(r.updated)));
+    kids.push(h("div", { cls: "sub" }, sub.join(" \u00B7 ")));
+    const meta = [];
+    if (r.stockfish) meta.push(r.stockfish);
+    if (r.netSha) meta.push("net " + r.netSha);
+    if (st.started) meta.push("started " + fmtDate(parseDate(st.started)) + " from the dashboard" + (st.forced ? " (started anyway while busy)" : ""));
+    if (meta.length) kids.push(h("div", { cls: "muted" }, meta.join(" \u00B7 ")));
+  } else kids.push(h("div", { cls: "empty" }, "No self-play run in " + (S.data || "") + "\\selfplay yet."));
+  kids.push(h("div", { style: "margin-top:8px" }, busy.length
+    ? h("div", { cls: "flag" }, "\u26A0 CPU busy: " + busy.map(b => b.what).join(", ") + ". Self-play now would slow it down and make its results unreliable.")
+    : h("div", { cls: "okline" }, "\u2714 No match, tune, training or build running" + (S.cpu !== null && S.cpu !== undefined ? " (CPU " + S.cpu + "%)" : "") + ".")));
+  if (busy.length && S.cpu !== null && S.cpu !== undefined) kids.push(h("div", { cls: "muted" }, "CPU " + S.cpu + "%"));
+  const tail = arr(S.logTail);
+  if (tail.length && !S.running && /error|failed|missing|cannot/i.test(tail.join(" "))) kids.push(h("details", { open: "" }, [h("summary", null, "Last self-play log (" + (S.logName || "") + ")"), h("pre", { cls: "mono" }, tail.join("\n"))]));
+  fill("selfplay", kids);
+  renderControls(D, S);
+}
+function renderControls(D, S) {
+  const box = document.getElementById("spcontrols");
+  if (!CONTROL_MODE) {
+    box.replaceChildren(h("div", { cls: "muted", style: "margin-top:8px" }, "Start and Stop work when the dashboard is opened at http://127.0.0.1:8765 (START_DASHBOARD.cmd does that)."));
+    return;
+  }
+  if (box.dataset.built !== "1") {
+    box.replaceChildren(h("div", { cls: "controls" }, [
+      h("div", { cls: "rowc" }, [
+        h("label", null, ["Minutes", h("input", { type: "number", id: "spMinutes", min: "0", max: "1440", value: "60" })]),
+        h("label", null, ["or positions", h("input", { type: "number", id: "spPositions", min: "0", step: "100000", placeholder: "none" })])
+      ]),
+      h("div", { cls: "rowc" }, [
+        h("label", null, [h("input", { type: "radio", name: "spMode", value: "new", checked: "" }), "New run"]),
+        h("label", null, [h("input", { type: "radio", name: "spMode", value: "resume" }), "Resume latest"])
+      ]),
+      h("div", { cls: "rowc" }, [h("button", { cls: "btn primary", id: "spStart" }, "Start self-play"), h("button", { cls: "btn", id: "spStop" }, "Stop")]),
+      h("div", { id: "spMsg", cls: "sub" })
+    ]));
+    box.dataset.built = "1";
+    document.getElementById("spStart").addEventListener("click", () => pressStart());
+    document.getElementById("spStop").addEventListener("click", () => pressStop());
+  }
+  const running = !!(S && S.running);
+  const busy = S ? arr(S.busy) : [];
+  const start = document.getElementById("spStart"), stop = document.getElementById("spStop");
+  start.disabled = running || spBusyPress; stop.disabled = !running || spBusyPress;
+  start.className = "btn " + (busy.length ? "warn" : "primary");
+  start.textContent = busy.length ? "Start anyway" : "Start self-play";
+  const msg = document.getElementById("spMsg");
+  if (spMessage) { msg.className = spMessage.ok ? "okline" : "flag"; msg.textContent = spMessage.text; }
+}
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Coach-Token": CONTROL_TOKEN }, body: JSON.stringify(body || {}) });
+  let j = {}; try { j = await res.json(); } catch (e) { }
+  return { status: res.status, body: j };
+}
+async function pressStart() {
+  const D = window.COACH_DASH; const S = selfplayData(D);
+  const busy = S ? arr(S.busy) : [];
+  const minutes = Number(document.getElementById("spMinutes").value || 0);
+  const positions = Number(document.getElementById("spPositions").value || 0);
+  const mode = (document.querySelector('input[name="spMode"]:checked') || {}).value || "new";
+  let force = false;
+  if (busy.length) {
+    force = window.confirm("The CPU is in use: " + busy.map(b => b.what).join(", ") + ".\n\nSelf-play uses 18 threads, so both would slow down and the match or tune results could not be trusted.\n\nStart self-play anyway?");
+    if (!force) return;
+  }
+  spBusyPress = true; renderControls(D, S);
+  try {
+    const r = await post("/control/start", { minutes, positions, mode, force });
+    spMessage = { ok: !!r.body.ok, text: r.body.message || ("Start failed (" + r.status + ")") };
+  } catch (e) { spMessage = { ok: false, text: "The dashboard helper did not answer. Is the Coach dashboard control window open?" }; }
+  spBusyPress = false; await pollStatus();
+}
+async function pressStop() {
+  const D = window.COACH_DASH;
+  spBusyPress = true; renderControls(D, selfplayData(D));
+  try {
+    const r = await post("/control/stop", {});
+    spMessage = { ok: !!r.body.ok, text: r.body.message || ("Stop failed (" + r.status + ")") };
+  } catch (e) { spMessage = { ok: false, text: "The dashboard helper did not answer. Press Ctrl+C in the window titled Coach self-play." }; }
+  spBusyPress = false; await pollStatus();
+}
+async function pollStatus() {
+  if (!CONTROL_MODE) return;
+  try { const res = await fetch("/control/status", { cache: "no-store" }); if (res.ok) spLive = await res.json(); } catch (e) { }
+  try { renderSelfplay(window.COACH_DASH); renderOverlap(window.COACH_DASH); } catch (e) { console.error(e); }
+}
+function renderOverlap(D) {
+  const el = document.getElementById("overlap");
+  const S = selfplayData(D);
+  const others = [];
+  if (D) {
+    if (runningMatches(D).length) others.push("a match");
+    if (runningTunes(D).length) others.push("the search tune");
+    if (trainingNow(D)) others.push("net training");
+  }
+  if (S && S.running) for (const b of arr(S.busy)) if (!others.some(o => b.what.indexOf(o.replace("a ", "")) >= 0)) others.push(b.what);
+  if (S && S.running && others.length) {
+    el.className = "banner danger";
+    el.replaceChildren(h("b", null, "Self-play is running at the same time as " + others.join(", ") + ". "), "Both slow down and the match or tune results can't be trusted. Stop one of them.");
+  } else el.className = "banner danger hidden";
+}
+
 let pageStamp = null;
 function renderAll() {
   const D = window.COACH_DASH;
@@ -648,7 +809,7 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 
@@ -665,6 +826,7 @@ let resizeTimer = null;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderAll, 200); });
 loadData();
 setInterval(loadData, 30000);
+if (CONTROL_MODE) { pollStatus(); setInterval(pollStatus, 10000); }
 </script>
 </body>
 </html>

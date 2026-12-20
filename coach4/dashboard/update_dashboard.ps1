@@ -32,6 +32,7 @@ Options: -Interval 30 (seconds between updates)  -Once (one update, then stop)
          still running; START_DASHBOARD.cmd does this)
          -FetchMinutes 5 (how often to fetch ai-status.json; 0 = never)
          -StatusBranch coach4/dashboard  -Out <folder for data.js>
+         -Data G:\nnue-data (where Codex's self-play writes selfplay\run-*)
 #>
 param(
     [string]$Repo = "",
@@ -41,7 +42,8 @@ param(
     [string]$StatusBranch = "coach4/dashboard",
     [string]$Out = "",
     [switch]$Timing,
-    [switch]$StopOthers
+    [switch]$StopOthers,
+    [string]$Data = "G:\nnue-data"
 )
 
 $ErrorActionPreference = "Stop"
@@ -62,6 +64,7 @@ function P {
     return $p
 }
 
+. (P $here "selfplay_common.ps1")
 $pack = P $Repo "coach4" "pack"
 $overnight = P $Repo "coach4" "trainer" "overnight"
 $trainerWin = P $Repo "coach4" "trainer" "windows"
@@ -534,7 +537,8 @@ function Update-Once {
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
         @("tunes", "search tunes", { Get-Tunes }), @("training", "training", { Get-Training }),
-        @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus })
+        @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus }),
+        @("selfplay", "self-play", { Get-SelfPlay $script:Data (P $Out "selfplay-state.json") (P $Out "selfplay-logs") })
     )
     $times = @()
     foreach ($part in $parts) {
@@ -579,7 +583,7 @@ while ($true) {
         Write-Host "The updater script changed; restarting it." -ForegroundColor Cyan
         $exe = (Get-Process -Id $PID).Path
         $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + $PSCommandPath + '"'), "-Repo", ('"' + $Repo + '"'),
-            "-Interval", "$Interval", "-FetchMinutes", "$FetchMinutes", "-StatusBranch", $StatusBranch, "-Out", ('"' + $Out + '"'))
+            "-Interval", "$Interval", "-FetchMinutes", "$FetchMinutes", "-StatusBranch", $StatusBranch, "-Out", ('"' + $Out + '"'), "-Data", ('"' + $script:Data + '"'))
         $mutex.ReleaseMutex()
         Start-Process -FilePath $exe -ArgumentList $argList -WindowStyle Minimized
         return

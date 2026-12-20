@@ -106,6 +106,23 @@ jobs:
           if ($alive) { Stop-Process -Id $new.Id -Force }
           if (-not $alive) { throw "a new updater could not take over after the old one was stopped" }
           Write-Host "The old updater was stopped and a new one took over."
+      - name: Self-play buttons start, refuse while busy and stop cleanly (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 6
+        run: pwsh -NoProfile -File coach4/dashboard/test/control_test.ps1 -Sim (Join-Path $env:RUNNER_TEMP "sim") -Work (Join-Path $env:RUNNER_TEMP "ctl") -Shell ${{ matrix.shell }}
+      - name: The control helper serves the page and refuses a press without its key (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          mkdir -p "$RUNNER_TEMP/ctl-out"
+          pwsh -NoProfile -File coach4/dashboard/control_server.ps1 -Repo "$RUNNER_TEMP/sim" -Data "$RUNNER_TEMP/spdata" -Port 8765 -Out "$RUNNER_TEMP/ctl-out" > "$RUNNER_TEMP/ctl.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8765/control/status && break; sleep 1; done
+          curl -s http://127.0.0.1:8765/ | grep -q 'name="coach-control" content="[0-9a-f]\{32\}"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"minutes":5}' http://127.0.0.1:8765/control/start)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example:8765' http://127.0.0.1:8765/)" = 403
+          echo "control helper ok"
       - name: The page renders with that data
         shell: bash
         run: |

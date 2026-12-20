@@ -38,6 +38,32 @@ with its new code and the open page reloads itself, so nothing needs closing.
 On a branch without the Elo history log (such as `coach4/search-tune`), the
 history comes from the dashboard's own copy of `elo-history-seed.csv`.
 
+## Self-play buttons
+
+The **Self-play data** card shows Codex's self-play generator: the open or
+newest run in `G:\nnue-data\selfplay\run-*`, positions, games, positions per
+hour, repeats skipped, and time left. It reads the run's own `checkpoint.json`,
+so it shows runs started from a Command Prompt too.
+
+Start and Stop work when the page is opened at http://127.0.0.1:8765/, which
+`START_DASHBOARD.cmd` does. A small helper, `control_server.ps1`, serves the
+page there. It listens on 127.0.0.1 only (this PC), and a press must carry the
+random key it put in the page, so no other web page can press the buttons. It
+can only start and stop self-play.
+
+- **Start** runs `G:\coach4-datagen\coach4\pack\run_datagen.ps1` (Codex's
+  launcher) with the best net from `G:\coach4\coach4\pack\BEST_NET.txt`, a
+  minutes or positions limit, as a new run or resuming the latest, in a
+  minimized window titled "Coach self-play". Its log is in `selfplay-logs\`.
+- **Busy check:** Start is refused while fastchess (a match), a Coach engine,
+  the search tuner, net training or a Rust build is running, and the card says
+  which. "Start anyway" asks you to confirm first.
+- **Stop** writes `STOP` in the open run folder and sends Ctrl+C to the "Coach
+  self-play" window, as if pressed there: the generator finishes the games in
+  progress and marks the run COMPLETE. Nothing is killed.
+- A red banner shows whenever self-play runs at the same time as a match, the
+  search tune or net training.
+
 ## Start it on Sir's PC
 
 The dashboard lives on branch `coach4/dashboard`. Give it its own worktree so
@@ -78,6 +104,11 @@ set `updated` (UTC, ISO 8601) and `updated_by`, then change the AI's `doing`,
 Write it in plain English; it is shown as text, never as HTML.
 
 ## Tests
+
+`test/control_test.ps1` checks the buttons on Windows with a stand-in
+generator: a press without the key is refused, Start is refused while a
+stand-in fastchess runs, Start runs the generator, and Stop's Ctrl+C makes it
+drain and mark the run COMPLETE.
 
 `test/make_sample.py` builds a folder laid out like `G:\coach4` with a best
 net, the Elo history log, a running tune check, a finished clock-lead pack, a
