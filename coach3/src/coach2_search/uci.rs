@@ -185,7 +185,7 @@ impl UciSession {
             "uci" => {
                 let s = self.settings();
                 vec![
-                    format!("id name Coach3 {} (Coach2 port)", env!("CARGO_PKG_VERSION")),
+                    format!("id name Coach {}", env!("CARGO_PKG_VERSION")),
                     "id author Sir Slice".to_string(),
                     format!(
                         "option name Hash type spin default {HASH_DEFAULT_MB} min {HASH_MIN_MB} max {HASH_MAX_MB}"

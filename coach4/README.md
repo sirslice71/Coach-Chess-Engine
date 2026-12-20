@@ -321,32 +321,36 @@ Earlier results come from `pack\elo-history-seed.csv`.
 
 ## What a 4.0 release needs
 
-Coach 3.1.0 is the current release, so 4.0 is measured against it.
+Coach 3.1.0 is the current release, so 4.0 is measured against it. State on
+2026-12-20: the version is 4.0.0 (`id name Coach 4.0.0`), clock-lead is on by
+default, and the release net is q1536-w30-sb80 (`net-a7109845c620.bin`).
+Nothing is tagged or published without Sir's OK.
 
-1. **The release net.** The best net after the net-against-net packs.
-2. **3.1.0's king safety: done.** Merged on 2026-12-19 as the
-   `coach3-king-safety` feature (UCI option `KingSafety`, on by default),
-   used only when no net is loaded. With no net, search output equals
-   3.1.0's; with a net it equals the branch before the merge, and KingSafety
-   changes nothing (see `ks-merge/HANDOFF.md`). The PGO `--nnue` build
-   includes it; a plain build needs
-   `--features coach3-corrhist,coach4-nnue,coach3-king-safety`.
-3. **Strength against 3.1.0.** Drag the release net onto
-   `pack\RUN_NNUE_VS_310_10s.cmd`, then `RUN_NNUE_VS_310_60s.cmd`: 1,500
-   games each, over 50% to pass.
-4. **The release build.** `python coach3\scripts\build_pgo.py --cpu x86-64-v3
-   --nnue <net>` builds the exe with the net inside and on by default
-   (`EvalFile none` switches to the hand-written evaluation), and records
-   the net's SHA-256. The version becomes 4.0.0. x86-64-v3 needs a CPU with
-   AVX2, as the 3.x release builds do.
-5. **Credits.** `coach3/THIRD_PARTY_NOTICES.md` lists the training data:
-   Leela Chess Zero test80 data, ODbL 1.0, with each file's SHA-256
-   (January and February 2024 so far). The release names the files its own
-   net used. bullet (MIT) trained the net.
-6. **Release notes, tag and publish** as for 3.1.0, with Sir's OK before the
-   tag.
-
-Retuning search margins for the net is not needed for 4.0; it can be 4.1.
+1. **Clock-lead at 60+0.6: running.** `run_clocklead_gauntlet.ps1 -TC
+   60+0.6 -GamesPerVersion 750 -ProbeGames 0`. It passes unless the results
+   file says "ON IS WORSE".
+2. **Strength against 3.1.0.** One fast pack (it stops early once clearly
+   ahead):
+   `cd /d G:\coach4 && powershell -NoProfile -ExecutionPolicy Bypass -File G:\coach4\coach4\pack\run_nnue_pack.ps1 -Net G:\coach4\coach4\trainer\overnight\nets\net-a7109845c620.bin -TC 10+0.1 -BaseTag v3.1.0`
+3. **Real-net check.** `ks-merge/verify.py` with the release net, on Sir's
+   PC (Python and python-chess are already there for the data generator):
+   `cd /d G:\coach4 && (if not exist .release31\coach3 git worktree add --detach .release31 8be187e) && (if not exist .nnue-base\coach3 git worktree add --detach .nnue-base 55e345a64e5a71c7afec3404f0af2d9ab4700556) && set "COACH4_EXTRA_NETS=G:\coach4\coach4\trainer\overnight\nets\net-a7109845c620.bin" && python coach4\ks-merge\verify.py`
+   It ends with `KS_MERGE {... "allIdentical": true ...}`.
+4. **The release build.** `release/make_release.py` builds the PGO exe with
+   the net inside (x86-64-v3, AVX2), checks it over UCI (name, built-in net,
+   ClockLeadExtension on, 37 searches identical twice and identical to a
+   plain build loading the same net file, a timed search) and writes the
+   release folder with the exe, its SHA-256, LICENSE, THIRD_PARTY_NOTICES.md,
+   the notes and RELEASE-RECORD.json:
+   `cd /d G:\coach4 && python coach4\release\make_release.py --net G:\coach4\coach4\trainer\overnight\nets\net-a7109845c620.bin --out G:\nnue-data\release\Coach-4.0.0`
+   PGO needs llvm-profdata (`rustup component add llvm-tools-preview`);
+   `--no-pgo` builds without it.
+5. **Release notes:** `release/Coach-4.0.0-release-notes.md`, with four
+   results to fill in before the tag.
+6. **Credits.** `coach3/THIRD_PARTY_NOTICES.md` lists the Leela test80 data
+   (ODbL 1.0) with SHA-256; the release net used the January file only.
+7. **Tag and publish** `v4.0.0` on coach4/nnue, with the exe and licences,
+   as for 3.1.0, only with Sir's OK.
 
 ## After the first net
 

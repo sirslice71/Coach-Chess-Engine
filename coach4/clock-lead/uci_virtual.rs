@@ -32,7 +32,12 @@ fn main() {
         let lines: Vec<_> = session
             .handle_line(fields[2])
             .into_iter()
-            .filter(|s| !s.starts_with("option name ClockLeadExtension type check default "))
+            // The option line and the version in the id name (4.0.0 since
+            // Dec 20) differ from the base by design; every other line must match.
+            .filter(|s| {
+                !s.starts_with("option name ClockLeadExtension type check default ")
+                    && !s.starts_with("id name ")
+            })
             .collect();
         writeln!(out, "ROW {} {}", fields[1], lines.len()).expect("output");
         for response in lines {

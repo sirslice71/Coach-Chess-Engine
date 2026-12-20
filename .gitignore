@@ -30,3 +30,4 @@ build_natasha_followup_doc.py
 clock-lead-results/
 .clock-lead-target/
 .nnue-base/
+.release40-build/
