@@ -149,15 +149,12 @@ fn label_game(
     let mut rows = Vec::new();
     if played.result.is_some() {
         counts.resolved_games = 1;
+        let mut game_seen = std::collections::HashSet::new();
         for sample in std::mem::take(&mut played.samples) {
             if fatal.load(Ordering::Relaxed) {
                 return Err(error("Another worker failed"));
             }
-            if seen
-                .read()
-                .map_err(|_| error("Dedupe lock poisoned"))?
-                .contains(&sample.key)
-            {
+            if !first_sample(sample.key, &mut game_seen, seen)? {
                 counts.dedupe_skipped += 1;
                 continue;
             }
@@ -271,7 +268,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let signal = interrupt.clone();
     ctrlc::set_handler(move || {
         if !signal.swap(true, Ordering::Relaxed) {
-            eprintln!("Ctrl+C: stopping new games; finishing in-flight games and flushing.");
+            eprintln!("Stop signal: stopping new games; finishing in-flight games and flushing.");
         }
     })?;
     c.stockfish = executable(&c.stockfish)?;
@@ -281,9 +278,14 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let teacher_name = probe.name.clone();
     drop(probe);
     let book = Arc::new(load_book(&c.book)?);
-    let net_bytes = fs::read(&c.net)?;
+    let net_bytes = fs::read(&c.net).map_err(|e| error(format!("Cannot read net {}: {e}", c.net.display())))?;
     let net =
-        Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(e.0))?);
+        Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(format!("Invalid net {}: {}", c.net.display(), e.0)))?);
+    // Refuse a busy/bad shared archive before touching the requested dataset.
+    let mut pgn = match &c.pgn {
+        Some(path) => Some(super::pgn::Writer::open(path)?),
+        None => None,
+    };
     let mut dataset = Dataset::open(&mut c, &book, &net_bytes, &teacher_name, &teacher_sha)?;
     let mut summary = SummaryGuard {
         out: c.out.clone(),
@@ -292,10 +294,6 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         saved: false,
     };
     let mut active_run = ActiveRun::new(&c.out);
-    let mut pgn = match &c.pgn {
-        Some(path) => Some(super::pgn::Writer::open(path)?),
-        None => None,
-    };
     println!("Net SHA-256: {}", dataset.manifest.net_sha256);
     println!("Stockfish id name: {teacher_name}");
     println!("Stockfish executable SHA-256: {teacher_sha}");
@@ -811,4 +809,8 @@ mod active_tests {
         assert!(!path.exists());
         fs::remove_dir_all(root).unwrap();
     }
+}
+
+pub(super) fn first_sample(key: u64, local: &mut std::collections::HashSet<u64>, shared: &std::sync::RwLock<std::collections::HashSet<u64>>) -> Result<bool> {
+    Ok(!shared.read().map_err(|_| error("Dedupe lock poisoned"))?.contains(&key) && local.insert(key))
 }

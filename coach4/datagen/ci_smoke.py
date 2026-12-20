@@ -180,6 +180,16 @@ def main():
     assert interrupted["complete"] and interrupted["stop_reason"]=="ctrl-c" and interrupted["games"]>=1
     assert (target/"COMPLETE").exists() and not (target/"INCOMPLETE").exists()
     modes["interrupt"]=interrupted
+    if sys.platform!="win32":
+        for signame in ("SIGTERM","SIGHUP"):
+            target=OUT/signame.lower()
+            args_file=OUT/(signame+"-command.json")
+            args_file.write_text(json.dumps(common+policy+["--out",str(target),"--games","100000"]))
+            run([sys.executable,"coach4/datagen/ci_interrupt.py",str(args_file),str(OUT/(signame+".log")),signame],timeout=240)
+            stopped=json.loads((target/"stats.json").read_text())
+            assert stopped["complete"] and stopped["stop_reason"]=="ctrl-c"
+            assert not (OUT/"ACTIVE_RUN.txt").exists()
+            modes[signame.lower()]=stopped
     target=OUT/"stop-file"
     process=subprocess.Popen(common+policy+["--out",str(target),"--games","100000"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     lines=[]
@@ -190,6 +200,16 @@ def main():
         if "DATAGEN_READY:" in line:
             break
     active_path=OUT/"ACTIVE_RUN.txt"
+    assert Path(active_path.read_text().strip())==target.resolve()
+    # Shared-PGN refusal must not create any dataset, snapshots or marker.
+    refused=OUT/"pgn-lock-refused"
+    failed=subprocess.run(common+policy+["--out",str(refused),"--games","1"],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and not refused.exists()
+    # A later failure after dataset ownership still writes the INCOMPLETE summary.
+    owned=OUT/"summary-on-owned-error"
+    failed=subprocess.run(common[:1]+common[3:]+policy+["--out",str(owned),"--games","1","--pgn",str(OUT/"other.pgn")],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and "ACTIVE_RUN" in failed.stderr
+    assert (owned/"INCOMPLETE").exists() and "Status: INCOMPLETE" in (owned/"RUN-SUMMARY.txt").read_text()
     assert Path(active_path.read_text().strip())==target.resolve()
     (target/"STOP").touch()
     rest,_=process.communicate(timeout=240)
@@ -205,6 +225,10 @@ def main():
     for g in archived:
         assert not g.errors
         assert all("sf=" in n.comment and "coach=" in n.comment for n in g.mainline())
+    invalid_net=OUT/"invalid-network.bin";invalid_net.write_bytes(b"invalid")
+    failed=subprocess.run([""+str(exe),"--net",str(invalid_net),"--stockfish",str(teacher),"--book",str(prepared),"--out",str(OUT/"bad-net-refused")],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and str(invalid_net) in failed.stderr
+    assert not (OUT/"bad-net-refused").exists()
     checker=[sys.executable,"coach4/datagen/check_run.py"]
     for target in [folder]+[OUT/name for name in modes]:
         checked=run(checker+[str(target)],capture_output=True,text=True,timeout=180)
@@ -214,8 +238,7 @@ def main():
     target=OUT/"summary-on-error"
     failed=subprocess.run(common[:1]+common[3:]+policy+["--out",str(target),"--games","1","--pgn",str(bad_pgn)],capture_output=True,text=True,timeout=180)
     assert failed.returncode!=0
-    assert (target/"INCOMPLETE").exists() and not (target/"COMPLETE").exists()
-    assert "Status: INCOMPLETE" in (target/"RUN-SUMMARY.txt").read_text()
+    assert not target.exists(), "Invalid PGN preflight must not create a dataset"
     assert not (OUT/"ACTIVE_RUN.txt").exists()
     run([sys.executable,"coach4/datagen/test_check_run.py"],timeout=180)
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),

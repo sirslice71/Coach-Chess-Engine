@@ -20,7 +20,7 @@ def main():
         if time.monotonic()>deadline:raise TimeoutError("No READY")
     time.sleep(.1)
     if sys.platform=="win32":os.kill(process.pid,signal.CTRL_BREAK_EVENT)
-    else:os.kill(process.pid,signal.SIGINT)
+    else:os.kill(process.pid,getattr(signal,sys.argv[3] if len(sys.argv)>3 else "SIGINT"))
     process.wait(timeout=180);thread.join(timeout=5)
     out.write_text("".join(lines),encoding="utf-8")
     assert process.returncode==0,(process.returncode,"".join(lines))

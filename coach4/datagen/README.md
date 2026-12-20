@@ -224,3 +224,48 @@ This interactive cmd.exe command uses %R; a batch-file controller uses %%R.
 Keep RUN-SUMMARY.txt after the console closes; it is replaced by the next resumed
 session's summary. The current running older binary does not gain these features
 until it exits and you update/relaunch.
+
+## Muse 37 Reliability Follow-Up
+
+The shared PGN is locked before creating or reopening the dataset, so a refused
+second writer leaves no new INCOMPLETE run. New-run emptiness is checked before
+creating .datagen.lock and rechecked under the lock. Resume validates all four
+committed file lengths before truncating any crash tail.
+Worker-local seen keys prevent repeated training samples being relabelled.
+PGN diagnostics still annotate every ply independently of training selection.
+
+ctrlc's termination feature is enabled: SIGTERM and SIGHUP use the same graceful
+drain as Ctrl+C (the existing stop_reason remains ctrl-c for these signals).
+Windows console-close handling is subject to the operating system's short
+timeout: do NOT assume a long game/label/PGN drain can finish after closing the
+window. Use STOP or Ctrl+C and wait for COMPLETE before closing it.
+Microsoft documents a usual five-second CTRL_CLOSE_EVENT limit:
+https://learn.microsoft.com/en-us/windows/console/handlerroutine
+CI tests real SIGTERM/SIGHUP on Linux and Ctrl+Break on Windows, not manual
+console-window closing. Forced termination/power loss still needs resume.
+
+S2 and S5 were already introduced at 7af1c2d: BEST_NET resolves beside its file
+first and startup prints the net SHA; every text-training input requires
+COMPLETE beside it and no INCOMPLETE. Status text COMPLETE/INCOMPLETE was already
+fixed at 421c87c, and "exactly 16" spacing at 7af1c2d.
+Bad-net errors now identify both selected and snapshot paths where applicable.
+
+Only after the current generation exits, update from any Command Prompt:
+```cmd
+cd /d G:\coach4-datagen && git pull --ff-only origin codex/coach4-datagen
+```
+
+Start a new 30-minute run:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RUN_DATAGEN.cmd -Minutes 30
+```
+
+Check the latest checkpointed run:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\CHECK_DATAGEN_RUN.cmd -Latest
+```
+
+Resume the latest dataset for another 30 minutes:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RESUME_LATEST.cmd -Minutes 30
+```

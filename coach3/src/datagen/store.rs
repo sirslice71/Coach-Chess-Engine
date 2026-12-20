@@ -179,6 +179,16 @@ impl Dataset {
             return Err(error("Resume dataset folder does not exist"));
         }
         fs::create_dir_all(&c.out)?;
+        // Do not leave a lock file when a new run is refused as nonempty.
+        if !c.resume {
+            if fs::read_dir(&c.out)?
+                .any(|entry| entry.is_ok_and(|e| e.file_name() != ".datagen.lock"))
+            {
+                return Err(error(
+                    "New dataset output must be empty; use --resume for an existing dataset",
+                ));
+            }
+        }
         let lock = OpenOptions::new()
             .create(true)
             .truncate(false)
@@ -204,11 +214,10 @@ impl Dataset {
             if manifest.schema != 2 {
                 return Err(error("Unsupported dataset schema"));
             }
-            let snapshot = fs::read(c.out.join("net.snapshot.bin"))?;
+            let snapshot_path = c.out.join("net.snapshot.bin");
+            let snapshot = fs::read(&snapshot_path).map_err(|e| error(format!("Cannot read net snapshot {}: {e}", snapshot_path.display())))?;
             if manifest.net_sha256 != net_sha || sha(&snapshot) != net_sha {
-                return Err(error(
-                    "Resume refused: net snapshot SHA-256 differs from selected net",
-                ));
+                return Err(error(format!("Resume refused: net snapshot SHA-256 differs from selected net {} (snapshot {})", c.net.display(), snapshot_path.display())));
             }
             if manifest.stockfish_name != name || manifest.stockfish_sha256 != teacher_sha {
                 return Err(error("Resume refused: Stockfish name/SHA-256 differs"));
@@ -282,12 +291,19 @@ impl Dataset {
                         "Committed file is shorter than checkpoint: {name}"
                     )));
                 }
-                file.set_len(state.lengths[i])?;
+
             }
             file.seek(SeekFrom::End(0))?;
             opened.push(file);
         }
         let mut files: [File; 4] = opened.try_into().map_err(|_| error("Dataset file count"))?;
+        // Every committed length is validated before truncating ANY crash tail.
+        if c.resume {
+            for (file, length) in files.iter_mut().zip(state.lengths) {
+                file.set_len(length)?;
+                file.seek(SeekFrom::End(0))?;
+            }
+        }
         if !c.resume {
             files[1].write_all(b"game_id\tply\tfen\tmove\tcoach_cp_white\tstockfish_cp_white\tresult_white\tweight\tcoach_nodes\tsf_nodes\tzobrist_key\n")?;
             files[2]
