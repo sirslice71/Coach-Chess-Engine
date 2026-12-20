@@ -17,13 +17,37 @@ function Get-DatagenWeightArgs([bool]$Enabled,[bool]$NoWeight,[int]$Cp,[bool]$Re
 function Find-LatestDatagenDataset([string]$Data,[switch]$CompleteOnly) {
     $root=Join-Path $Data 'selfplay'
     if(-not(Test-Path -LiteralPath $root)){throw "No dataset directory: $root"}
-    $runs=@(Get-ChildItem -LiteralPath $root -Directory | Where-Object {
-        (Test-Path -LiteralPath (Join-Path $_.FullName 'metadata.json')) -and
-        (Test-Path -LiteralPath (Join-Path $_.FullName 'checkpoint.json')) -and
-        (-not $CompleteOnly -or ((Test-Path -LiteralPath (Join-Path $_.FullName 'COMPLETE')) -and -not(Test-Path -LiteralPath (Join-Path $_.FullName 'INCOMPLETE'))))
-    } | Sort-Object LastWriteTime -Descending)
-    if(-not $runs.Count){throw 'No eligible checkpointed dataset found'}
-    return $runs[0].FullName
+    $runs=@(foreach($dir in (Get-ChildItem -LiteralPath $root -Directory)){
+        if(-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'metadata.json'))){continue}
+        $checkpoint=Join-Path $dir.FullName 'checkpoint.json'
+        if(-not(Test-Path -LiteralPath $checkpoint)){continue}
+        if($CompleteOnly -and (-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'COMPLETE')) -or (Test-Path -LiteralPath (Join-Path $dir.FullName 'INCOMPLETE')))){continue}
+        try{$counts=(Get-Content -LiteralPath $checkpoint -Raw | ConvertFrom-Json).counts}catch{continue}
+        $games=0L;$positions=0L
+        if(-not [long]::TryParse([string]$counts.games,[ref]$games) -or -not [long]::TryParse([string]$counts.positions,[ref]$positions)){continue}
+        if($games -le 0 -or $positions -lt 0){continue}
+        [pscustomobject]@{Path=$dir.FullName;Games=$games;Positions=$positions;Time=$dir.LastWriteTime}
+    })
+    $runs=@($runs | Sort-Object Time -Descending)
+    if(-not $runs.Count){throw 'No eligible checkpointed dataset with at least one finished game found'}
+    $selected=$runs[0]
+    Write-Host ("Selected dataset: {0}; games={1} positions={2}" -f $selected.Path,$selected.Games,$selected.Positions)
+    return $selected.Path
+}
+function Get-DatagenFingerprint([string]$Run) {
+    $parts=@(foreach($name in @('metadata.json','checkpoint.json','stats.json')){
+        $path=Join-Path $Run $name
+        if(Test-Path -LiteralPath $path){(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash}else{'missing'}
+    })
+    return ($parts -join ':')
+}
+function Get-DatagenFailureMessage([string]$Out,[bool]$Resuming,[string]$Before,[string]$After,[bool]$Complete,[bool]$Incomplete) {
+    if($Resuming -and $Before -and $Before -eq $After -and $Complete -and -not $Incomplete){
+        return "Resume was refused; dataset is unchanged and remains COMPLETE at $Out"
+    }
+    if($Incomplete){return "Datagen failed; INCOMPLETE output retained at $Out"}
+    if($Complete){return "Datagen failed after the dataset reached COMPLETE; inspect RUN-SUMMARY.txt at $Out"}
+    return "Datagen failed before durable completion; inspect the error and output at $Out"
 }
 function Find-DatagenBook([string]$Given,[string]$Data,[string]$Repo,[string]$BestNet) {
     if($Given){return (Resolve-Path -LiteralPath $Given).Path}

@@ -191,6 +191,9 @@ impl Config {
         if weight_explicit.is_some() {
             explicit.insert("--weight-disagreement".into());
         }
+        if weight_explicit == Some(false) {
+            explicit.insert("--no-weight".into());
+        }
         let c = Self {
             pgn: map.get("--pgn").map(PathBuf::from),
             minutes,

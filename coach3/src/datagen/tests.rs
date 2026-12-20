@@ -620,3 +620,23 @@ fn missing_net_errors_identify_the_selected_file() {
         .to_string()
         .contains(&path.to_string_lossy().into_owned()));
 }
+
+#[test]
+fn resume_weight_refusal_names_the_flag_actually_supplied() {
+    for enabled in [true, false] {
+        let path = temp_dataset("weight-flag-name");
+        let mut c = test_config();c.out = path.clone();c.weight_disagreement = enabled;
+        {
+            let mut data = store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").unwrap();
+            data.finish(0.0, &serde_json::json!({"complete":true})).unwrap();
+        }
+        c.resume = true;c.weight_disagreement = !enabled;
+        let flag = if enabled { "--no-weight" } else { "--weight-disagreement" };
+        c.explicit.insert("--weight-disagreement".into());
+        if enabled { c.explicit.insert("--no-weight".into()); }
+        let error = store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").err().unwrap().to_string();
+        assert!(error.contains(&format!("mismatch: {flag};")));
+        assert!(path.join("COMPLETE").exists());assert!(!path.join("INCOMPLETE").exists());
+        fs::remove_dir_all(path).unwrap();
+    }
+}

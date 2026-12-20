@@ -1,4 +1,4 @@
-# Muse 37 Reliability Follow-Up
+# Muse 37/38 Reliability Follow-Up
 
 Base 1a22458c0489ae0e42427f391f679e7c78e5b70c; codex/coach4-datagen only.
 No merge/tag/release, no coach4/* pushes, no engine search/eval changes.
@@ -13,6 +13,9 @@ No merge/tag/release, no coach4/* pushes, no engine search/eval changes.
 | N6 | COMPLETE/INCOMPLETE text already fixed at 421c87c; exactly 16 already at 7af1c2d; selected/snapshot paths added to net errors |
 | S2 | Already at 7af1c2d: sibling-first BEST_NET and startup net SHA |
 | S5 | Already at 7af1c2d: COMPLETE and no INCOMPLETE for every text input |
+| N-S7 | Latest selection skips zero-game/malformed checkpoints and prints selected folder/counts |
+| L3 | Refused complete resume diagnostic uses metadata/checkpoint/stats fingerprints; genuine INCOMPLETE errors remain distinct |
+| L4 | Resume mismatch names --no-weight when that is the actual flag |
 
 Tests add busy-PGN refusal with absent target folder; owned-run late failure
 summary; refused short-file resume without partial truncation; refused nonempty
@@ -63,3 +66,14 @@ Resume the latest dataset for another 30 minutes:
 ```cmd
 cd /d G:\coach4-datagen && coach4\pack\RESUME_LATEST.cmd -Minutes 30
 ```
+
+## Muse 38 Follow-Up
+
+RESUME_LATEST skips checkpoints with zero finished games (including old N-S6
+skeletons), malformed/missing counts, or negative positions. Before launching it
+prints the chosen folder plus finished-game and unique-position counts.
+Explicit -Resume remains available for deliberately recovering a zero-game run.
+A refused completed resume reports that it was refused and remains unchanged,
+only when metadata/checkpoint/stats fingerprints and COMPLETE markers confirm
+that claim; genuine incomplete errors keep the INCOMPLETE diagnostic.
+A --no-weight policy mismatch now names --no-weight, not its normalized key.

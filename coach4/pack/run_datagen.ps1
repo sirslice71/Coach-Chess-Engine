@@ -104,9 +104,14 @@ try {
     $info=New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName=$exe;$info.UseShellExecute=$false;$info.WorkingDirectory=$Repo
     $info.EnvironmentVariables['COACH_DATAGEN_ARGS']=ConvertTo-Json -InputObject $argsList -Compress
+    $beforeFingerprint=if($Resume){Get-DatagenFingerprint $out}else{""}
     $process=[System.Diagnostics.Process]::Start($info)
     try{$process.WaitForExit()}finally{
         if(-not $process.HasExited){Write-Host 'Waiting for datagen to finish in-flight games...';$process.WaitForExit()}
     }
-    if($process.ExitCode -ne 0){throw "Datagen failed; INCOMPLETE output retained at $out"}
+    if($process.ExitCode -ne 0){
+        $afterFingerprint=Get-DatagenFingerprint $out
+        $message=Get-DatagenFailureMessage $out ([bool]$Resume) $beforeFingerprint $afterFingerprint (Test-Path -LiteralPath (Join-Path $out 'COMPLETE')) (Test-Path -LiteralPath (Join-Path $out 'INCOMPLETE'))
+        throw $message
+    }
 }finally{Pop-Location}

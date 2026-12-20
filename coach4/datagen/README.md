@@ -269,3 +269,14 @@ Resume the latest dataset for another 30 minutes:
 ```cmd
 cd /d G:\coach4-datagen && coach4\pack\RESUME_LATEST.cmd -Minutes 30
 ```
+
+## Muse 38 Follow-Up
+
+RESUME_LATEST skips checkpoints with zero finished games (including old N-S6
+skeletons), malformed/missing counts, or negative positions. Before launching it
+prints the chosen folder plus finished-game and unique-position counts.
+Explicit -Resume remains available for deliberately recovering a zero-game run.
+A refused completed resume reports that it was refused and remains unchanged,
+only when metadata/checkpoint/stats fingerprints and COMPLETE markers confirm
+that claim; genuine incomplete errors keep the INCOMPLETE diagnostic.
+A --no-weight policy mismatch now names --no-weight, not its normalized key.
