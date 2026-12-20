@@ -285,7 +285,12 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let net =
         Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(e.0))?);
     let mut dataset = Dataset::open(&mut c, &book, &net_bytes, &teacher_name, &teacher_sha)?;
-    let mut summary = SummaryGuard { out: c.out.clone(), teacher: c.stockfish.clone(), pgn: c.pgn.clone(), saved: false };
+    let mut summary = SummaryGuard {
+        out: c.out.clone(),
+        teacher: c.stockfish.clone(),
+        pgn: c.pgn.clone(),
+        saved: false,
+    };
     let mut active_run = ActiveRun::new(&c.out);
     let mut pgn = match &c.pgn {
         Some(path) => Some(super::pgn::Writer::open(path)?),
@@ -372,8 +377,17 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let mut pending = 0usize;
     active_run.publish()?;
     for channel in &pool.jobs {
-        if reason.is_none() { reason = limit_reason(&c, interrupt.load(Ordering::Relaxed), start.elapsed().as_secs_f64(), dataset.counts.positions); }
-        if reason.is_some() && stopped_at.is_none() { stopped_at = Some(start.elapsed().as_secs_f64()); }
+        if reason.is_none() {
+            reason = limit_reason(
+                &c,
+                interrupt.load(Ordering::Relaxed),
+                start.elapsed().as_secs_f64(),
+                dataset.counts.positions,
+            );
+        }
+        if reason.is_some() && stopped_at.is_none() {
+            stopped_at = Some(start.elapsed().as_secs_f64());
+        }
         if reason.is_none() && dispatched < c.games {
             channel
                 .send(Work::Game(next_id))
@@ -407,7 +421,18 @@ pub(super) fn run(mut c: Config) -> Result<()> {
             }
         }
         if last_print.elapsed() >= Duration::from_secs(60) {
-            println!("{}", progress_line(&c, elapsed, dataset.counts.positions, session.positions, dataset.counts.games, pending, reason.is_some()));
+            println!(
+                "{}",
+                progress_line(
+                    &c,
+                    elapsed,
+                    dataset.counts.positions,
+                    session.positions,
+                    dataset.counts.games,
+                    pending,
+                    reason.is_some()
+                )
+            );
             std::io::Write::flush(&mut std::io::stdout())?;
             last_print = Instant::now();
         }
@@ -444,7 +469,6 @@ pub(super) fn run(mut c: Config) -> Result<()> {
                     dispatched += 1;
                     pending += 1;
                 }
-
             }
             Ok(Event::Failed(message)) => return Err(error(message)),
             Ok(Event::Ready) => return Err(error("Duplicate worker startup")),
@@ -494,7 +518,10 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         "net_sha256".into(),
         dataset.manifest.net_sha256.clone().into(),
     );
-    object.insert("stockfish_path".into(), c.stockfish.to_string_lossy().into_owned().into());
+    object.insert(
+        "stockfish_path".into(),
+        c.stockfish.to_string_lossy().into_owned().into(),
+    );
     object.insert("stockfish_name".into(), teacher_name.into());
     object.insert("stockfish_sha256".into(), teacher_sha.into());
     object.insert(
@@ -518,7 +545,9 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         object.insert("pgn_games_appended_session".into(), writer.appended.into());
     }
     dataset.finish(seconds, &report)?;
-    if c.out.join("STOP").is_file() { fs::remove_file(c.out.join("STOP"))?; }
+    if c.out.join("STOP").is_file() {
+        fs::remove_file(c.out.join("STOP"))?;
+    }
     atomic_json(
         &c.out.join(format!(
             "session-{}-{}.json",
@@ -536,8 +565,17 @@ pub(super) fn run(mut c: Config) -> Result<()> {
 pub(super) fn summary_text(report: &serde_json::Value) -> String {
     let mut text = String::new();
     let session = &report["session"];
-    writeln!(&mut text,"=== COACH4 DATAGEN FINAL SUMMARY ===" ).expect("format summary");
-    writeln!(&mut text, "Status: {}", if report["complete"] == true { "COMPLETE" } else { "INCOMPLETE" }).expect("format status");
+    writeln!(&mut text, "=== COACH4 DATAGEN FINAL SUMMARY ===").expect("format summary");
+    writeln!(
+        &mut text,
+        "Status: {}",
+        if report["complete"] == true {
+            "COMPLETE"
+        } else {
+            "INCOMPLETE"
+        }
+    )
+    .expect("format status");
     for (label, key) in [
         ("Stop reason", "stop_reason"),
         ("Output", "output_path"),
@@ -554,12 +592,14 @@ pub(super) fn summary_text(report: &serde_json::Value) -> String {
             "histogram_0_49_50_99_100_199_200_399_400plus",
         ),
     ] {
-        writeln!(&mut text,
+        writeln!(
+            &mut text,
             "{label}: {}",
             report[key]
                 .as_str()
                 .map_or_else(|| report[key].to_string(), str::to_string)
-         ).expect("format summary");
+        )
+        .expect("format summary");
     }
     for (label, key) in [
         ("Active seconds (startup/drain excluded)", "active_seconds"),
@@ -579,13 +619,20 @@ pub(super) fn summary_text(report: &serde_json::Value) -> String {
         ),
         ("Datagen + Stockfish CPU (% machine)", "cpu_percent_machine"),
     ] {
-        writeln!(&mut text,"{label}: {}", session[key] ).expect("format summary");
+        writeln!(&mut text, "{label}: {}", session[key]).expect("format summary");
     }
     if let Some(path) = report.get("pgn_path").and_then(serde_json::Value::as_str) {
-        writeln!(&mut text,"PGN: {path}; last Round: {}", report["pgn_last_round"] ).expect("format summary");
+        writeln!(
+            &mut text,
+            "PGN: {path}; last Round: {}",
+            report["pgn_last_round"]
+        )
+        .expect("format summary");
     }
-    if report.get("pgn_path").is_none() { writeln!(&mut text, "PGN: disabled").expect("format PGN"); }
-    writeln!(&mut text,"=== END COACH4 DATAGEN SUMMARY ===" ).expect("format summary");
+    if report.get("pgn_path").is_none() {
+        writeln!(&mut text, "PGN: disabled").expect("format PGN");
+    }
+    writeln!(&mut text, "=== END COACH4 DATAGEN SUMMARY ===").expect("format summary");
     text
 }
 
@@ -610,36 +657,75 @@ struct SummaryGuard {
 }
 impl Drop for SummaryGuard {
     fn drop(&mut self) {
-        if self.saved { return; }
+        if self.saved {
+            return;
+        }
         let result = || -> Result<()> {
-            let state: serde_json::Value = serde_json::from_slice(&fs::read(self.out.join("checkpoint.json"))?)?;
-            let meta: serde_json::Value = serde_json::from_slice(&fs::read(self.out.join("metadata.json"))?)?;
-            let complete = self.out.join("COMPLETE").is_file() && !self.out.join("INCOMPLETE").exists();
+            let state: serde_json::Value =
+                serde_json::from_slice(&fs::read(self.out.join("checkpoint.json"))?)?;
+            let meta: serde_json::Value =
+                serde_json::from_slice(&fs::read(self.out.join("metadata.json"))?)?;
+            let complete =
+                self.out.join("COMPLETE").is_file() && !self.out.join("INCOMPLETE").exists();
             let mut report = if complete {
                 serde_json::from_slice(&fs::read(self.out.join("stats.json"))?)?
-            } else { state["counts"].clone() };
+            } else {
+                state["counts"].clone()
+            };
             let seconds = state["generation_seconds"].as_f64().unwrap_or(0.0);
             report["complete"] = complete.into();
-            report["stop_reason"] = if complete { report["stop_reason"].clone() } else { "error; committed counts only".into() };
+            report["stop_reason"] = if complete {
+                report["stop_reason"].clone()
+            } else {
+                "error; committed counts only".into()
+            };
             report["output_path"] = self.out.to_string_lossy().into_owned().into();
-            report["hours"] = (seconds/3600.0).into();
-            report["positions_per_hour"] = (3600.0 * report["positions"].as_u64().unwrap_or(0) as f64 / seconds.max(0.001)).into();
-            for key in ["net_sha256", "stockfish_name", "stockfish_sha256"] { report[key] = meta[key].clone(); }
+            report["hours"] = (seconds / 3600.0).into();
+            report["positions_per_hour"] =
+                (3600.0 * report["positions"].as_u64().unwrap_or(0) as f64 / seconds.max(0.001))
+                    .into();
+            for key in ["net_sha256", "stockfish_name", "stockfish_sha256"] {
+                report[key] = meta[key].clone();
+            }
             report["stockfish_path"] = self.teacher.to_string_lossy().into_owned().into();
-            if let Some(path) = &self.pgn { report["pgn_path"] = path.to_string_lossy().into_owned().into(); }
+            if let Some(path) = &self.pgn {
+                report["pgn_path"] = path.to_string_lossy().into_owned().into();
+            }
             save_summary(&self.out, &report)
         };
-        if let Err(error) = result() { eprintln!("Could not save RUN-SUMMARY.txt: {error}"); }
+        if let Err(error) = result() {
+            eprintln!("Could not save RUN-SUMMARY.txt: {error}");
+        }
     }
 }
-pub(super) fn progress_line(c: &Config, elapsed: f64, total: u64, session: u64, games: u64, pending: usize, draining: bool) -> String {
+pub(super) fn progress_line(
+    c: &Config,
+    elapsed: f64,
+    total: u64,
+    session: u64,
+    games: u64,
+    pending: usize,
+    draining: bool,
+) -> String {
     let rate = 3600.0 * session as f64 / elapsed.max(0.001);
-    let time_eta = c.minutes.map(|m| (m*60.0-elapsed).max(0.0));
+    let time_eta = c.minutes.map(|m| (m * 60.0 - elapsed).max(0.0));
     let position_eta = c.max_positions.and_then(|cap| {
-        if total >= cap { Some(0.0) } else if rate > 0.0 { Some((cap-total) as f64*3600.0/rate) } else { None }
+        if total >= cap {
+            Some(0.0)
+        } else if rate > 0.0 {
+            Some((cap - total) as f64 * 3600.0 / rate)
+        } else {
+            None
+        }
     });
-    let eta = match (time_eta,position_eta) { (Some(a),Some(b))=>Some(a.min(b)),(a,b)=>a.or(b) };
-    let eta = eta.map_or_else(|| "unknown (no completed positions or no limit)".into(), |s| format!("{s:.0}s to dispatch limit (drain extra)"));
+    let eta = match (time_eta, position_eta) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    };
+    let eta = eta.map_or_else(
+        || "unknown (no completed positions or no limit)".into(),
+        |s| format!("{s:.0}s to dispatch limit (drain extra)"),
+    );
     format!("DATAGEN_PROGRESS positions={total} games={games} positions/hour={rate:.1} pending={pending} ETA={} {eta}", if draining { "draining;" } else { "" })
 }
 
@@ -650,18 +736,32 @@ struct ActiveRun {
 }
 impl ActiveRun {
     fn new(run: &Path) -> Self {
-        let path = run.parent().unwrap_or(Path::new(".")).join("ACTIVE_RUN.txt");
-        Self { run: run.to_path_buf(), path, lock: None }
+        let path = run
+            .parent()
+            .unwrap_or(Path::new("."))
+            .join("ACTIVE_RUN.txt");
+        Self {
+            run: run.to_path_buf(),
+            path,
+            lock: None,
+        }
     }
     fn publish(&mut self) -> Result<()> {
-        let lock = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false)
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
             .open(self.path.with_extension("lock"))?;
         fs2::FileExt::try_lock_exclusive(&lock)
             .map_err(|_| error("Another active datagen run owns ACTIVE_RUN.txt"))?;
         self.lock = Some(lock);
         let pending = self.path.with_extension("txt.pending");
         let mut file = fs::File::create(&pending)?;
-        std::io::Write::write_all(&mut file, format!("{}\n", std::path::absolute(&self.run)?.display()).as_bytes())?;
+        std::io::Write::write_all(
+            &mut file,
+            format!("{}\n", std::path::absolute(&self.run)?.display()).as_bytes(),
+        )?;
         file.sync_all()?;
         drop(file);
         fs::rename(pending, &self.path)?;
@@ -672,7 +772,9 @@ impl Drop for ActiveRun {
     fn drop(&mut self) {
         if self.lock.is_some() {
             if let Err(error) = fs::remove_file(&self.path) {
-                if error.kind() != std::io::ErrorKind::NotFound { eprintln!("Could not remove ACTIVE_RUN.txt: {error}"); }
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    eprintln!("Could not remove ACTIVE_RUN.txt: {error}");
+                }
             }
         }
     }
@@ -682,17 +784,31 @@ mod active_tests {
     use super::*;
     #[test]
     fn active_run_is_published_exclusively_and_cleaned_at_exit() {
-        let root = std::env::temp_dir().join(format!("coach-active-{}-{}", std::process::id(),
-            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
-        let run = root.join("run");fs::create_dir_all(&run).unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "coach-active-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let run = root.join("run");
+        fs::create_dir_all(&run).unwrap();
         let path = root.join("ACTIVE_RUN.txt");
         fs::write(&path, "stale prior crash").unwrap();
         {
-            let mut active = ActiveRun::new(&run); active.publish().unwrap();
-            assert_eq!(fs::read_to_string(&path).unwrap().trim(), std::path::absolute(&run).unwrap().to_string_lossy());
-            let mut other = ActiveRun::new(&run);assert!(other.publish().is_err());
-            drop(other);assert!(path.is_file());
+            let mut active = ActiveRun::new(&run);
+            active.publish().unwrap();
+            assert_eq!(
+                fs::read_to_string(&path).unwrap().trim(),
+                std::path::absolute(&run).unwrap().to_string_lossy()
+            );
+            let mut other = ActiveRun::new(&run);
+            assert!(other.publish().is_err());
+            drop(other);
+            assert!(path.is_file());
         }
-        assert!(!path.exists());fs::remove_dir_all(root).unwrap();
+        assert!(!path.exists());
+        fs::remove_dir_all(root).unwrap();
     }
 }
