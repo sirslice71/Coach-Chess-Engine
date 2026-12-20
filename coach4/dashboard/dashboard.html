@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="coach-control" content="">
-<title>Coach live dashboard</title>
+<title>Coach 4.0 live dashboard</title>
 <style>
   :root {
     color-scheme: dark;
@@ -100,7 +100,7 @@
 </head>
 <body>
 <header>
-  <h1>Coach live dashboard</h1>
+  <h1>Coach 4.0 live dashboard</h1>
   <span class="meta" id="updated">Waiting for data.js ...</span>
   <span class="meta" id="gitline"></span>
 </header>
@@ -111,11 +111,11 @@
 
   <div class="grid top">
     <section>
-      <h2>Best net</h2>
+      <h2>Coach 4.0 best net</h2>
       <div id="best"></div>
     </section>
     <section>
-      <h2>Suggested Elo (CCRL Blitz)</h2>
+      <h2>Coach 4.0 suggested Elo (CCRL Blitz)</h2>
       <div id="elo"></div>
     </section>
     <section>
@@ -335,7 +335,7 @@ function ratingSeries(D) {
     let cur = c.rating, varSum = (c.err || 0) ** 2;
     for (const g of seg) {
       cur += g.e.v; varSum += (g.e.err || 0) ** 2;
-      points.push({ date: g.d, rating: cur, err: Math.sqrt(varSum), measured: false, label: "Kept: " + (g.r.what || ""), extra: (g.e.v >= 0 ? "+" : "") + g.e.v + " Elo vs " + (g.r.baseline || "its baseline") });
+      points.push({ date: g.d, rating: cur, err: Math.sqrt(varSum), measured: false, label: "Kept: " + (g.r.what || ""), extra: (g.e.v >= 0 ? "+" : "") + g.e.v + " Elo vs " + (oldRelease(g.r.baseline) || "its baseline") });
     }
     if (!next) counted = seg;
   });
@@ -419,7 +419,7 @@ function renderNow(D) {
   const sp = selfplayData(D);
   if (sp && sp.running) kids.push(h("div", null, [stateBadge("running"), " Self-play" + (sp.run ? ", " + fmtNum(sp.run.positions) + " positions" : "")]));
   const procs = arr(D.processes);
-  kids.push(h("div", { cls: "muted", style: "margin-top:8px" }, procs.length ? "Programs: " + procs.map(p => p.name + " \u00D7" + p.count).join(", ") : "No fastchess, Coach, trainer or tuner programs running."));
+  kids.push(h("div", { cls: "muted", style: "margin-top:8px" }, procs.length ? "Programs: " + procs.map(p => programName(p.name) + " \u00D7" + p.count).join(", ") : "No fastchess, Coach, trainer or tuner programs running."));
   fill("now", kids);
 }
 
@@ -463,13 +463,35 @@ function llrBar(live) {
     h("div", { cls: "muted" }, "SPRT: LLR " + live.llr.toFixed(2) + " of " + hi + " to pass (" + lo + " fails)")
   ]);
 }
+// Coach 4.0 is the engine built here (Sir, Dec 20). Its build still gives the
+// old version number in its own UCI name, so show it as Coach 4.0; the old
+// 3.0.0 and 3.1.0 releases keep their numbers, marked as old releases.
+function engineNames(text) {
+  if (!text) return text;
+  return String(text)
+    .replace(/\bcoach3-v?(3\.[01]\.0)\b/gi, "Coach $1 (old release)")
+    .replace(/\bCoach ?3 3\.0\.0 \(Coach2 port\)/g, "Coach 4.0")
+    .replace(/\bCoach 3\.0\.0\b(?! \(old release\))/g, "Coach 4.0")
+    .replace(/\bcoach4-nnue\b/gi, "Coach 4.0")
+    .replace(/\bcoach4\b(?!-)/gi, "Coach 4.0")
+    .replace(/\bcoach4-((?!nnue\b|trainer|spsa|datagen)[\w.-]+)/gi, "Coach 4.0 ($1)");
+}
+function programName(n) {
+  if (/^coach3-v?3\.?[01]/i.test(n)) return n + " (old release)";
+  if (/^coach2-uci$|^coach4-(nnue|clocklead|tune-check)/i.test(n)) return n + " (Coach 4.0)";
+  return n;
+}
+// History rows about the old releases name them as such.
+function oldRelease(text) {
+  return text ? String(text).replace(/^Coach (3\.[01]\.0)$/, "Coach $1 (old release)") : text;
+}
 function matchCard(m) {
   const L = m.live || {};
   const total = m.totalGames || 0;
   const pct = total && L.games ? Math.min(100, L.games / total * 100) : 0;
   return h("div", { cls: "match" }, [
     h("div", { style: "display:flex;justify-content:space-between;gap:8px;align-items:baseline" }, [h("h3", null, m.kind), stateBadge(m.state)]),
-    h("div", { cls: "sub", style: "word-break:break-word" }, L.players || m.id),
+    h("div", { cls: "sub", style: "word-break:break-word" }, engineNames(L.players) || m.id),
     h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })),
     h("div", { cls: "stats" }, [
       h("span", null, [h("b", null, String(L.games || 0)), total ? " of " + total + " games" : " games"]),
@@ -665,7 +687,7 @@ function renderCharts(D) {
     } else {
       f.svg.appendChild(s("circle", { cx: x, cy: y, r: 5, fill: t.st === "kept" ? col : "var(--surface-1)", stroke: col, "stroke-width": 2 }));
     }
-    hoverDot(f.svg, x, y, 5, [(t.e.v > 0 ? "+" : "") + t.e.v + (t.e.err ? " \u00B1" + t.e.err : "") + " Elo \u00B7 " + STATUS[t.st].label, t.r.what || "", "vs " + (t.r.baseline || "?") + (t.r.tc ? " at " + t.r.tc : ""), fmtDate(t.d) + (t.r.games ? ", " + t.r.games + " games" : "")]);
+    hoverDot(f.svg, x, y, 5, [(t.e.v > 0 ? "+" : "") + t.e.v + (t.e.err ? " \u00B1" + t.e.err : "") + " Elo \u00B7 " + STATUS[t.st].label, t.r.what || "", "vs " + (oldRelease(t.r.baseline) || "?") + (t.r.tc ? " at " + t.r.tc : ""), fmtDate(t.d) + (t.r.games ? ", " + t.r.games + " games" : "")]);
   }
 }
 
@@ -676,7 +698,7 @@ function renderHistory(D) {
   const tb = fill("hist", h("tr", null, ["Date", "Kind", "What", "Against", "TC", "Games", "Score", "Elo", "Status", "Note"].map(t => h("th", null, t))));
   for (const r of rows) {
     tb.appendChild(h("tr", null, [
-      h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(r.date))), h("td", null, r.kind), h("td", null, r.what), h("td", null, r.baseline),
+      h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(r.date))), h("td", null, r.kind), h("td", null, r.what), h("td", null, oldRelease(r.baseline)),
       h("td", null, r.tc), h("td", null, r.games), h("td", null, r.score), h("td", { style: "white-space:nowrap" }, r.elo),
       h("td", null, badge(statusOf(r), (decisionFor(r) ? decisionFor(r).status + (decisionFor(r).pending ? " (" + decisionFor(r).pending + ")" : "") : r.status) || "")), h("td", { cls: "muted" }, [r.verdict, r.note ? " \u00B7 " + r.note : ""].filter(Boolean).join(""))
     ]));

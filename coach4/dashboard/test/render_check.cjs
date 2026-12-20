@@ -37,7 +37,13 @@ setTimeout(() => {
   console.log("ERRORS: " + JSON.stringify(errors));
   const must = [out.chart1Svg, out.chart2Svg, out.historyRows > 0, !/^\(missing\)/.test(out.best),
     !/Stopped/.test(out.live),  // only running matches sit under "Matches running"
-    !process.env.EXPECT_ELO || out.elo.startsWith(process.env.EXPECT_ELO)];
+    !process.env.EXPECT_ELO || out.elo.startsWith(process.env.EXPECT_ELO),
+    // The engine built here is Coach 4.0 (Sir, Dec 20); 3.0.0 shows only as an old release.
+    /Coach 4\.0 live dashboard/.test(d.querySelector("h1").textContent),
+    !["live", "now", "best", "elo"].some(id => /Coach 3\.0\.0/.test(text(id))),
+    !/Coach 3\.0\.0(?! \(old release\))/.test(text("hist"))];
+  out.coach300 = (d.body.innerHTML.match(/Coach 3\.0\.0[^<]{0,16}/g) || []).join(" | ");
+  console.log("coach300: " + out.coach300);
   if (errors.length || must.includes(false)) { console.log("FAIL"); process.exit(1); }
   console.log("PASS");
   window.close();
