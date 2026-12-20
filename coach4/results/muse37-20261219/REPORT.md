@@ -20,7 +20,25 @@ No merge/tag/release, no coach4/* pushes, no engine search/eval changes.
 Tests add busy-PGN refusal with absent target folder; owned-run late failure
 summary; refused short-file resume without partial truncation; refused nonempty
 new run without lock creation; local dedupe before label calls; invalid net path.
-CI verification pending. No local generation, build, match or GPU training run.
+Verified code: b6e218f22b91c4fa210bf542669c24c80793b0f2.
+CI 50593603701: SUCCESS on Windows and Linux.
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50593603701
+
+Per platform: 217 full default tests and 254 full datagen tests, zero failed or
+ignored; strict all-target Clippy, formatting and locked dependencies passed.
+Launcher helper tests passed under PowerShell 7 on both platforms AND native
+Windows PowerShell 5.1. Completed real SF19 self-play/lifecycle/PGN/validator
+checks, busy shared-PGN rejection with absent requested output, zero-game
+selection guard, actual signal draining (Linux SIGINT/SIGTERM/SIGHUP, Windows
+Ctrl+Break), owned-run INCOMPLETE summary and unchanged completed-resume checks.
+
+Artifacts:
+- Windows: https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50593603701/artifacts/17352674351
+- Linux: https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50593603701/artifacts/17353335016
+
+S2 and S5 remain present in this verified head, originally introduced at
+7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c.
+The final evidence commit changes documentation only; this code is exactly what CI tested. No local generation, build, match or GPU training run.
 
 ## Muse 37 Reliability Follow-Up
 

@@ -1,29 +1,39 @@
-# Datagen Handoff: Run Gate And Dashboard Controls
+# Coach 4 Datagen: Muse 37/38 Follow-Up Complete
 
-Only codex/coach4-datagen. Verified code 421c87ccd3482a9a8aeefc48cb28f50a87ea3721.
-CI 50578910603 green Windows/Linux: 217 default / 249 datagen tests each,
-zero failed/ignored; strict Clippy/format, lifecycle/SF19/PGN/validator all pass.
-https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50578910603
+Only branch codex/coach4-datagen. Verified code b6e218f22b91c4fa210bf542669c24c80793b0f2.
+CI 50593603701 green Windows/Linux: 217 default / 254 datagen tests each,
+zero failures/ignored; strict Clippy, format and locked dependencies passed.
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50593603701
+Native Windows PowerShell 5.1 AND PowerShell 7 helper regressions passed.
+Report: coach4/results/muse37-20261219/REPORT.md (Muse 37 and 38 consolidated).
 
-Read coach4/results/datagen-run-gate-20261219/REPORT.md for details and full
-cmd.exe commands. Current implementation: identical console/RUN-SUMMARY.txt
-block; handled failure summaries use committed counts and INCOMPLETE; preflight
-refusals never modify completed data. Abrupt kill/disk failure cannot guarantee
-cleanup/summary. CHECK_DATAGEN_RUN.cmd positional folder or -Latest streams
-checks of markers, checkpoint/stats rows, line format/weights, hashes and shared
-PGN inclusion. Exit 0 PASS, nonzero first FAIL; no repair or writes.
-Progress every 60 seconds even without a finished game; ETA to dispatch limit,
-not end of drain. STOP in active folder drains, marks COMPLETE, removes STOP,
-prints Stop reason: stop-file. ACTIVE_RUN.txt beside run folders exists from
-DATAGEN_READY to handled exit; OS lock prevents competing pointer owners.
-Stale pointer after abrupt kill is replaced by next locked run.
+N-S6: shared-PGN lock before Dataset::open; busy/invalid archive creates no run.
+L1: check all four committed file lengths before truncating any tail.
+L2: check new-folder emptiness before lock creation; recheck after acquiring lock.
+N-S7: latest selection skips zero-game/malformed checkpoints and prints path/counts.
+L3: refused COMPLETE resume says unchanged only when metadata/checkpoint/stats
+fingerprints and markers agree; actual INCOMPLETE/changed-COMPLETE errors differ.
+L4: --no-weight policy refusal names the supplied flag.
+N1: ctrlc termination feature enabled; real SIGTERM/SIGHUP drains tested on Linux.
+Windows console-close OS deadline can preempt long drains: use STOP/Ctrl+C and
+wait for COMPLETE. Manual console-window closing was NOT exercised in CI.
+N4: worker-local game seen set filters duplicate training labels before Stockfish.
+N6: net errors include selected/snapshot paths; COMPLETE/INCOMPLETE text already
+at 421c87c and exactly 16 spacing at 7af1c2d.
+S2 and S5 confirmed present, originally 7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c:
+sibling-first BEST_NET/startup net SHA; every trainer input requires COMPLETE.
 
-Muse36 fixes remain: sibling-first BEST_NET, startup hashes, weighting ON at
-200 cp with -NoWeight, saved resume policy, unambiguous SF19 cache selection,
-trainer requires COMPLETE/no INCOMPLETE for every input, CMD resume/book helpers.
-Data G:\nnue-data; worktree G:\coach4-datagen; BEST_NET from G:\coach4.
-Sir's first real generation is running the older build: DO NOT disturb it.
-Update/relaunch only after that run exits; no hot upgrades.
-No engine search/eval changes, no merge/tag/release or coach4/* branch pushes.
-This task is complete; wait for Sir's next task. Preserve the account low-usage
-pause rule (below 5% remaining means prepare handoff, no new work).
+Previous functionality retained: saved RUN-SUMMARY.txt identical console block;
+read-only CHECK_DATAGEN_RUN.cmd; STOP drain/removal; ACTIVE_RUN.txt with OS lock;
+60-second progress/ETA; SF19 name/hash verification; default weighting 200 cp;
+resume snapshot/policy/hash validation; persistent Zobrist dedupe; annotated PGN.
+Limits stop new dispatch and drain; cap/time may overshoot. Abrupt kill or disk
+failure can prevent cleanup/summary; checkpoint and journal support resume.
+Shared PGN append is journal-recoverable, not physically crash-atomic.
+
+Sir: worktree G:\coach4-datagen, data G:\nnue-data, BEST_NET at
+G:\coach4\coach4\pack\BEST_NET.txt. Full cmd.exe commands in README/report.
+Wait for ongoing old binary generation to exit before updating/relaunching.
+No local generation/build/match/GPU training was run; no search/eval code changes.
+No merge/tag/release, and no pushes to ANY coach4/* branch. Task complete; wait
+for Sir. Respect usage pause/handoff rule below 5% five-hour remaining.

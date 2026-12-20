@@ -1,0 +1,49 @@
+{
+  "branch": "codex/coach4-datagen",
+  "base": "1a22458c0489ae0e42427f391f679e7c78e5b70c",
+  "verifiedCode": "b6e218f22b91c4fa210bf542669c24c80793b0f2",
+  "runId": 50593603701,
+  "conclusion": "success",
+  "platforms": [
+    "ubuntu-latest",
+    "windows-latest"
+  ],
+  "perPlatform": {
+    "defaultTests": 217,
+    "datagenTests": 254,
+    "failed": 0,
+    "ignored": 0,
+    "clippy": "strict all-target",
+    "format": "passed"
+  },
+  "helperRuntimes": [
+    "PowerShell 7 Linux/Windows",
+    "Windows PowerShell 5.1"
+  ],
+  "signalsTested": {
+    "linux": [
+      "SIGINT",
+      "SIGTERM",
+      "SIGHUP"
+    ],
+    "windows": [
+      "Ctrl+Break"
+    ]
+  },
+  "notTested": [
+    "manual Windows console close",
+    "real-net PC benchmark",
+    "CUDA training"
+  ],
+  "existingFixCommit": "7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c",
+  "artifacts": [
+    {
+      "id": 17353335016,
+      "name": "coach4-datagen-smoke-ubuntu-latest"
+    },
+    {
+      "id": 17352674351,
+      "name": "coach4-datagen-smoke-windows-latest"
+    }
+  ]
+}
