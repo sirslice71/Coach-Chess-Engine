@@ -184,7 +184,9 @@ function Get-SeedFor([string]$name) {
     return [int](([BitConverter]::ToUInt32($bytes, 0) % 2000000000) + 1)
 }
 Write-Host ""
-Write-Host ("Gauntlet: {0} opponents, {1} pairs ({2} games) per opponent per version, {3} games per version at {4}." -f $opps.Count, $pairs, 2 * $pairs, 2 * $pairs * $opps.Count, $TC) -ForegroundColor Cyan
+$gamesEach = 2 * $pairs
+$gamesVersion = 2 * $pairs * $opps.Count
+Write-Host ("Gauntlet: {0} opponents, {1} pairs ({2} games) per opponent per version, {3} games per version at {4}." -f $opps.Count, $pairs, $gamesEach, $gamesVersion, $TC) -ForegroundColor Cyan
 $runs = @()
 foreach ($o in $opps) {
     $seed = Get-SeedFor $o.Name
@@ -206,7 +208,10 @@ foreach ($o in $opps) {
             Tag = $tag; Concurrency = $Concurrency; Pairs = $pairs; Srand = $seed
             FastChess = $FastChess; Book = $Book; OutRoot = $root; Unattended = $true; ClockCheck = $true; BaselineNotCoach = $true
         }
+        # As in run_calibration.ps1: a stop inside run_pack is checked from the summary below.
+        $ErrorActionPreference = "Continue"
         & (Join-Path $here "run_pack.ps1") @packArgs
+        $ErrorActionPreference = "Stop"
         $sumNow = Join-Path $folder "SUMMARY.txt"
         if (-not (Test-Path $sumNow) -or ((Get-Content $sumNow | Select-Object -Index 3) -match '^Not finished')) {
             throw "$($v.Name) vs $($o.Name) did not finish. Run the same line again to resume."
@@ -294,7 +299,7 @@ foreach ($o in $opps) {
     $err = 1.96 * $slope * [math]::Sqrt($sOn.VarMean + $sOff.VarMean)
     $diffs += $d
     $lines += [string]::Format($inv, "  {0,-16} on {1:0.0}% ({2:+0;-0} Elo)  off {3:0.0}% ({4:+0;-0} Elo)  on - off {5:+0.0;-0.0} +/- {6:0.0} Elo",
-        $o.Name, 100 * $sOn.Score, (Get-Elo $sOn.Score), 100 * $sOff.Score, (Get-Elo $sOff.Score), $d, $err)
+        $o.Name, (100 * $sOn.Score), (Get-Elo $sOn.Score), (100 * $sOff.Score), (Get-Elo $sOff.Score), $d, $err)
     $tOn = Get-CoachTime (Join-Path $on.Folder "games.pgn") "clocklead-on"
     $tOff = Get-CoachTime (Join-Path $off.Folder "games.pgn") "clocklead-off"
     if ($tOn) { $timeOn += $tOn.SecondsPerGame }
@@ -307,7 +312,7 @@ $slopeAll = 400.0 / ([math]::Log(10) * [math]::Max(0.01, $midAll * (1.0 - $midAl
 $errAll = 1.96 * $slopeAll * [math]::Sqrt($sOnAll.VarMean + $sOffAll.VarMean)
 $lines += ""
 $lines += [string]::Format($inv, "Combined: on {0:0.0}%, off {1:0.0}% over the same opponents; on - off {2:+0.0;-0.0} +/- {3:0.0} Elo (95%).",
-    100 * $sOnAll.Score, 100 * $sOffAll.Score, $dAll, $errAll)
+    (100 * $sOnAll.Score), (100 * $sOffAll.Score), $dAll, $errAll)
 $verdict = if ($dAll - $errAll -gt 0) { "ON IS BETTER: the whole 95% range is above zero." }
     elseif ($dAll + $errAll -lt 0) { "ON IS WORSE: the whole 95% range is below zero." }
     else { "NOT SETTLED: the 95% range includes zero." }
@@ -344,14 +349,15 @@ if ($ProbeGames -gt 0) {
         Set-Content -Path (Join-Path $probeDir "DONE.txt") -Value (Get-Date -Format "yyyy-MM-dd HH:mm")
     }
     $moves = 0; $extended = 0; $extensions = 0
-    foreach ($m in (Select-String -Path $probeLog -Pattern 'info string clocklead extensions (\d+)')) {
+    $probeHits = if (Test-Path $probeLog) { @(Select-String -Path $probeLog -Pattern 'info string clocklead extensions (\d+)') } else { @() }
+    foreach ($m in $probeHits) {
         $moves++
         $n = [int]$m.Matches[0].Groups[1].Value
         if ($n -gt 0) { $extended++; $extensions += $n }
     }
     if ($moves) {
         $lines += [string]::Format($inv, "Probe ({0} games vs {1}): clock-lead extended on {2} of {3} timed moves ({4:0.0}%), {5} extensions in all.",
-            $ProbeGames, $strong.Name, $extended, $moves, 100.0 * $extended / $moves, $extensions)
+            $ProbeGames, $strong.Name, $extended, $moves, (100.0 * $extended / $moves), $extensions)
     } else {
         $lines += "Probe: no 'info string clocklead' lines in $probeLog, so the extensions could not be counted."
     }
@@ -368,7 +374,7 @@ try {
     & (Join-Path $here "elo_history.ps1") -HistoryDir (Join-Path $mainPack "history") -AddRow -Id "gauntlet_clocklead_$($netTag)_$tcTag" -Kind "option: clock-lead (gauntlet)" `
         -What "ClockLeadExtension on" -Baseline "ClockLeadExtension off, vs $(($opps | ForEach-Object { $_.Name }) -join ', ')" -TC $TC `
         -Games "$(2 * $pairs * $opps.Count) per version" `
-        -Score ([string]::Format($inv, "on {0:0.0}%, off {1:0.0}%", 100 * $sOnAll.Score, 100 * $sOffAll.Score)) `
+        -Score ([string]::Format($inv, "on {0:0.0}%, off {1:0.0}%", (100 * $sOnAll.Score), (100 * $sOffAll.Score))) `
         -EloText ([string]::Format($inv, "{0:+0.0;-0.0} +/- {1:0.0}", $dAll, $errAll)) -Verdict $verdict `
         -Status $(if ($dAll - $errAll -gt 0) { "passed (not yet kept)" } elseif ($dAll + $errAll -lt 0) { "dropped" } else { "undecided" }) `
         -Note "net $(Split-Path -Leaf $Net); results in pack\matches\gauntlet" -Quiet
