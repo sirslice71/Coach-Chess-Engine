@@ -262,6 +262,14 @@ def main():
     assert not target.exists(), "Invalid PGN preflight must not create a dataset"
     assert not (OUT/"ACTIVE_RUN.txt").exists()
     run([sys.executable,"coach4/datagen/test_check_run.py"],timeout=180)
+    # Public fixture only: never send Sir's full binpack to CI.
+    audit_out=OUT/"leela-scale-smoke"
+    run([str(exe),"--leela-scale-audit",str(OUT/"january-prefix.bin"),"--positions","2",
+         "--stockfish",str(teacher),"--audit-workers","1","--audit-out",str(audit_out),"--fixture"],timeout=240)
+    audit=json.loads((audit_out/"audit.json").read_text())
+    assert audit["positions"]==2 and audit["teacher_nodes"]==50000
+    assert (audit_out/"COMPLETE").is_file()
+    run([sys.executable,"coach4/datagen/test_scale_audit.py"],timeout=60)
     summary={"base":os.environ["BASE_COMMIT"],"games":2,"legalGamesReplayed":2,"positions":len(unique),
        "weightedRows":len(actual_lines),"secondsIncludingBookAndNetLoad":seconds,
        "positionsPerHourEndToEnd":3600*len(unique)/seconds,"generatorStats":stats,

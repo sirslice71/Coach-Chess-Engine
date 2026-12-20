@@ -78,6 +78,10 @@ jobs:
         if: always()
         shell: bash
         run: python coach4/datagen/audit_scale.py --fixture datagen-artifacts
+      - name: Standalone sampler tests
+        if: always()
+        shell: bash
+        run: cargo test --locked --manifest-path coach4/datagen/scale-audit/Cargo.toml
       - name: Two games and independent legal/format replay
         if: always()
         shell: bash
@@ -89,7 +93,7 @@ jobs:
         shell: pwsh
         run: |
           $tokens=$null;$errors=$null
-          foreach($path in @('coach4/pack/run_datagen.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
+          foreach($path in @('coach4/pack/run_datagen.ps1','coach4/pack/run_leela_scale_audit.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors) | Out-Null
             if($errors.Count){throw ($errors|Out-String)}
           }
@@ -100,6 +104,27 @@ jobs:
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_helpers.ps1
           if($LASTEXITCODE -ne 0){throw 'Windows PowerShell launcher helper tests failed'}
+      - name: Package local audit tools with corresponding source and licenses
+        if: success() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force datagen-audit-tools | Out-Null
+          Copy-Item -LiteralPath coach4/datagen/scale-audit/target/release/coach-datagen-scale-audit.exe -Destination datagen-audit-tools
+          Copy-Item -LiteralPath coach3/target/release/coach4-datagen.exe -Destination datagen-audit-tools
+          Copy-Item -LiteralPath coach4/datagen/leela_scale_audit.py -Destination datagen-audit-tools
+          New-Item -ItemType Directory -Force datagen-audit-tools/scale-audit/src | Out-Null
+          foreach($name in @('Cargo.toml','Cargo.lock','LICENSE','README.md')){
+            Copy-Item -LiteralPath (Join-Path coach4/datagen/scale-audit $name) -Destination datagen-audit-tools/scale-audit
+          }
+          Copy-Item -LiteralPath coach4/datagen/scale-audit/src/main.rs -Destination datagen-audit-tools/scale-audit/src
+          Copy-Item -LiteralPath coach3/THIRD_PARTY_NOTICES.md -Destination datagen-audit-tools/ENGINE-THIRD-PARTY-NOTICES.md
+          Copy-Item -LiteralPath LICENSE -Destination datagen-audit-tools/LICENSE-MIT.txt
+      - uses: actions/upload-artifact@v4
+        if: success() && runner.os == 'Windows'
+        with:
+          name: coach4-local-audit-tools
+          path: datagen-audit-tools
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,5 +139,6 @@ jobs:
             datagen-artifacts/*/RUN-SUMMARY.txt
             datagen-artifacts/*/stats.json
             datagen-artifacts/*/metadata.json
+            datagen-artifacts/leela-scale-smoke/audit.json
           retention-days: 14
           if-no-files-found: warn

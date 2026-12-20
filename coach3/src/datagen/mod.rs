@@ -91,10 +91,7 @@ fn resolved_net(best_file: &Path) -> Result<PathBuf> {
 
 impl Config {
     pub fn parse() -> Result<Self> {
-        let args = match std::env::var("COACH_DATAGEN_ARGS") {
-            Ok(json) => serde_json::from_str(&json)?,
-            Err(_) => std::env::args().skip(1).collect(),
-        };
+        let args = command_args()?;
         Self::from_args(args)
     }
     fn from_args(args: Vec<String>) -> Result<Self> {
@@ -515,6 +512,23 @@ pub fn bullet_line(fen: &str, score_white: i32, result_white: u8) -> Result<Stri
 
 pub fn run(c: Config) -> Result<()> {
     runtime::run(c)
+}
+
+
+
+fn command_args() -> Result<Vec<String>> {
+    match std::env::var("COACH_DATAGEN_ARGS") {
+        Ok(json) => Ok(serde_json::from_str(&json)?),
+        Err(_) => Ok(std::env::args().skip(1).collect()),
+    }
+}
+pub fn run_cli() -> Result<()> {
+    let args = command_args()?;
+    if args.iter().any(|a|a=="--leela-scale-audit") {
+        let status=Command::new("python").arg("coach4/datagen/leela_scale_audit.py").args(args).status()?;
+        if !status.success() { return Err(error("Leela scale audit failed; no training data was changed")); }
+        Ok(())
+    } else { runtime::run(Config::from_args(args)?) }
 }
 
 #[cfg(test)]

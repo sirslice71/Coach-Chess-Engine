@@ -738,30 +738,44 @@ fn annotation_cache_reuses_real_repeated_positions_and_is_per_game() {
     let mut queries = 0;
     let label = runtime::cached_annotation(key, &mut cache, || {
         queries += 1;
-        Ok(uci::Label { cp_stm:Some(25),wdl_stm:Some([400,300,300]),mate_stm:None,nodes:50000 })
-    }).unwrap();
-    for mv in ["g1f3","g8f6","f3g1","f6g8"] { position.apply_uci(mv).unwrap(); }
+        Ok(uci::Label {
+            cp_stm: Some(25),
+            wdl_stm: Some([400, 300, 300]),
+            mate_stm: None,
+            nodes: 50000,
+        })
+    })
+    .unwrap();
+    for mv in ["g1f3", "g8f6", "f3g1", "f6g8"] {
+        position.apply_uci(mv).unwrap();
+    }
     assert_eq!(position.hash(), key);
     let repeated = runtime::cached_annotation(position.hash(), &mut cache, || {
         panic!("Repeated annotation must not query Stockfish");
-    }).unwrap();
-    assert_eq!(queries,1);
-    assert_eq!(label.cp_stm,repeated.cp_stm);assert_eq!(label.wdl_stm,repeated.wdl_stm);
+    })
+    .unwrap();
+    assert_eq!(queries, 1);
+    assert_eq!(label.cp_stm, repeated.cp_stm);
+    assert_eq!(label.wdl_stm, repeated.wdl_stm);
     position.apply_uci("g1f3").unwrap();
-    assert_ne!(position.hash(),key);
-    runtime::cached_annotation(position.hash(),&mut cache,|| {
-        queries+=1;Ok(label.clone())
-    }).unwrap();
-    assert_eq!(queries,2);
+    assert_ne!(position.hash(), key);
+    runtime::cached_annotation(position.hash(), &mut cache, || {
+        queries += 1;
+        Ok(label.clone())
+    })
+    .unwrap();
+    assert_eq!(queries, 2);
     let mut next_game = std::collections::HashMap::new();
-    runtime::cached_annotation(key,&mut next_game,|| {
-        queries+=1;Ok(label.clone())
-    }).unwrap();
-    assert_eq!(queries,3);
+    runtime::cached_annotation(key, &mut next_game, || {
+        queries += 1;
+        Ok(label.clone())
+    })
+    .unwrap();
+    assert_eq!(queries, 3);
 }
 #[test]
 fn failed_annotation_queries_are_not_cached() {
-    let mut cache=std::collections::HashMap::new();
-    assert!(runtime::cached_annotation(1,&mut cache,||Err(error("failed teacher"))).is_err());
+    let mut cache = std::collections::HashMap::new();
+    assert!(runtime::cached_annotation(1, &mut cache, || Err(error("failed teacher"))).is_err());
     assert!(cache.is_empty());
 }

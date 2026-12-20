@@ -9,13 +9,14 @@ fn main() {
 --minutes MINUTES --max-positions TOTAL_UNIQUE --bench 5 --pgn FILE
 --max-plies 512 --win-cp 1500 --win-plies 8 --draw-cp 10 --draw-plies 24
 --adjudicate-after 80 --weight-disagreement --no-weight --disagreement-wdl 10
+Audit: --leela-scale-audit FILE --positions 2000 --audit-workers 4 --audit-out DIR
 Limits and Ctrl+C stop new games, then drain and mark COMPLETE.
 Minutes/bench exclude startup. In-flight games can overshoot the position cap.
 See coach4/datagen/README.md."
         );
         return;
     }
-    if let Err(error) = coach_engine::datagen::Config::parse().and_then(coach_engine::datagen::run)
+    if let Err(error) = coach_engine::datagen::run_cli()
     {
         eprintln!("datagen: {error}");
         std::process::exit(1);
