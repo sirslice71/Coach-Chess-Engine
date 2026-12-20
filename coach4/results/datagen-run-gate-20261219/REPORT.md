@@ -12,7 +12,19 @@ abrupt process kill or failed disk write can execute cleanup.
 Tests include summary format, ETA math, zero-position ETA, timed/Ctrl+C saved
 summaries, owned-run startup failure, actual generated dataset/PGN validation,
 and corrupted marker/count/net/teacher/line/PGN refusal plus CLI exit codes.
-CI verification pending.
+Verified code: 421c87ccd3482a9a8aeefc48cb28f50a87ea3721.
+CI 50578910603: SUCCESS on Windows and Linux.
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50578910603
+
+Each platform: 217 full default tests / 249 full datagen tests, zero failed or
+ignored; strict all-target Clippy, formatting, lock and launcher checks passed.
+Actual SF19 self-play, saved summary/console equality, COMPLETE/INCOMPLETE summaries,
+STOP-file drain/removal, ACTIVE_RUN publication/cleanup, resume and legal PGN replay
+passed. Read-only validator passed on actual generated datasets; eight synthetic
+positive/corruption cases checked CLI exit codes and no writes. ETA unit tests
+cover both limits, zero throughput and draining. No real-net PC benchmark or
+CUDA training was run; Sir's ongoing generation was not accessed.
+The final evidence commit changes documentation only.
 Sir's running generation was NOT touched; no local searches/builds were started.
 
 ## Saved Summary And Run Gate

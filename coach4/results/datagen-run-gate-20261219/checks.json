@@ -1,0 +1,14 @@
+{
+  "verifiedCode": "421c87ccd3482a9a8aeefc48cb28f50a87ea3721",
+  "runId": 50578910603,
+  "conclusion": "success",
+  "platforms": [
+    "ubuntu-latest",
+    "windows-latest"
+  ],
+  "defaultTestsPerPlatform": 217,
+  "datagenTestsPerPlatform": 249,
+  "failed": 0,
+  "ignored": 0,
+  "scope": "datagen/trainer tooling only; no search/eval changes"
+}
