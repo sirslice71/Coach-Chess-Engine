@@ -74,6 +74,12 @@ jobs:
           cargo test --release --locked --features coach4-datagen
           cargo clippy --all-targets --locked --features coach4-datagen -- -D warnings
           cargo build --release --locked --features coach4-datagen --bin coach4-datagen --bin coach2-uci
+      - name: Trainer CPU compile and bounded mixer tests (no training)
+        if: always()
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path coach4/trainer/Cargo.toml
+          cargo clippy --all-targets --locked --manifest-path coach4/trainer/Cargo.toml -- -D warnings
       - name: Authorized Leela 64-row scale audit
         if: always()
         shell: bash
@@ -93,7 +99,7 @@ jobs:
         shell: pwsh
         run: |
           $tokens=$null;$errors=$null
-          foreach($path in @('coach4/pack/run_datagen.ps1','coach4/pack/relabel_latest.ps1','coach4/pack/run_leela_scale_audit.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
+          foreach($path in @('coach4/pack/run_mix_test.ps1','coach4/pack/run_datagen.ps1','coach4/pack/relabel_latest.ps1','coach4/pack/run_leela_scale_audit.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors) | Out-Null
             if($errors.Count){throw ($errors|Out-String)}
           }

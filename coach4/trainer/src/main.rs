@@ -17,6 +17,7 @@
 //!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
 //!   coach4-trainer count  <binpack> [--limit N]
 mod text_data;
+mod mix_reader;
 
 use bullet::{
     game::inputs::Chess768,
@@ -174,6 +175,16 @@ fn train(args: &Args) {
         .value("--out")
         .unwrap_or_else(|| "checkpoints".to_string());
 
+    let selfplay = args.value("--selfplay");
+    let selfplay_share: f64 = args.num("--selfplay-share", 0.1);
+    if selfplay.is_some() {
+        assert!(args.rest.iter().any(|x| x=="--sir-approved"), "HOLD TRAINING: --sir-approved is required for a mixed test");
+        assert!(selfplay_share.is_finite() && selfplay_share>0.0 && selfplay_share<1.0, "Invalid selfplay share");
+        assert!(args.value("--resume").is_none(), "Mixed test resume is not supported; do not silently change a saved mix");
+        assert!(!args.rest.iter().any(|x|x=="--text"), "Base data must be Leela binpack when --selfplay is supplied");
+    } else {
+        assert!(args.value("--selfplay-share").is_none(), "--selfplay-share needs --selfplay");
+    }
     let shape = Shape::from_args(args);
     println!(
         "net: (768 -> {})x2 -> 1, QB {}, output clip {}",
@@ -223,7 +234,25 @@ fn train(args: &Args) {
             "data file not found: {file}"
         );
     }
-    if args.rest.iter().any(|a| a == "--text") {
+    if let Some(selfplay) = selfplay {
+        let prepared = text_data::PreparedText::new(&[selfplay.as_str()]);
+        let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
+        let leela = loader::SfBinpackLoader::new_concat_multiple(&files, 256, threads, filter);
+        let own = loader::DirectSequentialDataLoader::new(&paths);
+        let mixed = mix_reader::MixedReader::new(leela, own, selfplay_share);
+        let rows = std::fs::metadata(&prepared.files[0]).unwrap().len()/32;
+        println!("Mixed test: selfplay share {selfplay_share:.6}, {rows} selfplay records; dataset repeats cyclically");
+        std::fs::create_dir_all(&out).expect("create mixed output directory");
+        std::fs::write(format!("{out}/{net_id}-mix.json"),serde_json::to_vec_pretty(&serde_json::json!({
+            "base_binpacks":files,"selfplay":selfplay,"selfplay_share":selfplay_share,
+            "selfplay_records":rows,"hidden":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
+            "superbatches":superbatches,"wdl":wdl_share,"eval_scale":SCALE,
+            "source_commit":option_env!("COACH_DATAGEN_COMMIT").unwrap_or("unrecorded"),
+            "selfplay_presentations_approx":selfplay_share*(superbatches*BATCHES_PER_SUPERBATCH*BATCH_SIZE) as f64,
+            "training":"explicitly approved at invocation"
+        })).unwrap()).expect("write mix manifest");
+        trainer.run(&schedule, &settings, &mixed);
+    } else if args.rest.iter().any(|a| a == "--text") {
         let prepared = text_data::PreparedText::new(&files);
         let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
         let loader = loader::DirectSequentialDataLoader::new(&paths);
