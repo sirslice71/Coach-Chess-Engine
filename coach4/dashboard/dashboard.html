@@ -554,8 +554,27 @@ function renderTune(D) {
       h("span", null, changed.length + " of " + arr(t.settings).length + " settings moved")
     ]),
     t.faults ? h("div", { cls: "muted" }, t.faults) : null,
-    h("div", { cls: "muted" }, "Last write " + ago(parseDate(t.updated)) + ". A finished tune still needs RUN_TUNE_CHECK_10s and 60s before it counts.")
+    h("div", { cls: "muted" }, "Last write " + ago(parseDate(t.updated)) + ".")
   ];
+  // Its checks: Elo history rows and match folders named tune_<net8>_..., the
+  // same 8 characters as the run folder (run-<net8>).
+  const key = "tune_" + String(t.run || "").replace(/^run-/, "") + "_";
+  const checks = arr(D.history && D.history.rows).filter(r => String(r.id || "").indexOf(key) === 0)
+    .sort((a, b) => (parseDate(a.date) || 0) - (parseDate(b.date) || 0));
+  const checking = arr(D.matches).filter(m => String(m.id).indexOf(key) === 0 && m.state === "running");
+  for (const r of checks) {
+    const st = statusOf(r);
+    const word = st === "kept" ? "kept" : st === "dropped" ? (/^parked/i.test(r.status || "") ? "parked" : "dropped") : "undecided";
+    kids.push(h("div", { cls: "sub", style: "margin-top:4px" }, [
+      "Checked " + fmtDate(parseDate(r.date)) + ", " + (r.what || "tune check") + ", at " + (r.tc || "?") + (r.games ? " (" + Number(r.games).toLocaleString("en-US") + " games)" : "") + ": ",
+      h("b", null, r.elo ? r.elo + " Elo" : (r.score || "?")), ", " + word + "."]));
+  }
+  for (const m of checking) kids.push(h("div", { cls: "sub", style: "margin-top:4px" }, "A tune check is running now at " + (m.tc || "?") + ": see Matches running."));
+  if (!checks.length && !checking.length) kids.push(h("div", { cls: "muted" }, t.state === "finished"
+    ? "Not checked yet: a finished tune still needs RUN_TUNE_CHECK_10s and 60s before it counts."
+    : "When it finishes, it still needs RUN_TUNE_CHECK_10s and 60s before it counts."));
+  else if (checks.length && checks.every(r => statusOf(r) === "dropped") && !checking.length)
+    kids.push(h("div", { cls: "muted" }, "This tune's settings were not kept."));
   if (arr(t.settings).length) {
     const tb = h("table", null, [h("tr", null, [h("th", null, "Setting"), h("th", null, "Start"), h("th", null, "Now"), h("th", null, "Change")])]);
     for (const s of arr(t.settings)) {

@@ -47,6 +47,8 @@ setTimeout(() => {
     new RegExp("^" + (process.env.EXPECT_ENGINE || "Coach 4.0").replace(/\./g, "\\.") + " live dashboard$").test(d.querySelector("h1").textContent) && d.title === d.querySelector("h1").textContent,
     !["live", "now", "best", "elo"].some(id => /Coach 3\.0\.0/.test(text(id))),
     !/Coach 3\.0\.0(?! \(old release\))/.test(text("hist")),
+    // A tune that was checked shows its checks, not "still needs a check".
+    /Checked .*: -2\.1 \+\/- 12\.9 Elo, dropped\./.test(text("tune")) && !/still needs/.test(text("tune")),
     // The Update button is always there when the helper serves the page.
     httpMode ? /^Update dashboard/.test(text("updhead")) : text("updhead") === ""];
   out.coach300 = (d.body.innerHTML.match(/Coach 3\.0\.0[^<]{0,16}/g) || []).join(" | ");
