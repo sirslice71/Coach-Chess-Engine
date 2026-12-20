@@ -198,7 +198,7 @@ impl Dataset {
         let checkpoint_path = c.out.join("checkpoint.json");
         let (manifest, state) = if c.resume {
             if !manifest_path.is_file() || !checkpoint_path.is_file() {
-                return Err(error("Legacy/uncheckpointed dataset cannot be resumed safely. Keep it unchanged and start a new Stockfish19 dataset."));
+                return Err(error("Legacy/uncheckpointed dataset cannot be resumed safely. Keep it unchanged and start a new Stockfish 19 dataset."));
             }
             let mut manifest: Manifest = serde_json::from_reader(File::open(&manifest_path)?)?;
             if manifest.schema != 2 {

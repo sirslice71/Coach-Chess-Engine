@@ -2,7 +2,7 @@ name: Coach4 datagen lifecycle and SF19 checks
 on:
   push:
     branches: [codex/coach4-datagen]
-    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/RUN_DATAGEN.cmd, coach4/pack/RUN_DATAGEN_BENCH.cmd, coach4/pack/run_datagen.ps1, .github/workflows/coach4-datagen.yml]
+    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/*.cmd, coach4/pack/*.ps1, .github/workflows/coach4-datagen.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,13 +64,16 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
           python coach4/datagen/ci_smoke.py
-      - name: Windows launcher syntax
+      - name: Launcher syntax and helper regressions
         if: always()
         shell: pwsh
         run: |
           $tokens=$null;$errors=$null
-          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'coach4/pack/run_datagen.ps1'),[ref]$tokens,[ref]$errors) | Out-Null
-          if($errors.Count){throw ($errors|Out-String)}
+          foreach($path in @('coach4/pack/run_datagen.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors) | Out-Null
+            if($errors.Count){throw ($errors|Out-String)}
+          }
+          & ./coach4/datagen/test_helpers.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

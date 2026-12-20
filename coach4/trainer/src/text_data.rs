@@ -14,6 +14,12 @@ pub struct PreparedText {
 }
 impl PreparedText {
     pub fn new(files: &[&str]) -> Self {
+        assert!(!files.is_empty(), "No training text inputs");
+        for file in files {
+            let parent = Path::new(file).parent().unwrap_or(Path::new("."));
+            assert!(parent.join("COMPLETE").is_file(), "Datagen COMPLETE marker missing: {file}");
+            assert!(!parent.join("INCOMPLETE").exists(), "Datagen run is incomplete: {file}");
+        }
         let parent = Path::new(files[0]).parent().unwrap_or(Path::new("."));
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -54,7 +60,7 @@ impl PreparedText {
             output.flush().unwrap();
             assert!(total > 0, "Empty training text: {file}");
             eprintln!(
-                "text: {file}: {total} rows -> {} (temporary; block shuffle,32MB max)",
+                "text: {file}: {total} rows -> {} (temporary; block shuffle, 32 MB max)",
                 path.display()
             );
             prepared.files.push(path.to_string_lossy().into_owned());

@@ -53,6 +53,9 @@ def main():
     assert metadata["stockfish_name"].startswith("Stockfish 19")
     assert metadata["stockfish_sha256"]==hashlib.sha256(teacher.read_bytes()).hexdigest()
     assert metadata["net_sha256"]==hashlib.sha256(net.read_bytes()).hexdigest()
+    ready=done.stdout.index("DATAGEN_READY")
+    for message in ("Net SHA-256: "+metadata["net_sha256"], "Stockfish id name: "+metadata["stockfish_name"], "Stockfish executable SHA-256: "+metadata["stockfish_sha256"]):
+        assert message in done.stdout and done.stdout.index(message)<ready
     games={}
     for path in folder.glob("games-*.tsv"):
         for row in csv.DictReader(path.open(),delimiter="\t"):

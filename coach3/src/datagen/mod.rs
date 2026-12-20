@@ -69,8 +69,8 @@ fn resolved_net(best_file: &Path) -> Result<PathBuf> {
         .and_then(Path::parent)
         .unwrap_or(Path::new("."));
     for p in [
-        PathBuf::from(name),
         parent.join(name),
+        PathBuf::from(name),
         source.join(name),
         source.join("coach4/trainer").join(name),
         Path::new("coach4/trainer").join(name),
@@ -118,10 +118,16 @@ impl Config {
         ];
         let mut map = HashMap::new();
         let mut weighted = false;
+        let mut weight_explicit = None;
         let mut it = args.into_iter();
         while let Some(flag) = it.next() {
-            if flag == "--weight-disagreement" {
-                weighted = true;
+            if flag == "--weight-disagreement" || flag == "--no-weight" {
+                let enabled = flag == "--weight-disagreement";
+                if weight_explicit.is_some_and(|previous| previous != enabled) {
+                    return Err(error("Choose --weight-disagreement or --no-weight, not both"));
+                }
+                weighted = enabled;
+                weight_explicit = Some(enabled);
                 continue;
             }
             if !allowed.contains(&flag.as_str()) {
@@ -172,7 +178,7 @@ impl Config {
             .unwrap_or_else(|| value("--out", &format!(r"G:\nnue-data\selfplay\run-{stamp}")))
             .into();
         let mut explicit: HashSet<String> = map.keys().cloned().collect();
-        if weighted {
+        if weight_explicit.is_some() {
             explicit.insert("--weight-disagreement".into());
         }
         let c = Self {
@@ -271,7 +277,7 @@ fn load_book(path: &Path) -> Result<Vec<Vec<String>>> {
         let moves: Vec<String> = line.split_whitespace().map(str::to_string).collect();
         if moves.len() != 16 {
             return Err(error(
-                "Book lines must contain exactly16 legal standard-start plies",
+                "Book lines must contain exactly 16 legal standard-start plies",
             ));
         }
         let mut pos = Pos::startpos();
@@ -357,7 +363,7 @@ fn game(
         }
     }
     let (pos, mut moves, line, actual_random, mut previous_tactical) =
-        start.ok_or_else(|| error("No nonterminal randomized opening after128 attempts"))?;
+        start.ok_or_else(|| error("No nonterminal randomized opening after 128 attempts"))?;
     let mut search = Search::new(pos, c.hash);
     search.set_network(Some(net));
     let mut samples = Vec::new();

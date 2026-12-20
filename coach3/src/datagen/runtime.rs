@@ -261,7 +261,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         && (!c.out.join("metadata.json").is_file() || !c.out.join("checkpoint.json").is_file())
     {
         return Err(error(
-            "Legacy/uncheckpointed dataset: keep it unchanged and start a new Stockfish19 dataset.",
+            "Legacy/uncheckpointed dataset: keep it unchanged and start a new Stockfish 19 dataset.",
         ));
     }
     let interrupt = Arc::new(AtomicBool::new(false));
@@ -286,6 +286,10 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         Some(path) => Some(super::pgn::Writer::open(path)?),
         None => None,
     };
+    println!("Net SHA-256: {}", dataset.manifest.net_sha256);
+    println!("Stockfish id name: {teacher_name}");
+    println!("Stockfish executable SHA-256: {teacher_sha}");
+    std::io::Write::flush(&mut std::io::stdout())?;
     let base_seconds = dataset.generation_seconds;
     let c = Arc::new(c);
     let fatal = Arc::new(AtomicBool::new(false));
@@ -372,7 +376,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         }
     }
     println!(
-        "DATAGEN_READY: startup excluded; {} workers; Stockfish19 verified; press Ctrl+C to drain.",
+        "DATAGEN_READY: startup excluded; {} workers; Stockfish 19 verified; press Ctrl+C to drain.",
         workers
     );
     std::io::Write::flush(&mut std::io::stdout())?;

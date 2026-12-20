@@ -188,6 +188,7 @@ fn actual_trainer_adapter_streams_bullet_text_and_cleans_staging() {
         .unwrap(),
     ];
     fs::write(&file, lines.join("\n")).unwrap();
+    fs::write(dir.join("COMPLETE"), "complete").unwrap();
     let path;
     {
         let prepared = text_data::PreparedText::new(&[file.to_str().unwrap()]);
@@ -405,4 +406,49 @@ fn pgn_comments_are_white_relative_for_cp_and_mate() {
     assert_eq!(pgn::sf_score(&label, false), "#2");
     assert_eq!(pgn::cp(-20), "-0.20");
     assert_eq!(pgn::cp(-100000), "#-0");
+}
+
+#[test]
+fn best_net_resolves_beside_selection_file_before_working_directory() {
+    let root=temp_dataset("best-precedence");fs::create_dir(&root).unwrap();
+    let unique=format!("coach-net-{}-{}",std::process::id(),SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos());
+    let cwd=std::env::current_dir().unwrap().join(&unique);fs::create_dir(&cwd).unwrap();
+    fs::write(cwd.join("net.bin"),b"wrong cwd net").unwrap();
+    let sibling=root.join(&unique);fs::create_dir(&sibling).unwrap();
+    fs::write(sibling.join("net.bin"),b"correct sibling net").unwrap();
+    let best=root.join("BEST_NET.txt");fs::write(&best,format!("{unique}/net.bin\n")).unwrap();
+    assert_eq!(fs::read(resolved_net(&best).unwrap()).unwrap(),b"correct sibling net");
+    fs::remove_dir_all(cwd).unwrap();fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn refused_new_run_preserves_complete_without_adding_incomplete() {
+    let path=temp_dataset("refused-rerun");let mut c=test_config();c.out=path.clone();
+    {
+        let mut data=store::Dataset::open(&mut c,&[],b"net","Stockfish 19","teacher").unwrap();
+        data.finish(0.0,&serde_json::json!({"complete":true})).unwrap();
+    }
+    assert!(store::Dataset::open(&mut c,&[],b"net","Stockfish 19","teacher").is_err());
+    assert!(path.join("COMPLETE").is_file());assert!(!path.join("INCOMPLETE").exists());
+    fs::remove_dir_all(path).unwrap();
+}
+#[test]
+fn trainer_rejects_missing_complete_and_conflicting_markers() {
+    for (complete,incomplete) in [(false,false),(false,true),(true,true)] {
+        let path=temp_dataset("trainer-markers");fs::create_dir(&path).unwrap();
+        let file=path.join("positions.txt");fs::write(&file,bullet_line(&Pos::startpos().board().to_string(),0,1).unwrap()).unwrap();
+        if complete {fs::write(path.join("COMPLETE"),"yes").unwrap();}
+        if incomplete {fs::write(path.join("INCOMPLETE"),"yes").unwrap();}
+        let result=std::panic::catch_unwind(||text_data::PreparedText::new(&[file.to_str().unwrap()]));
+        assert!(result.is_err());
+        assert!(!fs::read_dir(&path).unwrap().any(|e|e.unwrap().file_name().to_string_lossy().starts_with(".bullet-stage")));
+        fs::remove_dir_all(path).unwrap();
+    }
+}
+#[test]
+fn explicit_no_weight_is_not_silently_overridden_on_resume() {
+    let path=temp_dataset("no-weight");fs::create_dir(&path).unwrap();
+    let net=path.join("net.bin");fs::write(&net,b"net").unwrap();
+    let c=Config::from_args(vec!["--net".into(),net.to_str().unwrap().into(),"--no-weight".into()]).unwrap();
+    assert!(!c.weight_disagreement);assert!(c.explicit.contains("--weight-disagreement"));
+    fs::remove_dir_all(path).unwrap();
 }
