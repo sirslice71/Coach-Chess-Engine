@@ -2,6 +2,7 @@
 import argparse,contextlib,csv,hashlib,json,math,os,shutil,time
 from pathlib import Path
 from check_run import validate
+from label_transforms import RAW_UNITS,raw_spec,specification,value as label_value,chance as target_chance
 from leela_scale_audit import round_away
 @contextlib.contextmanager
 def source_lock(folder):
@@ -21,8 +22,15 @@ def mapped(w,d,l,scale):
     if min(w,d,l)<0 or w+d+l!=1000:raise ValueError("Invalid stored WDL")
     p=(w+d/2)/1000
     return 1000 if p==1 else -1000 if p==0 else max(-1000,min(1000,round_away(400*scale*math.log(p/(1-p)))))
-def rewrite(source,out,scale,stockfish=None):
-    if not math.isfinite(scale) or not 0.01<=scale<=100:raise ValueError("label scale must be 0.01..100")
+def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=None,label_cap=1000):
+    if scale is not None and (raw_cp_scale is not None or raw_cp_map is not None):
+        raise ValueError("Choose --label-scale OR --raw-cp-scale OR --raw-cp-map")
+    if scale is None:
+        transform=raw_spec(raw_cp_scale,raw_cp_map,label_cap)
+    else:
+        if not math.isfinite(scale) or not 0.01<=scale<=100:raise ValueError("label scale must be 0.01..100")
+        if label_cap!=1000:raise ValueError("--label-cap applies only to raw cp mode")
+        transform=None
     source=Path(source).resolve();out=Path(out).resolve()
     if out.is_relative_to(source) or source.is_relative_to(out):raise ValueError("Output must be separate from source")
     if out.exists():raise ValueError("Output already exists; never overwritten")
@@ -32,7 +40,12 @@ def rewrite(source,out,scale,stockfish=None):
         meta=json.loads((source/"metadata.json").read_text())
         stats=json.loads((source/"stats.json").read_text())
         checkpoint=json.loads((source/"checkpoint.json").read_text())
-        meta["policy"]["label_scale"]=scale
+        meta["policy"]["label_scale"]=scale if transform is None else 1.0
+        if transform is not None:
+            meta["score_units"]=RAW_UNITS;meta["label_transform"]=transform
+        else:
+            from label_transforms import WDL_UNITS
+            meta["score_units"]=WDL_UNITS;meta.pop("label_transform",None)
         meta["relabelled_training_only"]=True
         meta["relabelled_from"]=str(source)
         meta["source_metadata_sha256"]=hashlib.sha256((source/"metadata.json").read_bytes()).hexdigest()
@@ -43,13 +56,14 @@ def rewrite(source,out,scale,stockfish=None):
             shutil.copyfile(source/name,out/name)
         (out/".datagen.lock").touch()
         histogram=[0]*5;positions=weighted=0
-        chance=lambda cp:1/(1+math.exp(-max(-1000,min(1000,cp))/(400*scale)))
+        spec=specification(meta)
+        chance=lambda cp:target_chance(cp,spec)
         with (source/"scores-00.tsv").open(newline="") as original,(out/"scores-00.tsv").open("w",newline="") as revised,(out/"positions-00.txt").open("w",newline="") as text:
             reader=csv.DictReader(original,delimiter="\t")
             writer=csv.DictWriter(revised,fieldnames=reader.fieldnames,delimiter="\t",lineterminator="\n")
             writer.writeheader()
             for row in reader:
-                value=mapped(*(int(row[k]) for k in ("sf_w","sf_d","sf_l")),scale)
+                value=label_value(row,spec)
                 delta=100*abs(chance(int(row["coach_cp_white"]))-chance(value))
                 weight=2 if meta["policy"]["weight_disagreement"] and delta>meta["policy"]["disagreement_wdl"] else 1
                 row["stockfish_cp_white"]=str(value);row["weight"]=str(weight)
@@ -62,14 +76,17 @@ def rewrite(source,out,scale,stockfish=None):
             counts["weighted_rows"]=weighted
             counts["histogram_points_0_5_5_10_10_20_20_40_40_100"]=histogram
         if positions!=stats["positions"]:raise ValueError("Position count changed during rewrite")
-        stats["output_path"]=str(out);stats["label_scale"]=scale
+        stats["output_path"]=str(out);stats["label_scale"]=meta["policy"]["label_scale"]
+        stats["score_units"]=meta["score_units"]
+        if transform is not None:stats["label_transform"]=transform
+        else:stats.pop("label_transform",None)
         stats["source_session"]=stats.pop("session",None);stats["session"]=None
         stats["relabelled_training_only"]=True;stats["relabel_seconds"]=time.perf_counter()-start
         checkpoint["lengths"]=[(out/p).stat().st_size for p in ("positions-00.txt","scores-00.tsv","games-00.tsv","zobrist.bin")]
         (out/"checkpoint.json").write_text(json.dumps(checkpoint,indent=2))
         (out/"stats.json").write_text(json.dumps(stats,indent=2))
         summary=(f"Status: COMPLETE\nTraining only: true\nSource: {source}\nOutput: {out}\n"
-            f"Label scale: {scale}\nPositions: {positions}\nWeighted rows: {weighted}\n"
+            f"Label source: {meta['score_units']}\nTransform: {spec}\nHOLD TRAINING: calibration not approved\nLabel scale: {meta['policy']['label_scale']}\nPositions: {positions}\nWeighted rows: {weighted}\n"
             f"Games: {stats['games']}\nGeneration hours: {stats.get('hours')}\nPositions/hour: {stats.get('positions_per_hour')}\n"
             f"Win-chance histogram: {histogram}\nNet SHA-256: {meta['net_sha256']}\n"
             f"Stockfish: {meta['stockfish_name']}\nStockfish SHA-256: {meta['stockfish_sha256']}\nPGN: {stats.get('pgn_path')}\n")
@@ -85,11 +102,16 @@ def rewrite(source,out,scale,stockfish=None):
             (out/"COMPLETE").unlink(missing_ok=True)
             raise
         print(checked)
-        return dict(source=str(source),output=str(out),label_scale=scale,positions=positions,
+        return dict(source=str(source),output=str(out),label_scale=meta["policy"]["label_scale"],label_transform=spec,positions=positions,
                     weighted_rows=weighted,stockfish_searches=0,training_only=True)
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--source",type=Path,required=True);ap.add_argument("--out",type=Path,required=True)
-    ap.add_argument("--label-scale",type=float,required=True);ap.add_argument("--stockfish")
-    a=ap.parse_args();print(json.dumps(rewrite(a.source,a.out,a.label_scale,a.stockfish),indent=2))
+    choice=ap.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--label-scale",type=float)
+    choice.add_argument("--raw-cp-scale",type=float)
+    choice.add_argument("--raw-cp-map",type=Path)
+    ap.add_argument("--label-cap",type=int,default=1000);ap.add_argument("--stockfish")
+    a=ap.parse_args();print(json.dumps(rewrite(a.source,a.out,a.label_scale,a.stockfish,
+        a.raw_cp_scale,a.raw_cp_map,a.label_cap),indent=2))
 if __name__=="__main__":main()

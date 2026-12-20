@@ -103,6 +103,7 @@ def main():
         result=local.engine.label(row["fen"])
         leela=int(row["stm_score"])*(1 if row["fen"].split()[1]=="w" else -1)
         return dict(index=index,fen=row["fen"],leela_white_cp=leela,**result,
+            raw_stockfish_cp_white=result["raw_sf_white_cp"],
             leela_expected_white=leela_chance(leela),
             label_expected_white=None if result["schema3_label_white"] is None else label_chance(result["schema3_label_white"]),
             chunk_index=row.get("chunk_index","fixture"),chunk_offset=row.get("chunk_offset",0),
@@ -127,6 +128,13 @@ def main():
         decoder_sha256=hashlib.sha256(decoder.read_bytes()).hexdigest(),
         csv=str(csv_path),private_data_notice="Keep CSV/local positions out of Git; only the separately authorized 4 KB/64-row fixture may be committed.")
     (output/"audit.json").write_text(json.dumps(report,indent=2))
+    raw_map={"schema":1,"input":"raw_stockfish_cp_white","output":"leela_cp",
+        "knots":[{"input_cp":k["new_label"],"leela_cp":k["leela_cp"]}
+                 for k in report["raw_cp_fits"]["in_sample"].get("knots",[])],
+        "diagnostic_only":True,"default_applied":False,
+        "fit_method":"17 ordered bins, weighted PAVA, linear interpolation, endpoint clamp",
+        "source_audit_sha256":hashlib.sha256((output/"audit.json").read_bytes()).hexdigest()}
+    (output/"raw-cp-monotone-map.json").write_text(json.dumps(raw_map,indent=2))
     rendered=text_report(report)
     (output/"AUDIT-SUMMARY.txt").write_text(rendered)
     (output/"COMPLETE").write_text("Audit complete; not a training dataset.\n")

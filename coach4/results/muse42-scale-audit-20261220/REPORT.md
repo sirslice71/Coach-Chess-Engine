@@ -73,3 +73,33 @@ Read-only 2,000-position audit, one teacher worker:
 The audit prints both bucket tables, expected-score gaps, slope fits and knot
 tables, and saves AUDIT-SUMMARY.txt, CSV, JSON, sampler.log and COMPLETE in a NEW
 audit folder. It never changes a training dataset or invokes training.
+
+## Raw-CP Addendum
+
+The same unchanged sampled rows and exact same held-out chunk IDs also fit
+Leela cp against raw_stockfish_cp_white: through-zero, linear and 17-knot
+monotone models, cp RMSE/MAE and expected-score signed/absolute/RMSE residuals.
+Compare models in Leela native expected-score space AFTER transforming their
+predicted cp to Leela cp. This is distinct from the uncalibrated label-vs-Q
+difference tables. No new SF searches are needed to change report views.
+
+raw-cp-monotone-map.json is an explicit input-qualified candidate map. It is
+not applied automatically. Offline relabel supports exactly one of --label-scale
+(WDL), --raw-cp-scale or --raw-cp-map; raw mode has an explicit optional
+--label-cap (default 1000, 1..10000) and separate source/transform metadata.
+Raw mode preserves raw cp and W/D/L audit columns, recomputes weights/histograms,
+and refuses any mate/post-cutoff source score; production already excludes these.
+It writes a NEW complete training-only copy; original data and PGN are untouched.
+Validator and trainer preflight recognize the explicit transform/cap, but neither
+changes trainer SCALE, starts training nor approves calibration. Resume refuses
+all training-only copies. Missing/ambiguous/non-monotone maps fail closed.
+
+CI validates source-byte preservation, both transform modes, unchanged raw
+columns and games, rejected resumes, valid caps, malformed maps and default-WDL
+parity. Offline tests forbid any subprocess creation during the rewrite.
+
+An explicit identity-scale mechanics example, NOT a training recommendation:
+
+    cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -RawCpScale 1 -LabelCap 2500
+
+No transform is chosen by default; the launcher requires an explicit selection.

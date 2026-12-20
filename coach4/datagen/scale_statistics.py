@@ -75,12 +75,25 @@ def residual(pairs, predictor):
     errors=[predictor(x)-y for x,y in pairs]
     return {"n":len(errors),"rmse":math.sqrt(statistics.mean(e*e for e in errors)) if errors else None,
             "mae":statistics.mean(abs(e) for e in errors) if errors else None}
+def chance_residual(pairs, predictor):
+    errors=[100*(leela_chance(predictor(x))-leela_chance(y)) for x,y in pairs]
+    return {"n":len(errors),"mean_diff_pp":statistics.mean(errors) if errors else None,
+            "median_diff_pp":statistics.median(errors) if errors else None,
+            "mean_absolute_pp":statistics.mean(abs(e) for e in errors) if errors else None,
+            "median_absolute_pp":statistics.median(abs(e) for e in errors) if errors else None,
+            "rmse_pp":math.sqrt(statistics.mean(e*e for e in errors)) if errors else None}
 def comparisons(train, test):
     knots=monotone_knots(train);slope=fit(train).get("slope_through_zero")
     if not knots or slope is None:return {}
-    return {"knots":knots,"single_slope":slope,
+    linear=fit(train)
+    line=lambda x:linear["slope"]*x+linear["intercept"]
+    return {"knots":knots,"single_slope":slope,"linear_fit":linear,
             "single_slope_residual":residual(test,lambda x:slope*x),
-            "monotone_residual":residual(test,lambda x:mapped(x,knots))}
+            "linear_residual":residual(test,line),
+            "monotone_residual":residual(test,lambda x:mapped(x,knots)),
+            "single_slope_chance_residual":chance_residual(test,lambda x:slope*x),
+            "linear_chance_residual":chance_residual(test,line),
+            "monotone_chance_residual":chance_residual(test,lambda x:mapped(x,knots))}
 def summarize(rows):
     valid=[r for r in rows if r["schema3_label_white"] is not None]
     pairs=[(r["schema3_label_white"],r["leela_white_cp"]) for r in valid]
@@ -92,6 +105,10 @@ def summarize(rows):
     train=[(r["schema3_label_white"],r["leela_white_cp"]) for r in valid if str(r.get("chunk_index","fixture")) not in held]
     test=[(r["schema3_label_white"],r["leela_white_cp"]) for r in valid if str(r.get("chunk_index","fixture")) in held]
     all_fit=fit(pairs)
+    raw=[r for r in valid if r.get("raw_sf_white_cp") is not None]
+    raw_pairs=[(r["raw_sf_white_cp"],r["leela_white_cp"]) for r in raw]
+    raw_train=[(r["raw_sf_white_cp"],r["leela_white_cp"]) for r in raw if str(r.get("chunk_index","fixture")) not in held]
+    raw_test=[(r["raw_sf_white_cp"],r["leela_white_cp"]) for r in raw if str(r.get("chunk_index","fixture")) in held]
     return {"positions":len(rows),"sf_nonmate_positions":len(valid),"sf_mates_excluded":len(rows)-len(valid),
         "fit_direction":"x = schema3 label; y = Leela score",
         "all_capped_fit":all_fit,"central_unsaturated_fit":central_fit,
@@ -109,6 +126,10 @@ def summarize(rows):
             "median_new_minus_leela_pp":statistics.median(100*(label_chance(x)-leela_chance(y)) for x,y in pairs),
             "mean_absolute_pp":statistics.mean(100*abs(label_chance(x)-leela_chance(y)) for x,y in pairs),
             "median_absolute_pp":statistics.median(100*abs(label_chance(x)-leela_chance(y)) for x,y in pairs)},
+        "raw_cp_fits":{"input":"raw_stockfish_cp_white","target":"Leela cp",
+            "all_fit":fit(raw_pairs),"in_sample":comparisons(raw_pairs,raw_pairs),
+            "chunk_holdout":comparisons(raw_train,raw_test) if held else {"unavailable":"Fewer than five sampled chunks"},
+            "held_chunks":sorted(held),"total_chunks":len(chunks)},
         "monotone_in_sample":comparisons(pairs,pairs),
         "monotone_chunk_holdout":comparisons(train,test) if held else {"unavailable":"Fewer than five sampled chunks"},
         "share_Leela_abs_gt_1000":sum(abs(r["leela_white_cp"])>1000 for r in rows)/max(1,len(rows)),
@@ -131,6 +152,12 @@ def text_report(report):
     for key in ("monotone_in_sample","monotone_chunk_holdout"):
         model=report[key];lines.append(key+": "+str({k:v for k,v in model.items() if k!="knots"}))
         lines.append("new_label -> proposed_Leela_cp (n)")
+        lines.extend(f'{k["new_label"]:.3f} -> {k["leela_cp"]:.3f} ({k["n"]})' for k in model.get("knots",[]))
+    raw=report["raw_cp_fits"]
+    lines.append("RAW STOCKFISH CP: "+str(raw["all_fit"]))
+    for key in ("in_sample","chunk_holdout"):
+        model=raw[key];lines.append("raw_cp_"+key+": "+str({k:v for k,v in model.items() if k!="knots"}))
+        lines.append("raw_stockfish_cp_white -> proposed_Leela_cp (n)")
         lines.extend(f'{k["new_label"]:.3f} -> {k["leela_cp"]:.3f} ({k["n"]})' for k in model.get("knots",[]))
     lines.append(report["suggestion_policy"])
     return "\n".join(lines)+"\n"

@@ -273,6 +273,33 @@ def main():
     failed=subprocess.run(common+["--resume",str(folder),"--label-scale","0.5","--games","1"],capture_output=True,text=True,timeout=180)
     assert failed.returncode!=0 and "--label-scale" in failed.stderr
     assert source_before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    from unittest.mock import patch
+    from relabel_schema3 import rewrite as offline_rewrite
+    raw_map=OUT/"synthetic-raw-map.json"
+    raw_map.write_text(json.dumps({"schema":1,"input":"raw_stockfish_cp_white","output":"leela_cp",
+        "knots":[{"input_cp":-999,"leela_cp":-1900},{"input_cp":0,"leela_cp":0},{"input_cp":999,"leela_cp":2100}]}))
+    for mode in ("scale","map"):
+        target=OUT/("raw-relabel-"+mode)
+        options={"raw_cp_scale":1.7} if mode=="scale" else {"raw_cp_map":raw_map}
+        with patch("subprocess.Popen",side_effect=AssertionError("Offline relabel must not start any process")):
+            result=offline_rewrite(folder,target,label_cap=2500,**options)
+        assert result["stockfish_searches"]==0
+        assert source_before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+        meta=json.loads((target/"metadata.json").read_text())
+        assert meta["score_units"]=="raw-sf-calibrated-to-leela-cap-v1"
+        assert meta["label_transform"]["cap"]==2500 and meta["relabelled_training_only"]
+        assert (target/"COMPLETE").is_file()
+        validated=run(checker+[str(target)],capture_output=True,text=True,timeout=180)
+        assert validated.stdout.startswith("PASS:")
+        with (folder/"scores-00.tsv").open() as a,(target/"scores-00.tsv").open() as b:
+            original=list(csv.DictReader(a,delimiter="\t"));changed=list(csv.DictReader(b,delimiter="\t"))
+        assert len(original)==len(changed)
+        for a,b in zip(original,changed):
+            assert all(a[k]==b[k] for k in ("raw_stockfish_cp_white","sf_w","sf_d","sf_l","fen","result_white"))
+        before={p.name:p.read_bytes() for p in target.iterdir() if p.is_file()}
+        failed=subprocess.run(common[:1]+common[3:]+["--resume",str(target),"--games","1"],capture_output=True,text=True,timeout=180)
+        assert failed.returncode!=0 and "training-only" in failed.stderr
+        assert before=={p.name:p.read_bytes() for p in target.iterdir() if p.is_file()}
     run([sys.executable,"coach4/datagen/test_relabel_scale.py"],timeout=60)
     bad_pgn=OUT/"pgn-is-directory";bad_pgn.mkdir()
     target=OUT/"summary-on-error"

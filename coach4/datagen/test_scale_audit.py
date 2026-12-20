@@ -54,5 +54,19 @@ class Fits(unittest.TestCase):
                 self.assertEqual(audit.resolve_tool("coach-datagen-scale-audit.exe"),root/"coach-datagen-scale-audit.exe")
                 with self.assertRaises(ValueError):audit.resolve_tool("missing.exe")
                 run.assert_not_called()
+
+    def test_raw_and_wdl_fits_use_identical_heldout_chunks(self):
+        rows=[]
+        for i,raw in enumerate(range(-200,201,10)):
+            label=0 if abs(raw)<=100 else (1000 if raw>0 else -1000)
+            rows.append(dict(raw_sf_white_cp=raw,leela_white_cp=2*raw,
+                schema3_label_white=label,new_logit_white=float(label),chunk_index=i//5))
+        report=summarize(rows)
+        a=report["monotone_chunk_holdout"];b=report["raw_cp_fits"]["chunk_holdout"]
+        self.assertEqual(a["single_slope_residual"]["n"],b["single_slope_residual"]["n"])
+        self.assertAlmostEqual(report["raw_cp_fits"]["all_fit"]["slope_through_zero"],2)
+        self.assertLess(b["single_slope_residual"]["rmse"],a["single_slope_residual"]["rmse"])
+        self.assertEqual(b["single_slope_chance_residual"]["rmse_pp"],0)
 if __name__=="__main__":unittest.main()
+
 

@@ -15,6 +15,7 @@ pub struct PreparedText {
 impl PreparedText {
     pub fn new(files: &[&str]) -> Self {
         assert!(!files.is_empty(), "No training text inputs");
+        let mut label_caps = Vec::with_capacity(files.len());
         for file in files {
             let parent = Path::new(file).parent().unwrap_or(Path::new("."));
             let metadata_path = parent.join("metadata.json");
@@ -31,10 +32,8 @@ impl PreparedText {
                 scale.is_finite() && (0.01..=100.0).contains(&scale),
                 "Invalid label scale"
             );
-            assert!(
-                metadata["schema"] == 3 && metadata["score_units"] == "wdl-logit-400-cap-1000-v1",
-                "Pre-score-unit dataset refused: require schema 3 WDL/logit-400 labels: {file}"
-            );
+            assert!(metadata["schema"] == 3, "Require schema 3 labels: {file}");
+            label_caps.push(label_cap(&metadata));
             assert!(
                 parent.join("COMPLETE").is_file(),
                 "Datagen COMPLETE marker missing: {file}"
@@ -75,7 +74,7 @@ impl PreparedText {
                     .parse()
                     .unwrap_or_else(|e| panic!("{file}:{}: {e}", line_no + 1));
                 assert!(
-                    pos.score().unsigned_abs() <= 1000,
+                    pos.score().unsigned_abs() <= label_caps[index],
                     "Training score exceeds schema 3 cap: {file}:{}",
                     line_no + 1
                 );
@@ -111,4 +110,41 @@ impl Drop for PreparedText {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
     }
+}
+
+fn label_cap(metadata: &serde_json::Value) -> u16 {
+    if metadata["score_units"] == "wdl-logit-400-cap-1000-v1" {
+        return 1000;
+    }
+    assert!(
+        metadata["score_units"] == "raw-sf-calibrated-to-leela-cap-v1"
+            && metadata["relabelled_training_only"] == true,
+        "Unsupported label source"
+    );
+    let spec = &metadata["label_transform"];
+    assert!(
+        spec["input"] == "raw_stockfish_cp_white" && spec["output"] == "leela_cp",
+        "Invalid raw label transform"
+    );
+    let cap = spec["cap"].as_u64().expect("Missing transform cap");
+    assert!((1..=10000).contains(&cap), "Invalid raw label cap");
+    if spec["mode"] == "scale" {
+        let scale = spec["scale"].as_f64().expect("Missing raw scale");
+        assert!(scale.is_finite() && (0.01..=100.0).contains(&scale));
+    } else {
+        assert!(spec["mode"] == "monotone", "Unknown raw transform");
+        let knots = spec["knots"].as_array().expect("Missing raw map");
+        assert!((2..=1000).contains(&knots.len()), "Invalid knot count");
+        let mut previous = None;
+        for knot in knots {
+            let x = knot["input_cp"].as_f64().expect("Invalid knot input");
+            let y = knot["leela_cp"].as_f64().expect("Invalid knot output");
+            assert!(x.is_finite() && y.is_finite(), "Non-finite map");
+            if let Some((px, py)) = previous {
+                assert!(x > px && y >= py, "Non-monotone map");
+            }
+            previous = Some((x, y));
+        }
+    }
+    cap as u16
 }

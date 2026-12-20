@@ -225,3 +225,55 @@ Offline rewrite example with the neutral multiplier, after source completion:
 ```cmd
 cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -LabelScale 1
 ```
+
+## Muse 42: Exact Teacher And Additional Calibration Views
+
+The audit uses the production Rust Stockfish teacher and schema-3 converter,
+not python-chess's final info score. Final bound rows cannot replace exact
+labels. The packaged executable, decoder, leela_scale_audit.py and
+scale_statistics.py run together from the extracted folder or any other cwd.
+Source launchers build the datagen bridge first; packaged tools need Python 3
+standard library and SF19, not a repository, Cargo or python-chess.
+
+Every audit saves AUDIT-SUMMARY.txt in addition to CSV/JSON. It prints ratios
+binned by BOTH |Leela| and |new label|, signed and absolute expected-score
+percentage-point differences, and a 17-knot weighted isotonic-binned monotone
+candidate with in-sample and whole-chunk-held-out RMSE/MAE against a single slope.
+
+Leela chance uses the producer-linked NNUE export relation
+cp=round(660.6*Q/(1-0.9751875*Q^10)), inverted numerically; p=(1+Q)/2.
+This is NOT Leela's displayed-centipawn tan formula. Binpack stores no original
+Q/WDL or converter revision, so the pipeline-based interpretation is explicit,
+not a claim of embedded provenance. New chance is sigmoid(capped label/400).
+"Chance" means expected score, not decisive-only win probability.
+Sources, methods and limitations: results/muse42-scale-audit-20261220/REPORT.md.
+
+No calibration is applied; HOLD TRAINING. Exact format parity does not prove
+SF and Leela expected scores are calibrated. Rounded WDL/capped labels lose
+information; a learned map cannot recover individual positions' missing values.
+
+Read-only audit from any Command Prompt:
+
+    cd /d G:\coach4-datagen && coach4\pack\RUN_LEELA_SCALE_AUDIT.cmd -Binpack G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack -Positions 2000 -Workers 1
+
+## Raw-CP Audit And Offline Relabel
+
+The audit also fits Leela cp vs raw SF19 cp with the SAME held-out chunks,
+through-zero/linear/17-knot maps and residuals in native Leela expected-score
+space. It saves raw-cp-monotone-map.json with an explicit raw-cp input identifier.
+Do not use a WDL-label knot table as a raw-cp map.
+
+Offline relabel requires exactly one of -LabelScale (existing WDL transform),
+-RawCpScale or -RawCpMap. Raw mode defaults to cap 1000; -LabelCap explicitly
+permits 1..10000. It does not change live datagen defaults or trainer SCALE.
+Raw copies have separate score_units and embedded transform/cap metadata,
+are validated before COMPLETE and cannot resume generation. Mates/post-cutoff
+scores remain excluded; raw cp and W/D/L audit columns are preserved.
+Weights use the declared target scale/cap, matching the trainer's sigmoid scale,
+not a claim of true win-probability calibration. Original datasets stay unchanged.
+
+Mechanics example only; no proposed calibration is silently accepted:
+
+    cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -RawCpScale 1 -LabelCap 2500
+
+HOLD TRAINING until Sir approves the calibration after reviewing held-out error.
