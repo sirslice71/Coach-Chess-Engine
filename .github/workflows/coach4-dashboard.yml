@@ -62,7 +62,11 @@ jobs:
             const cl = D.matches.find(m => m.id === "clocklead_vs_q1536_10p01");
             ok(cl && cl.state === "finished" && /^UNDECIDED/.test(cl.verdict), "finished clock-lead pack: " + JSON.stringify(D.matches));
             ok(!D.matches.some(m => /-old-/.test(m.id)), "old runs skipped");
-            ok(D.tunes[0].round === 672 && D.tunes[0].rounds === 1111 && D.tunes[0].state === "running", "search tune");
+            ok(D.tunes[0].round === 672 && D.tunes[0].rounds === 1111 && D.tunes[0].state === "running" && D.tunes[0].settings.length === 8, "search tune");
+            const oldTune = D.tunes.find(t => t.run === "run-a4fdb2f2");
+            ok(oldTune && oldTune.settings.length === 3 && oldTune.state === "finished" && !oldTune.faults, "older tune format: " + JSON.stringify(oldTune));
+            ok(D.matches.some(m => m.id === "nnue_vs_v300_97b67b7f_10p01" && m.state === "stopped"), "stopped match");
+            ok(D.pageStamp, "page stamp");
             ok(D.training.current.superbatch === 80 && D.training.queue.length === 2, "training");
             ok(D.calibrations[0].rating === 3179, "calibration");
             ok(D.git.branch && D.git.commit, "git");
@@ -70,6 +74,15 @@ jobs:
             ok(D.errors.length === 0, "errors: " + JSON.stringify(D.errors));
             console.log("data.js ok");
           ' "$RUNNER_TEMP/out/data.js"
+      - name: A branch with no Elo history log uses the dashboard's seed
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          cp -r "$RUNNER_TEMP/sim" "$RUNNER_TEMP/sim-nolog"
+          rm -rf "$RUNNER_TEMP/sim-nolog/coach4/pack/history" "$RUNNER_TEMP/sim-nolog/coach4/pack/elo-history-seed.csv"
+          mkdir -p "$RUNNER_TEMP/out-nolog"
+          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim-nolog" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out-nolog"
+          node -e 'global.window = {}; require(process.argv[1]); const D = window.COACH_DASH; if (!(D.history.rows.length >= 13 && /dashboard/.test(D.history.source))) { console.error("FAIL: " + D.history.source); process.exit(1); } console.log("seed fallback ok")' "$RUNNER_TEMP/out-nolog/data.js"
       - name: The page renders with that data
         shell: bash
         run: |

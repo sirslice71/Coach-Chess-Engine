@@ -110,6 +110,20 @@ for r in range(1, 673):
 write(f"{run}/history.csv", "\n".join(hist) + "\n", 0.5)
 write(f"{run}/round/round.pgn", '[Event "?"]\n', 0.2)
 
+# An older tune written by the first tuner version: no "Games lost" line.
+old = "coach4/pack/search-tune/run-a4fdb2f2"
+write(f"{old}/TUNE-RESULTS.txt", "\n".join([
+    "Coach 4.0 search re-tune: round 50 of 50, 1800 games at 8+0.08.",
+    "Setting                           start    now",
+    "LMR_BASE                             77     79",
+    "LMR_DIV                             225    225",
+    "RFP_MARGIN                           75     73", ""]) + "\n", 3000)
+
+# A net vs release match that stopped a day ago (no SUMMARY.txt): not running.
+stopped = "coach4/pack/matches/nnue_vs_v300_97b67b7f_10p01"
+write(f"{stopped}/settings.txt", "tc: 10+0.1\npairs: 750\nsprt: \n", 1500)
+write(f"{stopped}/match.log", "Started game 1 of 1500 (coach4-nnue vs coach3)\n", 1500)
+
 # Overnight queue and a finished training run.
 write("coach4/trainer/windows/queue.txt",
       "# notes\nnet  q1024-w30-sb160  1024  128  160  0.3\nnet  q1536-w30-sb80   1536  128  80   0.3\ntc 10+0.1\n", 2000)

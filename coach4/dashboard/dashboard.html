@@ -26,11 +26,20 @@
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--surface-1); position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .2px; }
   header .meta { color: var(--text-secondary); font-size: 13px; }
-  main { padding: 18px 22px 40px; max-width: 1500px; margin: 0 auto; display: grid; gap: 16px; }
-  .row { display: grid; gap: 16px; }
-  .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .row.two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  @media (max-width: 1000px) { .row.three, .row.two { grid-template-columns: minmax(0, 1fr); } }
+  main { padding: 16px 20px 36px; max-width: 2560px; margin: 0 auto; display: grid; gap: 14px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) {
+    .grid.top, .grid.work { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.work > section:first-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1500px) {
+    .grid.top { grid-template-columns: 1fr 1fr 1fr 1.35fr; }
+    .grid.work { grid-template-columns: 1.1fr 1fr 1fr; }
+    .grid.work > section:first-child { grid-column: auto; }
+    .grid.team { grid-template-columns: 3fr 1fr; }
+    .grid.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .scroll.tall { max-height: 520px; }
+  }
   section, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; min-width: 0; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--text-secondary); margin: 0 0 10px; font-weight: 600; }
   h3 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
@@ -44,7 +53,7 @@
   .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); white-space: nowrap; }
   .badge .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .loop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .stage { padding: 7px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); font-size: 13px; }
+  .stage { padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-secondary); font-size: 13px; }
   .stage.on { color: var(--text-primary); border-color: var(--series-1); background: #13304f; font-weight: 600; }
   .stage.on::before { content: "\25B6  "; color: var(--series-1); font-size: 11px; }
   .arrow { color: var(--text-muted); }
@@ -54,10 +63,11 @@
   .llr .zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); left: 50%; }
   .llr .mark { position: absolute; top: -3px; width: 4px; height: 14px; border-radius: 2px; background: var(--series-1); transform: translateX(-2px); }
   .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 1000px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 1100px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .grid4 { grid-template-columns: minmax(0, 1fr); } }
   .ai { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
   .ai p { margin: 4px 0; font-size: 13px; }
-  .matches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .matches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
   .match { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
   .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; font-size: 13px; }
   .stats b { font-weight: 600; }
@@ -85,7 +95,7 @@
 <main>
   <div class="banner hidden" id="stale"></div>
 
-  <div class="row three">
+  <div class="grid top">
     <section>
       <h2>Best net</h2>
       <div id="best"></div>
@@ -98,20 +108,18 @@
       <h2>Right now on the PC</h2>
       <div id="now"></div>
     </section>
+    <section>
+      <h2>Improvement loop</h2>
+      <div class="loop" id="loop"></div>
+      <div class="sub" id="loopnote" style="margin-top:8px"></div>
+    </section>
   </div>
 
-  <section>
-    <h2>Improvement loop</h2>
-    <div class="loop" id="loop"></div>
-    <div class="sub" id="loopnote" style="margin-top:8px"></div>
-  </section>
-
-  <section>
-    <h2>Matches running</h2>
-    <div id="live" class="matches"></div>
-  </section>
-
-  <div class="row two">
+  <div class="grid work">
+    <section>
+      <h2>Matches running</h2>
+      <div id="live" class="matches"></div>
+    </section>
     <section>
       <h2>Search tune</h2>
       <div id="tune"></div>
@@ -122,30 +130,32 @@
     </section>
   </div>
 
-  <section>
-    <h2>What each AI is working on</h2>
-    <div class="grid4" id="ais"></div>
-    <div class="muted" id="aisource" style="margin-top:8px"></div>
-  </section>
+  <div class="grid team">
+    <section>
+      <h2>What each AI is working on</h2>
+      <div class="grid4" id="ais"></div>
+      <div class="muted" id="aisource" style="margin-top:8px"></div>
+    </section>
+    <section>
+      <h2>Next best steps</h2>
+      <ol id="steps"></ol>
+    </section>
+  </div>
 
-  <section>
-    <h2>Next best steps</h2>
-    <ol id="steps"></ol>
-  </section>
-
-  <section>
-    <h2>Elo over time</h2>
-    <div class="legend" id="legend1"></div>
-    <div class="chart-wrap" id="chart1"></div>
-    <div class="legend" id="legend2" style="margin-top:14px"></div>
-    <div class="chart-wrap" id="chart2"></div>
-  </section>
-
-  <section>
-    <h2>History: every change tested (newest first)</h2>
-    <div class="muted" id="histsource" style="margin-bottom:6px"></div>
-    <div class="scroll"><table id="hist"></table></div>
-  </section>
+  <div class="grid pair">
+    <section>
+      <h2>Elo over time</h2>
+      <div class="legend" id="legend1"></div>
+      <div class="chart-wrap" id="chart1"></div>
+      <div class="legend" id="legend2" style="margin-top:14px"></div>
+      <div class="chart-wrap" id="chart2"></div>
+    </section>
+    <section>
+      <h2>History: every change tested (newest first)</h2>
+      <div class="muted" id="histsource" style="margin-bottom:6px"></div>
+      <div class="scroll tall"><table id="hist"></table></div>
+    </section>
+  </div>
 
   <section>
     <h2>Recent matches</h2>
@@ -207,6 +217,9 @@ function parseElo(s) {
 function statusOf(row) {
   const s = (row.status || "").toLowerCase();
   if (/^(kept|merged)/.test(s)) return "kept";
+  // The test that made today's best net was kept, even if the log was not marked.
+  const best = window.COACH_DASH && window.COACH_DASH.bestNet && window.COACH_DASH.bestNet.name;
+  if (best && (row.kind || "") !== "calibration" && (row.what || "").indexOf(best) >= 0 && !/^dropped/.test(s)) return "kept";
   if (/^(dropped|parked|not kept)/.test(s)) return "dropped";
   if (/^measured/.test(s)) return "measured";
   return "open";
@@ -389,9 +402,10 @@ function matchCard(m) {
 function renderLive(D) {
   const rm = runningMatches(D);
   if (rm.length) return fill("live", rm.map(matchCard));
-  const recent = arr(D.matches).filter(m => m.state !== "finished").slice(0, 3);
   const kids = [h("div", { cls: "empty" }, "No match is running right now.")];
-  for (const m of recent) kids.push(matchCard(m));
+  const last = arr(D.matches).find(m => m.state === "finished");
+  if (last) kids.push(h("div", { cls: "sub", style: "margin-top:6px" }, "Last finished: " + last.kind + " (" + last.id + "), " + ago(parseDate(last.updated)) + ". " + (last.verdict || "")));
+  kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Older and paused matches are listed under Recent matches at the bottom."));
   fill("live", kids);
 }
 
@@ -599,8 +613,13 @@ function renderNotes(D) {
   fill("notes", errs.map(e => h("div", null, e)));
 }
 
+let pageStamp = null;
 function renderAll() {
   const D = window.COACH_DASH;
+  if (D && D.pageStamp) {
+    if (pageStamp && D.pageStamp !== pageStamp) { location.reload(); return; }
+    pageStamp = D.pageStamp;
+  }
   if (!D) {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;

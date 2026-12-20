@@ -33,7 +33,10 @@ The updater only reads. It never starts, stops or changes a match, tune,
 calibration or training run, and never pulls or switches branches. It runs at
 Idle priority, reads only the last 80 lines of a match log, rereads a file only
 when it changed, and runs git (branch and last commit) once every 5 minutes.
-Only one updater runs at a time.
+Only one updater runs at a time. After a pull, the updater restarts itself
+with its new code and the open page reloads itself, so nothing needs closing.
+On a branch without the Elo history log (such as `coach4/search-tune`), the
+history comes from the dashboard's own copy of `elo-history-seed.csv`.
 
 ## Start it on Sir's PC
 

@@ -145,6 +145,13 @@ function Get-History {
     $histDir = P $pack "history"
     $csv = P $histDir "ELO-HISTORY.csv"
     $seed = P $pack "elo-history-seed.csv"
+    $seedName = "elo-history-seed.csv"
+    # A branch without the Elo history log (e.g. coach4/search-tune): use the
+    # seed that ships with the dashboard, so the known results still show.
+    if (-not (Test-Path -LiteralPath $seed)) {
+        $seed = P $selfRepo "coach4" "pack" "elo-history-seed.csv"
+        $seedName = "the dashboard's copy of elo-history-seed.csv (this branch has no Elo history log yet)"
+    }
     $rows = @()
     $source = ""
     if (Test-Path -LiteralPath $csv) { $rows = @(Import-Csv -LiteralPath $csv); $source = "ELO-HISTORY.csv" }
@@ -153,7 +160,7 @@ function Get-History {
         foreach ($r in $rows) { $have[$r.Id] = $true }
         $added = 0
         foreach ($s in Import-Csv -LiteralPath $seed) { if (-not $have.ContainsKey($s.Id)) { $rows += $s; $added++ } }
-        if ($added) { $source = if ($source) { "$source + seed" } else { "elo-history-seed.csv (no matches logged on this PC yet)" } }
+        if ($added) { $source = if ($source) { "$source + seed" } else { $seedName } }
     }
     $out = @()
     foreach ($r in $rows) {
@@ -308,11 +315,16 @@ function Get-Tunes {
             if ($lines[0] -match 'round (\d+) of (\d+), (\d+) games at (\S+?)\.?$') {
                 $round = [int]$Matches[1]; $rounds = [int]$Matches[2]; $games = [int]$Matches[3]; $tc = $Matches[4]
             }
-            if ($lines.Count -gt 1) { $faults = $lines[1] }
-            foreach ($l in $lines | Select-Object -Skip 3) {
+            # The settings table: every "NAME start now" line after the "Setting" header,
+            # up to the first blank line (older tuners wrote no "Games lost" line).
+            $inTable = $false
+            foreach ($l in $lines | Select-Object -Skip 1) {
+                if ($l -match '^Games lost on time') { $faults = $l; continue }
+                if ($l -match '^Setting\s+start\s+now') { $inTable = $true; continue }
+                if (-not $inTable) { continue }
                 if (-not $l.Trim()) { break }
-                if ($l -match '^([A-Z0-9_]+)\s+(-?\d+)\s+(-?\d+)\s*$') {
-                    $settings += [pscustomobject]@{ name = $Matches[1]; start = [int]$Matches[2]; now = [int]$Matches[3] }
+                if ($l -match '^\s*([A-Za-z0-9_]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*$') {
+                    $settings += [pscustomobject]@{ name = $Matches[1]; start = (Parse-Number $Matches[2]); now = (Parse-Number $Matches[3]) }
                 }
             }
         }
@@ -481,6 +493,9 @@ function Update-Once {
     $script:errors = @()
     $start = Get-Date
     $data = [ordered]@{ generated = (Iso (Get-Date)); interval = $Interval; repo = $Repo; host = [Environment]::MachineName }
+    # The page reloads itself when dashboard.html changes (after a pull).
+    $page = P $here "dashboard.html"
+    if (Test-Path -LiteralPath $page) { $data.pageStamp = (Get-Item -LiteralPath $page).LastWriteTimeUtc.Ticks.ToString() }
     $parts = @(
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
@@ -518,7 +533,18 @@ if (-not $mutex.WaitOne(0)) {
     return
 }
 Write-Host "Coach dashboard updater: reading $Repo every $Interval s (read only, Idle priority). Close this window to stop it." -ForegroundColor Cyan
+$selfStamp = (Get-Item -LiteralPath $PSCommandPath).LastWriteTimeUtc
 while ($true) {
+    # After a pull changes this script, start the new one and stop this one.
+    if ((Get-Item -LiteralPath $PSCommandPath).LastWriteTimeUtc -ne $selfStamp) {
+        Write-Host "The updater script changed; restarting it." -ForegroundColor Cyan
+        $exe = (Get-Process -Id $PID).Path
+        $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + $PSCommandPath + '"'), "-Repo", ('"' + $Repo + '"'),
+            "-Interval", "$Interval", "-FetchMinutes", "$FetchMinutes", "-StatusBranch", $StatusBranch, "-Out", ('"' + $Out + '"'))
+        $mutex.ReleaseMutex()
+        Start-Process -FilePath $exe -ArgumentList $argList -WindowStyle Minimized
+        return
+    }
     try {
         $d = Update-Once
         $msg = "{0}  updated" -f (Get-Date -Format "HH:mm:ss")

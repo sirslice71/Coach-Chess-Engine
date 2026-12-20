@@ -35,7 +35,8 @@ setTimeout(() => {
   out.activeStage = text("loop") && (d.querySelector(".stage.on") || {}).textContent;
   for (const k in out) console.log(k + ": " + String(out[k]).slice(0, 400));
   console.log("ERRORS: " + JSON.stringify(errors));
-  const must = [out.chart1Svg, out.chart2Svg, out.historyRows > 0, !/^\(missing\)/.test(out.best)];
+  const must = [out.chart1Svg, out.chart2Svg, out.historyRows > 0, !/^\(missing\)/.test(out.best),
+    !/Stopped/.test(out.live)];  // only running matches sit under "Matches running"
   if (errors.length || must.includes(false)) { console.log("FAIL"); process.exit(1); }
   console.log("PASS");
   window.close();
