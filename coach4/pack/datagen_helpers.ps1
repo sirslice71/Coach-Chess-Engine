@@ -20,6 +20,7 @@ function Find-LatestDatagenDataset([string]$Data,[switch]$CompleteOnly) {
     $runs=@(foreach($dir in (Get-ChildItem -LiteralPath $root -Directory)){
         if(-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'metadata.json'))){continue}
         try{$metadata=Get-Content -LiteralPath (Join-Path $dir.FullName 'metadata.json') -Raw | ConvertFrom-Json}catch{continue}
+        if(-not $CompleteOnly -and $metadata.relabelled_training_only){continue}
         if($metadata.schema -ne 3 -or $metadata.score_units -ne 'wdl-logit-400-cap-1000-v1'){continue}
         $checkpoint=Join-Path $dir.FullName 'checkpoint.json'
         if(-not(Test-Path -LiteralPath $checkpoint)){continue}

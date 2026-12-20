@@ -53,6 +53,7 @@ pub struct Config {
     pub adjudicate_after: usize,
     pub weight_disagreement: bool,
     pub disagreement_wdl: i32,
+    pub label_scale: f64,
 }
 
 fn resolved_net(best_file: &Path) -> Result<PathBuf> {
@@ -119,6 +120,7 @@ impl Config {
             "--draw-plies",
             "--adjudicate-after",
             "--disagreement-wdl",
+            "--label-scale",
         ];
         let mut map = HashMap::new();
         let mut weighted = false;
@@ -232,7 +234,11 @@ impl Config {
             adjudicate_after: value("--adjudicate-after", "80").parse()?,
             weight_disagreement: weighted,
             disagreement_wdl: value("--disagreement-wdl", "10").parse()?,
+            label_scale: value("--label-scale", "1").parse()?,
         };
+        if !c.label_scale.is_finite() || !(0.01..=100.0).contains(&c.label_scale) {
+            return Err(error("--label-scale must be finite and within 0.01..100"));
+        }
         if !(1..=256).contains(&c.threads)
             || c.games == 0
             || c.nodes == 0

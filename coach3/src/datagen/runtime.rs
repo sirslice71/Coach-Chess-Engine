@@ -235,7 +235,7 @@ fn label_game(
                 wdl_white.swap(0, 2);
                 -cp
             };
-            let sf = super::score_units::from_wdl(wdl_white);
+            let sf = super::score_units::from_wdl_scaled(wdl_white, c.label_scale);
             rows.push(Labelled {
                 sample,
                 sf,
@@ -335,6 +335,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     if c.resume {
         let meta: serde_json::Value =
             serde_json::from_slice(&fs::read(c.out.join("metadata.json"))?)?;
+        if meta["relabelled_training_only"] == true { return Err(error("Offline relabelled dataset is training-only; start a fresh generation")); }
         if meta["schema"] != super::score_units::SCHEMA
             || meta["score_units"] != super::score_units::UNITS
         {
@@ -583,6 +584,7 @@ pub(super) fn run(mut c: Config) -> Result<()> {
         .ok_or_else(|| error("Invalid summary"))?;
     let seconds = base_seconds + elapsed;
     object.insert("complete".into(), true.into());
+    object.insert("label_scale".into(), c.label_scale.into());
     object.insert("schema".into(), super::score_units::SCHEMA.into());
     object.insert("score_units".into(), super::score_units::UNITS.into());
     object.insert("seconds".into(), seconds.into());

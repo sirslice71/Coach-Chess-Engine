@@ -190,3 +190,35 @@ Equivalent direct datagen mode (after building the current datagen binary):
 ```cmd
 cd /d G:\coach4-datagen && coach3\target\release\coach4-datagen.exe --leela-scale-audit G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack --positions 2000
 ```
+
+## Opt-In Label Scale And Offline Relabel
+
+--label-scale / -LabelScale is explicit, default 1.0; range 0.01..100, finite.
+Label = clamp(round(400 * label_scale * logit(SF expected score)), +/-1000).
+The multiplier is stored in immutable policy; resuming with a different value
+is refused. Old schema-3 metadata without the field means 1.0. No playing-engine
+search/evaluation, trainer SCALE, or default multiplier changes automatically.
+
+Chance-based weighting now uses sigmoid(clipped_cp/(400*label_scale)) for both
+Coach and teacher, keeping its percentage-point units consistent with that
+declared score calibration. Default 1.0 reproduces previous labels and weights.
+One multiplier may not align every bucket: audit first, do not treat a printed
+suggestion as permission to train.
+
+Offline relabel writes a NEW training-only folder from the stored raw W/D/L,
+without any Stockfish searches. It recomputes labels, duplicate weights, chance
+histogram, TSV/text, checkpoint lengths and stats. Source is locked and remains
+unchanged; existing outputs are never overwritten. It preserves dataset/game IDs
+for PGN membership and refuses resume of the training-only copy (new generation
+must use a fresh dataset with the desired factor). The original source must be
+COMPLETE and pass validation. No schema-2 conversion is allowed.
+
+A neutral-scale example that does not silently adopt an audit recommendation:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RUN_DATAGEN.cmd -Minutes 30 -LabelScale 1
+```
+
+Offline rewrite example with the neutral multiplier, after source completion:
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -LabelScale 1
+```

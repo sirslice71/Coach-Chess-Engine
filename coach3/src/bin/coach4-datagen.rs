@@ -8,7 +8,7 @@ fn main() {
 --threads 18 --games 1000 --nodes 5000 --sf-nodes 50000 --hash 16 --seed INTEGER
 --minutes MINUTES --max-positions TOTAL_UNIQUE --bench 5 --pgn FILE
 --max-plies 512 --win-cp 1500 --win-plies 8 --draw-cp 10 --draw-plies 24
---adjudicate-after 80 --weight-disagreement --no-weight --disagreement-wdl 10
+--adjudicate-after 80 --weight-disagreement --no-weight --disagreement-wdl 10 --label-scale 1
 Audit: --leela-scale-audit FILE --positions 2000 --audit-workers 4 --audit-out DIR
 Limits and Ctrl+C stop new games, then drain and mark COMPLETE.
 Minutes/bench exclude startup. In-flight games can overshoot the position cap.

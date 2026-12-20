@@ -17,7 +17,8 @@ param(
     [long]$SfNodes = 0,
     [switch]$WeightDisagreement = $true,
     [switch]$NoWeight,
-    [int]$DisagreementWdl = 10
+    [int]$DisagreementWdl = 10,
+    [double]$LabelScale = 1
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'datagen_helpers.ps1')
@@ -97,6 +98,7 @@ try {
     if($MaxPositions -gt 0){$argsList+=@('--max-positions',"$MaxPositions")}
     if($Nodes -gt 0){$argsList+=@('--nodes',"$Nodes")}
     if($SfNodes -gt 0){$argsList+=@('--sf-nodes',"$SfNodes")}
+    if(-not $Resume -or $PSBoundParameters.ContainsKey("LabelScale")){$argsList+=@("--label-scale",$LabelScale.ToString($inv))}
     $argsList+=$weightArgs
     Write-Host "Output: $out. Ctrl+C stops new games and drains current work."
     # Use Process directly, not PowerShell's native-command tracker (which can

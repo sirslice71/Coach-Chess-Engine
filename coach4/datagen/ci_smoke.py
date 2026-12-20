@@ -233,6 +233,11 @@ def main():
     assert not (target/"STOP").exists() and not active_path.exists()
     assert "Stop reason: stop-file" in (target/"RUN-SUMMARY.txt").read_text()
     modes["stop-file"]=stopped
+    target=OUT/"label-scale"
+    run(common+policy+["--out",str(target),"--games","1","--label-scale","0.5"],capture_output=True,text=True,timeout=180)
+    scaled_stats=json.loads((target/"stats.json").read_text())
+    assert json.loads((target/"metadata.json").read_text())["policy"]["label_scale"]==0.5
+    modes["label-scale"]=scaled_stats
     archived=read_pgn()
     assert len(archived)==after["games"]+sum(v["games"] for v in modes.values())
     assert [int(g.headers["Round"]) for g in archived]==list(range(1,len(archived)+1))
@@ -255,6 +260,20 @@ def main():
         checked=run(checker+[str(target)],capture_output=True,text=True,timeout=180)
         assert checked.stdout.startswith("PASS:")
         assert "Status: COMPLETE" in (target/"RUN-SUMMARY.txt").read_text()
+    source_before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    revised=OUT/"relabelled-half"
+    run([sys.executable,"coach4/datagen/relabel_schema3.py","--source",str(folder),"--out",str(revised),"--label-scale","0.5"],timeout=180)
+    assert source_before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    assert json.loads((revised/"metadata.json").read_text())["relabelled_training_only"]
+    assert (revised/"games-00.tsv").read_bytes()==(folder/"games-00.tsv").read_bytes()
+    revised_before={p.name:p.read_bytes() for p in revised.iterdir() if p.is_file()}
+    failed=subprocess.run(common[:1]+common[3:]+["--resume",str(revised),"--games","1"],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and "training-only" in failed.stderr
+    assert revised_before=={p.name:p.read_bytes() for p in revised.iterdir() if p.is_file()}
+    failed=subprocess.run(common+["--resume",str(folder),"--label-scale","0.5","--games","1"],capture_output=True,text=True,timeout=180)
+    assert failed.returncode!=0 and "--label-scale" in failed.stderr
+    assert source_before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    run([sys.executable,"coach4/datagen/test_relabel_scale.py"],timeout=60)
     bad_pgn=OUT/"pgn-is-directory";bad_pgn.mkdir()
     target=OUT/"summary-on-error"
     failed=subprocess.run(common[:1]+common[3:]+policy+["--out",str(target),"--games","1","--pgn",str(bad_pgn)],capture_output=True,text=True,timeout=180)

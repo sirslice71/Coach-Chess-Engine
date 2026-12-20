@@ -27,6 +27,7 @@ fn test_config() -> Config {
         adjudicate_after: 32,
         weight_disagreement: false,
         disagreement_wdl: 10,
+        label_scale: 1.0,
     }
 }
 
@@ -778,4 +779,24 @@ fn failed_annotation_queries_are_not_cached() {
     let mut cache = std::collections::HashMap::new();
     assert!(runtime::cached_annotation(1, &mut cache, || Err(error("failed teacher"))).is_err());
     assert!(cache.is_empty());
+}
+
+#[test]
+fn label_scale_is_opt_in_validated_and_reproduces_default_labels() {
+    for w in 0..=1000 {
+        assert_eq!(score_units::from_wdl([w,0,1000-w]),score_units::from_wdl_scaled([w,0,1000-w],1.0));
+    }
+    assert_eq!(score_units::from_wdl_scaled([750,0,250],0.5),220);
+    assert_eq!(score_units::chance_scaled(200,0.5),score_units::chance(400));
+    let path=temp_dataset("label-scale-args");fs::create_dir(&path).unwrap();
+    let net=path.join("net.bin");fs::write(&net,b"net").unwrap();
+    for bad in ["0","-1","NaN","inf","101"] {
+        assert!(Config::from_args(vec!["--net".into(),net.to_string_lossy().into_owned(),"--label-scale".into(),bad.into()]).is_err());
+    }
+    fs::remove_dir_all(path).unwrap();
+}
+
+#[test]
+fn default_disagreement_is_identical_to_explicit_unit_scale() {
+    assert_eq!(score_units::disagreement(200,20),score_units::disagreement_scaled(200,20,1.0));
 }

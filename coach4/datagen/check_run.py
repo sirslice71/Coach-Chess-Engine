@@ -43,6 +43,8 @@ def validate(folder, stockfish=None):
     checkpoint = json.loads(checkpoint_bytes)
     meta = json.loads((folder / "metadata.json").read_text())
     stats = json.loads((folder / "stats.json").read_text())
+    scale=float(meta.get("policy",{}).get("label_scale",1.0))
+    require(math.isfinite(scale) and 0.01<=scale<=100,"Invalid label scale")
     require(meta["schema"] == 3 and meta.get("score_units") == "wdl-logit-400-cap-1000-v1", "Unsupported dataset schema")
     require(stats["complete"] is True, "stats.json does not say complete")
     for key in ("positions", "weighted_rows", "games", "resolved_games", "unresolved_games"):
@@ -92,11 +94,11 @@ def validate(folder, stockfish=None):
             w,d,l=(int(row[k]) for k in ("sf_w","sf_d","sf_l"))
             require(min(w,d,l)>=0 and w+d+l==1000, "Invalid WDL counts")
             expected=(w+0.5*d)/1000
-            raw_logit=0 if expected in (0,1) else 400*math.log(expected/(1-expected))
+            raw_logit=0 if expected in (0,1) else 400*scale*math.log(expected/(1-expected))
             mapped=1000 if expected>=1 else -1000 if expected<=0 else max(-1000,min(1000,math.floor(raw_logit+0.5) if raw_logit>=0 else math.ceil(raw_logit-0.5)))
             require(sf==mapped, "WDL/training scale mismatch")
             require(abs(int(row["raw_stockfish_cp_white"]))<1000, "Sampling exceeded raw SF cutoff")
-            chance=lambda cp:1/(1+math.exp(-max(-1000,min(1000,cp))/400))
+            chance=lambda cp:1/(1+math.exp(-max(-1000,min(1000,cp))/(400*scale)))
             delta=100*abs(chance(coach)-chance(sf))
             require(abs(float(row["disagreement_points"])-delta)<1e-7,"Disagreement points mismatch")
             cutoff=games[row["game_id"]].get("sampling_stop_ply","-")

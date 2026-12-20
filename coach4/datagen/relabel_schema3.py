@@ -1,0 +1,87 @@
+"""Offline schema-3 label rewrite into a NEW training-only folder. No SF process."""
+import argparse,contextlib,copy,csv,hashlib,json,math,os,shutil,time
+from pathlib import Path
+from check_run import validate
+from leela_scale_audit import round_away
+@contextlib.contextmanager
+def source_lock(folder):
+    with (folder/".datagen.lock").open("r+b") as handle:
+        if os.name=="nt":
+            import msvcrt
+            msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+        try:yield
+        finally:
+            if os.name=="nt":
+                handle.seek(0);msvcrt.locking(handle.fileno(),msvcrt.LK_UNLCK,1)
+            else:fcntl.flock(handle.fileno(),fcntl.LOCK_UN)
+def mapped(w,d,l,scale):
+    if min(w,d,l)<0 or w+d+l!=1000:raise ValueError("Invalid stored WDL")
+    p=(w+d/2)/1000
+    return 1000 if p==1 else -1000 if p==0 else max(-1000,min(1000,round_away(400*scale*math.log(p/(1-p)))))
+def rewrite(source,out,scale,stockfish=None):
+    if not math.isfinite(scale) or not 0.01<=scale<=100:raise ValueError("label scale must be 0.01..100")
+    source=Path(source).resolve();out=Path(out).resolve()
+    if out.is_relative_to(source) or source.is_relative_to(out):raise ValueError("Output must be separate from source")
+    if out.exists():raise ValueError("Output already exists; never overwritten")
+    start=time.perf_counter()
+    with source_lock(source):
+        validate(source,stockfish) # Read/hash only; never starts Stockfish.
+        meta=json.loads((source/"metadata.json").read_text())
+        stats=json.loads((source/"stats.json").read_text())
+        checkpoint=json.loads((source/"checkpoint.json").read_text())
+        meta["policy"]["label_scale"]=scale
+        meta["relabelled_training_only"]=True
+        meta["relabelled_from"]=str(source)
+        meta["source_metadata_sha256"]=hashlib.sha256((source/"metadata.json").read_bytes()).hexdigest()
+        out.mkdir(parents=True,exist_ok=False)
+        (out/"INCOMPLETE").write_text("Relabel in progress; no training.\n")
+        (out/"metadata.json").write_text(json.dumps(meta,indent=2))
+        for name in ("net.snapshot.bin","book.snapshot.uci","games-00.tsv","zobrist.bin"):
+            shutil.copyfile(source/name,out/name)
+        (out/".datagen.lock").touch()
+        histogram=[0]*5;positions=weighted=0
+        chance=lambda cp:1/(1+math.exp(-max(-1000,min(1000,cp))/(400*scale)))
+        with (source/"scores-00.tsv").open(newline="") as original,(out/"scores-00.tsv").open("w",newline="") as revised,(out/"positions-00.txt").open("w",newline="") as text:
+            reader=csv.DictReader(original,delimiter="\t")
+            writer=csv.DictWriter(revised,fieldnames=reader.fieldnames,delimiter="\t",lineterminator="\n")
+            writer.writeheader()
+            for row in reader:
+                value=mapped(*(int(row[k]) for k in ("sf_w","sf_d","sf_l")),scale)
+                delta=100*abs(chance(int(row["coach_cp_white"]))-chance(value))
+                weight=2 if meta["policy"]["weight_disagreement"] and delta>meta["policy"]["disagreement_wdl"] else 1
+                row["stockfish_cp_white"]=str(value);row["weight"]=str(weight)
+                row["disagreement_points"]=f"{delta:.9f}"
+                writer.writerow(row)
+                for _ in range(weight):text.write(f'{row["fen"]} | {value} | {row["result_white"]}\n')
+                positions+=1;weighted+=weight
+                histogram[next((i for i,cap in enumerate((5,10,20,40)) if delta<=cap),4)]+=1
+        for counts in (checkpoint["counts"],stats):
+            counts["weighted_rows"]=weighted
+            counts["histogram_points_0_5_5_10_10_20_20_40_40_100"]=histogram
+        if positions!=stats["positions"]:raise ValueError("Position count changed during rewrite")
+        stats["output_path"]=str(out);stats["label_scale"]=scale
+        stats["source_session"]=stats.pop("session",None);stats["session"]=None
+        stats["relabelled_training_only"]=True;stats["relabel_seconds"]=time.perf_counter()-start
+        checkpoint["lengths"]=[(out/p).stat().st_size for p in ("positions-00.txt","scores-00.tsv","games-00.tsv","zobrist.bin")]
+        (out/"checkpoint.json").write_text(json.dumps(checkpoint,indent=2))
+        (out/"stats.json").write_text(json.dumps(stats,indent=2))
+        summary=(f"Status: COMPLETE\nTraining only: true\nSource: {source}\nOutput: {out}\n"
+            f"Label scale: {scale}\nPositions: {positions}\nWeighted rows: {weighted}\n"
+            f"Games: {stats['games']}\nGeneration hours: {stats.get('hours')}\nPositions/hour: {stats.get('positions_per_hour')}\n"
+            f"Win-chance histogram: {histogram}\nNet SHA-256: {meta['net_sha256']}\n"
+            f"Stockfish: {meta['stockfish_name']}\nStockfish SHA-256: {meta['stockfish_sha256']}\nPGN: {stats.get('pgn_path')}\n")
+        (out/"RUN-SUMMARY.txt").write_text(summary)
+        (out/"COMPLETE").write_text("Offline relabel; training-only, no new Stockfish searches.\n")
+        (out/"INCOMPLETE").unlink()
+        print(validate(out,stockfish))
+        return dict(source=str(source),output=str(out),label_scale=scale,positions=positions,
+                    weighted_rows=weighted,stockfish_searches=0,training_only=True)
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--source",type=Path,required=True);ap.add_argument("--out",type=Path,required=True)
+    ap.add_argument("--label-scale",type=float,required=True);ap.add_argument("--stockfish")
+    a=ap.parse_args();print(json.dumps(rewrite(a.source,a.out,a.label_scale,a.stockfish),indent=2))
+if __name__=="__main__":main()
