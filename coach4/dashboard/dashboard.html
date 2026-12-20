@@ -230,9 +230,20 @@ function parseElo(s) {
   if (m) return { v: +m[1], err: m[2] ? +m[2] : null };
   return null;
 }
+// Decisions recorded in ai-status.json (elo_decisions) for results that were
+// accepted after the log was written, e.g. a passed gauntlet that was merged.
+function decisionFor(row) {
+  const st = window.COACH_DASH && window.COACH_DASH.ai && window.COACH_DASH.ai.status;
+  for (const d of arr(st && st.elo_decisions)) {
+    if (d && d.id_prefix && String(row.id || "").indexOf(d.id_prefix) === 0) return d;
+  }
+  return null;
+}
 function statusOf(row) {
   const s = (row.status || "").toLowerCase();
   if (/^(kept|merged)/.test(s)) return "kept";
+  const dec = decisionFor(row);
+  if (dec) return /^(kept|merged)/i.test(dec.status || "") ? "kept" : (/^(dropped|parked)/i.test(dec.status || "") ? "dropped" : "open");
   // The test that made today's best net was kept, even if the log was not marked.
   const best = window.COACH_DASH && window.COACH_DASH.bestNet && window.COACH_DASH.bestNet.name;
   if (best && (row.kind || "") !== "calibration" && (row.what || "").indexOf(best) >= 0 && !/^dropped/.test(s)) return "kept";
@@ -355,7 +366,10 @@ function renderElo(D) {
     h("div", { cls: "big" }, [String(Math.round(last.rating)), h("small", null, " \u00B1" + Math.round(last.err || 0))]),
     h("div", { cls: "sub" }, "Measured " + cal.rating + " \u00B1" + (cal.err || "?") + " on " + fmtDate(cal.date) + (cal.what ? " (" + cal.what + ")" : "") +
       (gained ? ", plus " + (gained > 0 ? "+" : "") + gained + " from gains kept since." : ", with no gains kept since.")),
-    counted.length ? h("div", { cls: "sub" }, "Counted: " + counted.map(g => (g.e.v >= 0 ? "+" : "") + g.e.v + " " + (g.r.what || "").replace(/\s*\(net [^)]*\)/, "")).join("; ") + ".") : null,
+    counted.length ? h("div", { cls: "sub" }, "Counted: " + counted.map(g => {
+      const dec = decisionFor(g.r);
+      return (g.e.v >= 0 ? "+" : "") + g.e.v + (g.e.err ? " \u00B1" + g.e.err : "") + " " + (g.r.what || "").replace(/\s*\(net [^)]*\)/, "") + (dec && dec.pending ? " (" + dec.pending + ")" : "");
+    }).join("; ") + ".") : null,
     h("div", { cls: "muted" }, "Gains against Coach itself usually shrink against other engines, so treat anything above the measured number as an estimate until the next calibration.")
   ]);
 }
@@ -633,7 +647,7 @@ function renderHistory(D) {
     tb.appendChild(h("tr", null, [
       h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(r.date))), h("td", null, r.kind), h("td", null, r.what), h("td", null, r.baseline),
       h("td", null, r.tc), h("td", null, r.games), h("td", null, r.score), h("td", { style: "white-space:nowrap" }, r.elo),
-      h("td", null, badge(statusOf(r), r.status || "")), h("td", { cls: "muted" }, [r.verdict, r.note ? " \u00B7 " + r.note : ""].filter(Boolean).join(""))
+      h("td", null, badge(statusOf(r), (decisionFor(r) ? decisionFor(r).status + (decisionFor(r).pending ? " (" + decisionFor(r).pending + ")" : "") : r.status) || "")), h("td", { cls: "muted" }, [r.verdict, r.note ? " \u00B7 " + r.note : ""].filter(Boolean).join(""))
     ]));
   }
 }

@@ -60,6 +60,10 @@ scanned = [l for l in seed.rstrip("\n").split("\n") if not l.startswith('"q1536-
 scanned += [
     '"q1536-w30-sb80_vs_a4fdb2f2_10p01","2026-12-19 00:20","net (overnight)","new-q1536-w30-sb80","best-a4fdb2f2","10+0.1","1000","53%","+20.9 +/- 15.4","UNDECIDED: the SPRT did not decide in 1000 games (LLR 2.01 of 2.94)","undecided",""',
     '"calibration-20261218-2135","2026-12-18 21:35","calibration","net net-a4fdb2f27676.bin","CCRL Blitz ladder","10+0.1","1200","","CCRL 3179 +/- 26","estimate","measured","found by -Scan"',
+    # The clock-lead gauntlet as run_clocklead_gauntlet.ps1 logs it: one combined
+    # row (passed, not yet marked kept) and one row per opponent match.
+    '"gauntlet_clocklead_a7109845_8p01","2026-12-20 00:35","option: clock-lead (gauntlet)","ClockLeadExtension on","ClockLeadExtension off, vs Jackknife-2.0.0, Mantissa, Bit-Genie","8+0.1","12006 per version","on 52.1%, off 50.0%","+14.3 +/- 13.0","PASS: on beat off","passed (not yet kept)","net net-a7109845c620.bin; results in pack\\matches\\gauntlet"',
+    '"gauntlet_on_vs_Mantissa_8p01","2026-12-20 00:20","gauntlet match","coach4 (ClockLeadExtension=true)","Mantissa ()","8+0.1","4002","47.4%","-18.1 +/- 9.5","REJECT: below 48%.","part of a gauntlet",""',
 ]
 rows = "\n".join(scanned) + "\n" + "\n".join([
     '"clocklead_vs_q1536_10p01","2026-12-19 20:40","option: clock-lead","coach4-clocklead (ClockLead=true)","coach4 (ClockLead=false)","10+0.1","1500","50.6%","+4.2 +/- 9.8","UNDECIDED: the SPRT did not decide in 1500 games (LLR 0.61 of 2.94); coach4-clocklead scored 50.6%.","undecided",""',

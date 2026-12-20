@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T02:12:00Z",
+  "updated": "2026-12-20T19:25:00Z",
   "updated_by": "Claude (dashboard task, from the coordinator)",
   "loop_stage": "Search tune",
   "loop_note": "SPSA re-tune of 17 search settings on the q1536 net is finishing tonight; the tune check comes next.",
@@ -41,5 +41,13 @@
     "Plan the self-play loop (Coach vs Coach, Stockfish scores, mixed training data, net vs best, promote); plan to Sir first.",
     "First real run of Codex's self-play data generator on the PC (its own worktree, G:\\coach4-datagen), when no match or tune is running.",
     "Suggested: calibrate the current best net (q1536) so the rating above is measured, not estimated."
+  ],
+  "elo_decisions": [
+    {
+      "id_prefix": "gauntlet_clocklead_",
+      "status": "kept (merged into coach4/nnue on Dec 20, on by default)",
+      "pending": "60+0.6 check pending",
+      "note": "Gauntlet at 8+0.1 on q1536 vs Jackknife, Mantissa, Bit-Genie, 4,002 games each: +14.3 +/- 13.0. A 1,500-game 60+0.6 not-worse check is still to run."
+    }
   ]
 }
