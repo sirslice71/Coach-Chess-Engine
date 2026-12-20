@@ -55,7 +55,8 @@ pub struct Config {
 }
 
 fn resolved_net(best_file: &Path) -> Result<PathBuf> {
-    let data = fs::read_to_string(best_file).map_err(|e| error(format!("Cannot read BEST_NET {}: {e}", best_file.display())))?;
+    let data = fs::read_to_string(best_file)
+        .map_err(|e| error(format!("Cannot read BEST_NET {}: {e}", best_file.display())))?;
     let name = data
         .trim_start_matches('\u{feff}')
         .lines()
@@ -76,10 +77,15 @@ fn resolved_net(best_file: &Path) -> Result<PathBuf> {
         Path::new("coach4/trainer").join(name),
     ] {
         if p.is_file() {
-            return p.canonicalize().map_err(|e| error(format!("Cannot resolve net {}: {e}", p.display())));
+            return p
+                .canonicalize()
+                .map_err(|e| error(format!("Cannot resolve net {}: {e}", p.display())));
         }
     }
-    Err(error(format!("BEST_NET {}: net not found: {name}", best_file.display())))
+    Err(error(format!(
+        "BEST_NET {}: net not found: {name}",
+        best_file.display()
+    )))
 }
 
 impl Config {
@@ -148,7 +154,9 @@ impl Config {
         let value =
             |key: &str, default: &str| map.get(key).cloned().unwrap_or_else(|| default.into());
         let net = match map.get("--net") {
-            Some(n) => PathBuf::from(n).canonicalize().map_err(|e| error(format!("Cannot resolve net {n}: {e}")))?,
+            Some(n) => PathBuf::from(n)
+                .canonicalize()
+                .map_err(|e| error(format!("Cannot resolve net {n}: {e}")))?,
             None => resolved_net(Path::new(&value("--best-net", "coach4/pack/BEST_NET.txt")))?,
         };
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();

@@ -278,9 +278,12 @@ pub(super) fn run(mut c: Config) -> Result<()> {
     let teacher_name = probe.name.clone();
     drop(probe);
     let book = Arc::new(load_book(&c.book)?);
-    let net_bytes = fs::read(&c.net).map_err(|e| error(format!("Cannot read net {}: {e}", c.net.display())))?;
-    let net =
-        Arc::new(Network::from_bytes(&net_bytes, "datagen-best-net").map_err(|e| error(format!("Invalid net {}: {}", c.net.display(), e.0)))?);
+    let net_bytes =
+        fs::read(&c.net).map_err(|e| error(format!("Cannot read net {}: {e}", c.net.display())))?;
+    let net = Arc::new(
+        Network::from_bytes(&net_bytes, "datagen-best-net")
+            .map_err(|e| error(format!("Invalid net {}: {}", c.net.display(), e.0)))?,
+    );
     // Refuse a busy/bad shared archive before touching the requested dataset.
     let mut pgn = match &c.pgn {
         Some(path) => Some(super::pgn::Writer::open(path)?),
@@ -777,6 +780,18 @@ impl Drop for ActiveRun {
         }
     }
 }
+pub(super) fn first_sample(
+    key: u64,
+    local: &mut std::collections::HashSet<u64>,
+    shared: &std::sync::RwLock<std::collections::HashSet<u64>>,
+) -> Result<bool> {
+    Ok(!shared
+        .read()
+        .map_err(|_| error("Dedupe lock poisoned"))?
+        .contains(&key)
+        && local.insert(key))
+}
+
 #[cfg(test)]
 mod active_tests {
     use super::*;
@@ -811,6 +826,3 @@ mod active_tests {
     }
 }
 
-pub(super) fn first_sample(key: u64, local: &mut std::collections::HashSet<u64>, shared: &std::sync::RwLock<std::collections::HashSet<u64>>) -> Result<bool> {
-    Ok(!shared.read().map_err(|_| error("Dedupe lock poisoned"))?.contains(&key) && local.insert(key))
-}

@@ -180,14 +180,13 @@ impl Dataset {
         }
         fs::create_dir_all(&c.out)?;
         // Do not leave a lock file when a new run is refused as nonempty.
-        if !c.resume {
-            if fs::read_dir(&c.out)?
+        if !c.resume
+            && fs::read_dir(&c.out)?
                 .any(|entry| entry.is_ok_and(|e| e.file_name() != ".datagen.lock"))
-            {
-                return Err(error(
-                    "New dataset output must be empty; use --resume for an existing dataset",
-                ));
-            }
+        {
+            return Err(error(
+                "New dataset output must be empty; use --resume for an existing dataset",
+            ));
         }
         let lock = OpenOptions::new()
             .create(true)
@@ -215,7 +214,12 @@ impl Dataset {
                 return Err(error("Unsupported dataset schema"));
             }
             let snapshot_path = c.out.join("net.snapshot.bin");
-            let snapshot = fs::read(&snapshot_path).map_err(|e| error(format!("Cannot read net snapshot {}: {e}", snapshot_path.display())))?;
+            let snapshot = fs::read(&snapshot_path).map_err(|e| {
+                error(format!(
+                    "Cannot read net snapshot {}: {e}",
+                    snapshot_path.display()
+                ))
+            })?;
             if manifest.net_sha256 != net_sha || sha(&snapshot) != net_sha {
                 return Err(error(format!("Resume refused: net snapshot SHA-256 differs from selected net {} (snapshot {})", c.net.display(), snapshot_path.display())));
             }
@@ -285,13 +289,10 @@ impl Dataset {
                 options.create_new(true);
             }
             let mut file = options.open(c.out.join(name))?;
-            if c.resume {
-                if file.metadata()?.len() < state.lengths[i] {
-                    return Err(error(format!(
-                        "Committed file is shorter than checkpoint: {name}"
-                    )));
-                }
-
+            if c.resume && file.metadata()?.len() < state.lengths[i] {
+                return Err(error(format!(
+                    "Committed file is shorter than checkpoint: {name}"
+                )));
             }
             file.seek(SeekFrom::End(0))?;
             opened.push(file);

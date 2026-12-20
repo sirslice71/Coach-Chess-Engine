@@ -540,7 +540,8 @@ fn refused_nonempty_new_run_does_not_create_lock_file() {
     let path = temp_dataset("no-refused-lock");
     fs::create_dir(&path).unwrap();
     fs::write(path.join("keep.txt"), b"user data").unwrap();
-    let mut c = test_config(); c.out = path.clone();
+    let mut c = test_config();
+    c.out = path.clone();
     assert!(store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").is_err());
     assert!(!path.join(".datagen.lock").exists());
     assert_eq!(fs::read_dir(&path).unwrap().count(), 1);
@@ -549,24 +550,48 @@ fn refused_nonempty_new_run_does_not_create_lock_file() {
 #[test]
 fn refused_resume_checks_all_lengths_before_truncating_any_tail() {
     use std::io::Write;
-    let names = ["positions-00.txt", "scores-00.tsv", "games-00.tsv", "zobrist.bin"];
+    let names = [
+        "positions-00.txt",
+        "scores-00.tsv",
+        "games-00.tsv",
+        "zobrist.bin",
+    ];
     for short_index in 1..4 {
         let path = temp_dataset("short-resume");
-        let mut c = test_config(); c.out = path.clone();
+        let mut c = test_config();
+        c.out = path.clone();
         {
-            let mut data = store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").unwrap();
+            let mut data =
+                store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher").unwrap();
             data.commit(finished(0, 123), 1.0).unwrap();
-            data.finish(1.0, &serde_json::json!({"complete":true})).unwrap();
+            data.finish(1.0, &serde_json::json!({"complete":true}))
+                .unwrap();
         }
-        fs::OpenOptions::new().append(true).open(path.join(names[0])).unwrap().write_all(b"uncommitted tail").unwrap();
-        let short = fs::OpenOptions::new().write(true).open(path.join(names[short_index])).unwrap();
-        short.set_len(short.metadata().unwrap().len()-1).unwrap();drop(short);
-        let before: Vec<_> = names.iter().map(|name|fs::read(path.join(name)).unwrap()).collect();
+        fs::OpenOptions::new()
+            .append(true)
+            .open(path.join(names[0]))
+            .unwrap()
+            .write_all(b"uncommitted tail")
+            .unwrap();
+        let short = fs::OpenOptions::new()
+            .write(true)
+            .open(path.join(names[short_index]))
+            .unwrap();
+        short.set_len(short.metadata().unwrap().len() - 1).unwrap();
+        drop(short);
+        let before: Vec<_> = names
+            .iter()
+            .map(|name| fs::read(path.join(name)).unwrap())
+            .collect();
         c.resume = true;
         let result = store::Dataset::open(&mut c, &[], b"net", "Stockfish 19", "teacher");
-        assert!(result.is_err());drop(result);
-        for (name, bytes) in names.iter().zip(before) { assert_eq!(fs::read(path.join(name)).unwrap(), bytes); }
-        assert!(path.join("COMPLETE").exists());assert!(!path.join("INCOMPLETE").exists());
+        assert!(result.is_err());
+        drop(result);
+        for (name, bytes) in names.iter().zip(before) {
+            assert_eq!(fs::read(path.join(name)).unwrap(), bytes);
+        }
+        assert!(path.join("COMPLETE").exists());
+        assert!(!path.join("INCOMPLETE").exists());
         fs::remove_dir_all(path).unwrap();
     }
 }
@@ -576,7 +601,9 @@ fn worker_skips_local_and_already_committed_keys_before_labelling() {
     let mut local = std::collections::HashSet::new();
     let mut labels = 0;
     for key in [1, 1, 9, 2, 1, 2] {
-        if runtime::first_sample(key, &mut local, &shared).unwrap() { labels += 1; }
+        if runtime::first_sample(key, &mut local, &shared).unwrap() {
+            labels += 1;
+        }
     }
     assert_eq!(labels, 2);
 }
@@ -584,6 +611,12 @@ fn worker_skips_local_and_already_committed_keys_before_labelling() {
 fn missing_net_errors_identify_the_selected_file() {
     let path = temp_dataset("missing-net");
     let result = Config::from_args(vec!["--net".into(), path.to_string_lossy().into_owned()]);
-    assert!(result.unwrap_err().to_string().contains(&path.to_string_lossy().into_owned()));
-    assert!(resolved_net(&path).unwrap_err().to_string().contains(&path.to_string_lossy().into_owned()));
+    assert!(result
+        .unwrap_err()
+        .to_string()
+        .contains(&path.to_string_lossy().into_owned()));
+    assert!(resolved_net(&path)
+        .unwrap_err()
+        .to_string()
+        .contains(&path.to_string_lossy().into_owned()));
 }
