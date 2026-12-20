@@ -614,7 +614,9 @@ function Get-TrainingTotals {
     $hist = P $pack "history"
     $csv = P $hist "TRAINING-TOTALS.csv"
     if (-not (Test-Path -LiteralPath $csv)) { return $null }
-    $rows = @(Read-Lines $csv | Where-Object { $_.Trim() } | ConvertFrom-Csv)
+    # Trim each line: the CSV ends lines with CRLF, and a stray CR would stay
+    # on the last field (Best) in Windows PowerShell 5.1.
+    $rows = @(Read-Lines $csv | ForEach-Object { $_.TrimEnd("`r") } | Where-Object { $_.Trim() } | ConvertFrom-Csv)
     $nets = @()
     $total = [long]0
     foreach ($r in $rows) {
@@ -625,7 +627,7 @@ function Get-TrainingTotals {
         $nets += [pscustomobject]@{
             net = $r.Net; checkpoint = $r.Checkpoint; superbatches = $sb; positions = $pos; width = $width
             data = $r.DataFiles; dataSource = $r.DataSource; sha12 = $r.NetSha12; trainedOn = $r.TrainedOn
-            best = ($r.Best -eq "yes")
+            best = (("" + $r.Best).Trim() -eq "yes")
         }
     }
     $cache = $null
