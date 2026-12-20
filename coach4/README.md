@@ -319,6 +319,18 @@ Earlier results come from `pack\elo-history-seed.csv`.
 - Mark a test kept or dropped later (for example after a merge):
   `elo_history.ps1 -Kept -Id` or `-Dropped -Id` with the match folder name.
 
+## Training totals
+
+`python coach4\pack\training_totals.py` lists every trained net from
+`trainer\checkpoints` with its superbatches and positions processed
+(superbatches x 6,104 x 16,384 = 100,007,936 per superbatch), the data it
+used and which net is best, and writes `pack\history\TRAINING-TOTALS.csv`
+and `.txt`. `--count-data` also counts each data file once (positions that
+pass the filter, cached in `history\data-counts.json`). Every net is trained
+from scratch, so the best net's total is its own training. The overnight
+queue records each net's data in `training-data.txt` in its final checkpoint
+and refreshes the totals when it finishes.
+
 ## What a 4.0 release needs
 
 Coach 3.1.0 is the current release, so 4.0 is measured against it. State on

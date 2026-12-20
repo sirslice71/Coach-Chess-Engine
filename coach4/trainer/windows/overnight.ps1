@@ -338,6 +338,8 @@ try {
                 $row.Verdict = "training failed (see logs\$($j.Id)-train.log)"
                 Save-Result $row; continue
             }
+            # Which data this net was trained on, for training_totals.py.
+            Set-Content -Path (Join-Path $final "training-data.txt") -Value $j.Data
         } else {
             Say "$($j.Id): already trained." Gray
             if ($old) { $row.TrainMin = $old.TrainMin }
@@ -451,6 +453,8 @@ try {
         }
     }
     Say "Queue finished. Results: $resultsTxt" Green
+    try { & python (Join-Path $pack "training_totals.py") --quiet; Say "Training totals: $pack\history\TRAINING-TOTALS.txt" Gray }
+    catch { Say "The training totals were not updated: $($_.Exception.Message)" Yellow }
     try { & (Join-Path $pack "elo_history.ps1") -Show } catch { Say "The Elo history could not be shown: $($_.Exception.Message)" Yellow }
 } finally {
     [Coach.Power]::SetThreadExecutionState($ES_CONTINUOUS) | Out-Null
