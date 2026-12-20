@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "map": "leela-raw-cp-v1.tsv",
+  "license": "ODbL-1.0",
+  "binpack": "test80-2024-01-jan-2tb7p.min-v2.v6.binpack",
+  "binpackSha256ProvidedBySir": "8278a51bfb9de55d64b59b025fae99f75cc4aa311fe7e1fd17a6c5bf66c1d7d3",
+  "teacherCommit": "5e98f7de39888c60c85dd9869b729b66f456f43f",
+  "analysisCommit": "be73048e9fa542f15488ca230fbca3ccc4cf9af6",
+  "teacher": "Stockfish 19",
+  "teacherNodes": 50000,
+  "samples": 2000,
+  "nonMate": 1999,
+  "fitRows": 1587,
+  "heldOutRows": 412,
+  "split": "Whole sampled chunks; no fitting on holdout",
+  "LeelaFormula": "cp=round(660.6*Q/(1-0.9751875*Q^10)); inverse bisection; p=(1+Q)/2",
+  "formulaSource": "https://github.com/Tilps/lc0/blob/a69c7fb1f2aefce9a8f22e6fa867e466c1d3687e/src/selfplay/loop.cc#L440-L457",
+  "originalHoldoutModel": [
+    {
+      "new_label": -547.9354838709677,
+      "leela_cp": -3758.2258064516127,
+      "n": 31
+    },
+    {
+      "new_label": -318.5151515151515,
+      "leela_cp": -1525.2727272727273,
+      "n": 33
+    },
+    {
+      "new_label": -219.75757575757575,
+      "leela_cp": -630.2121212121212,
+      "n": 33
+    },
+    {
+      "new_label": -165.65,
+      "leela_cp": -452,
+      "n": 40
+    },
+    {
+      "new_label": -121.81818181818181,
+      "leela_cp": -293.8636363636364,
+      "n": 44
+    },
+    {
+      "new_label": -81.47368421052632,
+      "leela_cp": -228.10526315789474,
+      "n": 57
+    },
+    {
+      "new_label": -50.35632183908046,
+      "leela_cp": -144.67816091954023,
+      "n": 87
+    },
+    {
+      "new_label": -22.820809248554912,
+      "leela_cp": -59.202312138728324,
+      "n": 173
+    },
+    {
+      "new_label": 0.9241622574955908,
+      "leela_cp": 2.8465608465608465,
+      "n": 567
+    },
+    {
+      "new_label": 28.459627329192546,
+      "leela_cp": 82.4968944099379,
+      "n": 161
+    },
+    {
+      "new_label": 56.12149532710281,
+      "leela_cp": 154.28971962616822,
+      "n": 107
+    },
+    {
+      "new_label": 88.984375,
+      "leela_cp": 228.484375,
+      "n": 64
+    },
+    {
+      "new_label": 123.55102040816327,
+      "leela_cp": 342.7755102040816,
+      "n": 49
+    },
+    {
+      "new_label": 169.1304347826087,
+      "leela_cp": 487.04347826086956,
+      "n": 46
+    },
+    {
+      "new_label": 217.58823529411765,
+      "leela_cp": 615.9117647058823,
+      "n": 34
+    },
+    {
+      "new_label": 291.7,
+      "leela_cp": 1154.5,
+      "n": 30
+    },
+    {
+      "new_label": 438.6774193548387,
+      "leela_cp": 2577.8387096774195,
+      "n": 31
+    }
+  ],
+  "symmetrization": "Pair eight negative and eight outer positive x values by distance from zero. Use mean magnitudes; y=(F(x)-F(-x))/2 with F's end-segment linear extrapolation. Insert (0,0), mirror; 17 output knots.",
+  "limitations": [
+    "New symmetric/extrapolating map is not the original measured 4.17 pp RMS; re-evaluate separately.",
+    "Binpack lacks original Q/WDL and converter revision; producer-pipeline provenance inferred.",
+    "Only knot publication is authorized; no source FENs/rows included.",
+    "HOLD TRAINING."
+  ]
+}

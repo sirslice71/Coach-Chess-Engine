@@ -72,3 +72,7 @@ stored in this repository. Data files used so far:
 
 A release names the files its own net was trained on (the release net so
 far, q1536-w30-sb80, used the January file only).
+
+## Leela-derived calibration table
+
+The explicit, opt-in `coach4/datagen/maps/leela-raw-cp-v1.tsv` and provenance are Leela Chess Zero database-derived calibration knots, retained under ODbL v1.0. See `coach4/datagen/maps/NOTICE.md` and the existing ODbL licence text under `coach4/datagen/test-fixtures/leela-january/`. They are not MIT engine source. No additional source FENs or dataset rows are included.

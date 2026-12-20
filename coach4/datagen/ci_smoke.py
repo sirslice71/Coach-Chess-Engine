@@ -300,6 +300,17 @@ def main():
         failed=subprocess.run(common[:1]+common[3:]+["--resume",str(target),"--games","1"],capture_output=True,text=True,timeout=180)
         assert failed.returncode!=0 and "training-only" in failed.stderr
         assert before=={p.name:p.read_bytes() for p in target.iterdir() if p.is_file()}
+    symmetric=OUT/"symmetric-uniform"
+    with patch("subprocess.Popen",side_effect=AssertionError("Uniform relabel must be offline")):
+        uniform=offline_rewrite(folder,symmetric,raw_cp_map=ROOT/"coach4/datagen/maps/leela-raw-cp-v1.tsv",uniform_weight=True)
+    assert uniform["stockfish_searches"]==0 and uniform["source_byte_unchanged"]
+    assert uniform["positions"]==uniform["weighted_rows"] and uniform["share_weight_2"]==0
+    assert source_before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    diagnostics=json.loads((symmetric/"RELABEL-STATS.json").read_text())
+    assert diagnostics["rows"]==uniform["positions"]
+    assert (symmetric/"RELABEL-STATS.txt").is_file()
+    with (symmetric/"scores-00.tsv").open() as handle:
+        assert all(r["weight"]=="1" for r in csv.DictReader(handle,delimiter="\t"))
     run([sys.executable,"coach4/datagen/test_relabel_scale.py"],timeout=60)
     bad_pgn=OUT/"pgn-is-directory";bad_pgn.mkdir()
     target=OUT/"summary-on-error"

@@ -2,7 +2,8 @@ param(
     [double]$LabelScale=1,
     [double]$RawCpScale=1,
     [string]$RawCpMap="",
-    [int]$LabelCap=1000,
+    [int]$LabelCap=2500,
+    [switch]$UniformWeight,
     [string]$Data="G:\nnue-data",
     [string]$Source="",
     [string]$Out=""
@@ -20,7 +21,8 @@ switch($choices[0]){
     'RawCpScale' {$argsList+=@('--raw-cp-scale',$RawCpScale.ToString([Globalization.CultureInfo]::InvariantCulture))}
     'RawCpMap' {$argsList+=@('--raw-cp-map',$RawCpMap)}
 }
-$argsList+=@('--label-cap',"$LabelCap")
+if($choices[0] -ne 'LabelScale' -or $PSBoundParameters.ContainsKey('LabelCap')){$argsList+=@('--label-cap',"$LabelCap")}
+if($UniformWeight){$argsList+='--uniform-weight'}
 Push-Location $repo
 try{
     & python @argsList

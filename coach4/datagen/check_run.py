@@ -11,7 +11,7 @@ from pathlib import Path
 
 import chess
 import chess.pgn
-from label_transforms import specification,value as label_value,chance as target_chance
+from label_transforms import specification,value as label_value,chance as target_chance,mate_sign
 
 
 def require(condition, message):
@@ -35,7 +35,7 @@ def latest(data):
     return max(runs, key=lambda p: p.stat().st_mtime_ns)
 
 
-def validate(folder, stockfish=None):
+def validate(folder, stockfish=None, allow_source_mates=False):
     folder = Path(folder).resolve()
     require((folder / "COMPLETE").is_file(), "COMPLETE marker missing")
     require(not (folder / "INCOMPLETE").exists(), "INCOMPLETE marker present")
@@ -99,7 +99,9 @@ def validate(folder, stockfish=None):
             w,d,l=(int(row[k]) for k in ("sf_w","sf_d","sf_l"))
             require(min(w,d,l)>=0 and w+d+l==1000, "Invalid WDL counts")
             require(sf==label_value(row,spec), "Label transform/training value mismatch")
-            require(abs(int(row["raw_stockfish_cp_white"]))<1000, "Sampling exceeded raw SF cutoff")
+            mate=mate_sign(row)
+            permit_mate=allow_source_mates or spec.get("mate_policy")=="cap"
+            require((mate is not None and permit_mate) or abs(int(row["raw_stockfish_cp_white"]))<1000, "Sampling exceeded raw SF cutoff")
             chance=lambda cp:target_chance(cp,spec)
             delta=100*abs(chance(coach)-chance(sf))
             require(abs(float(row["disagreement_points"])-delta)<1e-7,"Disagreement points mismatch")

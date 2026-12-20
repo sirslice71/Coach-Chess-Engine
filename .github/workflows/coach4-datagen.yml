@@ -104,6 +104,27 @@ jobs:
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_helpers.ps1
           if($LASTEXITCODE -ne 0){throw 'Windows PowerShell launcher helper tests failed'}
+      - name: Package offline relabel tools
+        if: success() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force relabel-tools/maps | Out-Null
+          Copy-Item coach4/datagen/*.py relabel-tools
+          Copy-Item coach4/datagen/maps/* relabel-tools/maps
+          Copy-Item coach4/datagen/test-fixtures/leela-january/LICENSE-ODbL-1.0.txt relabel-tools
+          Copy-Item LICENSE relabel-tools/LICENSE-MIT.txt
+          $hashes=@{}
+          Get-ChildItem relabel-tools -Recurse -File | ForEach-Object {
+            $relative=[IO.Path]::GetRelativePath((Join-Path $PWD 'relabel-tools'),$_.FullName).Replace('\','/')
+            $hashes[$relative]=(Get-FileHash $_.FullName).Hash
+          }
+          @{sourceCommit=$env:GITHUB_SHA;sha256=$hashes}|ConvertTo-Json -Depth 8|Set-Content relabel-tools/MANIFEST.json
+      - uses: actions/upload-artifact@v4
+        if: success() && runner.os == 'Windows'
+        with:
+          name: coach4-local-relabel-tools
+          path: relabel-tools
+          retention-days: 14
       - name: Package local audit tools with corresponding source and licenses
         if: success() && runner.os == 'Windows'
         shell: pwsh

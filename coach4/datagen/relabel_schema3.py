@@ -3,6 +3,7 @@ import argparse,contextlib,csv,hashlib,json,math,os,shutil,time
 from pathlib import Path
 from check_run import validate
 from label_transforms import RAW_UNITS,raw_spec,specification,value as label_value,chance as target_chance
+from relabel_statistics import Statistics,render as render_statistics
 from leela_scale_audit import round_away
 @contextlib.contextmanager
 def source_lock(folder):
@@ -22,21 +23,22 @@ def mapped(w,d,l,scale):
     if min(w,d,l)<0 or w+d+l!=1000:raise ValueError("Invalid stored WDL")
     p=(w+d/2)/1000
     return 1000 if p==1 else -1000 if p==0 else max(-1000,min(1000,round_away(400*scale*math.log(p/(1-p)))))
-def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=None,label_cap=1000):
+def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=None,label_cap=None,uniform_weight=False):
     if scale is not None and (raw_cp_scale is not None or raw_cp_map is not None):
         raise ValueError("Choose --label-scale OR --raw-cp-scale OR --raw-cp-map")
     if scale is None:
-        transform=raw_spec(raw_cp_scale,raw_cp_map,label_cap)
+        transform=raw_spec(raw_cp_scale,raw_cp_map,2500 if label_cap is None else label_cap)
     else:
         if not math.isfinite(scale) or not 0.01<=scale<=100:raise ValueError("label scale must be 0.01..100")
-        if label_cap!=1000:raise ValueError("--label-cap applies only to raw cp mode")
+        if label_cap not in (None,1000):raise ValueError("--label-cap applies only to raw cp mode")
         transform=None
     source=Path(source).resolve();out=Path(out).resolve()
     if out.is_relative_to(source) or source.is_relative_to(out):raise ValueError("Output must be separate from source")
     if out.exists():raise ValueError("Output already exists; never overwritten")
     start=time.perf_counter()
     with source_lock(source):
-        validate(source,stockfish) # Read/hash only; never starts Stockfish.
+        before=folder_hashes(source)
+        validate(source,stockfish,allow_source_mates=transform is not None) # No SF process.
         meta=json.loads((source/"metadata.json").read_text())
         stats=json.loads((source/"stats.json").read_text())
         checkpoint=json.loads((source/"checkpoint.json").read_text())
@@ -46,6 +48,8 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
         else:
             from label_transforms import WDL_UNITS
             meta["score_units"]=WDL_UNITS;meta.pop("label_transform",None)
+        if uniform_weight:meta["policy"]["weight_disagreement"]=False
+        meta["uniform_weight"]=bool(uniform_weight)
         meta["relabelled_training_only"]=True
         meta["relabelled_from"]=str(source)
         meta["source_metadata_sha256"]=hashlib.sha256((source/"metadata.json").read_bytes()).hexdigest()
@@ -58,6 +62,7 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
         histogram=[0]*5;positions=weighted=0
         spec=specification(meta)
         chance=lambda cp:target_chance(cp,spec)
+        diagnostics=Statistics(spec["cap"])
         with (source/"scores-00.tsv").open(newline="") as original,(out/"scores-00.tsv").open("w",newline="") as revised,(out/"positions-00.txt").open("w",newline="") as text:
             reader=csv.DictReader(original,delimiter="\t")
             writer=csv.DictWriter(revised,fieldnames=reader.fieldnames,delimiter="\t",lineterminator="\n")
@@ -70,12 +75,20 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
                 row["disagreement_points"]=f"{delta:.9f}"
                 writer.writerow(row)
                 for _ in range(weight):text.write(f'{row["fen"]} | {value} | {row["result_white"]}\n')
+                diagnostics.add(row,value,weight)
                 positions+=1;weighted+=weight
+                if positions%100000==0:print(f"RELABEL_PROGRESS rows={positions} elapsed={time.perf_counter()-start:.1f}s",flush=True)
                 histogram[next((i for i,cap in enumerate((5,10,20,40)) if delta<=cap),4)]+=1
         for counts in (checkpoint["counts"],stats):
             counts["weighted_rows"]=weighted
             counts["histogram_points_0_5_5_10_10_20_20_40_40_100"]=histogram
         if positions!=stats["positions"]:raise ValueError("Position count changed during rewrite")
+        diagnostic_report=diagnostics.report()
+        (out/"RELABEL-STATS.json").write_text(json.dumps(diagnostic_report,indent=2))
+        (out/"RELABEL-STATS.txt").write_text(render_statistics(diagnostic_report))
+        stats["relabel_diagnostics"]=diagnostic_report
+        stats["uniform_weight"]=bool(uniform_weight)
+        stats["source_files_sha256"]=before
         stats["output_path"]=str(out);stats["label_scale"]=meta["policy"]["label_scale"]
         stats["score_units"]=meta["score_units"]
         if transform is not None:stats["label_transform"]=transform
@@ -96,14 +109,29 @@ def rewrite(source,out,scale=None,stockfish=None,raw_cp_scale=None,raw_cp_map=No
                 with file.open("r+b") as handle:os.fsync(handle.fileno())
         (out/"COMPLETE").write_text("Offline relabel; training-only, no new Stockfish searches.\n")
         (out/"INCOMPLETE").unlink()
-        try:checked=validate(out,stockfish)
+        try:
+            checked=validate(out,stockfish)
+            after=folder_hashes(source)
+            if before!=after:raise ValueError("Source folder changed during relabel")
         except BaseException:
             (out/"INCOMPLETE").write_text("Final validation failed; do not train.\n")
             (out/"COMPLETE").unlink(missing_ok=True)
             raise
         print(checked)
+        print("Source folder byte-unchanged: PASS")
+        print(render_statistics(diagnostic_report),flush=True)
         return dict(source=str(source),output=str(out),label_scale=meta["policy"]["label_scale"],label_transform=spec,positions=positions,
-                    weighted_rows=weighted,stockfish_searches=0,training_only=True)
+                    weighted_rows=weighted,stockfish_searches=0,training_only=True,source_byte_unchanged=True,
+                    uniform_weight=bool(uniform_weight),share_at_cap=diagnostic_report["share_at_cap"],share_weight_2=diagnostic_report["share_weight_2"])
+def folder_hashes(folder):
+    result={}
+    for path in sorted(folder.rglob("*")):
+        if path.is_file():
+            h=hashlib.sha256()
+            with path.open("rb") as source:
+                for chunk in iter(lambda:source.read(1024*1024),b""):h.update(chunk)
+            result[str(path.relative_to(folder))]=h.hexdigest()
+    return result
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--source",type=Path,required=True);ap.add_argument("--out",type=Path,required=True)
@@ -111,7 +139,8 @@ def main():
     choice.add_argument("--label-scale",type=float)
     choice.add_argument("--raw-cp-scale",type=float)
     choice.add_argument("--raw-cp-map",type=Path)
-    ap.add_argument("--label-cap",type=int,default=1000);ap.add_argument("--stockfish")
+    ap.add_argument("--label-cap",type=int,help="Raw modes default 2500; WDL mode fixed 1000")
+    ap.add_argument("--uniform-weight",action="store_true");ap.add_argument("--stockfish")
     a=ap.parse_args();print(json.dumps(rewrite(a.source,a.out,a.label_scale,a.stockfish,
-        a.raw_cp_scale,a.raw_cp_map,a.label_cap),indent=2))
+        a.raw_cp_scale,a.raw_cp_map,a.label_cap,a.uniform_weight),indent=2))
 if __name__=="__main__":main()
