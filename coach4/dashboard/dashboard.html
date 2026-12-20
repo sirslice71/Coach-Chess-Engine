@@ -705,7 +705,9 @@ function renderSelfplay(D) {
     if (meta.length) kids.push(h("div", { cls: "muted" }, meta.join(" \u00B7 ")));
   } else kids.push(h("div", { cls: "empty" }, "No self-play run in " + (S.data || "") + "\\selfplay yet."));
   kids.push(h("div", { style: "margin-top:8px" }, busy.length
-    ? h("div", { cls: "flag" }, "\u26A0 CPU busy: " + busy.map(b => b.what).join(", ") + ". Self-play now would slow it down and make its results unreliable.")
+    ? h("div", { cls: "flag" }, S.running
+        ? "\u26A0 Also running: " + busy.map(b => b.what).join(", ") + ". Both slow down; stop one of them."
+        : "\u26A0 CPU busy: " + busy.map(b => b.what).join(", ") + ". Self-play now would slow it down and make its results unreliable.")
     : h("div", { cls: "okline" }, "\u2714 No match, tune, training or build running" + (S.cpu !== null && S.cpu !== undefined ? " (CPU " + S.cpu + "%)" : "") + ".")));
   if (busy.length && S.cpu !== null && S.cpu !== undefined) kids.push(h("div", { cls: "muted" }, "CPU " + S.cpu + "%"));
   const tail = arr(S.logTail);
