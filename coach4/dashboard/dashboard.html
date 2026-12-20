@@ -84,6 +84,7 @@
   details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
   pre { white-space: pre-wrap; margin: 6px 0 0; }
   .empty { color: var(--text-muted); font-size: 13px; }
+  .flag { color: var(--critical); font-weight: 600; font-size: 12.5px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -415,7 +416,8 @@ function matchCard(m) {
     ]),
     llrBar(L),
     h("div", { cls: "muted" }, (m.tc || "") + (m.sprt ? ", SPRT " + m.sprt : "") + " \u00B7 last write " + ago(parseDate(m.updated))),
-    m.verdict ? h("div", { cls: "muted" }, m.verdict) : null
+    m.verdict ? h("div", { cls: "muted" }, m.verdict) : null,
+    m.timeFlag ? h("div", { cls: "flag" }, "\u26A0 " + m.timeFlag) : null
   ]);
 }
 function renderLive(D) {
@@ -423,7 +425,10 @@ function renderLive(D) {
   if (rm.length) return fill("live", rm.map(matchCard));
   const kids = [h("div", { cls: "empty" }, "No match is running right now.")];
   const last = arr(D.matches).find(m => m.state === "finished");
-  if (last) kids.push(h("div", { cls: "sub", style: "margin-top:6px" }, "Last finished: " + last.kind + " (" + last.id + "), " + ago(parseDate(last.updated)) + ". " + (last.verdict || "")));
+  if (last) {
+    kids.push(h("div", { cls: "sub", style: "margin-top:6px" }, "Last finished: " + last.kind + " (" + last.id + "), " + ago(parseDate(last.updated)) + ". " + (last.verdict || "")));
+    if (last.timeFlag) kids.push(h("div", { cls: "flag" }, "\u26A0 " + last.timeFlag));
+  }
   kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Older and paused matches are listed under Recent matches at the bottom."));
   fill("live", kids);
 }
@@ -622,7 +627,7 @@ function renderRecent(D) {
     tb.appendChild(h("tr", null, [
       h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(m.updated))), h("td", { cls: "mono" }, m.id), h("td", null, m.kind), h("td", null, stateBadge(m.state)),
       h("td", null, L.games !== undefined ? L.games + (m.totalGames ? " / " + m.totalGames : "") : ""), h("td", null, L.score !== undefined ? L.score.toFixed(1) + "%" : ""),
-      h("td", { style: "white-space:nowrap" }, L.elo !== undefined ? L.elo + " \u00B1" + L.eloError : ""), h("td", { cls: "muted" }, m.verdict || "")
+      h("td", { style: "white-space:nowrap" }, L.elo !== undefined ? L.elo + " \u00B1" + L.eloError : ""), h("td", null, [h("span", { cls: "muted" }, m.verdict || ""), m.timeFlag ? h("div", { cls: "flag" }, "\u26A0 " + m.timeFlag) : null])
     ]));
   }
 }

@@ -131,6 +131,19 @@ stopped = "coach4/pack/matches/nnue_vs_v300_97b67b7f_10p01"
 write(f"{stopped}/settings.txt", "tc: 10+0.1\npairs: 750\nsprt: \n", 1500)
 write(f"{stopped}/match.log", "Started game 1 of 1500 (coach4-nnue vs coach3)\n", 1500)
 
+# A quick net-vs-best pack at 8+0.1 (up to 4,000 games) that finished with
+# run_pack.ps1's time forfeit flag.
+nvb = "coach4/trainer/overnight/matches/q2048-w30-sb80_vs_a7109845_8p01"
+write(f"{nvb}/settings.txt", "tc: 8+0.1\npairs: 2000\nsprt: elo0=0 elo1=10 alpha=0.05 beta=0.05\n", 200)
+write(f"{nvb}/match.log", block("new-q2048-w30-sb80", "best-a7109845", "8+0.1", 2310, 760, 690, 860, 10.5, 11.2, 96.8, 2.95, 100.3), 200)
+write(f"{nvb}/SUMMARY.txt", "\n".join([
+    "Coach pack: new-q2048-w30-sb80 (EvalFile=net-0b1c2d3e4f50.bin) vs best-a7109845 (EvalFile=net-a7109845c620.bin) at 8+0.1",
+    "Games: 2310, new-q2048-w30-sb80 score 51.5%",
+    "Elo: 10.54 +/- 11.20, nElo: 14.80 +/- 15.70",
+    "PASS: SPRT accepted H1 (elo0=0 elo1=10 alpha=0.05 beta=0.05) after 2310 games: new-q2048-w30-sb80 is stronger.",
+    "Time losses and crashes (from games.pgn): new-q2048-w30-sb80 3 on time, 0 crashed, 0 illegal",
+    "TIME FORFEIT FLAG: Coach lost 3 game(s) on time (new-q2048-w30-sb80). Check that nothing else ran on this PC (training, another match) before trusting this result."]) + "\n", 200)
+
 # Overnight queue and a finished training run.
 write("coach4/trainer/windows/queue.txt",
       "# notes\nnet  q1024-w30-sb160  1024  128  160  0.3\nnet  q1536-w30-sb80   1536  128  80   0.3\ntc 10+0.1\n", 2000)

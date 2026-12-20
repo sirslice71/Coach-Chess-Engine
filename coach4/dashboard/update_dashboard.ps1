@@ -248,13 +248,15 @@ function Get-Matches {
     $out = @()
     foreach ($m in $recent) {
         $id = $m.Dir.Name
-        $verdict = ""; $title = ""; $finished = $false; $problems = ""
+        $verdict = ""; $title = ""; $finished = $false; $problems = ""; $timeFlag = ""
         if ($m.Sum) {
             $s = @(Read-Lines $m.Sum.FullName)
             if ($s.Count -ge 4) {
                 $title = $s[0]; $verdict = $s[3]
                 $finished = -not ($verdict -match '^Not finished')
                 if ($s.Count -ge 5) { $problems = $s[4] }
+                # run_pack.ps1 adds a red line when Coach lost games on time.
+                foreach ($l in $s) { if ($l -like "TIME FORFEIT FLAG*") { $timeFlag = $l } }
             }
         }
         $pairs = 0; $tc = ""; $sprt = ""
@@ -282,7 +284,7 @@ function Get-Matches {
         }
         $out += [pscustomobject]@{
             id = $id; root = $m.Root; kind = (Get-MatchKind $id $m.Root); state = $state
-            title = $title; verdict = $verdict; problems = $problems
+            title = $title; verdict = $verdict; problems = $problems; timeFlag = $timeFlag
             tc = $tc; totalGames = (2 * $pairs); sprt = $sprt
             updated = (Iso $m.Last); live = $live
         }

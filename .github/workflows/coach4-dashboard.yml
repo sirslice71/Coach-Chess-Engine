@@ -67,6 +67,8 @@ jobs:
             ok(oldTune && oldTune.settings.length === 3 && oldTune.state === "finished" && !oldTune.faults, "older tune format: " + JSON.stringify(oldTune));
             ok(D.matches.some(m => m.id === "nnue_vs_v300_97b67b7f_10p01" && m.state === "stopped"), "stopped match");
             ok(D.pageStamp, "page stamp");
+            const nvb = D.matches.find(m => m.id === "q2048-w30-sb80_vs_a7109845_8p01");
+            ok(nvb && nvb.state === "finished" && nvb.totalGames === 4000 && nvb.tc === "8+0.1" && /^TIME FORFEIT FLAG/.test(nvb.timeFlag) && nvb.kind === "net vs best (overnight)", "8+0.1 net vs best with time flag: " + JSON.stringify(nvb));
             ok(D.training.current.superbatch === 80 && D.training.queue.length === 2, "training");
             ok(D.calibrations[0].rating === 3179, "calibration");
             ok(D.git.branch && D.git.commit, "git");
