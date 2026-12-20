@@ -1,0 +1,114 @@
+{
+  "base": "409a123e949b1f12552f4919730d7ff69c12c91e",
+  "verifiedSource": "e1cd67b01e5eaf634ee7915a042c5c4298cc52e0",
+  "ciRun": 50566534497,
+  "testsPerPlatform": {
+    "default": 217,
+    "datagen": 234,
+    "newDatagenTests": 7
+  },
+  "formatting": "PASS",
+  "clippy": "PASS",
+  "smokes": [
+    {
+      "job": 156028623221,
+      "name": "datagen (windows-latest)",
+      "base": "409a123e949b1f12552f4919730d7ff69c12c91e",
+      "games": 2,
+      "legalGamesReplayed": 2,
+      "positions": 6,
+      "weightedRows": 12,
+      "secondsIncludingBookAndNetLoad": 30.861425199999985,
+      "positionsPerHourEndToEnd": 699.9028677392388,
+      "generatorStats": {
+        "complete": true,
+        "games": 2,
+        "resolved_games": 2,
+        "unresolved_games": 0,
+        "positions": 6,
+        "weighted_rows": 12,
+        "teacher_mates_skipped": 0,
+        "score_filtered": 0,
+        "histogram_0_49_50_99_100_199_200_399_400plus": [
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "coach_nodes": 150000,
+        "sf_nodes": 300217,
+        "seconds": 30.836058,
+        "positions_per_hour": 700.48
+      },
+      "coachNodes": 5000,
+      "teacherNodes": 50000,
+      "workers": 2,
+      "platform": "win32",
+      "orphanStockfish": 0,
+      "bestNetSelection": "UTF-8 BOM, quoted relative path with spaces, metadata lines",
+      "testNetSha256": "901a02bd2e3a8112e440d8608a865f479c02ac8ca71f3ddfb94527f51de071be",
+      "bookSha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+      "limits": "Synthetic material net, short CI-only draw adjudication; hosted throughput is NOT a PC forecast or training-quality result.",
+      "stockfishIdentity": [
+        "Stockfish 17.1",
+        "Stockfish 17.1"
+      ]
+    },
+    {
+      "job": 156028623479,
+      "name": "datagen (ubuntu-latest)",
+      "base": "409a123e949b1f12552f4919730d7ff69c12c91e",
+      "games": 2,
+      "legalGamesReplayed": 2,
+      "positions": 6,
+      "weightedRows": 12,
+      "secondsIncludingBookAndNetLoad": 17.785324539000015,
+      "positionsPerHourEndToEnd": 1214.4844448936024,
+      "generatorStats": {
+        "complete": true,
+        "games": 2,
+        "resolved_games": 2,
+        "unresolved_games": 0,
+        "positions": 6,
+        "weighted_rows": 12,
+        "teacher_mates_skipped": 0,
+        "score_filtered": 0,
+        "histogram_0_49_50_99_100_199_200_399_400plus": [
+          1,
+          1,
+          1,
+          1,
+          2
+        ],
+        "coach_nodes": 150000,
+        "sf_nodes": 300217,
+        "seconds": 17.774016,
+        "positions_per_hour": 1215.26
+      },
+      "coachNodes": 5000,
+      "teacherNodes": 50000,
+      "workers": 2,
+      "platform": "linux",
+      "orphanStockfish": 0,
+      "bestNetSelection": "UTF-8 BOM, quoted relative path with spaces, metadata lines",
+      "testNetSha256": "901a02bd2e3a8112e440d8608a865f479c02ac8ca71f3ddfb94527f51de071be",
+      "bookSha256": "5835239f88cc2c7511b177c32392a69f3ede21819cf0616f80a7f907cd21d17e",
+      "limits": "Synthetic material net, short CI-only draw adjudication; hosted throughput is NOT a PC forecast or training-quality result.",
+      "stockfishIdentity": [
+        "Stockfish 17.1",
+        "Stockfish 17.1"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17341477955,
+      "name": "coach4-datagen-smoke-windows-latest"
+    },
+    {
+      "id": 17340793894,
+      "name": "coach4-datagen-smoke-ubuntu-latest"
+    }
+  ]
+}
