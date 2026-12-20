@@ -162,6 +162,29 @@ g = write("coach4/pack/matches/gauntlet/GAUNTLET-RESULTS-8p01.txt", "\n".join([
 t = time.mktime((2026, 12, 20, 0, 34, 0, 0, 0, -1))
 os.utime(g, (t, t))
 
+# The gauntlet's own matches, one folder down: the finished 8+0.1 gauntlet
+# (folders written before its results file) and a 60+0.6 gauntlet that has
+# just started (first match running, live score in its match.log).
+opps = [("Jackknife-2.0.0", 0.539, 0.516), ("Mantissa", 0.561, 0.530), ("Bit-Genie", 0.709, 0.701)]
+for i, (o, son, soff) in enumerate(opps):
+    for v, sc in (("on", son), ("off", soff)):
+        d = f"coach4/pack/matches/gauntlet/gauntlet_{v}_vs_{o}_A7109845_8p01"
+        w = int(1334 * (sc - 0.2)); l = int(1334 * (0.8 - sc)); dr = 1334 - w - l
+        files = [write(f"{d}/settings.txt", "tc: 8+0.1\npairs: 667\nsprt: \n"),
+                 write(f"{d}/match.log", block(f"clocklead-{v}", o, "8+0.1", 1334, w, l, dr, 10.0, 15.0, 90.0)),
+                 write(f"{d}/SUMMARY.txt", "\n".join([
+                     f"Coach pack: clocklead-{v} vs {o} at 8+0.1", f"Games: 1334, clocklead-{v} score {100 * sc:.1f}%",
+                     "Elo: 10.00 +/- 15.00", f"PASS: clocklead-{v} scored above 50%.", "Time losses and crashes (from games.pgn): none"]) + "\n")]
+        for f in files:
+            tt = t - (60 - 10 * i - (5 if v == "off" else 0)) * 60
+            os.utime(f, (tt, tt))
+probe = write("coach4/pack/matches/gauntlet/probe_on_vs_Mantissa_A7109845_8p01/probe.log", "info string clocklead extensions 1\n")
+write("coach4/pack/matches/gauntlet/probe_on_vs_Mantissa_A7109845_8p01/DONE.txt", "2026-12-20 00:33\n")
+os.utime(probe, (t - 120, t - 120))
+d60 = "coach4/pack/matches/gauntlet/gauntlet_on_vs_Jackknife-2.0.0_A7109845_60p06"
+write(f"{d60}/settings.txt", "tc: 60+0.6\npairs: 250\nsprt: \n", 30)
+write(f"{d60}/match.log", block("clocklead-on", "Jackknife-2.0.0", "60+0.6", 40, 15, 11, 14, 34.9, 60.0, 78.0), 0.5)
+
 # Overnight queue and a finished training run.
 write("coach4/trainer/windows/queue.txt",
       "# notes\nnet  q1024-w30-sb160  1024  128  160  0.3\nnet  q1536-w30-sb80   1536  128  80   0.3\ntc 10+0.1\n", 2000)

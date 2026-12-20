@@ -192,6 +192,7 @@ function Get-History {
 
 # ---------- Matches ----------
 function Get-MatchKind([string]$id, [string]$root) {
+    if ($root -eq "gauntlet") { return "option: clock-lead (gauntlet match)" }
     if ($id -like "tune_*") { return "tune check" }
     if ($id -like "clocklead_*") { return "option: clock-lead" }
     if ($id -like "calib_*") { return "calibration match" }
@@ -235,6 +236,27 @@ function Get-Matches {
         if (-not (Test-Path -LiteralPath $r.Dir)) { continue }
         foreach ($d in Get-ChildItem -LiteralPath $r.Dir -Directory -ErrorAction SilentlyContinue) {
             if ($d.Name -match '-old-\d{8}-\d{6}$' -or $d.Name -eq "clock-check") { continue }
+            # The clock-lead gauntlet keeps its matches one folder down
+            # (pack\matches\gauntlet\<match>); the folder itself is no match.
+            if ($r.Label -eq "pack" -and $d.Name -eq "gauntlet") {
+                foreach ($g in Get-ChildItem -LiteralPath $d.FullName -Directory -ErrorAction SilentlyContinue) {
+                    if ($g.Name -like "probe_*" -or $g.Name -match '-old-\d{8}-\d{6}$') { continue }
+                    $all += New-MatchEntry "gauntlet" $g
+                }
+                continue
+            }
+            $all += New-MatchEntry $r.Label $d
+        }
+    }
+    $recent = @($all | Sort-Object Last -Descending | Select-Object -First 30)
+    # Every gauntlet match counts toward its gauntlet's row, so keep them all.
+    $recent += @($all | Where-Object { $_.Root -eq "gauntlet" -and $recent -notcontains $_ })
+    $out = @()
+    foreach ($m in $recent) { $out += Get-MatchInfo $m }
+    $out += @(Get-GauntletRows $out)
+    return ,@($out | Sort-Object { $_.updated } -Descending)
+}
+function New-MatchEntry([string]$root, $d) {
             $log = P $d.FullName "match.log"
             $sum = P $d.FullName "SUMMARY.txt"
             $settings = P $d.FullName "settings.txt"
@@ -244,12 +266,9 @@ function Get-Matches {
             if ($logItem -and $logItem.LastWriteTime -gt $last) { $last = $logItem.LastWriteTime }
             if ($sumItem -and $sumItem.LastWriteTime -gt $last) { $last = $sumItem.LastWriteTime }
             if ($last -eq [datetime]::MinValue) { $last = $d.LastWriteTime }
-            $all += [pscustomobject]@{ Root = $r.Label; Dir = $d; Log = $logItem; Sum = $sumItem; Settings = $settings; Last = $last }
-        }
-    }
-    $recent = @($all | Sort-Object Last -Descending | Select-Object -First 30)
-    $out = @()
-    foreach ($m in $recent) {
+            return [pscustomobject]@{ Root = $root; Dir = $d; Log = $logItem; Sum = $sumItem; Settings = $settings; Last = $last }
+}
+function Get-MatchInfo($m) {
         $id = $m.Dir.Name
         $verdict = ""; $title = ""; $finished = $false; $problems = ""; $timeFlag = ""
         if ($m.Sum) {
@@ -285,14 +304,105 @@ function Get-Matches {
                 $script:cache[$key] = @{ Stamp = $stamp; Lines = $live }
             }
         }
-        $out += [pscustomobject]@{
+        $games = $null
+        if ($live -and $live.Contains("games")) { $games = $live.games }
+        elseif ($m.Sum) { foreach ($l in @(Read-Lines $m.Sum.FullName)) { if ($l -match '^Games:\s*(\d+)') { $games = [int]$Matches[1]; break } } }
+        return [pscustomobject]@{
             id = $id; root = $m.Root; kind = (Get-MatchKind $id $m.Root); state = $state
             title = $title; verdict = $verdict; problems = $problems; timeFlag = $timeFlag
-            tc = $tc; totalGames = (2 * $pairs); sprt = $sprt
+            tc = $tc; totalGames = (2 * $pairs); sprt = $sprt; games = $games
             updated = (Iso $m.Last); live = $live
         }
+}
+
+# One row per gauntlet (per time control): its matches' progress while it
+# runs, and the result from GAUNTLET-RESULTS-<tc>.txt once it has finished.
+function Get-GauntletRows($list) {
+    $dir = P $pack "matches" "gauntlet"
+    $rows = @()
+    if (-not (Test-Path -LiteralPath $dir)) { return $rows }
+    $subs = @($list | Where-Object { $_.root -eq "gauntlet" })
+    $tags = @()
+    foreach ($m in $subs) { if ($m.id -match '_([0-9]+p[0-9]+)$') { $tags += $Matches[1] } }
+    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter "GAUNTLET-RESULTS-*.txt" -ErrorAction SilentlyContinue) {
+        if ($f.Name -match '^GAUNTLET-RESULTS-(.+)\.txt$') { $tags += $Matches[1] }
     }
-    return ,$out
+    foreach ($tag in @($tags | Sort-Object -Unique)) {
+        $mine = @($subs | Where-Object { $_.id -like "*_$tag" })
+        $resFile = P $dir "GAUNTLET-RESULTS-$tag.txt"
+        $res = if (Test-Path -LiteralPath $resFile) { Get-Item -LiteralPath $resFile } else { $null }
+        $last = if ($res) { $res.LastWriteTime } else { [datetime]::MinValue }
+        $running = @($mine | Where-Object { $_.state -eq "running" })
+        $newest = [datetime]::MinValue
+        foreach ($m in $mine) { $t = [datetime]::ParseExact($m.updated, "yyyy-MM-ddTHH:mm:ss", $inv); if ($t -gt $newest) { $newest = $t } }
+        # The probe games come after the matches.
+        foreach ($pd in Get-ChildItem -LiteralPath $dir -Directory -Filter "probe_*_$tag" -ErrorAction SilentlyContinue) {
+            $pl = P $pd.FullName "probe.log"
+            if ((Test-Path -LiteralPath $pl) -and -not (Test-Path -LiteralPath (P $pd.FullName "DONE.txt"))) {
+                $pt = (Get-Item -LiteralPath $pl).LastWriteTime
+                if (((Get-Date) - $pt).TotalMinutes -le 5) { $running += $pd.Name }
+                if ($pt -gt $newest) { $newest = $pt }
+            }
+        }
+        if ($newest -gt $last) { $last = $newest }
+        $finished = $res -and -not $running.Count -and $res.LastWriteTime -ge $newest.AddMinutes(-2)
+        $state = if ($running.Count) { "running" } elseif ($finished) { "finished" } else { "stopped" }
+        $played = 0; $total = 0; $opps = @()
+        foreach ($m in $mine) {
+            if ($m.games) { $played += $m.games }
+            $total += $m.totalGames
+            if ($m.id -match '^gauntlet_(?:on|off)_vs_(.+?)_[0-9a-f]{6,}_') { if ($opps -notcontains $Matches[1]) { $opps += $Matches[1] } }
+        }
+        $tc = ""; $verdict = ""; $perOpp = @(); $live = [ordered]@{}; $range = ""
+        foreach ($m in $mine) { if ($m.tc) { $tc = $m.tc; break } }
+        if ($finished) {
+            $opps = @()
+            foreach ($l in @(Read-Lines $res.FullName)) {
+                if (-not $tc -and $l -match ' at (\S+), net ') { $tc = $Matches[1] }
+                elseif ($l -match '^Each version: (\d+) games') { $total = 2 * [int]$Matches[1]; $played = $total }
+                elseif ($l -match '^\s+(\S+)\s+on ([\d.]+)%.*off ([\d.]+)%.*on - off ([+-]?[\d.]+) \+/- ([\d.]+)') {
+                    $perOpp += ("{0}: on {1}%, off {2}%, {3} +/- {4} Elo" -f $Matches[1], $Matches[2], $Matches[3], $Matches[4], $Matches[5])
+                    if ($opps -notcontains $Matches[1]) { $opps += $Matches[1] }
+                }
+                elseif ($l -match '^Combined: on ([\d.]+)%, off ([\d.]+)%.*on - off ([+-]?[\d.]+) \+/- ([\d.]+) Elo') {
+                    $live.score = Parse-Number $Matches[1]; $live.offScore = Parse-Number $Matches[2]
+                    $live.elo = $Matches[3].TrimStart('+'); $live.eloError = $Matches[4]; $onText = $Matches[1]; $offText = $Matches[2]; $eloText = $Matches[3]
+                }
+                elseif ($l -match '^(ON IS BETTER|ON IS WORSE|NOT SETTLED)') {
+                    $verdict = @{ "ON IS BETTER" = "PASS"; "ON IS WORSE" = "FAIL"; "NOT SETTLED" = "UNDECIDED" }[$Matches[1]]
+                    $range = ($l -replace '^[A-Z ]+:\s*', '').TrimEnd('.')
+                }
+            }
+            if ($live.Contains("elo")) {
+                $verdict += (": clock-lead on minus off {0} +/- {1} Elo (on {2}%, off {3}%)" -f $eloText, $live.eloError, $onText, $offText)
+            }
+            if ($range) { $verdict += "; " + $range }
+            $verdict += "."
+        } else {
+            $now = if ($running.Count) { "playing " + (($running | ForEach-Object { if ($_ -is [string]) { "the probe games" } else { $_.id -replace '^gauntlet_(on|off)_vs_(.+?)_[0-9a-f]{6,}_.*$', '$1 vs $2' } }) -join ", ") + "; " } else { "" }
+            $verdict = "Not finished: " + $now + "the result comes when every match has finished."
+        }
+        # While it runs, count the matches still to come: each opponent plays
+        # "on" and "off" (opponents from an earlier gauntlet's results file).
+        if (-not $finished) {
+            $nOpp = $opps.Count
+            foreach ($rf in Get-ChildItem -LiteralPath $dir -Filter "GAUNTLET-RESULTS-*.txt" -ErrorAction SilentlyContinue) {
+                $n = @(Read-Lines $rf.FullName | Where-Object { $_ -match '^\s+\S+\s+on [\d.]+%' }).Count
+                if ($n -gt $nOpp) { $nOpp = $n }
+            }
+            $each = 0; foreach ($m in $mine) { if ($m.totalGames -gt $each) { $each = $m.totalGames } }
+            if ($each -and $nOpp) { $total = [math]::Max($total, $each * 2 * $nOpp) }
+        }
+        $live.games = $played
+        $live.players = "Coach 4.0 with clock-lead on and off" + $(if ($opps.Count) { " vs " + ($opps -join ", ") } else { "" })
+        $rows += [pscustomobject]@{
+            id = "gauntlet_$tag"; root = "gauntlet"; group = $true; kind = "option: clock-lead gauntlet"; state = $state
+            title = "Clock-lead gauntlet at $tc"; verdict = $verdict; problems = ""; timeFlag = ""
+            tc = $tc; totalGames = $total; sprt = ""; games = $played; perOpponent = $perOpp
+            updated = (Iso $last); live = $live
+        }
+    }
+    return $rows
 }
 
 # ---------- Calibrations ----------

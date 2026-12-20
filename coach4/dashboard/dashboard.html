@@ -405,7 +405,9 @@ function renderElo(D) {
   ]));
 }
 
-function runningMatches(D) { return arr(D.matches).filter(m => m.state === "running"); }
+// A gauntlet's own row (group) sums up its matches, which are listed too.
+function runningMatches(D) { return arr(D.matches).filter(m => m.state === "running" && !m.group); }
+function runningGauntlets(D) { return arr(D.matches).filter(m => m.state === "running" && m.group); }
 function runningTunes(D) { return arr(D.tunes).filter(t => t.state === "running"); }
 function trainingNow(D) { const c = D.training && D.training.current; return c && c.state === "running" ? c : null; }
 
@@ -503,14 +505,15 @@ function matchCard(m) {
     llrBar(L),
     h("div", { cls: "muted" }, (m.tc || "") + (m.sprt ? ", SPRT " + m.sprt : "") + " \u00B7 last write " + ago(parseDate(m.updated))),
     m.verdict ? h("div", { cls: "muted" }, m.verdict) : null,
+    arr(m.perOpponent).length ? h("div", { cls: "muted" }, arr(m.perOpponent).join(" \u00B7 ")) : null,
     m.timeFlag ? h("div", { cls: "flag" }, "\u26A0 " + m.timeFlag) : null
   ]);
 }
 function renderLive(D) {
-  const rm = runningMatches(D);
+  const rm = runningGauntlets(D).concat(runningMatches(D));
   if (rm.length) return fill("live", rm.map(matchCard));
   const kids = [h("div", { cls: "empty" }, "No match is running right now.")];
-  const last = arr(D.matches).find(m => m.state === "finished");
+  const last = arr(D.matches).find(m => m.state === "finished" && (m.group || m.root !== "gauntlet"));
   if (last) {
     kids.push(h("div", { cls: "sub", style: "margin-top:6px" }, "Last finished: " + last.kind + " (" + last.id + "), " + ago(parseDate(last.updated)) + ". " + (last.verdict || "")));
     if (last.timeFlag) kids.push(h("div", { cls: "flag" }, "\u26A0 " + last.timeFlag));
@@ -712,7 +715,7 @@ function renderRecent(D) {
     const L = m.live || {};
     tb.appendChild(h("tr", null, [
       h("td", { style: "white-space:nowrap" }, fmtDate(parseDate(m.updated))), h("td", { cls: "mono" }, m.id), h("td", null, m.kind), h("td", null, stateBadge(m.state)),
-      h("td", null, L.games !== undefined ? L.games + (m.totalGames ? " / " + m.totalGames : "") : ""), h("td", null, L.score !== undefined ? L.score.toFixed(1) + "%" : ""),
+      h("td", null, (L.games !== undefined ? L.games : m.games) != null ? (L.games !== undefined ? L.games : m.games) + (m.totalGames ? " / " + m.totalGames : "") : ""), h("td", null, L.score !== undefined ? L.score.toFixed(1) + "%" + (L.offScore !== undefined ? " (off " + L.offScore.toFixed(1) + "%)" : "") : ""),
       h("td", { style: "white-space:nowrap" }, L.elo !== undefined ? L.elo + " \u00B1" + L.eloError : ""), h("td", null, [h("span", { cls: "muted" }, m.verdict || ""), m.timeFlag ? h("div", { cls: "flag" }, "\u26A0 " + m.timeFlag) : null])
     ]));
   }

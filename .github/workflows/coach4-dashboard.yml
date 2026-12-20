@@ -73,6 +73,13 @@ jobs:
             ok(D.calibrations[0].rating === 3179, "calibration");
             ok(D.git.branch && D.git.commit, "git");
             ok(D.ai.status && D.ai.status.ais.length === 4, "ai status");
+            ok(!D.matches.some(m => m.id === "gauntlet"), "the gauntlet folder itself is no match");
+            const g8 = D.matches.find(m => m.id === "gauntlet_8p01");
+            ok(g8 && g8.group && g8.state === "finished" && g8.totalGames === 8004 && g8.live.games === 8004 && g8.live.score === 60.3 && g8.live.elo === "14.3" && /^PASS: clock-lead on minus off \+14\.3 \+\/- 13\.0 Elo/.test(g8.verdict) && g8.perOpponent.length === 3, "finished gauntlet row: " + JSON.stringify(g8));
+            ok(D.matches.filter(m => m.root === "gauntlet" && !m.group && /_8p01$/.test(m.id)).length === 6, "the gauntlet matches are listed");
+            const g60 = D.matches.find(m => m.id === "gauntlet_60p06");
+            ok(g60 && g60.state === "running" && g60.live.games === 40 && g60.totalGames === 3000 && /^Not finished/.test(g60.verdict), "running gauntlet row: " + JSON.stringify(g60));
+            ok(D.matches.some(m => m.root === "gauntlet" && !m.group && m.state === "running" && m.tc === "60+0.6" && m.live.games === 40), "running gauntlet match with live score");
             ok(D.errors.length === 0, "errors: " + JSON.stringify(D.errors));
             console.log("data.js ok");
           ' "$RUNNER_TEMP/out/data.js"
