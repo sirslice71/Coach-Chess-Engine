@@ -583,18 +583,28 @@ function renderTotals(D) {
   ]);
   const kids = [];
   const b = T.best;
+  const S = T.summary || {};
+  const errPct = S.unique_estimate_relative_error ? " \u00B1" + (100 * S.unique_estimate_relative_error).toFixed(1) + "%" : "";
+  const num = n => Number(n).toLocaleString("en-US");
   if (b) {
-    kids.push(h("div", { cls: "big", style: "font-size:26px" }, [bigCount(b.positions), h("small", null, " positions")]));
-    kids.push(h("div", { cls: "sub" }, "Best net " + b.net + " (net-" + b.sha12 + "): " + Number(b.positions).toLocaleString("en-US") + " positions processed in " + b.superbatches + " superbatches, trained from scratch."));
+    kids.push(h("div", { cls: "big", style: "font-size:26px" }, [bigCount(b.positions), h("small", null, " positions processed")]));
+    kids.push(h("div", { cls: "sub" }, "Best net " + b.net + " (net-" + b.sha12 + "): " + num(b.positions) + " training steps in " + b.superbatches + " superbatches, trained from scratch. Each position is seen many times."));
+    const bu = b.unique != null ? b.unique : S.best_unique_positions_estimate;
+    kids.push(h("div", { cls: "sub", style: "margin-top:4px" }, bu != null
+      ? ["Different positions in its data: about ", h("b", null, num(bu)), " (estimate" + errPct + ")" + (b.sourceKept != null ? ", from " + num(b.sourceKept) + " that pass the filter." : ".")]
+      : "Different positions in its data: not counted yet."));
     kids.push(h("div", { cls: "muted" }, "Data: " + (b.data || "unknown") + (b.dataSource ? " (" + b.dataSource + ")" : "") + (b.width ? " \u00B7 width " + b.width : "")));
   } else kids.push(h("div", { cls: "sub" }, "The best net is not among the counted checkpoints."));
-  kids.push(h("div", { cls: "sub", style: "margin-top:8px" }, ["All " + T.netCount + " nets together: ", h("b", null, Number(T.allPositions).toLocaleString("en-US")), " positions processed."]));
+  kids.push(h("div", { cls: "sub", style: "margin-top:8px" }, ["All " + T.netCount + " nets together: ", h("b", null, num(T.allPositions)), " positions processed."]));
+  kids.push(h("div", { cls: "sub" }, S.all_data_unique_positions_estimate != null
+    ? ["All data files: about ", h("b", null, num(S.all_data_unique_positions_estimate)), " different positions (estimate" + errPct + ")" + (S.all_data_positions_kept != null ? ", " + num(S.all_data_positions_kept) + " pass the filter." : ".")]
+    : "All data files: different positions not counted yet."));
   for (const f of arr(T.data)) {
     kids.push(h("div", { cls: "muted", style: "margin-top:4px;word-break:break-word" }, f.positions != null
-      ? f.file + ": " + Number(f.positions).toLocaleString("en-US") + " positions in the file, " + Number(f.kept).toLocaleString("en-US") + " pass the trainer's filter (counted " + f.counted + ")."
+      ? f.file + ": " + num(f.positions) + " positions in the file, " + num(f.kept) + " pass the trainer's filter" + (f.unique != null ? ", about " + num(f.unique) + " different" : "") + " (counted " + f.counted + ")."
       : f.file + ": positions in the file not counted yet."));
   }
-  kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Positions processed count repeats, since training reads the data files several times. Counted " + ago(parseDate(T.updated)) + "."));
+  kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Positions processed are training steps: training reads the data files several times, so they count repeats. Different positions are an estimate. Counted " + ago(parseDate(T.updated)) + "."));
   fill("totals", kids);
 }
 function renderTrain(D) {

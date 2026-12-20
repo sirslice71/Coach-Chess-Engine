@@ -623,9 +623,13 @@ function Get-TrainingTotals {
         $pos = [long]0; [void][long]::TryParse(("" + $r.PositionsProcessed).Trim(), [ref]$pos)
         $sb = 0; [void][int]::TryParse(("" + $r.Superbatches).Trim(), [ref]$sb)
         $width = 0; [void][int]::TryParse(("" + $r.HiddenFromFileSize).Trim(), [ref]$width)
+        # Filled in by --count-data (since 11966c2); empty until then.
+        $kept = $null; $k = [long]0; if ([long]::TryParse(("" + $r.SourcePositionsKept).Trim(), [ref]$k)) { $kept = $k }
+        $uniq = $null; $u = [long]0; if ([long]::TryParse(("" + $r.UniquePositionsEstimate).Trim(), [ref]$u)) { $uniq = $u }
         $total += $pos
         $nets += [pscustomobject]@{
             net = $r.Net; checkpoint = $r.Checkpoint; superbatches = $sb; positions = $pos; width = $width
+            sourceKept = $kept; unique = $uniq
             data = $r.DataFiles; dataSource = $r.DataSource; sha12 = $r.NetSha12; trainedOn = $r.TrainedOn
             best = (("" + $r.Best).Trim() -eq "yes")
         }
@@ -652,9 +656,15 @@ function Get-TrainingTotals {
             positions = $(if ($hit) { [long]$hit.positions } else { $null })
             kept = $(if ($hit) { [long]$hit.kept_by_filter } else { $null })
             counted = $(if ($hit) { "" + $hit.counted } else { $null })
+            unique = $(if ($hit -and $hit.unique_estimate -ne $null) { [long]$hit.unique_estimate } else { $null })
         }
     }
+    # TRAINING-TOTALS.json: the totals over all data files (since 11966c2).
+    $summary = $null
+    $sumFile = P $hist "TRAINING-TOTALS.json"
+    if (Test-Path -LiteralPath $sumFile) { try { $summary = (Read-Text $sumFile) | ConvertFrom-Json } catch { $summary = $null } }
     return [pscustomobject]@{
+        summary = $summary
         file = $csv; updated = (Iso (Get-Item -LiteralPath $csv).LastWriteTime)
         best = @($nets | Where-Object { $_.best } | Select-Object -First 1)[0]
         nets = $nets; netCount = $nets.Count; allPositions = $total; data = $data

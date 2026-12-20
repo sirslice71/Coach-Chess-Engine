@@ -190,13 +190,14 @@ write(f"{d60}/match.log", block("clocklead-on", "Jackknife-2.0.0", "60+0.6", 40,
 
 # Training totals from training_totals.py (coach4/nnue fee9b65).
 write("coach4/pack/history/TRAINING-TOTALS.csv", "\r\n".join([
-    "Net,Checkpoint,Superbatches,PositionsProcessed,HiddenFromFileSize,DataFiles,DataSource,NetSha12,TrainedOn,Best",
-    "coach4-768x256-40,coach4-768x256-40-40,40,4000317440,256,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,settings.cmd default (assumed),1f2e3d4c5b6a,2026-12-18 12:40,",
-    "q1024-w30-sb80,q1024-w30-sb80-80,80,8000634880,1024,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,queue file,a4fdb2f27676,2026-12-18 23:10,",
-    "q1536-w30-sb80,q1536-w30-sb80-80,80,8000634880,1536,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,queue file,a7109845c620,2026-12-19 00:50,yes",
-    "q1024-2m-sb160,q1024-2m-sb160-160,160,16001269760,1024,test80-2024-01-jan-2tb7p.min-v2.v6.binpack + test80-2024-02-feb-2tb7p.min-v2.v6.binpack,queue file,0b1c2d3e4f50,2026-12-19 01:30,",
+    "Net,Checkpoint,Superbatches,PositionsProcessed,SourcePositionsKept,UniquePositionsEstimate,HiddenFromFileSize,DataFiles,DataSource,NetSha12,TrainedOn,Best",
+    "coach4-768x256-40,coach4-768x256-40-40,40,4000317440,1100000000,987654321,256,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,settings.cmd default (assumed),1f2e3d4c5b6a,2026-12-18 12:40,",
+    "q1024-w30-sb80,q1024-w30-sb80-80,80,8000634880,1100000000,987654321,1024,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,queue file,a4fdb2f27676,2026-12-18 23:10,",
+    "q1536-w30-sb80,q1536-w30-sb80-80,80,8000634880,1100000000,987654321,1536,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,queue file,a7109845c620,2026-12-19 00:50,yes",
+    "q1024-2m-sb160,q1024-2m-sb160-160,160,16001269760,,,1024,test80-2024-01-jan-2tb7p.min-v2.v6.binpack + test80-2024-02-feb-2tb7p.min-v2.v6.binpack,queue file,0b1c2d3e4f50,2026-12-19 01:30,",
     ""]), 60)
-write("coach4/pack/history/data-counts.json", '{\n  "test80-2024-01-jan-2tb7p.min-v2.v6.binpack|123|456": {"file": "test80-2024-01-jan-2tb7p.min-v2.v6.binpack", "positions": 1234567890, "kept_by_filter": 1100000000, "counted": "2026-12-20 12:30"}\n}\n', 60)
+write("coach4/pack/history/TRAINING-TOTALS.json", '{"generated": "2026-12-20 12:31", "best_net": "q1536-w30-sb80", "best_positions_processed": 8000634880, "best_unique_positions_estimate": 987654321, "all_nets_positions_processed": 36002856960, "all_data_positions_kept": null, "all_data_unique_positions_estimate": 1500000000, "unique_estimate_relative_error": 0.0041}\n', 60)
+write("coach4/pack/history/data-counts.json", '{\n  "test80-2024-01-jan-2tb7p.min-v2.v6.binpack|123|456": {"file": "test80-2024-01-jan-2tb7p.min-v2.v6.binpack", "positions": 1234567890, "kept_by_filter": 1100000000, "counted": "2026-12-20 12:30", "unique_estimate": 987654321, "hll": "x.hll"}\n}\n', 60)
 
 # Overnight queue and a finished training run.
 write("coach4/trainer/windows/queue.txt",
