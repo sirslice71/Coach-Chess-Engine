@@ -1,0 +1,55 @@
+{
+  "branch": "codex/coach4-datagen",
+  "base": "7c32b0d81f82a5de3e0a76c4835e0eb90376e2cf",
+  "verifiedCode": "be73048e9fa542f15488ca230fbca3ccc4cf9af6",
+  "workflowRun": 50671307449,
+  "conclusion": "success",
+  "platforms": [
+    {
+      "name": "datagen (windows-latest)",
+      "jobId": 156355772783,
+      "conclusion": "success",
+      "defaultTests": 217,
+      "datagenTests": 265
+    },
+    {
+      "name": "datagen (ubuntu-latest)",
+      "jobId": 156355772953,
+      "conclusion": "success",
+      "defaultTests": 217,
+      "datagenTests": 265
+    }
+  ],
+  "statisticsTests": 8,
+  "relabelMathTests": 3,
+  "teacherPath": "unchanged datagen::uci::Teacher::label + score_units::from_wdl_scaled",
+  "s1s2TeacherRun": {
+    "workflowRun": 50670065968,
+    "code": "5e98f7de39888c60c85dd9869b729b66f456f43f",
+    "sampleCount": 2000,
+    "teacherNodes": 50000,
+    "threads": 1,
+    "hashMb": 16,
+    "workers": 1,
+    "completedLocally": true
+  },
+  "privateDataPublished": false,
+  "training": "HOLD",
+  "productionDatasetRelabelled": false,
+  "engineSearchEvaluationChanged": false,
+  "defaultCalibrationChanged": false,
+  "artifacts": [
+    {
+      "id": 17384322810,
+      "name": "coach4-datagen-smoke-windows-latest"
+    },
+    {
+      "id": 17384089677,
+      "name": "coach4-local-audit-tools"
+    },
+    {
+      "id": 17383968425,
+      "name": "coach4-datagen-smoke-ubuntu-latest"
+    }
+  ]
+}
