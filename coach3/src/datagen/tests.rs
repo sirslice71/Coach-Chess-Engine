@@ -821,6 +821,7 @@ fn default_disagreement_is_identical_to_explicit_unit_scale() {
 #[test]
 fn trainer_accepts_explicit_raw_relabel_cap_and_rejects_invalid_map() {
     let path = temp_dataset("raw-label-trainer");
+    fs::create_dir_all(&path).unwrap();
     fs::write(path.join("COMPLETE"), "complete").unwrap();
     let file = path.join("positions-00.txt");
     fs::write(&file, format!("{} | 1500 | 0.5\n", Pos::startpos().board())).unwrap();
@@ -832,10 +833,21 @@ fn trainer_accepts_explicit_raw_relabel_cap_and_rejects_invalid_map() {
             "knots":[{"input_cp":-999,"leela_cp":-2000},
                      {"input_cp":999,"leela_cp":2000}]}
     });
-    fs::write(path.join("metadata.json"), serde_json::to_vec(&meta).unwrap()).unwrap();
+    fs::write(
+        path.join("metadata.json"),
+        serde_json::to_vec(&meta).unwrap(),
+    )
+    .unwrap();
     drop(text_data::PreparedText::new(&[file.to_str().unwrap()]));
     meta["label_transform"]["knots"][1]["leela_cp"] = serde_json::json!(-3000);
-    fs::write(path.join("metadata.json"), serde_json::to_vec(&meta).unwrap()).unwrap();
-    assert!(std::panic::catch_unwind(|| text_data::PreparedText::new(&[file.to_str().unwrap()])).is_err());
+    fs::write(
+        path.join("metadata.json"),
+        serde_json::to_vec(&meta).unwrap(),
+    )
+    .unwrap();
+    assert!(
+        std::panic::catch_unwind(|| text_data::PreparedText::new(&[file.to_str().unwrap()]))
+            .is_err()
+    );
     fs::remove_dir_all(path).unwrap();
 }
