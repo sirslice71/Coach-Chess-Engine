@@ -17,7 +17,23 @@ completed dataset. Helper regressions cover weighting, inheritance, teacher ambi
 dataset selection and book preservation. Rust regressions cover S1/S2/S5/explicit
 no-weight handling. Integration checks require startup hashes before DATAGEN_READY.
 
-CI verification pending; this report will be finalized with the green run.
+Verified code: 7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c.
+CI 50575752145: SUCCESS on Windows and Linux.
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50575752145
+
+On EACH platform: 217 full default tests and 245 full datagen tests, zero failed
+or ignored; strict all-target Clippy, formatting and locked dependencies passed.
+Launcher helper tests passed under pwsh on both platforms. Actual game generation,
+SF19 startup identity/hash checks, legal replay, timed/position stops, Ctrl+C drain,
+resume, dedupe and shared PGN parsing all passed. No engine search/evaluation or
+playing defaults changed. The CUDA trainer itself was not built/run; its real
+text adapter is compiled and exercised by the datagen tests.
+
+Artifacts:
+- Windows: https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50575752145/artifacts/17345164562
+- Linux: https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50575752145/artifacts/17345194417
+
+This final evidence commit changes reports only; the code above is exactly what CI tested.
 No real-net PC benchmark or GPU/CUDA training has been run here.
 
 ## Ready-To-Run CMD Commands

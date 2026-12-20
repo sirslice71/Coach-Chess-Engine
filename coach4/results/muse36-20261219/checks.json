@@ -1,0 +1,39 @@
+{
+  "branch": "codex/coach4-datagen",
+  "verifiedCode": "7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c",
+  "baseCode": "20959ea5fa43256b37fd036578bc07358bf27d81",
+  "runId": 50575752145,
+  "conclusion": "success",
+  "platforms": [
+    "ubuntu-latest",
+    "windows-latest"
+  ],
+  "perPlatform": {
+    "defaultTests": 217,
+    "datagenTests": 245,
+    "failed": 0,
+    "ignored": 0,
+    "clippy": "strict all-target",
+    "format": "pass",
+    "launcherHelpers": "pass",
+    "lifecycleAndPgn": "pass"
+  },
+  "artifacts": [
+    {
+      "id": 17345194417,
+      "name": "coach4-datagen-smoke-ubuntu-latest"
+    },
+    {
+      "id": 17345164562,
+      "name": "coach4-datagen-smoke-windows-latest"
+    }
+  ],
+  "alreadyFixed": [
+    "S1 at 20959ea",
+    "S4 launcher identity/hash output"
+  ],
+  "notRun": [
+    "real-net PC benchmark",
+    "CUDA trainer build/run"
+  ]
+}

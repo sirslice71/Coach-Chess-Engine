@@ -1,38 +1,36 @@
-# Coach 4 Datagen: Lifecycle + SF19 + PGN Ready
+# Coach 4 Datagen: Muse 36 Fixes Verified
 
-Branch codex/coach4-datagen only; verified code 20959ea.
-CI 50572366057 SUCCESS Windows/Linux:217 default/241 datagen tests each,
-strict Clippy, format, lock, legal replay, actual SIGINT/Ctrl+Break drains,
-resume/hash refusal, dedupe, crash recovery,11 parseable PGN games per platform.
-See coach4/results/datagen-lifecycle-20261219/REPORT.md and checks.json.
+Branch codex/coach4-datagen only. Verified code: 7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c.
+CI 50575752145: SUCCESS on Windows and Linux.
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50575752145
+Each platform: 217 default tests / 245 datagen tests, zero failed or ignored;
+strict Clippy, formatting, lock, launcher helper checks and lifecycle/PGN replay.
+See coach4/results/muse36-20261219/REPORT.md and checks.json.
 
-Sir PC: G:\coach4-datagen, dataG:\nnue-data, real BEST_NET:
-G:\coach4\coach4\pack\BEST_NET.txt.
-RUN_DATAGEN_BENCH.cmd defaults5minutes/18 workers; launcher -Minutes/-MaxPositions/
-- Resume/-Pgn. Default shared PGN G:\nnue-data\selfplay\coach-selfplay.pgn.
-SF19 official universal binary (no standalone AVX2 ZIP), auto-cached, identity/hash
-verified before games and recorded in metadata/final summary/PGN headers.
-No real-net five-minute PC benchmark or CUDA training has run here.
+S1 already fixed at 20959ea: refused new run preserves COMPLETE without INCOMPLETE;
+new regression added. S2 sibling-first BEST_NET resolution and startup net hash.
+S3 launcher/bench weighting ON at 200 cp, -NoWeight disables; resume inherits policy.
+S4 automatic SF discovery refuses multiple candidates; explicit -Stockfish chooses;
+Rust prints teacher name/hash before games (launcher already did). S5 requires
+COMPLETE and no INCOMPLETE beside EVERY training text input before staging.
+N3 spacing fixed and ready commands converted to complete cmd.exe lines.
 
-Store single-writer transactional append/checkpoint with OS lock and Zobrist index.
-Resume inherits label policy; rejects changed net/teacher/book. Legacy uncheckpointed
-SF17.1 datasets are NOT migrated. Caps stop dispatch; in-flight work can overshoot.
-Bench excludes startup/drain; only active-window committed work earns throughput.
-PGN every move annotated post-move White-relative; separate diagnostics never affect
-played moves. PGN archive counter scans actual file, ID keys prevent crash duplicates.
-Complete game buffer +durable journal recovers a torn tail on restart; NOT a claim
-of physically atomic filesystem writes. Python-chess handles SAN, not hand-written code.
+Sir's worktree G:\coach4-datagen, data G:\nnue-data, BEST_NET
+G:\coach4\coach4\pack\BEST_NET.txt. Run wrappers from cmd.exe:
+RUN_DATAGEN.cmd, RUN_DATAGEN_BENCH.cmd, RESUME_LATEST.cmd,
+COPY_DATAGEN_BOOK.cmd, TRAIN_DATAGEN_LATEST.cmd. Full commands in datagen README.
+No real-net PC benchmark or CUDA training was run here.
 
-No merge/tag/release/push to coach4/nnue, coach4/search-tune, coach4/clock-lead,
-coach4/dashboard. Next action: Sir runs real BEST_NET benchmark; inspect data quality
-and memory/throughput before scaling. Do not infer Elo from synthetic CI smokes.
+Resume validates snapshot net/teacher/book and restores policy/counters.
+Persistent Zobrist dedupe; one coordinator, checkpointed append and file locks.
+Limits stop dispatch and drain in-flight work; output/time can exceed limits.
+Benchmark excludes startup/drain and counts only active-window completed work.
+SF19 universal official binaries, identity/archive digest/executable hash checked.
+Legacy uncheckpointed SF17.1 datasets are NOT migrated.
+PGN every ply has post-move White-relative comments; python-chess renders SAN.
+Actual archive drives global rounds; DatasetId/GameId avoids crash duplicates.
+Durable journal RECOVERS torn uncommitted tails on restart; append is NOT
+physically crash-atomic. Keep archive sidecars; do not edit active files.
 
-## Muse 36 Follow-Up
-
-S1 was already fixed at 20959ea; new regression covers refused completed-folder rerun.
-S2 sibling-first BEST_NET resolution and startup SHA; S3 default weighting at 200 cp
-with -NoWeight and resume inheritance; S4 ambiguous automatic teacher refusal plus
-Rust startup identity/SHA; S5 preflight COMPLETE and no INCOMPLETE for every input.
-CMD helpers: RESUME_LATEST.cmd, COPY_DATAGEN_BOOK.cmd, TRAIN_DATAGEN_LATEST.cmd.
-See coach4/datagen/README.md for full cmd.exe commands and the Muse 36 report
-for the final code commit and Windows/Linux CI evidence.
+No merge/tag/release or pushes to ANY coach4/* branch. Next: Sir runs real-net
+benchmark and audits throughput/data before scaling. Synthetic CI is not Elo.
