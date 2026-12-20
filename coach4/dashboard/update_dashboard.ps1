@@ -565,7 +565,10 @@ function Get-AiStatus {
     if ($text) {
         try { $status = $text | ConvertFrom-Json } catch { Note-Error "ai-status.json" $_ }
     }
-    $script:aiCache = [ordered]@{ from = $from; fetched = (Iso (Get-Date)); status = $status }
+    # Is a newer dashboard on GitHub? (Only after a fetch; the page offers an Update button.)
+    $version = $null
+    if ($FetchMinutes -gt 0) { $version = Get-DashboardVersion $selfRepo $StatusBranch }
+    $script:aiCache = [ordered]@{ from = $from; fetched = (Iso (Get-Date)); status = $status; version = $version }
     $script:aiTime = Get-Date
     return $script:aiCache
 }
@@ -576,11 +579,8 @@ function Stop-OtherUpdaters {
     # left open). Nothing else is touched.
     $stopped = 0
     try {
-        $procs = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
-            $_.ProcessId -ne $PID -and $_.Name -match '^(powershell|pwsh)(\.exe)?$' -and $_.CommandLine -like '*update_dashboard.ps1*'
-        })
-        foreach ($p in $procs) {
-            try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop; $stopped++ } catch { }
+        foreach ($id in (Get-ScriptProcessIds "update_dashboard.ps1")) {
+            try { Stop-Process -Id $id -Force -ErrorAction Stop; $stopped++ } catch { }
         }
     } catch { }
     if ($stopped) { Write-Host "Stopped $stopped other dashboard updater(s)." -ForegroundColor Yellow; Start-Sleep -Seconds 1 }

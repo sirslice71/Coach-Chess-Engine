@@ -4,7 +4,7 @@ and runs its two self-play buttons. Only this PC can reach it (it listens on
 127.0.0.1 only), and a button press must carry the random key that this
 helper put in the page, so no other web page can press them.
 
-What it can do, and nothing else:
+What it can do, and nothing else (plus updating the dashboard itself):
   Start  runs Codex's self-play (selfplay_run.ps1 -> run_datagen.ps1 in the
          datagen worktree) with a minutes or positions limit, new or resuming
          the latest run, in its own minimized "Coach self-play" window. It
@@ -13,6 +13,11 @@ What it can do, and nothing else:
   Stop   writes STOP in the open run folder and sends Ctrl+C to the self-play
          window: the generator finishes the games in progress, then marks the
          run COMPLETE. Nothing is killed.
+  Update fetches origin coach4/dashboard only, checks that commit out
+         (detached) in the dashboard's own folder, and restarts the updater
+         and this helper; the page then reloads itself. It refuses while a
+         self-play Stop is still draining, if the folder is on another branch
+         or has local changes, and shows git's message if git fails.
 It never starts, stops or changes a match, tune, calibration or training run.
 
 Run (normally from START_DASHBOARD.cmd):
@@ -27,7 +32,8 @@ param(
     [string]$Data = "G:\nnue-data",
     [int]$Port = 8765,
     [string]$Out = "",
-    [switch]$StopOthers
+    [switch]$StopOthers,
+    [string]$Branch = "coach4/dashboard"
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,14 +49,14 @@ $token = [guid]::NewGuid().ToString("N")
 $allowedHosts = @("127.0.0.1:$Port", "localhost:$Port")
 $allowedOrigins = @("http://127.0.0.1:$Port", "http://localhost:$Port")
 $inv = [Globalization.CultureInfo]::InvariantCulture
+$dashRepo = [IO.Path]::GetFullPath([IO.Path]::Combine($here, "..", ".."))
+$startedAt = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss", $inv)
 
 if ($StopOthers) {
-    try {
-        Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
-            $_.ProcessId -ne $PID -and $_.Name -match '^(powershell|pwsh)(\.exe)?$' -and $_.CommandLine -like '*control_server.ps1*'
-        } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop; Write-Host "Stopped an older control helper." -ForegroundColor Yellow } catch { } }
-        Start-Sleep -Milliseconds 500
-    } catch { }
+    foreach ($id in (Get-ScriptProcessIds "control_server.ps1")) {
+        try { Stop-Process -Id $id -Force -ErrorAction Stop; Write-Host "Stopped an older control helper." -ForegroundColor Yellow } catch { }
+    }
+    Start-Sleep -Milliseconds 500
 }
 
 $mutex = New-Object Threading.Mutex($false, "CoachDashboardControl")
@@ -183,6 +189,37 @@ function Stop-SelfPlay {
     return @(200, @{ ok = $true; message = "Stop sent. The games in progress finish first, then the run is marked complete." })
 }
 
+function Update-Dashboard {
+    # 1. Never while a self-play Stop is still draining.
+    $st = SpReadJson $stateFile
+    $draining = $st -and $st.stopRequested -and @(Get-Process -Name "coach4-datagen" -ErrorAction SilentlyContinue).Count
+    if ($draining) { return @(409, @{ ok = $false; message = "Self-play is still finishing its games after Stop. Update once it has stopped." }) }
+    try {
+        # 2. Only the dashboard's own folder, on its own branch or detached.
+        $top = [IO.Path]::GetFullPath((Invoke-SpGit $dashRepo @("rev-parse", "--show-toplevel")).Trim())
+        if ($top.TrimEnd('\', '/') -ne $dashRepo.TrimEnd('\', '/')) { return @(409, @{ ok = $false; message = "The dashboard is not in its own git folder ($top), so it cannot update itself." }) }
+        $ref = ""
+        try { $ref = (Invoke-SpGit $dashRepo @("symbolic-ref", "-q", "--short", "HEAD")).Trim() } catch { $ref = "" }
+        if ($ref -and $ref -ne $Branch) { return @(409, @{ ok = $false; message = "This dashboard runs from a folder on branch $ref, not its own folder, so the Update button does nothing here. Use the dashboard in G:\coach4-dashboard." }) }
+        $dirty = (Invoke-SpGit $dashRepo @("status", "--porcelain", "--untracked-files=no")).Trim()
+        if ($dirty) { return @(409, @{ ok = $false; message = "The dashboard folder has local changes, so it was not updated: " + (($dirty -split "\r?\n") -join "; ") }) }
+        # 3. Fetch the dashboard branch only, and check out that commit.
+        $before = (Invoke-SpGit $dashRepo @("rev-parse", "--short", "HEAD")).Trim()
+        Invoke-SpGit $dashRepo @("fetch", "--quiet", "origin", $Branch) 90000 | Out-Null
+        $target = (Invoke-SpGit $dashRepo @("rev-parse", "--short", "FETCH_HEAD")).Trim()
+        if ($target -eq $before) { return @(200, @{ ok = $true; message = "The dashboard is already up to date ($before)."; commit = $before; restarting = $false }) }
+        Invoke-SpGit $dashRepo @("checkout", "--quiet", "--detach", "FETCH_HEAD") 60000 | Out-Null
+    } catch { return @(500, @{ ok = $false; message = "The update stopped: " + $_.Exception.Message }) }
+    # 4. Restart the updater and this helper with the new files.
+    $shellExe = (Get-Process -Id $PID).Path
+    $restart = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + (SpJoin $here "restart_dashboard.ps1") + '"'),
+        "-Repo", ('"' + $Repo + '"'), "-Data", ('"' + $Data + '"'), "-DatagenRepo", ('"' + $DatagenRepo + '"'),
+        "-Port", "$Port", "-Out", ('"' + $Out + '"'), "-Branch", $Branch)
+    if ($onWindows) { Start-Process -FilePath $shellExe -ArgumentList $restart -WindowStyle Hidden | Out-Null } else { Start-Process -FilePath $shellExe -ArgumentList $restart | Out-Null }
+    Write-Host ("{0}  Update: {1} -> {2}; restarting the updater and this helper." -f (Get-Date -Format "HH:mm:ss"), $before, $target) -ForegroundColor Cyan
+    return @(200, @{ ok = $true; message = "Updated from $before to $target. Restarting; the page reloads by itself."; commit = $target; restarting = $true })
+}
+
 function Handle($client) {
     $stream = $client.GetStream()
     $stream.ReadTimeout = 5000
@@ -204,6 +241,10 @@ function Handle($client) {
                 return
             }
             "/control/status" { Send-Json $stream 200 (Get-SelfPlay $Data $stateFile $logDir); return }
+            "/control/version" {
+                $c = ""; try { $c = (Invoke-SpGit $dashRepo @("rev-parse", "--short", "HEAD")).Trim() } catch { }
+                Send-Json $stream 200 @{ commit = $c; pid = $PID; started = $startedAt }; return
+            }
             default { Send-Response $stream 404 "text/plain" "Not found"; return }
         }
     }
@@ -216,13 +257,19 @@ function Handle($client) {
     switch ($req.Path) {
         "/control/start" { $r = Start-SelfPlay $req }
         "/control/stop" { $r = Stop-SelfPlay }
+        "/control/update" { $r = Update-Dashboard }
         default { $r = @(404, @{ ok = $false; message = "Unknown button" }) }
     }
     Send-Json $stream $r[0] $r[1]
 }
 
 $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $Port)
-try { $listener.Start() } catch { Write-Host "Port $Port on 127.0.0.1 is in use, so the dashboard helper cannot start: $($_.Exception.Message)" -ForegroundColor Red; return }
+# After an update the old helper may need a moment to let go of the port.
+$listening = $false
+for ($try = 0; $try -lt 20 -and -not $listening; $try++) {
+    try { $listener.Start(); $listening = $true } catch { Start-Sleep -Milliseconds 500 }
+}
+if (-not $listening) { Write-Host "Port $Port on 127.0.0.1 is in use, so the dashboard helper cannot start." -ForegroundColor Red; return }
 try { $Host.UI.RawUI.WindowTitle = "Coach dashboard control" } catch { }
 Write-Host "Coach dashboard control: http://127.0.0.1:$Port/ (this PC only). Self-play from $DatagenRepo, data in $Data. Close this window to turn the buttons off." -ForegroundColor Cyan
 try {

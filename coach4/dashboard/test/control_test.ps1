@@ -90,6 +90,17 @@ try {
     $s = Invoke-RestMethod -Uri "$base/control/status"
     Check ((-not $s.running) -and $s.run.status -eq "complete") "the status shows the run complete"
     Wait-Until { $log = Get-ChildItem -LiteralPath (Join-Path $out "selfplay-logs") -Filter "selfplay-*.log" | Select-Object -First 1; $log -and ((Get-Content -Raw $log.FullName) -match "Self-play (finished|started)") } 20 "the self-play log was written"
+    # Update is refused while a self-play Stop is still draining.
+    $drainDir = Join-Path $Work "drain"
+    New-Item -ItemType Directory -Force -Path $drainDir | Out-Null
+    $env:FAKE_DATAGEN_OUT = $drainDir
+    $gen = Start-Process -FilePath (Join-Path $exeDir "coach4-datagen.exe") -PassThru -WindowStyle Hidden
+    Remove-Item Env:FAKE_DATAGEN_OUT
+    try {
+        Start-Sleep -Seconds 1
+        $r = Post "/control/update" @{ } $good
+        Check ($r.Code -eq 409 -and $r.Body.message -match "finishing its games") "Update is refused while a self-play Stop is draining"
+    } finally { Stop-Process -Id $gen.Id -Force -ErrorAction SilentlyContinue }
     Write-Host "All control checks passed."
 } finally {
     if ($busy) { Stop-Process -Id $busy.Id -Force -ErrorAction SilentlyContinue }

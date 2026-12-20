@@ -50,6 +50,8 @@
   .banner { border-radius: 8px; padding: 10px 14px; background: #3a2a05; border: 1px solid var(--warning); }
   .banner.hidden { display: none; }
   .banner.danger { background: #3a1414; border-color: var(--critical); }
+  .banner.info { background: #12283f; border-color: var(--series-1); }
+  .banner ul { margin: 6px 0 8px; }
   .controls { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
   .controls label { font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
   .controls input[type=number] { width: 110px; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font: inherit; }
@@ -105,6 +107,7 @@
 <main>
   <div class="banner hidden" id="stale"></div>
   <div class="banner danger hidden" id="overlap"></div>
+  <div class="banner info hidden" id="updatebar"></div>
 
   <div class="grid top">
     <section>
@@ -345,7 +348,9 @@ function renderHeader(D) {
   fill("updated", "Data from " + (D.host || "this PC") + ", " + fmtDate(gen) + " (" + ago(gen) + "). The page reloads every 30 s." +
     (D.updaterPid ? " Updater " + D.updaterPid + ", started " + fmtDate(parseDate(D.updaterStarted)) + "." : " Updater: an old version (restart it with START_DASHBOARD.cmd)."));
   const g = D.git || {};
-  fill("gitline", g.branch ? ("Repo " + (g.repo || "") + " on " + g.branch + " at " + g.commit + ": " + (g.subject || "")) : "");
+  const dv = D.ai && D.ai.version;
+  fill("gitline", (g.branch ? ("Repo " + (g.repo || "") + " on " + g.branch + " at " + g.commit + ": " + (g.subject || "")) : "") +
+    (dv && dv.current ? "  \u00B7  Dashboard " + dv.current + (dv.behind ? " (update ready)" : "") : ""));
   const stale = document.getElementById("stale");
   const ageS = gen ? (Date.now() - gen) / 1000 : 1e9;
   if (ageS > 3 * Math.max(30, D.interval || 30)) {
@@ -840,6 +845,56 @@ function renderOverlap(D) {
   } else el.className = "banner danger hidden";
 }
 
+// ---------- dashboard updates ----------
+let updMessage = null, updBusy = false;
+function renderUpdate(D) {
+  const v = D && D.ai && D.ai.version;
+  const el = document.getElementById("updatebar");
+  if (!v || !v.behind) { if (!updMessage) { el.className = "banner info hidden"; return; } }
+  el.className = "banner info";
+  const kids = [];
+  if (v && v.behind) {
+    kids.push(h("b", null, "A newer dashboard is ready: " + v.behind + (v.behind === 1 ? " change" : " changes") + " on GitHub (" + v.current + " \u2192 " + v.latest + ")."));
+    kids.push(h("ul", null, arr(v.changes).slice(0, 6).map(c => h("li", null, [h("span", { cls: "mono" }, c.sha), " " + c.subject]))));
+    if (CONTROL_MODE) {
+      const b = h("button", { cls: "btn primary", id: "updBtn" }, updBusy ? "Updating..." : "Update dashboard");
+      if (updBusy) b.setAttribute("disabled", "");
+      b.addEventListener("click", pressUpdate);
+      kids.push(b);
+    } else {
+      kids.push(h("div", { cls: "sub" }, "To update, run this in Command Prompt:"));
+      kids.push(h("pre", { cls: "mono" }, "cd /d G:\\coach4-dashboard && git fetch origin coach4/dashboard && git checkout --detach FETCH_HEAD && coach4\\dashboard\\START_DASHBOARD.cmd G:\\coach4"));
+    }
+  }
+  if (updMessage) kids.push(h("div", { cls: updMessage.ok ? "okline" : "flag", style: "margin-top:6px" }, updMessage.text));
+  el.replaceChildren(...kids);
+}
+async function getVersion() {
+  try { const r = await fetch("/control/version", { cache: "no-store" }); if (r.ok) return await r.json(); } catch (e) { }
+  return null;
+}
+async function pressUpdate() {
+  if (updBusy) return;
+  updBusy = true; updMessage = { ok: true, text: "Fetching the dashboard branch..." }; renderUpdate(window.COACH_DASH);
+  const before = await getVersion();
+  let r;
+  try { r = await post("/control/update", {}); }
+  catch (e) { updBusy = false; updMessage = { ok: false, text: "The dashboard helper did not answer. Is the Coach dashboard control window open?" }; renderUpdate(window.COACH_DASH); return; }
+  updMessage = { ok: !!r.body.ok, text: r.body.message || ("Update failed (" + r.status + ")") };
+  renderUpdate(window.COACH_DASH);
+  if (!r.body.ok || !r.body.restarting) { updBusy = false; renderUpdate(window.COACH_DASH); return; }
+  // Wait for the new helper (new process, new commit), then reload this tab.
+  const until = Date.now() + 90000;
+  while (Date.now() < until) {
+    await new Promise(res => setTimeout(res, 1500));
+    const now = await getVersion();
+    if (now && now.commit === r.body.commit && (!before || now.pid !== before.pid)) { location.reload(); return; }
+  }
+  updBusy = false;
+  updMessage = { ok: false, text: "The dashboard was updated to " + r.body.commit + ", but its helper did not come back within 90 seconds. Run START_DASHBOARD.cmd." };
+  renderUpdate(window.COACH_DASH);
+}
+
 let pageStamp = null;
 function renderAll() {
   const D = window.COACH_DASH;
@@ -851,7 +906,7 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 

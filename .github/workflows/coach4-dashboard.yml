@@ -123,6 +123,10 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"minutes":5}' http://127.0.0.1:8765/control/start)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example:8765' http://127.0.0.1:8765/)" = 403
           echo "control helper ok"
+      - name: The Update button fetches, checks out, restarts and comes back (${{ matrix.shell }})
+        shell: pwsh
+        timeout-minutes: 4
+        run: pwsh -NoProfile -File coach4/dashboard/test/update_test.ps1 -Sim (Join-Path $env:RUNNER_TEMP "sim") -Work (Join-Path $env:RUNNER_TEMP "upd") -Shell ${{ matrix.shell }}
       - name: The page renders with that data
         shell: bash
         run: |

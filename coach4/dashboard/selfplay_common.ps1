@@ -105,3 +105,65 @@ function Get-SelfPlay([string]$Data, [string]$StateFile, [string]$LogDir) {
     }
     return [pscustomobject]$result
 }
+
+# PowerShell processes (other than this one) that run the given dashboard
+# script, by its name on their command line. Windows: CIM; elsewhere,
+# PowerShell 7's Process.CommandLine.
+function Get-ScriptProcessIds([string]$ScriptName) {
+    $ids = @()
+    try {
+        $ids = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+            $_.ProcessId -ne $PID -and $_.Name -match '^(powershell|pwsh)(\.exe)?$' -and $_.CommandLine -like "*$ScriptName*"
+        } | ForEach-Object { [int]$_.ProcessId })
+    } catch {
+        try {
+            $ids = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+                $_.Id -ne $PID -and $_.ProcessName -match '^(powershell|pwsh)$' -and $_.CommandLine -like "*$ScriptName*"
+            } | ForEach-Object { [int]$_.Id })
+        } catch { }
+    }
+    return ,$ids
+}
+
+# git with a time limit and no password prompt; throws with git's own message.
+function Invoke-SpGit([string]$dir, [string[]]$gitArgs, [int]$timeoutMs = 20000) {
+    $psi = New-Object Diagnostics.ProcessStartInfo
+    $psi.FileName = "git"
+    $quoted = @()
+    foreach ($a in (@("-C", $dir) + $gitArgs)) { if ($a -match '[\s"]') { $quoted += '"' + ($a -replace '"', '\"') + '"' } else { $quoted += $a } }
+    $psi.Arguments = $quoted -join " "
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    $psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0"
+    $proc = [Diagnostics.Process]::Start($psi)
+    $stdout = $proc.StandardOutput.ReadToEndAsync()
+    $stderr = $proc.StandardError.ReadToEndAsync()
+    if (-not $proc.WaitForExit($timeoutMs)) { try { $proc.Kill() } catch { }; throw "git $($gitArgs[0]) took over $([int]($timeoutMs / 1000)) s" }
+    $proc.WaitForExit()
+    if ($proc.ExitCode -ne 0) { throw ("git " + ($gitArgs -join " ") + ": " + ($stderr.Result.Trim() -replace '\s+', ' ')) }
+    return $stdout.Result
+}
+
+# The dashboard's own version and whether origin has a newer one (after a
+# fetch of the dashboard branch, which changes no files).
+function Get-DashboardVersion([string]$DashRepo, [string]$Branch) {
+    $v = [ordered]@{ current = ""; latest = ""; behind = 0; changes = @(); branch = $Branch; head = "" }
+    try {
+        $v.current = (Invoke-SpGit $DashRepo @("rev-parse", "--short", "HEAD")).Trim()
+        $ref = ""
+        try { $ref = (Invoke-SpGit $DashRepo @("symbolic-ref", "-q", "--short", "HEAD")).Trim() } catch { $ref = "" }
+        $v.head = $(if ($ref) { $ref } else { "detached" })
+        $latest = ""
+        try { $latest = (Invoke-SpGit $DashRepo @("rev-parse", "--short", "origin/$Branch")).Trim() } catch { }
+        $v.latest = $latest
+        if ($latest -and $latest -ne $v.current) {
+            $v.behind = [int](Invoke-SpGit $DashRepo @("rev-list", "--count", "HEAD..origin/$Branch")).Trim()
+            $log = Invoke-SpGit $DashRepo @("log", "-n", "10", "--format=%h%x09%s", "HEAD..origin/$Branch")
+            $v.changes = @(($log -split "\r?\n") | Where-Object { $_ } | ForEach-Object {
+                $p = $_ -split "`t", 2; [pscustomobject]@{ sha = $p[0]; subject = $(if ($p.Count -gt 1) { $p[1] } else { "" }) } })
+        }
+    } catch { }
+    return [pscustomobject]$v
+}

@@ -64,6 +64,17 @@ can only start and stop self-play.
 - A red banner shows whenever self-play runs at the same time as a match, the
   search tune or net training.
 
+## Update button
+
+Every 5 minutes the updater fetches `origin coach4/dashboard` (a fetch changes
+no files) and the page shows a blue bar when a newer dashboard is there, with
+what changed. **Update dashboard** (on http://127.0.0.1:8765) fetches that
+branch only, checks its newest commit out (detached) in the dashboard's own
+folder, restarts the updater and the control helper, and reloads the page.
+It refuses while a self-play Stop is still finishing its games, if the folder
+is on another branch or has local changes, and shows git's message if git
+fails. `test/update_test.ps1` checks all of this in CI on Windows and Linux.
+
 ## Start it on Sir's PC
 
 The dashboard lives on branch `coach4/dashboard`. Give it its own worktree so
