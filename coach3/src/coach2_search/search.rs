@@ -242,6 +242,8 @@ enum Picker {
 }
 
 pub struct Search {
+    #[cfg(feature = "coach4-datagen")]
+    node_limit: Option<u64>,
     pub pos: Pos,
     tt: Table,
     qtt: Table,
@@ -348,6 +350,8 @@ impl Search {
 
     fn with_tables(pos: Pos, tt: Table, qtt: Table) -> Self {
         Self {
+            #[cfg(feature = "coach4-datagen")]
+            node_limit: None,
             pos,
             tt,
             qtt,
@@ -473,6 +477,10 @@ impl Search {
     }
 
     fn check_deadline(&self) -> Result<(), Timeout> {
+        #[cfg(feature = "coach4-datagen")]
+        if self.node_limit.is_some_and(|limit| self.stats.nodes + self.stats.leaf_nodes >= limit) {
+            return Err(Timeout);
+        }
         match self.deadline {
             Some(deadline)
                 if (self.time_manager_v2 || self.stats.nodes & 1023 == 0)
@@ -535,6 +543,20 @@ impl Search {
     }
 
     // ------------------------------------------------------------ root
+
+    /// Datagen-only hard budget, counting both interior and quiescence visits.
+    /// Normal UCI builds and calls keep their existing behavior.
+    #[cfg(feature = "coach4-datagen")]
+    pub fn best_move_nodes(&mut self, nodes: u64) -> SearchResult {
+        assert!(nodes > 0, "node budget must be positive");
+        self.node_limit = Some(nodes);
+        let mut result = self.best_move(64, &Options::default());
+        self.node_limit = None;
+        if result.stats.nodes + result.stats.leaf_nodes >= nodes {
+            result.stop_reason = "nodes";
+        }
+        result
+    }
 
     pub fn best_move(&mut self, depth: i32, options: &Options) -> SearchResult {
         if !self.pos.has_legal_move() {

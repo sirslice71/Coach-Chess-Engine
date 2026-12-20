@@ -46,8 +46,16 @@ name = "coach2-uci"
 path = "src/bin/coach2-uci.rs"
 required-features = ["coach2-search"]
 
+[[bin]]
+name = "coach4-datagen"
+path = "src/bin/coach4-datagen.rs"
+required-features = ["coach4-datagen"]
+
 [dependencies]
 cozy-chess = "=0.3.4"
+
+[dev-dependencies]
+bulletformat = "=1.8.0"
 
 [features]
 default = ["coach3-corrhist", "coach3-king-safety"]
@@ -63,6 +71,8 @@ coach3-king-safety = ["coach2-search"]
 # Coach 4.0 NNUE evaluation: off by default and never in the parity or 3.0
 # release builds. With no EvalFile set, the hand-written evaluation is used.
 coach4-nnue = ["coach2-search"]
+# Self-play tooling only; node budget is absent from normal engine builds.
+coach4-datagen = ["coach4-nnue"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
 # executable as the default EvalFile.
 coach4-nnue-embed = ["coach4-nnue"]

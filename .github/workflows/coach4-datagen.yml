@@ -1,0 +1,71 @@
+name: Coach4 datagen tests and two-game smoke
+on:
+  push:
+    branches: [codex/coach4-datagen]
+    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/RUN_DATAGEN.cmd, coach4/pack/run_datagen.ps1, .github/workflows/coach4-datagen.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  datagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COACH_DATAGEN_COMMIT: ${{ github.sha }}
+      BASE_COMMIT: 409a123e949b1f12552f4919730d7ff69c12c91e
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Formatting (export exact repair if needed)
+        shell: bash
+        run: |
+          mkdir -p datagen-artifacts
+          status=0
+          (cd coach3 && cargo fmt --all --check) > datagen-artifacts/fmt.log 2>&1 || status=1
+          rustfmt --edition 2024 --check coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs >> datagen-artifacts/fmt.log 2>&1 || status=1
+          if [ "$status" != 0 ]; then
+            (cd coach3 && cargo fmt --all)
+            rustfmt --edition 2024 coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs
+            python -c "import json,subprocess,pathlib; paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines(); print('DATAGEN_FORMAT '+json.dumps({p:pathlib.Path(p).read_text() for p in paths if p.endswith('.rs')}))"
+          fi
+          exit "$status"
+      - name: Full default and datagen tests, strict lint
+        if: always()
+        shell: bash
+        run: |
+          cd coach3
+          cargo test --release --locked
+          cargo test --release --locked --features coach4-datagen
+          cargo clippy --all-targets --locked --features coach4-datagen -- -D warnings
+          cargo build --release --locked --features coach4-datagen --bin coach4-datagen
+      - name: Two games and independent legal/format replay
+        if: always()
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          sudo apt-get update -qq
+          sudo apt-get install -y stockfish
+          python coach4/datagen/ci_smoke.py
+      - name: Windows launcher syntax
+        if: always()
+        shell: pwsh
+        run: |
+          $tokens=$null;$errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'coach4/pack/run_datagen.ps1'),[ref]$tokens,[ref]$errors) | Out-Null
+          if($errors.Count){throw ($errors|Out-String)}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-datagen-smoke
+          path: |
+            datagen-artifacts/*.json
+            datagen-artifacts/*.log
+            datagen-artifacts/smoke/*.json
+            datagen-artifacts/smoke/*.tsv
+            datagen-artifacts/smoke/*.txt
+          retention-days: 14
+          if-no-files-found: warn

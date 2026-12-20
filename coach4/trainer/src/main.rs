@@ -16,6 +16,8 @@
 //!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
 //!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
 //!   coach4-trainer count  <binpack> [--limit N]
+mod text_data;
+
 use bullet::{
     game::inputs::Chess768,
     nn::optimiser::{AdamW, AdamWParams},
@@ -221,8 +223,15 @@ fn train(args: &Args) {
             "data file not found: {file}"
         );
     }
-    let loader = loader::SfBinpackLoader::new_concat_multiple(&files, 4096, threads, filter);
-    trainer.run(&schedule, &settings, &loader);
+    if args.rest.iter().any(|a| a == "--text") {
+        let prepared = text_data::PreparedText::new(&files);
+        let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
+        let loader = loader::DirectSequentialDataLoader::new(&paths);
+        trainer.run(&schedule, &settings, &loader);
+    } else {
+        let loader = loader::SfBinpackLoader::new_concat_multiple(&files, 4096, threads, filter);
+        trainer.run(&schedule, &settings, &loader);
+    }
 }
 
 /// Prints bullet's own float evaluation (side to move, centipawns) for each

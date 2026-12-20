@@ -23,3 +23,6 @@ pub mod uci;
 
 pub const ENGINE_NAME: &str = concat!("Coach ", env!("CARGO_PKG_VERSION"));
 pub const ENGINE_AUTHOR: &str = "Sir Slice";
+
+#[cfg(feature = "coach4-datagen")]
+pub mod datagen;
