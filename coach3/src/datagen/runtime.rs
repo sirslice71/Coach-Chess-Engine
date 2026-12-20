@@ -825,4 +825,3 @@ mod active_tests {
         fs::remove_dir_all(root).unwrap();
     }
 }
-
