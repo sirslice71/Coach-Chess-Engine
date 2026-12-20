@@ -35,7 +35,7 @@
   @media (min-width: 1500px) {
     .grid.top { grid-template-columns: 1fr 1fr 1fr 1.35fr; }
     .grid.work { grid-template-columns: 1.1fr 1.1fr 1fr 1fr; }
-    .grid.team { grid-template-columns: 3fr 1fr; }
+    .grid.team { grid-template-columns: 2.6fr 1fr 1fr; }
     .grid.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .scroll.tall { max-height: 520px; }
   }
@@ -154,6 +154,10 @@
       <h2>What each AI is working on</h2>
       <div class="grid4" id="ais"></div>
       <div class="muted" id="aisource" style="margin-top:8px"></div>
+    </section>
+    <section>
+      <h2>Training totals</h2>
+      <div id="totals"></div>
     </section>
     <section>
       <h2>Next best steps</h2>
@@ -563,6 +567,35 @@ function renderTune(D) {
   fill("tune", kids);
 }
 
+// Training totals (training_totals.py on coach4/nnue writes the CSV).
+function bigCount(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + " billion";
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + " million";
+  return Number(n).toLocaleString("en-US");
+}
+function renderTotals(D) {
+  const T = D.trainingTotals;
+  if (!T) return fill("totals", [
+    h("div", { cls: "big", style: "font-size:22px" }, "Not counted yet"),
+    h("div", { cls: "sub", style: "margin-top:6px" }, "No coach4\\pack\\history\\TRAINING-TOTALS.csv yet. To count, in Command Prompt:"),
+    h("div", { cls: "mono", style: "margin-top:4px;word-break:break-all" }, "cd /d G:\\coach4 && python coach4\\pack\\training_totals.py")
+  ]);
+  const kids = [];
+  const b = T.best;
+  if (b) {
+    kids.push(h("div", { cls: "big", style: "font-size:26px" }, [bigCount(b.positions), h("small", null, " positions")]));
+    kids.push(h("div", { cls: "sub" }, "Best net " + b.net + " (net-" + b.sha12 + "): " + Number(b.positions).toLocaleString("en-US") + " positions processed in " + b.superbatches + " superbatches, trained from scratch."));
+    kids.push(h("div", { cls: "muted" }, "Data: " + (b.data || "unknown") + (b.dataSource ? " (" + b.dataSource + ")" : "") + (b.width ? " \u00B7 width " + b.width : "")));
+  } else kids.push(h("div", { cls: "sub" }, "The best net is not among the counted checkpoints."));
+  kids.push(h("div", { cls: "sub", style: "margin-top:8px" }, ["All " + T.netCount + " nets together: ", h("b", null, Number(T.allPositions).toLocaleString("en-US")), " positions processed."]));
+  for (const f of arr(T.data)) {
+    kids.push(h("div", { cls: "muted", style: "margin-top:4px;word-break:break-word" }, f.positions != null
+      ? f.file + ": " + Number(f.positions).toLocaleString("en-US") + " positions in the file, " + Number(f.kept).toLocaleString("en-US") + " pass the trainer's filter (counted " + f.counted + ")."
+      : f.file + ": positions in the file not counted yet."));
+  }
+  kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Positions processed count repeats, since training reads the data files several times. Counted " + ago(parseDate(T.updated)) + "."));
+  fill("totals", kids);
+}
 function renderTrain(D) {
   const T = D.training || {};
   const kids = [];
@@ -942,7 +975,7 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 

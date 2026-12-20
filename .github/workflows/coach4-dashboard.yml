@@ -73,6 +73,9 @@ jobs:
             ok(D.calibrations[0].rating === 3179, "calibration");
             ok(D.git.branch && D.git.commit, "git");
             ok(D.ai.status && D.ai.status.ais.length === 4, "ai status");
+            const T = D.trainingTotals;
+            ok(T && T.netCount === 4 && T.allPositions === 36002856960 && T.best && T.best.net === "q1536-w30-sb80" && T.best.positions === 8000634880 && T.best.width === 1536, "training totals: " + JSON.stringify(T));
+            ok(T.data.length === 2 && T.data[0].positions === 1234567890 && T.data[0].kept === 1100000000 && T.data[1].positions === null, "data file counts: " + JSON.stringify(T.data));
             ok(D.engine && D.engine.version === "4.0.0", "engine version from coach3/Cargo.toml: " + JSON.stringify(D.engine));
             ok(!D.matches.some(m => m.id === "gauntlet"), "the gauntlet folder itself is no match");
             const g8 = D.matches.find(m => m.id === "gauntlet_8p01");

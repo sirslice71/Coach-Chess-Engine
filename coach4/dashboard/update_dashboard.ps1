@@ -606,6 +606,59 @@ function Get-Training {
     return $result
 }
 
+# ---------- Training totals ----------
+# coach4\pack\history\TRAINING-TOTALS.csv from training_totals.py (coach4/nnue):
+# positions processed per net (superbatches x 100,007,936), which net is
+# best, and the data files' own position counts from data-counts.json.
+function Get-TrainingTotals {
+    $hist = P $pack "history"
+    $csv = P $hist "TRAINING-TOTALS.csv"
+    if (-not (Test-Path -LiteralPath $csv)) { return $null }
+    $rows = @(Read-Lines $csv | Where-Object { $_.Trim() } | ConvertFrom-Csv)
+    $nets = @()
+    $total = [long]0
+    foreach ($r in $rows) {
+        $pos = [long]0; [void][long]::TryParse(("" + $r.PositionsProcessed).Trim(), [ref]$pos)
+        $sb = 0; [void][int]::TryParse(("" + $r.Superbatches).Trim(), [ref]$sb)
+        $width = 0; [void][int]::TryParse(("" + $r.HiddenFromFileSize).Trim(), [ref]$width)
+        $total += $pos
+        $nets += [pscustomobject]@{
+            net = $r.Net; checkpoint = $r.Checkpoint; superbatches = $sb; positions = $pos; width = $width
+            data = $r.DataFiles; dataSource = $r.DataSource; sha12 = $r.NetSha12; trainedOn = $r.TrainedOn
+            best = ($r.Best -eq "yes")
+        }
+    }
+    $cache = $null
+    $countsFile = P $hist "data-counts.json"
+    if (Test-Path -LiteralPath $countsFile) { try { $cache = (Read-Text $countsFile) | ConvertFrom-Json } catch { $cache = $null } }
+    $files = @()
+    foreach ($n in $nets) {
+        foreach ($f in ("" + $n.data) -split '\s*\+\s*') { $f = $f.Trim(); if ($f -and $f -ne "unknown" -and $files -notcontains $f) { $files += $f } }
+    }
+    $data = @()
+    foreach ($f in $files) {
+        $hit = $null
+        if ($cache) {
+            foreach ($prop in $cache.PSObject.Properties) {
+                if ($prop.Name.StartsWith($f + "|")) {
+                    if (-not $hit -or ("" + $prop.Value.counted) -gt ("" + $hit.counted)) { $hit = $prop.Value }
+                }
+            }
+        }
+        $data += [pscustomobject]@{
+            file = $f
+            positions = $(if ($hit) { [long]$hit.positions } else { $null })
+            kept = $(if ($hit) { [long]$hit.kept_by_filter } else { $null })
+            counted = $(if ($hit) { "" + $hit.counted } else { $null })
+        }
+    }
+    return [pscustomobject]@{
+        file = $csv; updated = (Iso (Get-Item -LiteralPath $csv).LastWriteTime)
+        best = @($nets | Where-Object { $_.best } | Select-Object -First 1)[0]
+        nets = $nets; netCount = $nets.Count; allPositions = $total; data = $data
+    }
+}
+
 # ---------- Engine version ----------
 # The engine's version from its Cargo.toml in this checkout (coach3\Cargo.toml,
 # [package] version), so the page names the engine as the branch does.
@@ -723,7 +776,7 @@ function Update-Once {
     $parts = @(
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
-        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }), @("engine", "engine version", { Get-EngineInfo }),
+        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }), @("engine", "engine version", { Get-EngineInfo }), @("trainingTotals", "training totals", { Get-TrainingTotals }),
         @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus }),
         @("selfplay", "self-play", { Get-SelfPlay $script:Data (P $Out "selfplay-state.json") (P $Out "selfplay-logs") })
     )

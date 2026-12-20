@@ -188,6 +188,16 @@ d60 = "coach4/pack/matches/gauntlet/gauntlet_on_vs_Jackknife-2.0.0_A7109845_60p0
 write(f"{d60}/settings.txt", "tc: 60+0.6\npairs: 250\nsprt: \n", 30)
 write(f"{d60}/match.log", block("clocklead-on", "Jackknife-2.0.0", "60+0.6", 40, 15, 11, 14, 34.9, 60.0, 78.0), 0.5)
 
+# Training totals from training_totals.py (coach4/nnue fee9b65).
+write("coach4/pack/history/TRAINING-TOTALS.csv", "\r\n".join([
+    "Net,Checkpoint,Superbatches,PositionsProcessed,HiddenFromFileSize,DataFiles,DataSource,NetSha12,TrainedOn,Best",
+    "coach4-768x256-40,coach4-768x256-40-40,40,4000317440,256,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,settings.cmd default (assumed),1f2e3d4c5b6a,2026-12-18 12:40,",
+    "q1024-w30-sb80,q1024-w30-sb80-80,80,8000634880,1024,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,queue file,a4fdb2f27676,2026-12-18 23:10,",
+    "q1536-w30-sb80,q1536-w30-sb80-80,80,8000634880,1536,test80-2024-01-jan-2tb7p.min-v2.v6.binpack,queue file,a7109845c620,2026-12-19 00:50,yes",
+    "q1024-2m-sb160,q1024-2m-sb160-160,160,16001269760,1024,test80-2024-01-jan-2tb7p.min-v2.v6.binpack + test80-2024-02-feb-2tb7p.min-v2.v6.binpack,queue file,0b1c2d3e4f50,2026-12-19 01:30,",
+    ""]), 60)
+write("coach4/pack/history/data-counts.json", '{\n  "test80-2024-01-jan-2tb7p.min-v2.v6.binpack|123|456": {"file": "test80-2024-01-jan-2tb7p.min-v2.v6.binpack", "positions": 1234567890, "kept_by_filter": 1100000000, "counted": "2026-12-20 12:30"}\n}\n', 60)
+
 # Overnight queue and a finished training run.
 write("coach4/trainer/windows/queue.txt",
       "# notes\nnet  q1024-w30-sb160  1024  128  160  0.3\nnet  q1536-w30-sb80   1536  128  80   0.3\ntc 10+0.1\n", 2000)
