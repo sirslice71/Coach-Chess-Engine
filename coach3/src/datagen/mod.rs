@@ -514,8 +514,6 @@ pub fn run(c: Config) -> Result<()> {
     runtime::run(c)
 }
 
-
-
 fn command_args() -> Result<Vec<String>> {
     match std::env::var("COACH_DATAGEN_ARGS") {
         Ok(json) => Ok(serde_json::from_str(&json)?),
@@ -524,11 +522,20 @@ fn command_args() -> Result<Vec<String>> {
 }
 pub fn run_cli() -> Result<()> {
     let args = command_args()?;
-    if args.iter().any(|a|a=="--leela-scale-audit") {
-        let status=Command::new("python").arg("coach4/datagen/leela_scale_audit.py").args(args).status()?;
-        if !status.success() { return Err(error("Leela scale audit failed; no training data was changed")); }
+    if args.iter().any(|a| a == "--leela-scale-audit") {
+        let status = Command::new("python")
+            .arg("coach4/datagen/leela_scale_audit.py")
+            .args(args)
+            .status()?;
+        if !status.success() {
+            return Err(error(
+                "Leela scale audit failed; no training data was changed",
+            ));
+        }
         Ok(())
-    } else { runtime::run(Config::from_args(args)?) }
+    } else {
+        runtime::run(Config::from_args(args)?)
+    }
 }
 
 #[cfg(test)]

@@ -16,8 +16,7 @@ See coach4/datagen/README.md."
         );
         return;
     }
-    if let Err(error) = coach_engine::datagen::run_cli()
-    {
+    if let Err(error) = coach_engine::datagen::run_cli() {
         eprintln!("datagen: {error}");
         std::process::exit(1);
     }

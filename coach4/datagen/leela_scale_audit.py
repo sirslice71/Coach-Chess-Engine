@@ -28,7 +28,7 @@ def summarize(rows):
     for lo,hi in [(0,100),(100,300),(300,600),(600,1000)]:
         members=[r for r in valid if (lo<abs(r["leela_white_cp"])<=hi or lo==0 and r["leela_white_cp"]==0)]
         ratios=[r["leela_white_cp"]/r["schema3_label_white"] for r in members if r["schema3_label_white"]!=0]
-        buckets[f"{lo}-{hi}"]={"n":len(members),"nonzero_denominator":len(ratios),
+        buckets[f"{lo}-{hi}"]={"n":len(members),"nonzero_denominator":len(ratios),"zero_denominator":len(members)-len(ratios),
             "median_Leela_over_new":statistics.median(ratios) if ratios else None,
             "opposite_sign":sum(r["leela_white_cp"]*r["schema3_label_white"]<0 for r in members)}
     central_fit=fit(central);factor=central_fit.get("slope_through_zero")
@@ -81,7 +81,9 @@ def main():
             name=engine.id.get("name","")
             if name!="Stockfish 19" and not name.startswith("Stockfish 19 "):
                 engine.quit();raise ValueError("Teacher must identify Stockfish 19")
-            engine.configure({"Threads":1,"Hash":16,"UCI_ShowWDL":True})
+            try:engine.configure({"Threads":1,"Hash":16,"UCI_ShowWDL":True})
+            except Exception:
+                engine.quit();raise
             local.engine=engine
             with lock:engines.append(engine);names.append(name)
         board=chess.Board(row["fen"])
