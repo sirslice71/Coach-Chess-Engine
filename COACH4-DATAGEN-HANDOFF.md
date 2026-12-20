@@ -1,39 +1,40 @@
-# Coach 4 Datagen: Muse 37/38 Follow-Up Complete
+# Datagen Handoff: WDL Score Units Are Now Schema 3
 
-Only branch codex/coach4-datagen. Verified code b6e218f22b91c4fa210bf542669c24c80793b0f2.
-CI 50593603701 green Windows/Linux: 217 default / 254 datagen tests each,
-zero failures/ignored; strict Clippy, format and locked dependencies passed.
-https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50593603701
-Native Windows PowerShell 5.1 AND PowerShell 7 helper regressions passed.
-Report: coach4/results/muse37-20261219/REPORT.md (Muse 37 and 38 consolidated).
+Only codex/coach4-datagen. Verified code a340c315856686a6b2e3a82a927c87a71e0ad803.
+CI 50597912538 green Windows/Linux: 217 default / 257 datagen tests per
+platform, strict Clippy/format/locks, PS7 and Windows PS5.1, generation/replay/
+validator, frozen 64-row Leela audit and all lifecycle controls passed.
+https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50597912538
+Report: coach4/results/score-units-20261219/REPORT.md.
 
-N-S6: shared-PGN lock before Dataset::open; busy/invalid archive creates no run.
-L1: check all four committed file lengths before truncating any tail.
-L2: check new-folder emptiness before lock creation; recheck after acquiring lock.
-N-S7: latest selection skips zero-game/malformed checkpoints and prints path/counts.
-L3: refused COMPLETE resume says unchanged only when metadata/checkpoint/stats
-fingerprints and markers agree; actual INCOMPLETE/changed-COMPLETE errors differ.
-L4: --no-weight policy refusal names the supplied flag.
-N1: ctrlc termination feature enabled; real SIGTERM/SIGHUP drains tested on Linux.
-Windows console-close OS deadline can preempt long drains: use STOP/Ctrl+C and
-wait for COMPLETE. Manual console-window closing was NOT exercised in CI.
-N4: worker-local game seen set filters duplicate training labels before Stockfish.
-N6: net errors include selected/snapshot paths; COMPLETE/INCOMPLETE text already
-at 421c87c and exactly 16 spacing at 7af1c2d.
-S2 and S5 confirmed present, originally 7af1c2d9397e6d9a945e5cf81b9e58fb4b144d3c:
-sibling-first BEST_NET/startup net SHA; every trainer input requires COMPLETE.
+CRITICAL: Old schema 2 self-play data must NOT train or resume. Start fresh;
+latest selection and trainer require schema 3 and wdl-logit-400-cap-1000-v1.
+SF19 ShowWDL enabled. White p=(W+D/2)/1000; label=round(400*logit(p)), cap +/-1000.
+Raw cp and W/D/L retained. Weight on capped-label chance gap >10 percentage
+points, not cp; new --disagreement-wdl / -DisagreementWdl default 10.
+Trainer SCALE 400 and default 0.3 game-result blend unchanged.
+Book plus 0-2 random legal plies; SF gate |raw cp|<=150, skipped starts counted.
+SF scans all played positions, including tactical moves; first >=1000 raw cp
+or mate stops further sampling permanently. Game/result/PGN still finish.
+Coach fixed 5000 nodes; teacher default 50000; no search/eval code changes.
 
-Previous functionality retained: saved RUN-SUMMARY.txt identical console block;
-read-only CHECK_DATAGEN_RUN.cmd; STOP drain/removal; ACTIVE_RUN.txt with OS lock;
-60-second progress/ETA; SF19 name/hash verification; default weighting 200 cp;
-resume snapshot/policy/hash validation; persistent Zobrist dedupe; annotated PGN.
-Limits stop new dispatch and drain; cap/time may overshoot. Abrupt kill or disk
-failure can prevent cleanup/summary; checkpoint and journal support resume.
-Shared PGN append is journal-recoverable, not physically crash-atomic.
+Only the explicitly authorized original 4 KB prefix and its 64 decoded rows
+are in coach4/datagen/test-fixtures/leela-january, under ODbL v1.0 with NOTICE.
+THIRD_PARTY_NOTICES.md links them. Full file SHA from Sir is recorded, not
+independently rehashed. No other dataset content was committed. Standalone
+GPL decoder is not linked into MIT engine; original Leela WDL is absent, so
+audit verifies format/target mapping, not empirical calibration.
 
-Sir: worktree G:\coach4-datagen, data G:\nnue-data, BEST_NET at
-G:\coach4\coach4\pack\BEST_NET.txt. Full cmd.exe commands in README/report.
-Wait for ongoing old binary generation to exit before updating/relaunching.
-No local generation/build/match/GPU training was run; no search/eval code changes.
-No merge/tag/release, and no pushes to ANY coach4/* branch. Task complete; wait
-for Sir. Respect usage pause/handoff rule below 5% five-hour remaining.
+Prior reliability fixes and controls retained: S1-S5/Muse37/38, PGN lock before
+dataset mutation, all lengths checked before truncation, latest skips zero-game
+skeletons/prints counts, honest refusal messages, saved summaries, read-only
+checker, STOP/ACTIVE_RUN, progress/ETA, graceful drains, persistent dedupe and
+journalled PGN recovery. Windows console close remains OS-time-limited; use
+STOP/Ctrl+C and wait for COMPLETE. Abrupt kill/disk failure cannot promise cleanup.
+
+Sir paths: G:\coach4-datagen; G:\nnue-data; BEST_NET from G:\coach4\coach4\pack.
+Full cmd.exe lines in report/README. Do not disturb an ongoing older binary;
+update only after exit. No GPU training or real production generation run by
+agent. No merge/tag/release or coach4/* branch pushes. Task complete; wait for
+Sir. Next sensible check is a fresh schema 3 real-net run and quality review,
+not immediate training. Preserve the below-5%-remaining usage handoff rule.

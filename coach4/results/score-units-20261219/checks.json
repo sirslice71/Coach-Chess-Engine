@@ -1,0 +1,43 @@
+{
+  "branch": "codex/coach4-datagen",
+  "verifiedCode": "a340c315856686a6b2e3a82a927c87a71e0ad803",
+  "runId": 50597912538,
+  "conclusion": "success",
+  "schema": 3,
+  "scoreUnits": "wdl-logit-400-cap-1000-v1",
+  "platforms": [
+    "ubuntu-latest",
+    "windows-latest"
+  ],
+  "perPlatform": {
+    "defaultTests": 217,
+    "datagenTests": 257,
+    "failures": 0,
+    "ignored": 0,
+    "clippy": "strict all-target",
+    "format": "passed"
+  },
+  "audit": {
+    "decodedRows": 64,
+    "prefixBytes": 4096,
+    "prefixSha256": "94e3597c7ae6faa93e31faf5b8ca4e64d7c5ad842617013d782a4e6bbba35b29",
+    "license": "ODbL-1.0",
+    "fixtureDirectory": "coach4/datagen/test-fixtures/leela-january",
+    "fullFileHashSource": "provided by Sir, not independently rehashed"
+  },
+  "notRun": [
+    "full CUDA trainer build/training",
+    "real-net PC generation/benchmark",
+    "strength matches"
+  ],
+  "artifacts": [
+    {
+      "id": 17354747634,
+      "name": "coach4-datagen-smoke-windows-latest"
+    },
+    {
+      "id": 17354463299,
+      "name": "coach4-datagen-smoke-ubuntu-latest"
+    }
+  ]
+}
