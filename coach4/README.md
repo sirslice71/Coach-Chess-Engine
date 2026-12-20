@@ -325,8 +325,13 @@ Earlier results come from `pack\elo-history-seed.csv`.
 `trainer\checkpoints` with its superbatches and positions processed
 (superbatches x 6,104 x 16,384 = 100,007,936 per superbatch), the data it
 used and which net is best, and writes `pack\history\TRAINING-TOTALS.csv`
-and `.txt`. `--count-data` also counts each data file once (positions that
-pass the filter, cached in `history\data-counts.json`). Every net is trained
+and `.txt` (plus `.json` with the headline figures). `--count-data` also
+counts each data file once with `coach4-trainer count`: positions that pass
+the filter and, as a HyperLogLog estimate (+/- about 0.4%), how many of them
+are different positions (pieces, side to move, castling, en passant). Each
+file's estimator is kept in `history\hll-<file>.bin`, so a net's files or all
+files together are estimated without reading the data again. Results are
+cached in `history\data-counts.json`. Every net is trained
 from scratch, so the best net's total is its own training. The overnight
 queue records each net's data in `training-data.txt` in its final checkpoint
 and refreshes the totals when it finishes.

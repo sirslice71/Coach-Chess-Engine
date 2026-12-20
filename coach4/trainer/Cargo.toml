@@ -11,6 +11,9 @@ description = "bullet training setup for Coach 4.0's first NNUE"
 # the save format below must stay in step with coach3/src/nnue.rs.
 [dependencies]
 bullet = { git = "https://github.com/jw1912/bullet", rev = "d8a6bee2654fa47c2ac826a5562d72287d703016", package = "bullet_lib" }
+# The binpack reader bullet already uses, named directly so `count` can key
+# positions (castling rights). Same locked version as bullet's.
+sfbinpack = "=0.6.5"
 
 [features]
 cuda = ["bullet/cuda"]

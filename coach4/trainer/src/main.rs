@@ -259,17 +259,40 @@ fn eval(args: &Args) {
     }
 }
 
-/// Counts positions in a binpack and how many the filter keeps.
+/// Counts positions in a binpack, how many the filter keeps, and estimates
+/// how many of the kept ones are different positions (HyperLogLog, see `Hll`).
+/// `--hll-out FILE` saves the estimator's registers, so several files can be
+/// combined later without reading them again (coach4/pack/training_totals.py).
 fn count(args: &Args) {
-    use std::{fs::File, io::BufReader};
     let path = args
         .rest
         .first()
         .expect("give the path of the .binpack file");
     let limit: u64 = args.num("--limit", u64::MAX);
+    let (total, kept, hll) = count_file(path, limit);
+    println!(
+        "positions: {total}, kept by filter: {kept} ({:.1}%)",
+        100.0 * kept as f64 / total.max(1) as f64
+    );
+    println!(
+        "different kept positions (estimate, +/- {:.2}%): {}",
+        100.0 * Hll::RELATIVE_ERROR,
+        hll.estimate().round() as u64
+    );
+    if let Some(out) = args.value("--hll-out") {
+        std::fs::write(&out, &hll.registers).expect("write the HyperLogLog registers");
+        println!("registers: {out}");
+    }
+}
+
+/// Reads a binpack: all positions, the ones the filter keeps, and an
+/// estimator of how many different kept positions there are.
+fn count_file(path: &str, limit: u64) -> (u64, u64, Hll) {
+    use std::{fs::File, io::BufReader};
     let mut reader = BufReader::new(File::open(path).expect("open binpack"));
     let mut chunk = Vec::new();
     let (mut total, mut kept) = (0u64, 0u64);
+    let mut hll = Hll::new();
     while total < limit
         && bullet::game::formats::sfbinpack::read_chunk_into(&mut reader, &mut chunk)
             .expect("read chunk")
@@ -278,16 +301,104 @@ fn count(args: &Args) {
         while chunk_reader.has_next(&chunk) {
             let entry = chunk_reader.next(&chunk);
             total += 1;
-            kept += u64::from(filter(&entry));
+            if filter(&entry) {
+                kept += 1;
+                hll.add(position_key(&entry.pos));
+            }
         }
         if total % 50_000_000 < 200_000 {
             eprintln!("... {total} positions read");
         }
     }
-    println!(
-        "positions: {total}, kept by filter: {kept} ({:.1}%)",
-        100.0 * kept as f64 / total.max(1) as f64
-    );
+    (total, kept, hll)
+}
+
+/// A position's identity: pieces, side to move, castling rights and en passant
+/// square (the FEN without its move counters), mixed into 64 bits.
+fn position_key(pos: &sfbinpack::chess::position::Position) -> u64 {
+    use sfbinpack::chess::{castling_rights::CastlingRights, color::Color, piecetype::PieceType};
+    let castling = [
+        CastlingRights::WHITE_KING_SIDE,
+        CastlingRights::WHITE_QUEEN_SIDE,
+        CastlingRights::BLACK_KING_SIDE,
+        CastlingRights::BLACK_QUEEN_SIDE,
+    ]
+    .iter()
+    .enumerate()
+    .fold(0u64, |acc, (i, r)| {
+        acc | (u64::from(pos.castling_rights().contains(*r)) << i)
+    });
+    let extra = castling
+        | u64::from(pos.side_to_move() == Color::Black) << 4
+        | u64::from(pos.ep_square().index()) << 8;
+    let mut h = 0x436f_6163_6834_2e30u64;
+    for pt in [
+        PieceType::Pawn,
+        PieceType::Knight,
+        PieceType::Bishop,
+        PieceType::Rook,
+        PieceType::Queen,
+        PieceType::King,
+    ] {
+        h = mix(h ^ pos.pieces_bb_type(pt).bits());
+    }
+    h = mix(h ^ pos.pieces_bb(Color::White).bits());
+    mix(h ^ extra)
+}
+
+/// splitmix64's finaliser.
+fn mix(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// HyperLogLog with 2^16 one-byte registers: register = top 16 bits of the
+/// key, value = 1 + leading zeros of the other 48 bits (at most 49).
+/// Standard error 1.04 / sqrt(65536) = about 0.41%. Two files' registers
+/// combine by taking the larger value of each register.
+struct Hll {
+    registers: Vec<u8>,
+}
+
+impl Hll {
+    const BITS: u32 = 16;
+    const RELATIVE_ERROR: f64 = 1.04 / 256.0;
+
+    fn new() -> Self {
+        Self {
+            registers: vec![0; 1 << Self::BITS],
+        }
+    }
+
+    fn add(&mut self, key: u64) {
+        let index = (key >> (64 - Self::BITS)) as usize;
+        let rest = key << Self::BITS;
+        let rank = (rest.leading_zeros().min(64 - Self::BITS) + 1) as u8;
+        if rank > self.registers[index] {
+            self.registers[index] = rank;
+        }
+    }
+
+    fn estimate(&self) -> f64 {
+        estimate(&self.registers)
+    }
+}
+
+/// The HyperLogLog estimate with the usual small-range correction (linear
+/// counting while many registers are still empty).
+fn estimate(registers: &[u8]) -> f64 {
+    let m = registers.len() as f64;
+    let alpha = 0.7213 / (1.0 + 1.079 / m);
+    let sum: f64 = registers.iter().map(|&r| 2f64.powi(-i32::from(r))).sum();
+    let raw = alpha * m * m / sum;
+    let zeros = registers.iter().filter(|&&r| r == 0).count();
+    if raw <= 2.5 * m && zeros > 0 {
+        m * (m / zeros as f64).ln()
+    } else {
+        raw
+    }
 }
 
 fn main() {
@@ -306,5 +417,146 @@ fn main() {
             eprintln!("unknown command {other}");
             std::process::exit(2);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hll_estimates_distinct_keys_within_a_few_tenths_of_a_percent() {
+        for n in [1_000u64, 100_000, 2_000_000] {
+            let mut h = Hll::new();
+            for i in 0..n {
+                let key = mix(i);
+                h.add(key);
+                h.add(key); // repeats must not count
+            }
+            let err = (h.estimate() - n as f64).abs() / n as f64;
+            assert!(err < 0.015, "n={n} estimate={} err={err}", h.estimate());
+        }
+    }
+
+    #[test]
+    fn merged_registers_estimate_the_union() {
+        let (mut a, mut b) = (Hll::new(), Hll::new());
+        for i in 0..600_000u64 {
+            a.add(mix(i));
+        }
+        for i in 400_000..1_000_000u64 {
+            b.add(mix(i));
+        }
+        let merged: Vec<u8> = a
+            .registers
+            .iter()
+            .zip(&b.registers)
+            .map(|(x, y)| *x.max(y))
+            .collect();
+        let err = (estimate(&merged) - 1_000_000.0).abs() / 1_000_000.0;
+        assert!(err < 0.015, "{err}");
+    }
+
+    #[test]
+    fn position_key_tells_side_to_move_and_castling_apart() {
+        use sfbinpack::chess::position::Position;
+        let fens = [
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b Kkq - 0 1",
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+        ];
+        let keys: Vec<u64> = fens
+            .iter()
+            .map(|f| position_key(&Position::from_fen(f).unwrap()))
+            .collect();
+        for i in 0..keys.len() {
+            for j in i + 1..keys.len() {
+                assert_ne!(keys[i], keys[j], "{} vs {}", fens[i], fens[j]);
+            }
+        }
+        // Move counters do not matter.
+        let a = Position::from_fen("8/8/8/8/8/8/8/K6k w - - 0 1").unwrap();
+        let b = Position::from_fen("8/8/8/8/8/8/8/K6k w - - 37 90").unwrap();
+        assert_eq!(position_key(&a), position_key(&b));
+    }
+
+    #[test]
+    fn count_file_reads_a_written_binpack() {
+        use sfbinpack::{
+            CompressedTrainingDataEntryWriter, TrainingDataEntry,
+            chess::{
+                coords::Square,
+                r#move::{Move, MoveType},
+                piece::Piece,
+                position::Position,
+            },
+        };
+        // (FEN, from, to): quiet moves, so the filter keeps them at ply 20.
+        let rows = [
+            (
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                6,
+                21,
+            ),
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                62,
+                45,
+            ),
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b Kkq - 0 1",
+                62,
+                45,
+            ),
+            (
+                "r1bqkbnr/pppppppp/2n5/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2",
+                1,
+                18,
+            ),
+        ];
+        let dir = std::env::temp_dir().join(format!("coach4-count-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("test.binpack");
+        {
+            let file = std::fs::File::create(&path).unwrap();
+            let mut w = CompressedTrainingDataEntryWriter::new(file).unwrap();
+            // Each row three times (repeats), plus one row at ply 4 (filtered out).
+            for round in 0..3 {
+                for (fen, from, to) in rows {
+                    let entry = TrainingDataEntry {
+                        pos: Position::from_fen(fen).unwrap(),
+                        mv: Move::new(
+                            Square::new(from),
+                            Square::new(to),
+                            MoveType::Normal,
+                            Piece::NONE,
+                        ),
+                        score: 25,
+                        ply: 20 + round,
+                        result: 0,
+                    };
+                    w.write_entry(&entry).unwrap();
+                }
+            }
+            let early = TrainingDataEntry {
+                pos: Position::from_fen(rows[0].0).unwrap(),
+                mv: Move::new(
+                    Square::new(6),
+                    Square::new(21),
+                    MoveType::Normal,
+                    Piece::NONE,
+                ),
+                score: 0,
+                ply: 4,
+                result: 0,
+            };
+            w.write_entry(&early).unwrap();
+            w.flush_and_end();
+        }
+        let (total, kept, hll) = count_file(path.to_str().unwrap(), u64::MAX);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!((total, kept), (13, 12));
+        assert_eq!(hll.estimate().round() as u64, 4);
     }
 }

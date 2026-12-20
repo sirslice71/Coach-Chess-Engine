@@ -11,9 +11,13 @@ Two different counts, kept apart:
   several times over, so this is not the number of different positions).
 - source positions: positions in the data files that pass the trainer's
   filter, counted once per file with `coach4-trainer count` (--count-data;
-  a few minutes per file, cached in history\\data-counts.json). Leela data
-  can hold the same position more than once, so this is "positions in the
-  files", not proven-unique positions.
+  a few minutes per file, cached in history\\data-counts.json), and how many
+  of those are DIFFERENT positions (same pieces, side to move, castling and
+  en passant). That is a HyperLogLog estimate (+/- about 0.4%), because an
+  exact count of billions of positions does not fit in memory. Each file's
+  estimator is saved (history\\hll-<file>.bin), so the different positions
+  of several files together (a net's data, or all files) are estimated
+  without reading the files again.
 
 Every net is trained from scratch, so a net's lineage is the net itself:
 the best net's total is its own training, and earlier nets add to the
@@ -36,6 +40,7 @@ import os
 import re
 import subprocess
 import sys
+from math import log
 from pathlib import Path
 
 BATCH_SIZE = 16_384
@@ -117,16 +122,44 @@ def best_net_sha(pack: Path):
     return (sha(p), lines[0]) if p and p.is_file() else (None, lines[0] if lines else None)
 
 
-def count_file(trainer_exe: Path, path: Path, cache: dict):
+HLL_ERROR = 1.04 / 256  # 2^16 registers, as in coach4-trainer count
+
+
+def hll_estimate(registers: bytes) -> float:
+    """The same estimate as the trainer's (with the small-range correction)."""
+    m = len(registers)
+    alpha = 0.7213 / (1 + 1.079 / m)
+    raw = alpha * m * m / sum(2.0 ** -r for r in registers)
+    zeros = registers.count(0)
+    return m * log(m / zeros) if raw <= 2.5 * m and zeros else raw
+
+
+def hll_union(paths):
+    regs = None
+    for p in paths:
+        data = Path(p).read_bytes()
+        if len(data) != 1 << 16:
+            raise ValueError(f"{p} is not a 65,536-register estimator")
+        regs = data if regs is None else bytes(max(a, b) for a, b in zip(regs, data))
+    return regs
+
+
+def count_file(trainer_exe: Path, path: Path, cache: dict, history: Path):
     key = f"{path.name}|{path.stat().st_size}|{int(path.stat().st_mtime)}"
-    if key in cache:
+    hll = history / f"hll-{path.name}.bin"
+    if key in cache and "unique_estimate" in cache[key] and hll.is_file():
         return cache[key]
-    out = subprocess.run([str(trainer_exe), "count", str(path)], capture_output=True, text=True,
-                         check=True).stdout
+    if not trainer_exe.is_file():
+        raise SystemExit(f"{trainer_exe} not found: build the trainer first (trainer\\windows\\1-build.cmd)")
+    print(f"Counting {path.name} (a few minutes) ...", flush=True)
+    out = subprocess.run([str(trainer_exe), "count", str(path), "--hll-out", str(hll)], capture_output=True,
+                         text=True, check=True).stdout
     m = re.search(r"positions: (\d+), kept by filter: (\d+)", out)
-    if not m:
+    u = re.search(r"different kept positions \(estimate[^)]*\): (\d+)", out)
+    if not (m and u and hll.is_file()):
         raise SystemExit(f"could not read the count for {path}:\n{out}")
     cache[key] = {"file": path.name, "positions": int(m.group(1)), "kept_by_filter": int(m.group(2)),
+                  "unique_estimate": int(u.group(1)), "hll": hll.name,
                   "counted": dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
     return cache[key]
 
@@ -183,14 +216,30 @@ def main() -> int:
     data_counts = {}
     for name, path in files.items():
         hit = next((v for k, v in cache.items() if k.startswith(name + "|")), None)
+        if a.count_data and not path.is_file():
+            print(f"Data file not found, not counted: {path}", flush=True)
         if a.count_data and path.is_file():
             exe = trainer / "target" / "release" / ("coach4-trainer" + (".exe" if os.name == "nt" else ""))
-            hit = count_file(exe, path, cache)
+            hit = count_file(exe, path, cache, history)
         data_counts[name] = hit
     counts_file.write_text(json.dumps(cache, indent=2) + "\n")
 
-    fields = ["Net", "Checkpoint", "Superbatches", "PositionsProcessed", "HiddenFromFileSize", "DataFiles",
-              "DataSource", "NetSha12", "TrainedOn", "Best"]
+    def union_estimate(names):
+        hits = [data_counts.get(n) for n in names]
+        if not names or not all(hits):
+            return None
+        return round(hll_estimate(hll_union(history / h["hll"] for h in hits)))
+
+    for r in rows:
+        names = [base(p) for p in r["_paths"]]
+        hits = [data_counts.get(n) for n in names]
+        r["SourcePositionsKept"] = sum(h["kept_by_filter"] for h in hits) if names and all(hits) else ""
+        est = union_estimate(names)
+        r["UniquePositionsEstimate"] = est if est is not None else ""
+
+    fields = ["Net", "Checkpoint", "Superbatches", "PositionsProcessed", "SourcePositionsKept",
+              "UniquePositionsEstimate", "HiddenFromFileSize", "DataFiles", "DataSource", "NetSha12", "TrainedOn",
+              "Best"]
     with (history / "TRAINING-TOTALS.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
@@ -208,6 +257,9 @@ def main() -> int:
         b = best[0]
         lines.append(f"Best net {b['Net']} (net-{b['NetSha12']}): trained from scratch on "
                      f"{b['PositionsProcessed']:,} positions processed ({b['DataFiles']}).")
+        if b["UniquePositionsEstimate"] != "":
+            lines.append(f"  Its data: {b['SourcePositionsKept']:,} positions pass the filter, about "
+                         f"{b['UniquePositionsEstimate']:,} of them different (estimate, +/- {100 * HLL_ERROR:.1f}%).")
     else:
         lines.append(f"Best net: not among the checkpoints here (BEST_NET.txt: {best_path or 'missing'}).")
     lines.append(f"All {len(rows)} nets together: {sum(r['PositionsProcessed'] for r in rows):,} positions processed.")
@@ -215,14 +267,25 @@ def main() -> int:
     for name, c in sorted(data_counts.items()):
         if c:
             total_source += c["kept_by_filter"]
-            lines.append(f"Data {name}: {c['positions']:,} positions, {c['kept_by_filter']:,} pass the filter "
-                         f"(counted {c['counted']}).")
+            lines.append(f"Data {name}: {c['positions']:,} positions, {c['kept_by_filter']:,} pass the filter, "
+                         f"about {c['unique_estimate']:,} different (counted {c['counted']}).")
         else:
             lines.append(f"Data {name}: not counted yet (run with --count-data).")
         if name in KNOWN_SHA:
             lines.append(f"  SHA-256 {KNOWN_SHA[name]} (ODbL credit list)")
     if data_counts and all(data_counts.values()):
-        lines.append(f"Source positions that pass the filter, all files: {total_source:,}.")
+        everything = union_estimate(list(data_counts))
+        lines.append(f"All data files: {total_source:,} positions pass the filter, about {everything:,} "
+                     f"different (estimate, +/- {100 * HLL_ERROR:.1f}%).")
+    summary = {"generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+               "best_net": best[0]["Net"] if best else None,
+               "best_positions_processed": best[0]["PositionsProcessed"] if best else None,
+               "best_unique_positions_estimate": (best[0]["UniquePositionsEstimate"] or None) if best else None,
+               "all_nets_positions_processed": sum(r["PositionsProcessed"] for r in rows),
+               "all_data_positions_kept": total_source if data_counts and all(data_counts.values()) else None,
+               "all_data_unique_positions_estimate": union_estimate(list(data_counts)) if data_counts else None,
+               "unique_estimate_relative_error": round(HLL_ERROR, 4)}
+    (history / "TRAINING-TOTALS.json").write_text(json.dumps(summary, indent=2) + "\n")
     text = "\n".join(lines) + "\n"
     (history / "TRAINING-TOTALS.txt").write_text(text)
     if not a.quiet:
