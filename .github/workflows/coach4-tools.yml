@@ -1,0 +1,27 @@
+name: Coach4 tools (loss_miner)
+on:
+  push:
+    branches: [coach4/nnue, coach4/clock-lead]
+    paths: [coach4/tools/loss_miner/**, .github/workflows/coach4-tools.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  loss-miner:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1", components: clippy}
+      - name: Test and lint
+        shell: bash
+        working-directory: coach4/tools/loss_miner
+        run: |
+          cargo test --release --locked
+          cargo clippy --release --locked --all-targets -- -D warnings
+          cargo build --release --locked
