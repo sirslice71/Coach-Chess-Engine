@@ -30,7 +30,8 @@ Run (normally from START_DASHBOARD.cmd):
 Options: -Interval 30 (seconds between updates)  -Once (one update, then stop)
          -StopOthers (first stop any other dashboard updater, e.g. an old one
          still running; START_DASHBOARD.cmd does this)
-         -FetchMinutes 5 (how often to fetch ai-status.json; 0 = never)
+         -FetchMinutes 1 (how often to fetch ai-status.json and check for a
+          newer dashboard on GitHub; 0 = never)
          -StatusBranch coach4/dashboard  -Out <folder for data.js>
          -Data G:\nnue-data (where Codex's self-play writes selfplay\run-*)
 #>
@@ -38,7 +39,7 @@ param(
     [string]$Repo = "",
     [int]$Interval = 30,
     [switch]$Once,
-    [int]$FetchMinutes = 5,
+    [int]$FetchMinutes = 1,
     [string]$StatusBranch = "coach4/dashboard",
     [string]$Out = "",
     [switch]$Timing,
@@ -722,7 +723,8 @@ function Invoke-Git([string]$dir, [string[]]$gitArgs, [int]$timeoutMs = 20000) {
 }
 
 function Get-GitInfo {
-    if ($script:gitCache -and ((Get-Date) - $script:gitTime).TotalMinutes -lt 5) { return $script:gitCache }
+    # Local git is quick, so it is read every cycle (Sir, Dec 20: everything
+    # refreshes on its own every 30 seconds).
     $info = [ordered]@{ repo = $Repo; branch = ""; commit = ""; date = ""; subject = "" }
     try {
         $info.branch = (Invoke-Git $Repo @("rev-parse", "--abbrev-ref", "HEAD")).Trim()

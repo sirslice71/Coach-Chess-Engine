@@ -26,13 +26,14 @@ refreshes every 30 seconds:
 ## How it stays live without a server
 
 `update_dashboard.ps1` reads Coach's files and writes `data.js` next to the
-page; the page reloads `data.js` every 30 seconds. Browsers allow a page opened
+page every 30 seconds; the page rereads `data.js` every 10 seconds, so every
+card is at most about 40 seconds behind what is on disk. Browsers allow a page opened
 from a file to load a script next to it, so no web server is needed.
 
 The updater only reads. It never starts, stops or changes a match, tune,
 calibration or training run, and never pulls or switches branches. It runs at
 Idle priority, reads only the last 80 lines of a match log, rereads a file only
-when it changed, and runs git (branch and last commit) once every 5 minutes.
+when it changed, and reads git (branch and last commit) every cycle.
 Only one updater runs at a time. After a pull, the updater restarts itself
 with its new code and the open page reloads itself, so nothing needs closing.
 On a branch without the Elo history log (such as `coach4/search-tune`), the
@@ -66,7 +67,7 @@ can only start and stop self-play.
 
 ## Update button
 
-Every 5 minutes the updater fetches `origin coach4/dashboard` (a fetch changes
+Every minute the updater fetches `origin coach4/dashboard` (a fetch changes
 no files) and the page shows a blue bar when a newer dashboard is there, with
 what changed. **Update dashboard** (on http://127.0.0.1:8765) fetches that
 branch only, checks its newest commit out (detached) in the dashboard's own
@@ -103,10 +104,10 @@ cd /d G:\coach4-dashboard && git pull --ff-only origin coach4/dashboard
 
 ## Keeping "what each AI is working on" current
 
-`ai-status.json` on branch `coach4/dashboard` is the source. Every 5 minutes
+`ai-status.json` on branch `coach4/dashboard` is the source. Every minute
 the updater runs `git fetch origin coach4/dashboard` in the dashboard's
 worktree and reads the file from that branch, so a change shows on the PC
-within about 5 minutes with no pull. A fetch changes no files.
+within about a minute with no pull. A fetch changes no files.
 
 Any session updates it by editing the file on `coach4/dashboard` and pushing:
 set `updated` (UTC, ISO 8601) and `updated_by`, then change the AI's `doing`,
