@@ -109,12 +109,14 @@ impl Args {
             .flat_map(|(i, _)| {
                 let value = self.rest.get(i + 1).expect("missing repeated option value");
                 assert!(!value.starts_with("--"), "missing value for {flag}");
-                value
+                let values: Vec<_> = value
                     .split('+')
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                     .map(str::to_owned)
-                    .collect::<Vec<_>>()
+                    .collect::<Vec<_>>();
+                assert!(!values.is_empty(), "empty path list for {flag}");
+                values
             })
             .collect()
     }
@@ -622,5 +624,18 @@ mod pool_tests {
             }
         }
         std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod empty_pool_test {
+    use super::*;
+    #[test]
+    #[should_panic(expected = "empty path list")]
+    fn empty_selfplay_is_not_silently_unmixed() {
+        Args {
+            rest: vec!["--selfplay".into(), "".into()],
+        }
+        .values("--selfplay");
     }
 }

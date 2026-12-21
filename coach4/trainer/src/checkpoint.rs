@@ -65,9 +65,8 @@ pub fn validate(dir: &Path, requested: Shape) -> Result<serde_json::Value, Strin
     };
     if meta["hidden"].as_u64() != Some(requested.hidden as u64)
         || meta["qb"].as_i64() != Some(i64::from(requested.qb))
-        || meta["l1_clip"]
-            .as_f64()
-            .is_none_or(|x| (x - f64::from(requested.l1_clip)).abs() > 1e-7)
+        || meta["l1_clip"].as_f64().map(|x| (x as f32).to_bits())
+            != Some(requested.l1_clip.to_bits())
     {
         return Err("Checkpoint width, QB or clip mismatch".into());
     }
