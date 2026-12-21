@@ -2,7 +2,7 @@ name: Coach4 datagen lifecycle and SF19 checks
 on:
   push:
     branches: [codex/coach4-datagen]
-    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/*.cmd, coach4/pack/*.ps1, .github/workflows/coach4-datagen.yml]
+    paths: [coach3/**, coach4/datagen/**, coach4/trainer/**, coach4/pack/*.cmd, coach4/pack/*.ps1, coach4/pack/**/*.ps1, dashboard/**/*.ps1, coach4/dashboard/**/*.ps1, .github/workflows/coach4-datagen.yml]
   workflow_dispatch:
 permissions:
   contents: read
