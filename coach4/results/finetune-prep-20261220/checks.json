@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "base": "1cb588e58a0e9a9c19cbe44541b2aaf6c1737801",
+  "priorVerifiedCode": "be970767d36b4cc28b0c183fd7704880e29c066f",
+  "priorCi": 50710642452,
+  "priorCiPlatforms": {
+    "Windows": "success",
+    "Linux": "success"
+  },
+  "fullRustTestsPerPlatform": {
+    "default": 217,
+    "datagen": 266,
+    "trainerCpu": 7
+  },
+  "strictClippy": true,
+  "localTests": {
+    "relabel": 8,
+    "selector": 2,
+    "v2Curve": 2,
+    "powershell51Helpers": "PASS"
+  },
+  "raw400Synthetic": {
+    "source": 6,
+    "kept": 3,
+    "dropped": 3,
+    "matesDropped": 1,
+    "boundaryKept": [
+      -400,
+      0,
+      400
+    ],
+    "sourceByteUnchanged": true,
+    "stockfishCalls": 0
+  },
+  "v2": {
+    "fitRows": 1587,
+    "heldOutRows": 412,
+    "winRmsPP": {
+      "v1": 3.711413654992626,
+      "v2": 3.4055807389105914
+    },
+    "producerNativeRmsPP": {
+      "v1": 4.173469232257382,
+      "v2": 4.090064503070068
+    },
+    "sha256": "58417de3a16d24badcace70df0e2fcca7150fff74ef34cf1097cafee8751b70a"
+  },
+  "training": "HOLD",
+  "netMatchesStarted": 0,
+  "productionRelabels": 0,
+  "engineCodeChanged": false,
+  "defaultsChanged": false,
+  "finalCi": "See final delivery and branch workflow; closing commit adds regression fixture and verification documentation."
+}

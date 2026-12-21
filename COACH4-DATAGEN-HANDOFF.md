@@ -37,3 +37,11 @@ uniform raw400 pools. Full cmd.exe commands in coach4/datagen/README.md.
 Do not start training or matches until Sir explicitly says to.
 
 CI and final SHA are recorded in the result report added for this task.
+
+Verification baseline: be970767d36b4cc28b0c183fd7704880e29c066f,
+Windows/Linux CI50710642452 both green, 217/266 Rust +7 trainer CPU,
+strict lint and PowerShell5.1/7. Closing commit adds actual-rewriter raw400
+boundary/mate fixture: 3 kept/3 dropped, source unchanged, zero teacher calls.
+See coach4/results/finetune-prep-20261220/REPORT.md and checks.json.
+The final delivery names the closing-commit CI run. No defaults or engine
+code changed in the closing commit.

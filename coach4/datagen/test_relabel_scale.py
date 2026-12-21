@@ -129,6 +129,59 @@ class RowFilter(unittest.TestCase):
             self.assertTrue(result["passed"]);self.assertEqual(result["checked"],3)
             write(out,kept+[rows[0]])
             with self.assertRaises(ValueError):verify(source,out,spec,policy,3,seed=1,max_abs_raw=400)
+
+class FullRaw400Relabel(unittest.TestCase):
+    def test_real_rewriter_drops_outliers_and_mates_and_preserves_source(self):
+        import contextlib,csv,hashlib,io,json,tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        import chess,chess.pgn
+        from relabel_schema3 import rewrite,folder_hashes
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/"source";source.mkdir();out=root/"filtered"
+            teacher=root/"teacher.exe";teacher.write_bytes(b"not an executable; must never be launched")
+            (source/"net.snapshot.bin").write_bytes(b"net")
+            (source/"book.snapshot.uci").write_text("e2e4\n");(source/".datagen.lock").touch()
+            sha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+            meta=dict(schema=3,score_units="wdl-logit-400-cap-1000-v1",dataset_id="filter-fixture",
+                net_sha256=sha(source/"net.snapshot.bin"),stockfish_sha256=sha(teacher),stockfish_name="Stockfish 19",
+                policy=dict(weight_disagreement=False,disagreement_wdl=10,label_scale=1))
+            rows=[]
+            for i,(raw,mate) in enumerate([(-401,""),(-400,""),(0,""),(400,""),(401,""),(0,"3")]):
+                rows.append(dict(game_id="0",fen=chess.STARTING_FEN,stockfish_cp_white="0",coach_cp_white="0",
+                    result_white="0.5",weight="1",raw_stockfish_cp_white=str(raw),sf_mate_white=mate,
+                    sf_w="0",sf_d="1000",sf_l="0",disagreement_points="0",ply=str(i+1)))
+            with (source/"scores-00.tsv").open("w",newline="") as handle:
+                w=csv.DictWriter(handle,fieldnames=list(rows[0]),delimiter="\t",lineterminator="\n");w.writeheader();w.writerows(rows)
+            (source/"positions-00.txt").write_text((chess.STARTING_FEN+" | 0 | 0.5\n")*6)
+            (source/"games-00.tsv").write_text("game_id\tresult_white\tmoves\n0\t0.5\te2e4\n")
+            keys=[i.to_bytes(8,"little") for i in range(6)];(source/"zobrist.bin").write_bytes(b"".join(keys))
+            game=chess.pgn.Game();game.headers.update(DatasetId="filter-fixture",GameId="0",Result="1/2-1/2",
+                NetSHA256=meta["net_sha256"],Stockfish=meta["stockfish_name"],StockfishSHA256=meta["stockfish_sha256"])
+            game.add_variation(chess.Move.from_uci("e2e4"));pgn=root/"games.pgn";pgn.write_text(str(game)+"\n\n")
+            counts=dict(positions=6,weighted_rows=6,games=1,resolved_games=1,unresolved_games=0,
+                histogram_points_0_5_5_10_10_20_20_40_40_100=[6,0,0,0,0])
+            stats=dict(counts,complete=True,pgn_path=str(pgn),stockfish_path=str(teacher),
+                net_sha256=meta["net_sha256"],stockfish_sha256=meta["stockfish_sha256"],stockfish_name=meta["stockfish_name"])
+            checkpoint=dict(counts=dict(counts),lengths=[(source/name).stat().st_size for name in
+                ("positions-00.txt","scores-00.tsv","games-00.tsv","zobrist.bin")])
+            for name,data in (("metadata",meta),("stats",stats),("checkpoint",checkpoint)):
+                (source/(name+".json")).write_text(json.dumps(data))
+            (source/"COMPLETE").touch();before=folder_hashes(source)
+            with patch("subprocess.Popen",side_effect=AssertionError("Relabel must never call Stockfish")),contextlib.redirect_stdout(io.StringIO()):
+                result=rewrite(source,out,raw_cp_scale=1,label_cap=2500,uniform_weight=True,max_abs_raw=400)
+            self.assertEqual(folder_hashes(source),before)
+            self.assertEqual((result["rows_kept"],result["rows_dropped"]),(3,3))
+            self.assertEqual((out/"zobrist.bin").read_bytes(),b"".join(keys[1:4]))
+            with (out/"scores-00.tsv").open() as h:kept=list(csv.DictReader(h,delimiter="\t"))
+            self.assertEqual([int(r["raw_stockfish_cp_white"]) for r in kept],[-400,0,400])
+            output=json.loads((out/"metadata.json").read_text())
+            self.assertEqual(output["row_filter"],dict(max_abs_raw=400,mates_excluded=True,
+                source_rows=6,rows_kept=3,rows_dropped=3,mates_dropped=1))
+            self.assertIn("Rows dropped: 3",(out/"RUN-SUMMARY.txt").read_text())
+            self.assertEqual(result["self_check"]["checked"],3)
+            self.assertEqual(result["stockfish_searches"],0)
+
 if __name__=="__main__":unittest.main()
 
 

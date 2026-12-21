@@ -27,23 +27,45 @@ Checkpoint initialization imports four named weight tensors only; fresh
 Adam moments and new cosine schedule. Width/QB/clip are verified. CPU
 gate compares every float bit and forward evaluations; no optimizer steps.
 Unknown legacy checkpoint clip is refused; exact target profile is hash-pinned.
-Target source profile: H1536, QB128, clip0.99, weights SHA
+Target source profile: H 1536, QB 128, clip0.99, weights SHA
 f4519116623015dc840a7f06a2f4d1aa02b1b8c0e4a7c98627a4a27fbc05565b.
 
 Raw400 filter drops mates and abs(raw)>400 while preserving source bytes;
 kept/dropped/filter metadata and Zobrist alignment are tested. Repeated/+
 selfplay sources are pooled by rows with per-file SHA/count manifests.
-Passes = share*SB*100007936/rows; at3% SB8 one million rows means24.001905.
+Passes = share*SB*100007936/rows; at 3% SB 8 one million rows means24.001905.
 Leela upstream entropy and parallel conversion prevent identical seeded
-data order. Both fine-tunes use256 MB buffers, same start weights and seed,
+data order. Both fine-tunes use 256 MB buffers, same start weights and seed,
 but this limitation is explicit rather than a false paired-order claim.
 
 Both launchers require approval and wait for idle. Presets: test3%,control0%,
-SB8, LR.0001 cosine to.000000243, WDL.3 H1536 QB128 clip.99 threads6,
-seed20261220. Match cap2000 pairs each,8+.1,existingSPRT,Hash16,NoPromote.
+SB 8, LR 0.0001 cosine to 0.000000243, WDL 0.3 H 1536 QB 128 clip 0.99 threads 6,
+seed 20261220. Match cap 2000 pairs each,8+.1,existingSPRT,Hash 16,NoPromote.
 Opponent snapshot is common to both. Approximate delta error assumes
 independence and does not model shared-opening covariance or SPRT stopping.
 
 Full ready-to-run cmd.exe lines, no placeholders: ../../datagen/README.md.
 No production relabel was run. Original dataset and earlier unfiltered V1
 copy remain untouched. Training remains on HOLD.
+
+## Verification Evidence
+
+Full code at be970767d36b4cc28b0c183fd7704880e29c066f:
+[Windows and Linux CI, both green](https://github.com/sirslice71/Coach-Chess-Engine/actions/runs/50710642452).
+217 default and 266 datagen Rust tests per platform; strict Clippy; seven
+trainer CPU tests (weights/evaluation, width/QB/clip rejection, pooled file
+hashes/counts and parser guards); Leela fixture/teacher audit; native Windows
+PowerShell 5.1 and PowerShell 7 launcher approval/idle/history checks.
+Python selector tests2, V2 tests2, scale-statistics tests8.
+
+The closing validation commit adds an eighth relabel test: the actual offline
+rewriter must keep exactly {-400,0,400}, drop {-401,+401,mate}, retain the
+matching Zobrist keys, record 3 kept/3 dropped/1 mate, preserve source bytes,
+and make zero Stockfish calls. All eight tests pass locally. Full Windows/
+Linux CI with that final fixture is linked in the task's delivery and is
+also visible on the branch's
+[workflow page](https://github.com/sirslice71/Coach-Chess-Engine/actions/workflows/coach4-datagen.yml?query=branch%3Acodex%2Fcoach4-datagen).
+
+Only authorized optional calibration knots/provenance were published.
+No production datasets were relabelled; no training or net matches started.
+The two-game CI datagen regression is synthetic smoke only, not a strength test.
