@@ -11,17 +11,21 @@ if not exe.exists():
         env={**os.environ,"RUSTFLAGS":"-C target-cpu=x86-64-v3"})
 objdump=shutil.which("objdump")
 assert objdump,"objdump is required for actual post-LTO instruction evidence"
-data=subprocess.check_output([objdump,"-C","-d",str(exe)],text=True)
+data=subprocess.check_output([objdump,"-C","-d","--no-show-raw-insn",str(exe)],text=True)
 headers=list(re.finditer(r"(?m)^[0-9a-f]+ <([^>]+)>:",data))
 sections={}
 for i,match in enumerate(headers):
     name=match.group(1)
-    if "coach_engine::nnue::" not in name:
-        continue
-    if not any(word in name for word in ("push_update","evaluate","screlu_dot","update_","add_into","sub_into","sub_add_into")):
+    if "coach_engine::" not in name:
         continue
     block=data[match.start():headers[i+1].start() if i+1<len(headers) else len(data)]
-    instructions=re.findall(r"(?m)^\s*[0-9a-f]+:\s+(?:[0-9a-f]{2}\s+)+([a-z][a-z0-9]+)\s+([^\n]*)",block)
+    instructions=re.findall(r"(?m)^\s*[0-9a-f]+:\s+([a-z][a-z0-9]+)\s+([^\n]*)",block)
+    # ThinLTO can inline the accumulator into Pos::make/Search. Retain those
+    # word-add/sub functions too, rather than mistaking a missing symbol for no SIMD.
+    nnue="coach_engine::nnue::" in name
+    word_ops=any(op in ("vpaddw","vpsubw") for op,args in instructions)
+    if not nnue and not word_ops:
+        continue
     vector=sorted({op for op,args in instructions if op.startswith("v")})
     ymm=sorted({op for op,args in instructions if "%ymm" in args})
     sections[name]=dict(instructions=vector,ymmInstructions=ymm,assembly=block)
@@ -30,3 +34,4 @@ summary={k:{field:v[field] for field in ("instructions","ymmInstructions")} for 
 (out/"nnue-assembly.json").write_text(json.dumps(summary,indent=2))
 (out/"nnue-assembly.txt").write_text("\n\n".join(v["assembly"] for v in sections.values()))
 print("NNUE_ASSEMBLY "+json.dumps(summary))
+
