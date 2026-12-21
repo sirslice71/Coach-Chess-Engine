@@ -18,7 +18,9 @@
 //!   coach4-trainer count  <binpack> [--limit N]
 mod checkpoint;
 mod mix_reader;
+mod progress;
 mod text_data;
+mod training;
 
 use bullet::{
     game::inputs::Chess768,
@@ -149,15 +151,7 @@ macro_rules! build_trainer {
             .dual_perspective()
             .optimiser(AdamW)
             .inputs(Chess768)
-            .save_format(&[
-                SavedFormat::id("l0w").round().quantise::<i16>(QA),
-                SavedFormat::id("l0b").round().quantise::<i16>(QA),
-                SavedFormat::id("l1w").round().quantise::<i16>(shape.qb),
-                SavedFormat::id("l1b")
-                    .round()
-                    .quantise::<i16>(QA * shape.qb),
-                SavedFormat::custom(shape.tag()),
-            ])
+            .save_format(&saved_format(shape))
             .loss_fn(|output, target| output.sigmoid().squared_error(target))
             .build(move |builder, stm_inputs, ntm_inputs| {
                 let l0 = builder.new_affine("l0", 768, hidden);
@@ -175,6 +169,18 @@ macro_rules! build_trainer {
         trainer.optimiser.set_params_for_weight("l1b", l1_params);
         trainer
     }};
+}
+
+fn saved_format(shape: Shape) -> Vec<SavedFormat> {
+    vec![
+        SavedFormat::id("l0w").round().quantise::<i16>(QA),
+        SavedFormat::id("l0b").round().quantise::<i16>(QA),
+        SavedFormat::id("l1w").round().quantise::<i16>(shape.qb),
+        SavedFormat::id("l1b")
+            .round()
+            .quantise::<i16>(QA * shape.qb),
+        SavedFormat::custom(shape.tag()),
+    ]
 }
 
 fn train(args: &Args) {
@@ -385,12 +391,26 @@ fn train(args: &Args) {
             "selfplay_epochs_approx":selfplay_share*(superbatches*BATCHES_PER_SUPERBATCH*BATCH_SIZE) as f64/rows as f64,
             "training":"explicitly approved at invocation"
         })).unwrap()).expect("write mix manifest");
-        trainer.run(&schedule, &settings, &mixed);
+        training::run(
+            &mut trainer,
+            shape,
+            &schedule,
+            &settings,
+            args.value("--resume").is_some(),
+            &mixed,
+        );
     } else if args.rest.iter().any(|a| a == "--text") {
         let prepared = text_data::PreparedText::new(&files);
         let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
         let loader = loader::DirectSequentialDataLoader::new(&paths);
-        trainer.run(&schedule, &settings, &loader);
+        training::run(
+            &mut trainer,
+            shape,
+            &schedule,
+            &settings,
+            args.value("--resume").is_some(),
+            &loader,
+        );
     } else {
         let loader = loader::SfBinpackLoader::new_concat_multiple(
             &files,
@@ -398,7 +418,14 @@ fn train(args: &Args) {
             threads,
             filter,
         );
-        trainer.run(&schedule, &settings, &loader);
+        training::run(
+            &mut trainer,
+            shape,
+            &schedule,
+            &settings,
+            args.value("--resume").is_some(),
+            &loader,
+        );
     }
     if init_from.is_some() {
         for n in 1..=superbatches {
