@@ -24,7 +24,7 @@ try {
  if(Test-Path -LiteralPath $session){throw 'Match directory exists; never overwrite'}
  $fastIdentity=$null
  foreach($slow in @($false,$true)){
-  $prepare={
+  $buildSearchEngine={
  param($selected)
  $net=$selected.Path;$netSha=$selected.Sha256
  $tree=(& git rev-parse 'HEAD:coach3').Trim();if($LASTEXITCODE -ne 0){throw 'Cannot identify engine tree'}
@@ -67,7 +67,7 @@ try {
   $ready=Get-HistoryReadyEngine $BestNetFile {
    param($selected)
    if($slow -and $selected.Sha256 -ne $fastIdentity.Net){throw 'BEST_NET changed since the fast qualification; restart this launcher to qualify the current net'}
-   & $prepare $selected
+   & $buildSearchEngine $selected
   }
   $net=$ready.Net.Path;$netSha=$ready.Net.Sha256
   $exe=$ready.Engine.Exe;$exeSha=$ready.Engine.ExeSha256
@@ -107,3 +107,4 @@ try {
   }
  }
 }finally{Pop-Location;$lock.Dispose()}
+

@@ -82,9 +82,29 @@ try{
  $commands=@($ast.FindAll({param($n) $n -is [Management.Automation.Language.CommandAst]},$true))
  Assert-Idle (@($commands|Where-Object {$_.GetCommandName() -eq 'Get-HistoryReadyEngine'}).Count -eq 1) 'Launcher uses checked preparation loop'
  Assert-Idle (@($commands|Where-Object {$_.GetCommandName() -eq 'Wait-HistoryIdle'}).Count -eq 0) 'No stale extra queue wait after final net read'
+ # Execute the launcher's actual callback statement with a fake builder. A
+ # variable named $prepare collides with the helper's $Prepare parameter.
+ $readyStatement=$ast.Find({param($n)
+  $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$ready'
+ },$true)
+ Assert-Idle ($readyStatement.Extent.Text -match '& \$buildSearchEngine \$selected') 'Distinct builder name prevents dynamic-scope recursion'
+ $slow=$false;$fastIdentity=$null;$script:buildCalls=0;$script:gates=0;$BestNetFile=$pointer
+ $buildSearchEngine={param($selected)
+  $script:buildCalls++
+  [pscustomobject]@{NetSha256=$selected.Sha256}
+ }
+ Invoke-Expression $readyStatement.Extent.Text
+ Assert-Idle ($script:buildCalls -eq 1 -and $script:gates -eq 2) 'Actual launcher callback builds once between two gates'
+ Assert-Idle ($ready.Engine.NetSha256 -eq $b.Sha256) 'Actual callback uses match-start net'
+ $slow=$true;$fastIdentity=@{Net=$a.Sha256};$script:buildCalls=0;$script:gates=0
+ try{Invoke-Expression $readyStatement.Extent.Text;throw 'Changed net accepted for slow stage'}catch{
+  Assert-Idle ($_.Exception.Message -like 'BEST_NET changed since*') 'Slow stage rejects stale fast qualification'
+ }
+ Assert-Idle ($script:buildCalls -eq 0 -and $script:gates -eq 1) 'Changed net refused before build or match'
  Write-Host 'Search idle PASS: all busy patterns, 180-second reset, 60-second reports, two gates and promotion after queue. No build or match.'
 }finally{
  $full=[IO.Path]::GetFullPath($tmp)
  if(-not $full.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))){throw 'Unsafe fixture cleanup'}
  Remove-Item -LiteralPath $full -Recurse -Force
 }
+
