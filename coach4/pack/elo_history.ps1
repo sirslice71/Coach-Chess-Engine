@@ -22,6 +22,8 @@ Run by hand:
   -Promote -Net <file>      make a net the best by hand: writes
                             pack\BEST_NET.txt and logs it as kept by hand
   -Kept -Id <id> [-Note x]  mark a logged test as kept (merged, promoted)
+  -Kept -SoftPass -Id <id>  kept as a soft pass: undecided at the game cap
+                            with LLR 1 or more (Sir's rule, Dec 21)
   -Dropped -Id <id> [-Note x]  mark a logged test as dropped
 
 A decision (kept, kept by hand, dropped, parked, merged) always beats a
@@ -37,6 +39,7 @@ param(
     [string]$Net = "",
     [switch]$Kept,
     [switch]$Dropped,
+    [switch]$SoftPass,
     [string]$Id = "",
     [string]$Note = "",
     [switch]$Calibration,
@@ -343,7 +346,7 @@ if ($Kept -or $Dropped) {
     if (-not $hit) { throw "No entry $Id in $csv. Run with -Scan first." }
     foreach ($r in $rows) {
         if ($r.Id -eq $Id) {
-            $r.Status = if ($Kept) { "kept" } else { "dropped" }
+            $r.Status = if ($Kept -and $SoftPass) { "kept (soft pass)" } elseif ($Kept) { "kept" } else { "dropped" }
             if ($Note) { $r.Note = $Note }
         }
     }

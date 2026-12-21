@@ -11,7 +11,8 @@ For each "net" line of queue.txt:
    that fails is logged and not played.
 3. Play it against the best net at 8+0.1 with an SPRT (fastchess, 8moves_v3),
    at most 4,000 games.
-   Only an SPRT pass (H1) makes it the best net, so later nets face it. With
+   Only an SPRT pass (H1) makes it the best net, so later nets face it, or a
+   soft pass: undecided at the game cap with LLR 1 or more (Sir, Dec 21). With
    no sprt line, the 3.x rule applies and needs at least 1,500 games.
 4. Write a row to OVERNIGHT-RESULTS.txt next to this script.
 
@@ -437,11 +438,23 @@ try {
         elseif ($s[3] -match '^(PASS|NEAR MISS|REJECT|UNDECIDED):' -and $s[3] -notmatch 'SPRT accepted' -and $config['sprt']) {
             $row.Verdict = "undecided at the cap"
         }
+        # Soft pass (Sir, Dec 21): undecided at the game cap with LLR 1 or
+        # more is promoted too, and logged as "kept (soft pass)".
+        $softPass = $false; $softLlr = ""
+        if (-not $promote -and $config['sprt'] -and $s[3] -match '^UNDECIDED:.*\(LLR (-?[\d.]+) of') {
+            $softLlr = $Matches[1]
+            if ([double]::Parse($softLlr, $inv) -ge 1.0) {
+                $promote = $true; $softPass = $true
+                $row.Verdict = "soft pass (LLR $softLlr at the cap)"
+            }
+        }
         if ($promote) {
             $best = $new
-            Set-Best $new "Passed $tag at $($config['tc']) on $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+            $bestNote = if ($softPass) { "Soft pass $tag at $($config['tc']) on $(Get-Date -Format 'yyyy-MM-dd HH:mm'): LLR $softLlr at the cap, Elo $($row.Elo)" } else { "Passed $tag at $($config['tc']) on $(Get-Date -Format 'yyyy-MM-dd HH:mm')" }
+            Set-Best $new $bestNote
             $row.Best = "yes"
-            try { & (Join-Path $pack "elo_history.ps1") -Kept -Id "$($tag)_$tcTag" -Note "promoted by the overnight queue" -Quiet }
+            $histNote = if ($softPass) { "soft pass: undecided at the cap, LLR $softLlr, Elo $($row.Elo); promoted by the overnight queue" } else { "promoted by the overnight queue" }
+            try { & (Join-Path $pack "elo_history.ps1") -Kept -SoftPass:$softPass -Id "$($tag)_$tcTag" -Note $histNote -Quiet }
             catch { Say "The Elo history was not updated: $($_.Exception.Message)" Yellow }
         }
         Save-Result $row

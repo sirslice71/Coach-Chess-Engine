@@ -13,7 +13,8 @@ Rules: fastchess, 8moves_v3 in random order, Hash 16, OpeningVariety off,
 each way) that stops as soon as it decides. At most 2,000 opening pairs
 (4,000 games) at fast time controls such as 8+0.1, 750 pairs (1,500 games)
 at 60+0.6 and slower; -Pairs sets it by hand. Without a decision at the cap the result is UNDECIDED, which is not
-a pass. With -NoSprt, the 3.x rule applies: over 50% pass, 48 to 50% near
+a pass, except as a soft pass: undecided at the cap with LLR 1 or more
+(Sir's rule, Dec 21) counts as kept, logged as "kept (soft pass)". With -NoSprt, the 3.x rule applies: over 50% pass, 48 to 50% near
 miss, under 48% reject.
 
 Run: drag the new net's quantised.bin onto RUN_NET_VS_BEST_8s.cmd (8+0.1),
@@ -22,8 +23,9 @@ or RUN_NET_VS_BEST_60s.cmd (60+0.6), or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_net_vs_net.ps1 -New C:\path\quantised.bin -TC 10+0.1
 Options: -Old <net>  -Concurrency 18  -Pairs 2000  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
          -NoSprt  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
-         -AutoPromote  (a net that passes becomes the best net with no question;
-                        Sir's rule for the automated loop, Dec 21)
+         -AutoPromote  (a net that passes, or soft-passes, becomes the best net
+                        with no question; Sir's rule for the automated loop, Dec 21)
+         -SoftPassLlr 1  (LLR needed at the cap for a soft pass)
 #>
 param(
     [string]$New = "",
@@ -37,7 +39,8 @@ param(
     [string]$Book = "",
     [switch]$SkipCheck,
     [switch]$SkipBuild,
-    [switch]$AutoPromote
+    [switch]$AutoPromote,
+    [double]$SoftPassLlr = 1.0
 )
 
 $ErrorActionPreference = "Stop"
@@ -137,7 +140,25 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
 $summary = Join-Path $here "matches\$($tag)_$tcTag\SUMMARY.txt"
-if ((Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
+# Soft pass (Sir, Dec 21): the SPRT reached the game cap undecided with an
+# LLR of at least $SoftPassLlr. Only at the cap: run_pack writes UNDECIDED
+# only once every game is played.
+$lines = if (Test-Path $summary) { @(Get-Content $summary) } else { @() }
+$passed = [bool]($lines -match "^PASS")
+$softPass = $false
+$softLlr = ""
+$undecided = $lines | Where-Object { $_ -match '^UNDECIDED:.*\(LLR (-?[\d.]+) of' } | Select-Object -First 1
+if (-not $passed -and -not $NoSprt -and $undecided) {
+    $null = $undecided -match '\(LLR (-?[\d.]+) of'
+    $softLlr = $Matches[1]
+    $softPass = [double]::Parse($softLlr, [Globalization.CultureInfo]::InvariantCulture) -ge $SoftPassLlr
+}
+$eloLine = ($lines | Where-Object { $_ -match '^\s*Elo:' } | Select-Object -First 1)
+$eloText = if ($eloLine) { ($eloLine -replace '^\s*Elo:\s*', '').Trim() } else { "" }
+if ($softPass) {
+    Write-Host "Undecided at the cap with LLR $softLlr (at least $SoftPassLlr): a soft pass." -ForegroundColor Green
+}
+if ($passed -or $softPass) {
     $currentBest = $oldSha
     if (Test-Path $bestFile) {
         $bestLine = Get-Content $bestFile | Where-Object { $_ -match '^SHA-256: ([0-9a-f]{64})' } | Select-Object -First 1
@@ -147,15 +168,18 @@ if ((Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
         Write-Host "The new net passed against $Old, which is not the best net in BEST_NET.txt," -ForegroundColor Yellow
         Write-Host "so it was not offered as the new best. Play it against the best net to promote it." -ForegroundColor Yellow
     } else {
+        $how = if ($softPass) { "soft-passed (LLR $softLlr at the cap)" } else { "passed" }
         if ($AutoPromote) {
-            Write-Host "The new net passed; -AutoPromote makes it the best net." -ForegroundColor Green
+            Write-Host "The new net $how; -AutoPromote makes it the best net." -ForegroundColor Green
             $ans = "Y"
         } else {
-            $ans = Read-Host "The new net passed. Make it the best net for the next test? (Y/n)"
+            $ans = Read-Host "The new net $how. Make it the best net for the next test? (Y/n)"
         }
         if ($ans -notmatch '^[Nn]') {
-            Set-Best $newCopy $newSha "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')"
-            try { & (Join-Path $here "elo_history.ps1") -Kept -Id "$($tag)_$tcTag" -Note "promoted after this net-vs-net pack" }
+            $bestNote = if ($softPass) { "Soft pass $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd'): LLR $softLlr at the cap, Elo $eloText" } else { "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')" }
+            Set-Best $newCopy $newSha $bestNote
+            $histNote = if ($softPass) { "soft pass: undecided at the cap, LLR $softLlr, Elo $eloText; promoted after this net-vs-net pack" } else { "promoted after this net-vs-net pack" }
+            try { & (Join-Path $here "elo_history.ps1") -Kept -SoftPass:$softPass -Id "$($tag)_$tcTag" -Note $histNote }
             catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
         }
     }
