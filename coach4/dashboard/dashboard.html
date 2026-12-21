@@ -736,13 +736,16 @@ function renderTrain(D) {
     const exact = r.superbatchExact != null;
     const sb = exact ? r.superbatchExact : r.superbatchEstimate != null ? r.superbatchEstimate : r.checkpoint;
     const pct = r.superbatches ? Math.min(100, sb / r.superbatches * 100) : 0;
-    kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, r.id), stateBadge("running")]));
+    kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, r.id), stateBadge(r.progress && r.progress.stalled ? "stopped" : "running")]));
     kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
     kids.push(h("div", { cls: "stats" }, [
       h("span", null, ["Superbatch ", h("b", null, exact ? String(sb) : (sb || r.superbatchEstimate === 0 ? "about " + sb : "?")), " of " + r.superbatches]),
       r.secondsPerSuperbatch ? h("span", null, dur(r.secondsPerSuperbatch) + " per superbatch" + (r.speedFrom && r.speedFrom !== "this run" ? " (speed of " + r.speedFrom + ")" : "")) : null,
       r.eta ? h("span", null, "done about " + fmtDate(parseDate(r.eta))) : null
     ]));
+    const pg = r.progress;
+    if (pg && pg.stalled) kids.push(h("div", { cls: "flag" }, "\u26A0 Stalled: the trainer last reported superbatch " + pg.superbatch + " " + ago(parseDate(pg.updated)) + ", over 3 times as long as a superbatch takes (" + dur(pg.secondsLast) + ")."));
+    else if (pg) kids.push(h("div", { cls: "muted" }, "Exact, from the trainer's progress file: superbatch " + pg.superbatch + " done " + ago(parseDate(pg.updated)) + (pg.loss != null ? ", loss " + Number(pg.loss).toFixed(5) : "") + "."));
     if (!exact) kids.push(h("div", { cls: "muted" }, "The trainer prints each superbatch only in its own window, so this is an estimate from checkpoint times (saved every 10 superbatches)" + (r.superbatchEstimate == null ? "; it shows once the speed is known." : ".")));
     kids.push(h("div", { cls: "sub" }, (r.checkpoint ? "Last checkpoint: superbatch " + r.checkpoint + ", " + ago(parseDate(r.checkpointTime)) + ". " : "No checkpoint yet (the first is saved at superbatch " + Math.min(r.superbatches, (r.start || 1) - 1 + 10) + "). ") +
       "Width " + r.hidden + ". Started " + fmtDate(parseDate(r.started)) + "."));

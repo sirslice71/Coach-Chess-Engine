@@ -14,6 +14,7 @@ function Iso($t) { return $t.ToString("yyyy-MM-ddTHH:mm:ss", [Globalization.Cult
 $Repo = Join-Path $Work "repo"
 $overnight = Join-Path $Work "overnight"
 function Read-Tail([string]$file, [int]$n) { return @(Get-Content -LiteralPath $file -Tail $n) }
+function Read-Text([string]$file) { return [IO.File]::ReadAllText($file) }
 . ([ScriptBlock]::Create($src.Substring($start, $end - $start)))
 
 $out = Join-Path $Work "checkpoints-night"
@@ -57,4 +58,16 @@ Check ($r2.superbatchExact -eq $null) "no log, no exact count"
 Set-Content -Path (Join-Path $out2 "q1536-new-train.log") -Value @("superbatch 11 | time 1900s | running loss 0.0041", "superbatch 12 | time 2070s | running loss 0.0040")
 $r3 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
 Check ($r3.superbatchExact -eq 12) ("exact superbatch from the log: " + $r3.superbatchExact)
+
+# The trainer's progress file wins over the log and the estimate.
+$utc = (Get-Date).ToUniversalTime()
+$pj = '{"id":"q1536-new","superbatch":14,"superbatches":160,"started_utc":"' + $utc.AddMinutes(-31).ToString("yyyy-MM-ddTHH:mm:ssZ") + '","updated_utc":"' + $utc.AddSeconds(-20).ToString("yyyy-MM-ddTHH:mm:ssZ") + '","seconds_last_superbatch":170.4,"loss":0.00401}'
+Set-Content -Path (Join-Path $out2 "q1536-new.progress.json") -Value $pj
+$r4 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
+Check ($r4.superbatchExact -eq 14 -and $r4.progress.superbatches -eq 160 -and -not $r4.progress.stalled -and $r4.secondsPerSuperbatch -eq 170) ("exact from the progress file: " + ($r4.progress | ConvertTo-Json -Compress))
+# Not updated for over 3 x 170 s: stalled.
+$pj2 = $pj -replace '"updated_utc":"[^"]*"', ('"updated_utc":"' + $utc.AddSeconds(-600).ToString("yyyy-MM-ddTHH:mm:ssZ") + '"')
+Set-Content -Path (Join-Path $out2 "q1536-new.progress.json") -Value $pj2
+$r5 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
+Check ($r5.progress.stalled) "stalled after 3 x the last superbatch time"
 Write-Host "All training run checks passed."

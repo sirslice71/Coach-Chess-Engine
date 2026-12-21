@@ -623,8 +623,34 @@ function Get-TrainerRuns($procs) {
         # Exact: bullet prints each superbatch only to the console, so a log
         # exists only when the output was sent to a file, as the overnight
         # queue does (<id>-train.log) or a run started with "> file.log".
-        $exact = $null; $logFile = $null
+        $exact = $null; $logFile = $null; $progress = $null
+        # Exact, first choice: <out>\<id>.progress.json, which the trainer
+        # rewrites after each superbatch (Sir, Dec 20: "Add it for next time").
+        $pf = P $out "$id.progress.json"
+        if (Test-Path -LiteralPath $pf) {
+            try {
+                $pj = (Read-Text $pf) | ConvertFrom-Json
+                $pItem = Get-Item -LiteralPath $pf
+                $upd = $pItem.LastWriteTime
+                $u = $pj.updated_utc
+                # PowerShell 7 turns an ISO date in JSON into a DateTime; 5.1 keeps the text.
+                if ($u -is [datetime]) { $upd = $(if ($u.Kind -eq [DateTimeKind]::Local) { $u } else { [datetime]::SpecifyKind($u, [DateTimeKind]::Utc).ToLocalTime() }) }
+                elseif ($u) { try { $upd = ([datetime]::Parse("" + $u, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal -bor [Globalization.DateTimeStyles]::AssumeUniversal)).ToLocalTime() } catch { } }
+                if (-not $started -or $pItem.LastWriteTime -ge $started.AddMinutes(-1)) {
+                    $last = 0.0; if ($pj.seconds_last_superbatch -ne $null) { $last = [double]$pj.seconds_last_superbatch }
+                    $ageS = ((Get-Date) - $upd).TotalSeconds
+                    $progress = [pscustomobject]@{
+                        superbatch = [int]$pj.superbatch; superbatches = $(if ($pj.superbatches) { [int]$pj.superbatches } else { $null })
+                        updated = (Iso $upd); secondsLast = $(if ($last -gt 0) { [math]::Round($last) } else { $null })
+                        loss = $pj.loss; stalled = ($last -gt 0 -and $ageS -gt 3 * $last)
+                    }
+                    $exact = $progress.superbatch; $logFile = $pf
+                    if ($progress.superbatches) { $total = $progress.superbatches }
+                }
+            } catch { }
+        }
         $logDirs = @($out, (P $overnight "logs"))
+        if ($exact -ne $null) { $logDirs = @() }
         foreach ($ld in $logDirs) {
             if (-not (Test-Path -LiteralPath $ld)) { continue }
             foreach ($lf in @(Get-ChildItem -LiteralPath $ld -File -Filter "*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
@@ -644,6 +670,7 @@ function Get-TrainerRuns($procs) {
         elseif ($last -and $started -and $last.n -ge $first) { $per = ($last.time - $started).TotalSeconds / ($last.n - $first + 1) }
         # Before this run's second checkpoint, the speed of an earlier run of
         # the same width (from its checkpoint times) stands in.
+        if ($progress -and $progress.secondsLast) { $per = $progress.secondsLast }
         $perFrom = $(if ($per) { "this run" } else { $null })
         if (-not $per) {
             $hid = 0; [void][int]::TryParse($(if ($opts.ContainsKey("--hidden")) { $opts["--hidden"] } else { "256" }), [ref]$hid)
@@ -685,7 +712,7 @@ function Get-TrainerRuns($procs) {
             checkpoint = $(if ($last) { $last.n } else { 0 }); checkpointTime = $(if ($last) { Iso $last.time } else { $null })
             secondsPerSuperbatch = $(if ($per) { [math]::Round($per) } else { $null })
             superbatchEstimate = $estimate; speedFrom = $perFrom
-            superbatchExact = $exact; logFile = $logFile
+            superbatchExact = $exact; logFile = $logFile; progress = $progress
             eta = $(if ($per -and ($exact -ne $null -or $estimate -ne $null)) { Iso ((Get-Date).AddSeconds(($total - $(if ($exact -ne $null) { $exact } else { $estimate })) * $per)) } else { $null })
         }
     }

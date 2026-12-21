@@ -65,6 +65,16 @@ can only start and stop self-play.
 - A red banner shows whenever self-play runs at the same time as a match, the
   search tune or net training.
 
+## Net training
+
+The training card shows every running `coach4-trainer train`, wherever its
+`--out` folder is, from its command line. The superbatch is exact when the
+trainer writes `<out>\<id>.progress.json` after each superbatch (or its output
+goes to a `.log` file in that folder); otherwise it is an estimate from the
+checkpoint times, marked "about". A progress file not updated for more than 3
+times the last superbatch's time shows the run as stalled.
+
+
 ## PC health
 
 The PC health card shows CPU use (and how many threads are at 90% or more),
