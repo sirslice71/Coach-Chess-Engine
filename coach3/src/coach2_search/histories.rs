@@ -28,6 +28,16 @@ impl From<&JsMove> for Context {
     }
 }
 impl Context {
+    fn after(mv: &JsMove) -> Self {
+        Self {
+            piece: if mv.promoted != 0 {
+                mv.promoted
+            } else {
+                mv.piece
+            },
+            to: mv.to,
+        }
+    }
     fn index(self) -> usize {
         piece_index(self.piece) * SQUARES + usize::from(self.to)
     }
@@ -80,7 +90,7 @@ impl MoveHistories {
         self.game = [None, None];
     }
     pub fn note_game_move(&mut self, mv: &JsMove) {
-        self.game = [self.game[1], Some(mv.into())];
+        self.game = [self.game[1], Some(Context::after(mv))];
     }
     pub fn begin_search(&mut self) {
         self.clear();
@@ -98,7 +108,7 @@ impl MoveHistories {
         if self.path.len() <= index {
             self.path.resize(index + 1, None);
         }
-        self.path[index] = mv.map(Context::from);
+        self.path[index] = mv.map(Context::after);
     }
     fn previous(&self, ply: usize) -> [Option<Context>; 2] {
         let one = self.path.get(ply + 1).copied().flatten();
@@ -243,5 +253,15 @@ mod tests {
         ] {
             assert_eq!(lmr_adjustment(v), a);
         }
+    }
+    #[test]
+    fn previous_promotion_is_the_piece_now_on_the_destination() {
+        let promo = legal("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q");
+        let mut h = MoveHistories::default();
+        h.set_continuation(true);
+        h.begin_search();
+        h.played(0, Some(&promo));
+        assert_eq!(h.previous(1)[0].unwrap().piece, 5);
+        assert_eq!(Context::from(&promo).piece, 1); // current capture key remains pawn
     }
 }

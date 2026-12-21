@@ -396,4 +396,29 @@ mod optional_history_order_tests {
         assert_eq!(moves[0].score, SCORE_TT);
         assert_eq!(moves[0].key(), preferred.key());
     }
+    #[test]
+    fn continuation_is_added_to_quiet_scores() {
+        let mut pos = Pos::startpos();
+        let a = pos.find_uci("e2e4").unwrap();
+        pos.make(&a);
+        let b = pos.find_uci("e7e5").unwrap();
+        pos.make(&b);
+        let preferred = pos.find_uci("g1f3").unwrap();
+        let mut moves: Vec<_> = pos
+            .legal_moves()
+            .into_iter()
+            .filter(|m| m.piece.abs() == 2)
+            .collect();
+        let mut extra = MoveHistories::default();
+        extra.set_continuation(true);
+        extra.note_game_move(&a);
+        extra.note_game_move(&b);
+        extra.begin_search();
+        for _ in 0..3 {
+            extra.update_quiet(&preferred, 0, 400);
+        }
+        order_with_histories(&pos, &mut moves, [-1, -1], None, None, false, &extra, 0);
+        assert_eq!(moves[0].key(), preferred.key());
+        assert_eq!(moves[0].score, extra.quiet_score(&preferred, 0));
+    }
 }
