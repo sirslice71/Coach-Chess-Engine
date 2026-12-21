@@ -70,4 +70,11 @@ $pj2 = $pj -replace '"updated_utc":"[^"]*"', ('"updated_utc":"' + $utc.AddSecond
 Set-Content -Path (Join-Path $out2 "q1536-new.progress.json") -Value $pj2
 $r5 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
 Check ($r5.progress.stalled) "stalled after 3 x the last superbatch time"
+
+# The file as the trainer writes it at start (codex/coach4-datagen 5da9db3):
+# pretty JSON, superbatch = start - 1, no time or loss yet.
+$startFile = "{`n  ""id"": ""q1536-new"",`n  ""superbatch"": 0,`n  ""superbatches"": 160,`n  ""started_utc"": """ + $utc.ToString("yyyy-MM-ddTHH:mm:ssZ") + """,`n  ""updated_utc"": """ + $utc.ToString("yyyy-MM-ddTHH:mm:ssZ") + """,`n  ""seconds_last_superbatch"": 0.0,`n  ""loss"": null`n}`n"
+Set-Content -Path (Join-Path $out2 "q1536-new.progress.json") -Value $startFile -NoNewline
+$r6 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
+Check ($r6.superbatchExact -eq 0 -and -not $r6.progress.stalled -and $r6.progress.loss -eq $null -and $r6.secondsPerSuperbatch -eq 180) ("the trainer's start file: " + ($r6.progress | ConvertTo-Json -Compress))
 Write-Host "All training run checks passed."

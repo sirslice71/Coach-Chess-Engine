@@ -739,7 +739,7 @@ function renderTrain(D) {
     kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, r.id), stateBadge(r.progress && r.progress.stalled ? "stopped" : "running")]));
     kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
     kids.push(h("div", { cls: "stats" }, [
-      h("span", null, ["Superbatch ", h("b", null, exact ? String(sb) : (sb || r.superbatchEstimate === 0 ? "about " + sb : "?")), " of " + r.superbatches]),
+      h("span", null, ["Superbatch ", h("b", null, exact ? String(sb) : (sb || r.superbatchEstimate === 0 ? "about " + sb : "?")), " of " + r.superbatches + (r.progress ? " done" : "")]),
       r.secondsPerSuperbatch ? h("span", null, dur(r.secondsPerSuperbatch) + " per superbatch" + (r.speedFrom && r.speedFrom !== "this run" ? " (speed of " + r.speedFrom + ")" : "")) : null,
       r.eta ? h("span", null, "done about " + fmtDate(parseDate(r.eta))) : null
     ]));
