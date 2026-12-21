@@ -26,6 +26,14 @@ jobs:
         with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
+      - name: Parse every pack and dashboard PowerShell script
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ./coach4/datagen/check_pack_syntax.ps1
+          & ./coach4/datagen/test_net_pack_syntax.ps1
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_net_pack_syntax.ps1
+          if($LASTEXITCODE -ne 0){throw 'Native PowerShell net-pack regression failed'}
       - name: Dependency lock gate
         shell: bash
         run: |
