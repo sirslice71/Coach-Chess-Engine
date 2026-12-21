@@ -11,6 +11,49 @@ if($script:polls -ne 3 -or $script:sleeps -ne 2){throw 'Busy wait did not drain'
 $base=Join-Path ([IO.Path]::GetTempPath()) ('finetune-helper-'+[guid]::NewGuid())
 New-Item -ItemType Directory $base | Out-Null
 try {
+    # Preflight fixtures only; do not invoke an approved launcher.
+    $jan=Join-Path $base 'jan.binpack';$feb=Join-Path $base 'feb.binpack'
+    Set-Content -LiteralPath $jan -Value 'synthetic Jan';Set-Content -LiteralPath $feb -Value 'synthetic Feb'
+    $joined=Get-FinetuneLeelaData ($jan+'+'+$feb)
+    if(($joined -split '\+').Count -ne 2){throw 'Two-month Leela pool lost a member'}
+    foreach($bad in @($jan+'+'+(Join-Path $base 'missing.binpack'),$jan+'++'+$feb,'')){
+        $refused=$false;try{Get-FinetuneLeelaData $bad|Out-Null}catch{$refused=$true}
+        if(-not $refused){throw 'Missing/empty Leela member accepted'}
+    }
+    $cp=Join-Path $base 'checkpoint';$pub=Join-Path $base 'public pack';$nets=Join-Path $pub 'nets'
+    New-Item -ItemType Directory -Force -Path $cp,$nets|Out-Null
+    $q=Join-Path $cp 'quantised.bin';$best=Join-Path $nets 'current.bin';$pointer=Join-Path $pub 'BEST_NET.txt'
+    Set-Content -LiteralPath $q -Value 'same synthetic net';Copy-Item -LiteralPath $q -Destination $best
+    Set-Content -LiteralPath $pointer -Value 'nets/current.bin'
+    Assert-FinetuneCheckpointBest $cp $pointer
+    Set-Content -LiteralPath $best -Value 'promoted synthetic net'
+    $refused=$false;try{Assert-FinetuneCheckpointBest $cp $pointer}catch{$refused=$true}
+    if(-not $refused){throw 'Promoted best mismatch accepted'}
+    Copy-Item -LiteralPath $q -Destination $best -Force
+    Set-Content -LiteralPath $pointer -Value @('', $best)
+    $refused=$false;try{Assert-FinetuneCheckpointBest $cp $pointer}catch{$refused=$true}
+    if(-not $refused){throw 'Skipped an empty first line instead of refusing'}
+    Set-Content -LiteralPath $pointer -Value '"nets/current.bin"'
+    Assert-FinetuneCheckpointBest $cp $pointer
+    Remove-Item -LiteralPath $q
+    $refused=$false;try{Assert-FinetuneCheckpointBest $cp $pointer}catch{$refused=$true}
+    if(-not $refused){throw 'Missing checkpoint quantised.bin accepted'}
+    $ids=@('ft-q1536-2m-self0-v1','ft-q1536-2m-self3-v1')
+    foreach($name in @('run_finetune_test.ps1','run_finetune_matches.ps1')){
+        $tokens=$null;$errors=$null
+        $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot "../pack/$name"),[ref]$tokens,[ref]$errors)
+        if($errors.Count){throw ($errors|Out-String)}
+        $found=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.StringConstantExpressionAst] -and $node.Value -like 'ft-q1536*'},$true)|ForEach-Object {$_.Value}|Sort-Object -Unique)
+        if(($found -join ',') -ne ($ids -join ',')){throw "Wrong fine-tune ids in $name"}
+        if($name -eq 'run_finetune_test.ps1'){
+            $param=$ast.ParamBlock.Parameters|Where-Object {$_.Name.VariablePath.UserPath -eq 'Checkpoint'}
+            if($param.DefaultValue.Value -ne 'G:\nnue-data\checkpoints-night\q1536-2m-sb160-160'){throw 'Wrong default checkpoint'}
+            $param=$ast.ParamBlock.Parameters|Where-Object {$_.Name.VariablePath.UserPath -eq 'LeelaData'}
+            if($param.DefaultValue.Value -ne 'G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack'){throw 'Wrong default Leela pool'}
+            $checks=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Assert-FinetuneCheckpointBest'},$true))
+            if($checks.Count -ne 3){throw 'Recheck best at preflight, before build and immediately before each training run'}
+        }
+    }
     $folders=@()
     foreach($index in 1,2) {
         $folder=Join-Path $base "run-$index";New-Item -ItemType Directory $folder | Out-Null
@@ -63,7 +106,7 @@ try {
         if($proc.ExitCode -eq 0 -or $errorText -notmatch 'HOLD'){throw "Approval gate missing: $name"}
         $proc.Dispose()
     }
-    Write-Host 'Fine-tune helpers PASS: busy wait, two sources, COMPLETE gate, explicit refusal, comparison, approval gates. No training or matches.'
+    Write-Host 'Fine-tune helpers PASS: busy wait, two sources, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
 } finally {
     $resolved=[IO.Path]::GetFullPath($base)
     if(-not $resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))){throw 'Unsafe test cleanup'}

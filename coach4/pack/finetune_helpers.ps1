@@ -1,3 +1,30 @@
+# Preflight only: no processes, writes, training or matches.
+function Get-FinetuneLeelaData([string]$LeelaData) {
+    $parts=@($LeelaData -split '\+' | ForEach-Object {$_.Trim()})
+    if(-not $parts.Count -or @($parts|Where-Object {-not $_}).Count){throw '-LeelaData needs nonempty + joined binpack paths'}
+    $resolved=@()
+    foreach($part in $parts){
+        if(-not(Test-Path -LiteralPath $part -PathType Leaf)){throw "Leela binpack missing: $part"}
+        $resolved+=(Resolve-Path -LiteralPath $part).Path
+    }
+    return ($resolved -join '+')
+}
+function Assert-FinetuneCheckpointBest([string]$Checkpoint,[string]$BestNetFile) {
+    $quantised=Join-Path $Checkpoint 'quantised.bin'
+    if(-not(Test-Path -LiteralPath $quantised -PathType Leaf)){throw "Checkpoint quantised.bin missing: $quantised"}
+    if(-not(Test-Path -LiteralPath $BestNetFile -PathType Leaf)){throw "BEST_NET.txt missing: $BestNetFile"}
+    $first=Get-Content -LiteralPath $BestNetFile -TotalCount 1|Select-Object -First 1
+    if([string]::IsNullOrWhiteSpace($first)){throw "BEST_NET.txt first line is empty: $BestNetFile"}
+    $best=$first.Trim().Trim('"')
+    if(-not[IO.Path]::IsPathRooted($best)){$best=Join-Path (Split-Path -Parent $BestNetFile) $best}
+    if(-not(Test-Path -LiteralPath $best -PathType Leaf)){throw "BEST_NET target missing: $best"}
+    $checkpointSha=(Get-FileHash -Algorithm SHA256 -LiteralPath $quantised).Hash.ToLower()
+    $bestSha=(Get-FileHash -Algorithm SHA256 -LiteralPath $best).Hash.ToLower()
+    Write-Host "Checkpoint quantised.bin SHA-256: $checkpointSha ($quantised)"
+    Write-Host "Current BEST_NET SHA-256: $bestSha ($best)"
+    if($checkpointSha -ne $bestSha){throw 'Checkpoint quantised.bin is not the current BEST_NET; refusing fine tuning'}
+}
+
 function Test-FinetuneV1Map($Transform) {
     if($Transform.mode -ne 'monotone'){return $false}
     $lines=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../datagen/maps/leela-raw-cp-v1.tsv') | Where-Object {$_ -and -not $_.StartsWith('#')})

@@ -13,7 +13,7 @@ New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $snapshot=Join-Path $Out ("best-"+$bestSha+".bin")
 if(-not (Test-Path -LiteralPath $snapshot)){Copy-Item -LiteralPath $best -Destination $snapshot}
 if((Get-FileHash -Algorithm SHA256 -LiteralPath $snapshot).Hash.ToLower() -ne $bestSha){throw 'Best snapshot SHA mismatch'}
-$ids=@('ft-q1536-self3-v1','ft-q1536-self0-v1')
+$ids=@('ft-q1536-2m-self3-v1','ft-q1536-2m-self0-v1')
 foreach($id in $ids){if(-not (Test-Path -LiteralPath (Join-Path $Out ($id+'-8\quantised.bin')))){throw "Fine-tuned checkpoint missing: $id"}}
 $results=@()
 foreach($id in $ids) {

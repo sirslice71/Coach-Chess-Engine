@@ -404,8 +404,23 @@ unfinished/empty runs are not included. Explicit -SelfplayFiles takes a
 '+'-joined pool and refuses any invalid member rather than silently dropping it.
 The console prints each source; the trainer manifest preserves hashes/counts.
 
-Both test ft-q1536-self3-v1 and control ft-q1536-self0-v1 initialize from
-G:\coach4\coach4\trainer\checkpoints\q1536-w30-sb80-80.
+Both test ft-q1536-2m-self3-v1 and control ft-q1536-2m-self0-v1 initialize from
+G:\nnue-data\checkpoints-night\q1536-2m-sb160-160 (the Dec 21 promoted best,
+coach4/nnue 878c44b). The default -LeelaData is the same two-month pool:
+G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+
+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack, passed as one
+'+'-joined trainer argument. Every part must exist as a file; empty or missing
+members refuse the run. -LeelaData can explicitly select another complete pool.
+
+Before builds and again after each idle wait immediately before either
+training run, the launcher prints and compares Checkpoint\quantised.bin's
+SHA-256 with the file named on the FIRST line of
+G:\coach4\coach4\pack\BEST_NET.txt. Relative best-net paths resolve beside the
+pointer. A mismatch, missing target or empty first line refuses training;
+no override bypasses the check. Today both quantised files have SHA-256
+2e91e8c433132d4530661a6aff2315e459a01f873cf1a77b2f4a70965a71ec59.
+A promotion while waiting is rechecked; it cannot silently initialize the
+control from a checkpoint that is no longer best.
 They run sequentially, 8 superbatches each, width1536, QB128, clip0.99,
 WDL0.3, LR0.0001 cosine-decaying to 0.000000243, threads6,
 seed20261220. Test uses 3% pooled self-play, control uses none.
