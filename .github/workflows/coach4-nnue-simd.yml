@@ -1,0 +1,62 @@
+name: Coach4 NNUE SIMD
+on:
+  push:
+    branches: [codex/coach4-nnue-simd]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coach4-nnue-simd-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
+      - name: Kernel and NNUE unit tests
+        shell: bash
+        run: |
+          cargo fmt --all --manifest-path coach3/Cargo.toml --check
+          cargo fmt --all --manifest-path coach3/nnue-kernels/Cargo.toml --check
+          cargo test --locked --manifest-path coach3/nnue-kernels/Cargo.toml
+          cargo clippy --all-targets --locked --manifest-path coach3/nnue-kernels/Cargo.toml -- -D warnings
+          cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue --lib nnue::
+          cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue-lazy --lib nnue::
+      - name: Full unfiltered suites and strict Clippy
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          mkdir -p nnue-simd-results
+          status=0
+          for mode in default avx2 scalar lazy both plain; do
+            args=()
+            if [ "$mode" = avx2 ]; then args=(--features coach4-nnue)
+            elif [ "$mode" = scalar ]; then args=(--features coach4-nnue-scalar)
+            elif [ "$mode" = lazy ]; then args=(--features coach4-nnue-scalar,coach4-nnue-lazy)
+            elif [ "$mode" = both ]; then args=(--features coach4-nnue-lazy)
+            elif [ "$mode" = plain ]; then args=(--no-default-features --features coach2-search); fi
+            cargo test --release --locked --manifest-path coach3/Cargo.toml "${args[@]}" > "nnue-simd-results/tests-$mode.log" 2>&1 || status=1
+            cargo clippy --all-targets --locked --manifest-path coach3/Cargo.toml "${args[@]}" -- -D warnings > "nnue-simd-results/clippy-$mode.log" 2>&1 || status=1
+          done
+          cat nnue-simd-results/*.log
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-nnue-simd-${{ matrix.os }}
+          path: nnue-simd-results/
+          retention-days: 30
+

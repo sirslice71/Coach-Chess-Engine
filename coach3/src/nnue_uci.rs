@@ -68,7 +68,8 @@ pub fn set_eval_file(search: &mut Search, value: &str) -> Vec<String> {
 
 /// `eval`: the current position's NNUE score (side to move, incremental and
 /// from scratch) and the hand-written score, for checking a net.
-pub fn eval_lines(search: &Search) -> Vec<String> {
+pub fn eval_lines(search: &mut Search) -> Vec<String> {
+    let incremental = search.pos.nnue_eval();
     let pos = &search.pos;
     let board = pos.board();
     // The hand-written score as search uses it, king safety included.
@@ -83,7 +84,7 @@ pub fn eval_lines(search: &Search) -> Vec<String> {
     } else {
         -classical
     };
-    match (search.network(), pos.nnue_eval()) {
+    match (search.network(), incremental) {
         (Some(net), Some(incremental)) => {
             let scratch = net.evaluate_board(board);
             vec![format!(

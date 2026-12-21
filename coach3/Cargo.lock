@@ -6,8 +6,13 @@ version = 3
 name = "coach-engine"
 version = "4.0.0"
 dependencies = [
+ "coach-nnue-kernels",
  "cozy-chess",
 ]
+
+[[package]]
+name = "coach-nnue-kernels"
+version = "0.1.0"
 
 [[package]]
 name = "cozy-chess"

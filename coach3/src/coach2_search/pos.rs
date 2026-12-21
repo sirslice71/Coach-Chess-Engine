@@ -695,7 +695,7 @@ impl Pos {
         self.stack.push(next);
         #[cfg(feature = "coach4-nnue")]
         if let Some(nnue) = self.nnue.as_mut() {
-            nnue.push_copy();
+            nnue.push_null();
         }
     }
 
@@ -728,10 +728,9 @@ impl Pos {
 
     /// Side-to-move NNUE score of the current position, if a net is attached.
     #[cfg(feature = "coach4-nnue")]
-    pub fn nnue_eval(&self) -> Option<i32> {
-        self.nnue
-            .as_ref()
-            .map(|n| n.evaluate(self.board().side_to_move()))
+    pub fn nnue_eval(&mut self) -> Option<i32> {
+        let stm = self.board().side_to_move();
+        self.nnue.as_mut().map(|n| n.evaluate(stm))
     }
 
     /// Incremental accumulator update for `mv`, already played on the top
@@ -777,7 +776,10 @@ impl Pos {
         #[cfg(debug_assertions)]
         {
             let board = &self.stack.last().expect("state").board;
-            let nnue = self.nnue.as_ref().expect("nnue");
+            let nnue = self.nnue.as_mut().expect("nnue");
+            // Debug invariant checks deliberately realize the frame. Release
+            // lazy builds only do this when evaluation requests it.
+            nnue.materialize();
             let mut fresh = vec![0i16; nnue.top().len()];
             nnue.net.refresh(board, &mut fresh);
             debug_assert_eq!(nnue.top(), &fresh[..], "NNUE accumulator drift");

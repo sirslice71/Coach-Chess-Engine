@@ -1,0 +1,10 @@
+[package]
+name = "coach-nnue-kernels"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+publish = false
+
+[lib]
+path = "src/lib.rs"

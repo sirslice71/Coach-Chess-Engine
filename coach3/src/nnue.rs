@@ -44,6 +44,7 @@ pub struct NetError(pub String);
 
 /// A loaded network. Weights stay as bullet wrote them.
 pub struct Network {
+    kernels: coach_nnue_kernels::Backend,
     hidden: usize,
     /// `[INPUTS][hidden]`, feature-major.
     feature_weights: Vec<i16>,
@@ -129,6 +130,11 @@ impl Network {
             DEFAULT_QB
         };
         Ok(Self {
+            kernels: if cfg!(feature = "coach4-nnue-scalar") {
+                coach_nnue_kernels::Backend::scalar()
+            } else {
+                coach_nnue_kernels::Backend::detect()
+            },
             hidden,
             feature_weights,
             feature_bias,
@@ -147,6 +153,11 @@ impl Network {
             .file_name()
             .map_or(path.to_string(), |n| n.to_string_lossy().into_owned());
         Self::from_bytes(&bytes, &name)
+    }
+
+    /// Backend selected once at load; scalar is available on every architecture.
+    pub fn backend(&self) -> &'static str {
+        self.kernels.name()
     }
 
     #[inline]
@@ -171,8 +182,8 @@ impl Network {
     pub fn add(&self, acc: &mut [i16], color: Color, piece: Piece, square: usize) {
         let [w, b] = features(color, piece, square);
         let (white, black) = acc.split_at_mut(self.hidden);
-        add_into(white, self.column(w));
-        add_into(black, self.column(b));
+        self.add_column(white, self.column(w));
+        self.add_column(black, self.column(b));
     }
 
     /// Removes one piece from both views.
@@ -180,8 +191,8 @@ impl Network {
     pub fn sub(&self, acc: &mut [i16], color: Color, piece: Piece, square: usize) {
         let [w, b] = features(color, piece, square);
         let (white, black) = acc.split_at_mut(self.hidden);
-        sub_into(white, self.column(w));
-        sub_into(black, self.column(b));
+        self.sub_column(white, self.column(w));
+        self.sub_column(black, self.column(b));
     }
 
     /// Moves one piece (remove from `from`, add on `to`) in a single pass.
@@ -190,8 +201,15 @@ impl Network {
         let [wf, bf] = features(color, piece, from);
         let [wt, bt] = features(color, piece, to);
         let (white, black) = acc.split_at_mut(self.hidden);
-        sub_add_into(white, self.column(wf), self.column(wt));
-        sub_add_into(black, self.column(bf), self.column(bt));
+        if self.kernels.is_avx2() {
+            self.kernels
+                .inplace(white, [self.column(wf)], [self.column(wt)]);
+            self.kernels
+                .inplace(black, [self.column(bf)], [self.column(bt)]);
+        } else {
+            sub_add_into(white, self.column(wf), self.column(wt));
+            sub_add_into(black, self.column(bf), self.column(bt));
+        }
     }
 
     /// Side-to-move score in centipawns from a `refresh`/incrementally kept
@@ -204,12 +222,20 @@ impl Network {
         } else {
             (black, white)
         };
-        let dot = if self.small_output_weights {
-            screlu_dot_small
+        let sum = if self.kernels.is_avx2() {
+            self.kernels
+                .dot(us, &self.output_weights[..h], self.small_output_weights)
+                + self
+                    .kernels
+                    .dot(them, &self.output_weights[h..], self.small_output_weights)
         } else {
-            screlu_dot
+            let dot = if self.small_output_weights {
+                screlu_dot_small
+            } else {
+                screlu_dot
+            };
+            dot(us, &self.output_weights[..h]) + dot(them, &self.output_weights[h..])
         };
-        let sum = dot(us, &self.output_weights[..h]) + dot(them, &self.output_weights[h..]);
         let mut output = sum / i64::from(QA);
         output += i64::from(self.output_bias);
         output *= SCALE;
@@ -222,6 +248,68 @@ impl Network {
         let mut acc = vec![0i16; 2 * self.hidden];
         self.refresh(board, &mut acc);
         self.evaluate(&acc, board.side_to_move())
+    }
+
+    #[inline]
+    fn add_column(&self, acc: &mut [i16], column: &[i16]) {
+        if self.kernels.is_avx2() {
+            self.kernels.inplace(acc, [], [column]);
+        } else {
+            add_into(acc, column);
+        }
+    }
+
+    #[inline]
+    fn sub_column(&self, acc: &mut [i16], column: &[i16]) {
+        if self.kernels.is_avx2() {
+            self.kernels.inplace(acc, [column], []);
+        } else {
+            sub_into(acc, column);
+        }
+    }
+
+    fn update(&self, prev: &[i16], out: &mut [i16], subs: &[Feature], adds: &[Feature]) {
+        let h = self.hidden;
+        for view in 0..2 {
+            let cols = |list: &[Feature]| -> [Option<&[i16]>; 2] {
+                let col = |f: &Feature| self.column(features(f.0, f.1, f.2)[view]);
+                [list.first().map(col), list.get(1).map(col)]
+            };
+            let p = &prev[view * h..(view + 1) * h];
+            let o = &mut out[view * h..(view + 1) * h];
+            match (cols(subs), cols(adds)) {
+                ([Some(s0), None], [Some(a0), None]) => {
+                    if self.kernels.is_avx2() {
+                        self.kernels.update(o, p, [s0], [a0]);
+                    } else {
+                        update_1_1(o, p, s0, a0);
+                    }
+                }
+                ([Some(s0), Some(s1)], [Some(a0), None]) => {
+                    if self.kernels.is_avx2() {
+                        self.kernels.update(o, p, [s0, s1], [a0]);
+                    } else {
+                        update_2_1(o, p, s0, s1, a0);
+                    }
+                }
+                ([Some(s0), Some(s1)], [Some(a0), Some(a1)]) => {
+                    if self.kernels.is_avx2() {
+                        self.kernels.update(o, p, [s0, s1], [a0, a1]);
+                    } else {
+                        update_2_2(o, p, [s0, s1], [a0, a1]);
+                    }
+                }
+                (sub, add) => {
+                    o.copy_from_slice(p);
+                    for c in sub.into_iter().flatten() {
+                        self.sub_column(o, c);
+                    }
+                    for c in add.into_iter().flatten() {
+                        self.add_column(o, c);
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -338,110 +426,188 @@ fn screlu_dot_small(acc: &[i16], weights: &[i16]) -> i64 {
     total
 }
 
-/// The accumulator pairs kept along a game/search line, one per position on
-/// the board's state stack.
+#[cfg(feature = "coach4-nnue-lazy")]
+#[derive(Clone, Copy, Debug)]
+struct PendingFrame {
+    ready: bool,
+    subs: [Feature; 2],
+    adds: [Feature; 2],
+    n_sub: usize,
+    n_add: usize,
+}
+#[cfg(feature = "coach4-nnue-lazy")]
+impl PendingFrame {
+    fn new(subs: &[Feature], adds: &[Feature]) -> Self {
+        let empty = (Color::White, Piece::Pawn, 0);
+        let mut frame = Self {
+            ready: false,
+            subs: [empty; 2],
+            adds: [empty; 2],
+            n_sub: subs.len().min(2),
+            n_add: adds.len().min(2),
+        };
+        // The existing update API uses at most the first two feature changes.
+        frame.subs[..frame.n_sub].copy_from_slice(&subs[..frame.n_sub]);
+        frame.adds[..frame.n_add].copy_from_slice(&adds[..frame.n_add]);
+        frame
+    }
+}
+
+/// Accumulator pairs along the board stack. In lazy builds, make records a
+/// small delta and materialize() walks back to the most recent computed frame.
 #[derive(Clone, Debug)]
 pub struct NnueStack {
     pub net: Arc<Network>,
-    /// Pairs `0..used` are live. The buffer only grows, so a push writes
-    /// into memory that is already there instead of clearing it first.
     acc: Vec<i16>,
     used: usize,
+    #[cfg(feature = "coach4-nnue-lazy")]
+    frames: Vec<PendingFrame>,
 }
-
 impl NnueStack {
     pub fn new(net: Arc<Network>) -> Self {
         Self {
             net,
             acc: Vec::new(),
             used: 0,
+            #[cfg(feature = "coach4-nnue-lazy")]
+            frames: Vec::new(),
         }
     }
-
     fn width(&self) -> usize {
         2 * self.net.hidden
     }
-
     pub fn len(&self) -> usize {
         self.used
     }
-
     pub fn is_empty(&self) -> bool {
         self.used == 0
     }
-
     pub fn clear(&mut self) {
         self.used = 0;
     }
 
-    /// Makes room for one more pair and returns its start.
     fn grow(&mut self) -> usize {
         let w = self.width();
         let start = self.used * w;
         if self.acc.len() < start + w {
-            // Room for 64 more plies at a time.
             self.acc.resize(start + 64 * w, 0);
+        }
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            let frame = PendingFrame::new(&[], &[]);
+            if self.frames.len() == self.used {
+                self.frames.push(frame);
+            } else {
+                self.frames[self.used] = frame;
+            }
         }
         self.used += 1;
         start
     }
-
     pub fn push_refresh(&mut self, board: &Board) {
         let w = self.width();
         let start = self.grow();
         let net = Arc::clone(&self.net);
         net.refresh(board, &mut self.acc[start..start + w]);
-    }
-
-    pub fn push_update(&mut self, subs: &[Feature], adds: &[Feature]) {
-        let w = self.width();
-        let h = w / 2;
-        let top = self.grow();
-        let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
-        let net = &*self.net;
-        for view in 0..2 {
-            let cols = |list: &[Feature]| -> [Option<&[i16]>; 2] {
-                let col = |f: &Feature| net.column(features(f.0, f.1, f.2)[view]);
-                [list.first().map(col), list.get(1).map(col)]
-            };
-            let p = &prev[view * h..(view + 1) * h];
-            let o = &mut out[view * h..(view + 1) * h];
-            match (cols(subs), cols(adds)) {
-                ([Some(s0), None], [Some(a0), None]) => update_1_1(o, p, s0, a0),
-                ([Some(s0), Some(s1)], [Some(a0), None]) => update_2_1(o, p, s0, s1, a0),
-                ([Some(s0), Some(s1)], [Some(a0), Some(a1)]) => {
-                    update_2_2(o, p, [s0, s1], [a0, a1]);
-                }
-                (sub, add) => {
-                    o.copy_from_slice(p);
-                    for c in sub.into_iter().flatten() {
-                        sub_into(o, c);
-                    }
-                    for c in add.into_iter().flatten() {
-                        add_into(o, c);
-                    }
-                }
-            }
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            self.frames[self.used - 1].ready = true;
         }
     }
-
+    pub fn push_update(&mut self, subs: &[Feature], adds: &[Feature]) {
+        let top = self.grow();
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            let _ = top;
+            self.frames[self.used - 1] = PendingFrame::new(subs, adds);
+        }
+        #[cfg(not(feature = "coach4-nnue-lazy"))]
+        {
+            let w = self.width();
+            let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+            self.net.update(prev, out, subs, adds);
+        }
+    }
+    /// A null move changes the side to move, not the feature columns.
+    pub fn push_null(&mut self) {
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            self.grow();
+        }
+        #[cfg(not(feature = "coach4-nnue-lazy"))]
+        {
+            self.push_copy();
+        }
+    }
+    /// Retains the original eager-copy API for callers requesting writable data.
     pub fn push_copy(&mut self) -> (&Network, &mut [i16]) {
+        self.materialize();
         let w = self.width();
         let top = self.grow();
         self.acc.copy_within(top - w..top, top);
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            self.frames[self.used - 1].ready = true;
+        }
         (&self.net, &mut self.acc[top..top + w])
     }
-
     pub fn pop(&mut self) {
         self.used -= 1;
     }
 
+    /// Realize pending frames without changing any position or feature history.
+    /// With the feature off this is an inlined no-op.
+    #[inline]
+    pub fn materialize(&mut self) {
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            if self.used == 0 {
+                return;
+            }
+            let mut first = self.used - 1;
+            while !self.frames[first].ready {
+                first = first
+                    .checked_sub(1)
+                    .expect("root accumulator must be computed");
+            }
+            let w = self.width();
+            for ply in first + 1..self.used {
+                let frame = self.frames[ply];
+                let top = ply * w;
+                let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+                self.net.update(
+                    prev,
+                    out,
+                    &frame.subs[..frame.n_sub],
+                    &frame.adds[..frame.n_add],
+                );
+                self.frames[ply].ready = true;
+            }
+        }
+    }
+    pub fn pending_frames(&self) -> usize {
+        #[cfg(feature = "coach4-nnue-lazy")]
+        {
+            self.frames[..self.used].iter().filter(|f| !f.ready).count()
+        }
+        #[cfg(not(feature = "coach4-nnue-lazy"))]
+        {
+            0
+        }
+    }
+    /// Computed top frame; call materialize() first in lazy builds. evaluate()
+    /// does this automatically. Kept separate for accumulator equality checks.
     pub fn top(&self) -> &[i16] {
+        #[cfg(feature = "coach4-nnue-lazy")]
+        assert!(
+            self.frames[self.used - 1].ready,
+            "materialize the lazy accumulator before top()"
+        );
         let w = self.width();
         &self.acc[(self.used - 1) * w..self.used * w]
     }
-
-    pub fn evaluate(&self, stm: Color) -> i32 {
+    pub fn evaluate(&mut self, stm: Color) -> i32 {
+        self.materialize();
         self.net.evaluate(self.top(), stm)
     }
 }
@@ -520,7 +686,7 @@ pub(crate) mod tests {
         )
     }
 
-    const FENS: &[&str] = &[
+    pub(super) const FENS: &[&str] = &[
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
         "r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1",
@@ -618,6 +784,7 @@ pub(crate) mod tests {
                         moves[(next() % moves.len() as u64) as usize]
                     };
                     pos.make(&mv);
+                    pos.nnue_eval();
                     let mut fresh = vec![0i16; 2 * net.hidden()];
                     net.refresh(pos.board(), &mut fresh);
                     assert_eq!(pos.nnue().unwrap().top(), &fresh[..], "{}", pos.board());
@@ -625,6 +792,7 @@ pub(crate) mod tests {
                 }
                 while pos.moves_made() > 0 {
                     pos.undo();
+                    pos.nnue_eval();
                     let mut fresh = vec![0i16; 2 * net.hidden()];
                     net.refresh(pos.board(), &mut fresh);
                     assert_eq!(
@@ -687,8 +855,12 @@ pub(crate) mod tests {
         pos.set_network(Some(Arc::clone(&net)));
         let before = pos.nnue().unwrap().top().to_vec();
         pos.make_null();
+        pos.nnue_eval();
         assert_eq!(pos.nnue().unwrap().top(), &before[..]);
         pos.undo_null();
         assert_eq!(pos.nnue().unwrap().top(), &before[..]);
     }
 }
+
+#[cfg(test)]
+mod implementation_tests;

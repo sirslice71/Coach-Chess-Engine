@@ -230,7 +230,7 @@ impl UciSession {
                 ]
             }
             #[cfg(feature = "coach4-nnue")]
-            "eval" => crate::nnue_uci::eval_lines(&self.search),
+            "eval" => crate::nnue_uci::eval_lines(&mut self.search),
             "isready" => vec!["readyok".to_string()],
             "ucinewgame" => {
                 #[cfg(feature = "coach3-corrhist")]
