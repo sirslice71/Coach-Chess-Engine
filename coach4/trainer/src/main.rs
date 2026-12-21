@@ -666,3 +666,11 @@ mod empty_pool_test {
         .values("--selfplay");
     }
 }
+
+#[cfg(test)]
+fn progress_test_pool(
+    shape: Shape,
+) -> std::sync::Arc<bullet_trainer::run::HostPool<bullet::nn::ExecutionContext>> {
+    let trainer = build_trainer!(shape);
+    bullet_trainer::run::HostPool::new(trainer.optimiser.device())
+}

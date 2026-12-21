@@ -170,55 +170,52 @@ pub fn run<O: OptimiserState<ExecutionContext>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        fs,
-        time::{Duration, SystemTime, UNIX_EPOCH},
-    };
     #[test]
-    fn only_completed_optimizer_superbatches_update_dashboard() {
-        let dir = std::env::temp_dir().join(format!(
-            "coach-progress-hook-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        let mut p = Progress::start(&dir, "net", 1, 8, false).unwrap();
-        let path = dir.join("net.progress.json");
-        let initial = fs::read(&path).unwrap();
-        let steps = run::TrainingSteps {
-            batch_size: 16384,
-            batches_per_superbatch: 6104,
-            start_superbatch: 1,
-            end_superbatch: 8,
+    fn mapper_keeps_pinned_scalar_targets_features_and_unit_weights() {
+        let shape = Shape {
+            hidden: 16,
+            qb: 128,
+            l1_clip: 0.99,
         };
-        let step = run::Step::from(steps);
-        record(
-            &mut p,
-            &TrainingEvent::BatchCompleted {
-                step,
-                loss: 0.5,
-                learning_rate: 0.001,
-                elapsed: Duration::from_secs(5),
-                superbatch_elapsed: Duration::from_secs(5),
-                grad_norm: None,
-            },
-        );
-        assert_eq!(fs::read(&path).unwrap(), initial);
-        record(
-            &mut p,
-            &TrainingEvent::SuperbatchCompleted {
-                step,
-                loss: 0.125,
-                elapsed: Duration::from_secs(20),
-                superbatch_elapsed: Duration::from_secs(19),
-            },
-        );
-        let row: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
-        assert_eq!(row["superbatch"], 1);
-        assert_eq!(row["seconds_last_superbatch"], 19.0);
-        assert_eq!(row["loss"], 0.125);
-        fs::remove_dir_all(dir).unwrap();
+        let pool = crate::progress_test_pool(shape);
+        let step = run::Step::new(3, 10, 8, 6104);
+        let positions: Vec<ChessBoard> = [
+            "4k3/8/8/8/8/8/8/4K3 w - - 0 1 | -800 | 0.0",
+            "4k3/8/8/8/8/8/8/4K3 b - - 0 1 | 0 | 0.5",
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 | 800 | 1.0",
+        ]
+        .iter()
+        .map(|s| s.parse().unwrap())
+        .collect();
+        let mapped = mapper(
+            400.0,
+            bullet::trainer::schedule::wdl::ConstantWDL { value: 0.3 },
+        )
+        .map(&pool, &positions, step, 2)
+        .unwrap();
+        let targets = mapped.inputs["targets"].as_slice::<f32>().unwrap();
+        let weights = mapped.inputs["entry_weights"].as_slice::<f32>().unwrap();
+        let stm = mapped.inputs["stm"].as_slice::<i32>().unwrap();
+        let ntm = mapped.inputs["nstm"].as_slice::<i32>().unwrap();
+        let buckets = mapped.inputs["buckets"].as_slice::<i32>().unwrap();
+        for (i, pos) in positions.iter().enumerate() {
+            let score = (1.0 / 400.0) * f32::from(pos.score());
+            let sigmoid = 1.0 / (1.0 + (-score).exp());
+            let result = f32::from(pos.result() as u8) / 2.0;
+            let expected = 0.3 * result + (1.0 - 0.3) * sigmoid;
+            assert_eq!(targets[i].to_bits(), expected.to_bits());
+            assert_eq!(weights[i], 1.0);
+            assert_eq!(buckets[i], 0);
+            let mut features = Vec::new();
+            Chess768.map_features(pos, |a, b| features.push((a as i32, b as i32)));
+            for (j, &(a, b)) in features.iter().enumerate() {
+                assert_eq!(stm[i * 32 + j], a);
+                assert_eq!(ntm[i * 32 + j], b);
+            }
+            if features.len() < 32 {
+                assert_eq!(stm[i * 32 + features.len()], -1);
+                assert_eq!(ntm[i * 32 + features.len()], -1);
+            }
+        }
     }
 }
