@@ -2,7 +2,7 @@ name: Coach4 optional histories
 on:
   push:
     branches: [codex/coach4-history]
-    paths: [coach3/**, coach4/history/**, .github/workflows/coach4-history.yml]
+    paths: [coach3/**, coach4/history/**, coach4/pack/*history*, coach4/pack/RUN_HISTORY*, coach4/pack/run_pack.ps1, .github/workflows/coach4-history.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,6 +76,20 @@ jobs:
             cargo test --release --locked --no-default-features
             if($LASTEXITCODE -ne 0){throw 'verify.ps1 release-test component failed'}
           } finally {Pop-Location}
+      - name: History pack contracts, no games
+        if: always()
+        shell: pwsh
+        run: |
+          foreach($path in @('coach4/pack/history_sprt_helpers.ps1','coach4/pack/run_history_sprt.ps1','coach4/pack/run_pack.ps1','coach4/history/test_history_pack.ps1')){
+            $tokens=$null;$errors=$null
+            [Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors)|Out-Null
+            if($errors.Count){throw ($errors|Out-String)}
+          }
+          & ./coach4/history/test_history_pack.ps1
+          if($IsWindows){
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/history/test_history_pack.ps1
+            if($LASTEXITCODE -ne 0){throw 'PowerShell 5.1 pack tests failed'}
+          }
       - name: Off parity and release-net bench, no games
         if: always()
         shell: bash

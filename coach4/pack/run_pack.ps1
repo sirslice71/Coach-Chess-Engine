@@ -50,6 +50,7 @@ param(
     [switch]$SkipCheck,
     [string]$Sprt = "",
     [string]$OutRoot = "",
+    [string]$MatchDirectory = "",
     [switch]$Unattended,
     [switch]$ClockCheck,
     [switch]$BaselineNotCoach,
@@ -146,7 +147,7 @@ function Get-MatchArgs([int]$rounds, [int]$threads, [string]$pgn) {
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
 $matchRoot = if ($OutRoot) { $OutRoot } else { Join-Path $here "matches" }
-$out = Join-Path $matchRoot "$($Tag)_$tcTag"
+$out = if($MatchDirectory){[IO.Path]::GetFullPath($MatchDirectory)}else{Join-Path $matchRoot "$($Tag)_$tcTag"}
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 $log = Join-Path $out "match.log"
 $settingsFile = Join-Path $out "settings.txt"
