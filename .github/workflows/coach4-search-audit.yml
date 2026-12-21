@@ -32,6 +32,10 @@ jobs:
         with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
+      - name: Read-only x86-64-v3 NNUE assembly evidence
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python coach4/search-audit/assembly.py
       - name: Approval, idle and SPRT controller unit tests (no games)
         shell: pwsh
         run: |
@@ -71,10 +75,6 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
           python coach4/search-audit/verify.py
-      - name: Read-only x86-64-v3 NNUE assembly evidence
-        if: always() && runner.os == 'Linux'
-        shell: bash
-        run: python coach4/search-audit/assembly.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
