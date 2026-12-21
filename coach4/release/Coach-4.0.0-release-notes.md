@@ -1,13 +1,5 @@
 # Coach 4.0.0
 
-<!-- DRAFT. Fill the four marked results before tagging, then delete this
-comment. Nothing is tagged or published without Sir's OK.
-  {{VS310}}   net vs Coach 3.1.0 pack (RUN_NNUE_VS_310_10s.cmd)
-  {{CL60}}    clock-lead 60+0.6 not-worse check (GAUNTLET-RESULTS-60p06.txt)
-  {{RATING}}  rating estimate and its margin
-  {{EXE_SHA}} SHA-256 of Coach-4.0.0.exe (make_release.py prints it)
--->
-
 Coach is a native Rust UCI chess engine by Sir Slice (USA), developed with AI
 assistance. MIT licensed; built on cozy-chess's MIT bitboard and rules
 library.
@@ -34,12 +26,13 @@ library.
 |---|---|---:|---|
 | First net vs Coach 3.0.0 | 10+0.1 | 302 | 277 wins, 21 draws, 4 losses (95.2%) |
 | Each later net vs the best net before it | 10+0.1 | up to 1,000 | +77 Elo (1,024 wide), then +20.9 ± 15.4 (1,536 wide, this release; undecided at the 1,000-game cap, 99.6% likely better, kept by hand) |
-| This release vs Coach 3.1.0 | {{VS310}} |  |  |
+| This release vs Coach 3.1.0 | 10+0.1 | 1,500 | 1,440 wins, 45 draws, 15 losses (97.5%); no time losses or crashes |
 | Clock-lead on vs off, against Jackknife 2.0.0, Mantissa and Bit-Genie | 8+0.1 | 4,002 per version | +14.3 ± 13.0 Elo |
-| Clock-lead on vs off, same opponents | 60+0.6 | 750 per version | {{CL60}} |
+| Clock-lead on vs off, same opponents | 60+0.6 | 750 per version | +19.1 ± 27.5 Elo (a check that it is not worse; passed) |
 
-Rating estimate: {{RATING}}. This is an estimate from Sir's own matches
-against engines with CCRL Blitz ratings, not an official CCRL rating.
+The gap to 3.1.0 is too large for a precise Elo figure (fastchess reports
++636 ± 48). No rating-list estimate is given yet: a calibration at a longer
+time control is planned first.
 
 ## Tried and not included
 
@@ -56,7 +49,12 @@ Coach-4.0.0.exe is a Windows 64-bit PGO build for x86-64-v3 CPUs (AVX2, as
 in 3.1.0). The net is inside the executable, so no extra file is needed.
 Select it as a UCI engine in your chess GUI.
 
-SHA-256: {{EXE_SHA}}
+SHA-256: `dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac`
+
+Built from commit 11966c25c18fb61a5451c306fb0e5ad642cf704c. Before release the
+exe was checked to report Coach 4.0.0, load its built-in net, give identical
+answers on 37 fixed searches twice in a row and match a plain build loading
+the same net file.
 
 ## Credits
 
