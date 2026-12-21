@@ -161,7 +161,7 @@
       <div id="tune"></div>
     </section>
     <section>
-      <h2>Net training (overnight queue)</h2>
+      <h2>Net training</h2>
       <div id="train"></div>
     </section>
   </div>
@@ -448,7 +448,7 @@ function renderElo(D) {
 function runningMatches(D) { return arr(D.matches).filter(m => m.state === "running" && !m.group); }
 function runningGauntlets(D) { return arr(D.matches).filter(m => m.state === "running" && m.group); }
 function runningTunes(D) { return arr(D.tunes).filter(t => t.state === "running"); }
-function trainingNow(D) { const c = D.training && D.training.current; return c && c.state === "running" ? c : null; }
+function trainingNow(D) { const T = D.training || {}; const r = arr(T.running)[0]; if (r) return r; const c = T.current; return c && c.state === "running" ? c : null; }
 
 function renderNow(D) {
   const kids = [];
@@ -720,16 +720,39 @@ function renderPc(D) {
   else if (P.perProgramNote) lines.push(h("div", { cls: "muted" }, P.perProgramNote));
   fill("pcprocs", lines);
 }
+function dur(sec) {
+  if (sec == null) return "?";
+  const m = Math.round(sec / 60);
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+}
 function renderTrain(D) {
   const T = D.training || {};
   const kids = [];
+  // Every coach4-trainer running now, wherever its --out folder is (Sir,
+  // Dec 20: a run started by hand did not show).
+  for (const r of arr(T.running)) {
+    const sb = r.superbatchEstimate != null ? r.superbatchEstimate : r.checkpoint;
+    const pct = r.superbatches ? Math.min(100, sb / r.superbatches * 100) : 0;
+    kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, r.id), stateBadge("running")]));
+    kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
+    kids.push(h("div", { cls: "stats" }, [
+      h("span", null, ["Superbatch ", h("b", null, (r.superbatchEstimate != null ? "about " : "") + (sb || 0)), " of " + r.superbatches]),
+      r.secondsPerSuperbatch ? h("span", null, dur(r.secondsPerSuperbatch) + " per superbatch") : null,
+      r.eta ? h("span", null, "done about " + fmtDate(parseDate(r.eta))) : null
+    ]));
+    kids.push(h("div", { cls: "sub" }, (r.checkpoint ? "Last checkpoint: superbatch " + r.checkpoint + ", " + ago(parseDate(r.checkpointTime)) + ". " : "No checkpoint yet (the first is saved at superbatch " + Math.min(r.superbatches, (r.start || 1) - 1 + 10) + "). ") +
+      "Width " + r.hidden + ". Started " + fmtDate(parseDate(r.started)) + "."));
+    kids.push(h("div", { cls: "muted", style: "word-break:break-all" }, "Data: " + (arr(r.data).join(" + ") || "?") + " \u00B7 checkpoints in " + r.out));
+  }
   const c = T.current;
-  if (c) {
+  const runningIds = arr(T.running).map(r => r.id);
+  if (c && runningIds.indexOf(c.id) < 0) {
+    if (runningIds.length) kids.push(h("div", { cls: "lbl", style: "margin-top:12px;font-size:12px;color:var(--text-secondary)" }, "Overnight queue"));
     const pct = c.superbatches ? Math.min(100, c.superbatch / c.superbatches * 100) : 0;
     kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, c.id), stateBadge(c.state)]));
     kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
     kids.push(h("div", { cls: "sub" }, "Superbatch " + (c.superbatch || "?") + (c.superbatches ? " of " + c.superbatches : "") + " \u00B7 last write " + ago(parseDate(c.updated))));
-  } else kids.push(h("div", { cls: "empty" }, "No training log yet."));
+  } else if (!runningIds.length) kids.push(h("div", { cls: "empty" }, "No training running and no training log yet."));
   const q = arr(T.queue);
   if (q.length) kids.push(h("div", { cls: "sub", style: "margin-top:8px" }, "Queue: " + q.map(x => x.id + " (" + x.width + " wide, " + x.superbatches + " sb)").join(", ")));
   const res = arr(T.results).filter(l => l && l.trim());

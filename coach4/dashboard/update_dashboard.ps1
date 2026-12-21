@@ -563,8 +563,89 @@ function Get-Tunes {
 }
 
 # ---------- Training (overnight queue) ----------
+# ---------- Training runs started by hand (Sir, Dec 20) ----------
+# A coach4-trainer "train" run started outside the overnight queue writes its
+# checkpoints to its own --out folder (<out>\<id>-<N> every 10 superbatches),
+# so find running trainers and read their command lines.
+function Get-TrainerProcesses {
+    $list = @()
+    if ($env:OS -eq "Windows_NT") {
+        try {
+            foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name='coach4-trainer.exe'" -ErrorAction Stop)) {
+                $list += [pscustomobject]@{ pid = [int]$p.ProcessId; started = $p.CreationDate; commandLine = "" + $p.CommandLine; exe = "" + $p.ExecutablePath }
+            }
+        } catch { }
+    } else {
+        foreach ($p in @(Get-Process -Name "coach4-trainer" -ErrorAction SilentlyContinue)) {
+            $list += [pscustomobject]@{ pid = $p.Id; started = $p.StartTime; commandLine = "" + $p.CommandLine; exe = "" + $p.Path }
+        }
+    }
+    return $list
+}
+function Split-CommandLine([string]$line) {
+    $tokens = @()
+    foreach ($m in [regex]::Matches($line, '"((?:[^"\\]|\\.)*)"|(\S+)')) {
+        if ($m.Groups[1].Success) { $tokens += $m.Groups[1].Value } else { $tokens += $m.Groups[2].Value }
+    }
+    return ,$tokens
+}
+function Get-TrainerRuns($procs) {
+    $runs = @()
+    foreach ($p in @($procs)) {
+        $t = Split-CommandLine $p.commandLine
+        $i = [array]::IndexOf($t, "train")
+        if ($i -lt 0) { continue }
+        $opts = @{}; $rest = @()
+        for ($j = $i + 1; $j -lt $t.Count; $j++) {
+            if ($t[$j] -like "--*") { if ($j + 1 -lt $t.Count) { $opts[$t[$j]] = $t[$j + 1]; $j++ } }
+            else { $rest += $t[$j] }
+        }
+        $id = $(if ($opts.ContainsKey("--id")) { $opts["--id"] } else { "coach4-768x256" })
+        $total = 40; if ($opts.ContainsKey("--superbatches")) { [void][int]::TryParse($opts["--superbatches"], [ref]$total) }
+        $first = 1; if ($opts.ContainsKey("--start")) { [void][int]::TryParse($opts["--start"], [ref]$first) }
+        $out = $(if ($opts.ContainsKey("--out")) { $opts["--out"] } else { "checkpoints" })
+        if (-not [IO.Path]::IsPathRooted($out)) {
+            # A relative --out is under the folder it was started from; the trainer folder is the usual one.
+            $exeDir = $(if ($p.exe) { Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $p.exe)) } else { "" })
+            $cands = @((P $Repo "coach4" "trainer" $out))
+            if ($exeDir) { $cands = @((P $exeDir $out)) + $cands }
+            $found = $cands | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+            $out = $(if ($found) { $found } else { $cands[-1] })
+        }
+        $cps = @()
+        if (Test-Path -LiteralPath $out) {
+            foreach ($c in Get-ChildItem -LiteralPath $out -Directory -ErrorAction SilentlyContinue) {
+                if ($c.Name -match ('^' + [regex]::Escape($id) + '-(\d+)$')) { $cps += [pscustomobject]@{ n = [int]$Matches[1]; time = $c.LastWriteTime } }
+            }
+        }
+        $cps = @($cps | Sort-Object n)
+        $started = $p.started
+        $last = $(if ($cps.Count) { $cps[-1] } else { $null })
+        $per = $null
+        if ($cps.Count -ge 2) { $per = ($cps[-1].time - $cps[0].time).TotalSeconds / ($cps[-1].n - $cps[0].n) }
+        elseif ($last -and $started -and $last.n -ge $first) { $per = ($last.time - $started).TotalSeconds / ($last.n - $first + 1) }
+        $estimate = $null
+        if ($per -and $per -gt 0 -and $started) {
+            $estimate = [math]::Min($total, $first - 1 + [math]::Floor(((Get-Date) - $started).TotalSeconds / $per))
+            if ($last -and $estimate -lt $last.n) { $estimate = $last.n }
+        }
+        $data = @()
+        if ($rest.Count) { foreach ($f in ($rest[0] -split '\+')) { if ($f.Trim()) { $data += (Split-Path -Leaf $f.Trim()) } } }
+        $runs += [pscustomobject]@{
+            pid = $p.pid; id = $id; superbatches = $total; start = $first; out = $out
+            hidden = $(if ($opts.ContainsKey("--hidden")) { $opts["--hidden"] } else { "256" })
+            data = $data; started = $(if ($started) { Iso $started } else { $null })
+            checkpoint = $(if ($last) { $last.n } else { 0 }); checkpointTime = $(if ($last) { Iso $last.time } else { $null })
+            secondsPerSuperbatch = $(if ($per) { [math]::Round($per) } else { $null })
+            superbatchEstimate = $estimate
+            eta = $(if ($per -and $estimate -ne $null) { Iso ((Get-Date).AddSeconds(($total - $estimate) * $per)) } else { $null })
+        }
+    }
+    return ,$runs
+}
+
 function Get-Training {
-    $result = [ordered]@{ queue = @(); current = $null; results = @() }
+    $result = [ordered]@{ queue = @(); current = $null; results = @(); running = (Get-TrainerRuns (Get-TrainerProcesses)) }
     $queueFile = P $trainerWin "queue.txt"
     if (Test-Path -LiteralPath $queueFile) {
         $q = @()
