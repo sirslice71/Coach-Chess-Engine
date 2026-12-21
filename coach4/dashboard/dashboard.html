@@ -731,15 +731,19 @@ function renderTrain(D) {
   // Every coach4-trainer running now, wherever its --out folder is (Sir,
   // Dec 20: a run started by hand did not show).
   for (const r of arr(T.running)) {
-    const sb = r.superbatchEstimate != null ? r.superbatchEstimate : r.checkpoint;
+    // Exact from a log when there is one; otherwise an estimate from the
+    // checkpoint times, marked "about".
+    const exact = r.superbatchExact != null;
+    const sb = exact ? r.superbatchExact : r.superbatchEstimate != null ? r.superbatchEstimate : r.checkpoint;
     const pct = r.superbatches ? Math.min(100, sb / r.superbatches * 100) : 0;
     kids.push(h("div", { style: "display:flex;justify-content:space-between;align-items:baseline" }, [h("h3", null, r.id), stateBadge("running")]));
     kids.push(h("div", { cls: "bar" }, h("i", { style: "width:" + pct + "%" })));
     kids.push(h("div", { cls: "stats" }, [
-      h("span", null, ["Superbatch ", h("b", null, (r.superbatchEstimate != null ? "about " : "") + (sb || 0)), " of " + r.superbatches]),
-      r.secondsPerSuperbatch ? h("span", null, dur(r.secondsPerSuperbatch) + " per superbatch") : null,
+      h("span", null, ["Superbatch ", h("b", null, exact ? String(sb) : (sb || r.superbatchEstimate === 0 ? "about " + sb : "?")), " of " + r.superbatches]),
+      r.secondsPerSuperbatch ? h("span", null, dur(r.secondsPerSuperbatch) + " per superbatch" + (r.speedFrom && r.speedFrom !== "this run" ? " (speed of " + r.speedFrom + ")" : "")) : null,
       r.eta ? h("span", null, "done about " + fmtDate(parseDate(r.eta))) : null
     ]));
+    if (!exact) kids.push(h("div", { cls: "muted" }, "The trainer prints each superbatch only in its own window, so this is an estimate from checkpoint times (saved every 10 superbatches)" + (r.superbatchEstimate == null ? "; it shows once the speed is known." : ".")));
     kids.push(h("div", { cls: "sub" }, (r.checkpoint ? "Last checkpoint: superbatch " + r.checkpoint + ", " + ago(parseDate(r.checkpointTime)) + ". " : "No checkpoint yet (the first is saved at superbatch " + Math.min(r.superbatches, (r.start || 1) - 1 + 10) + "). ") +
       "Width " + r.hidden + ". Started " + fmtDate(parseDate(r.started)) + "."));
     kids.push(h("div", { cls: "muted", style: "word-break:break-all" }, "Data: " + (arr(r.data).join(" + ") || "?") + " \u00B7 checkpoints in " + r.out));

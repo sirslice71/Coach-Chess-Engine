@@ -620,10 +620,57 @@ function Get-TrainerRuns($procs) {
         }
         $cps = @($cps | Sort-Object n)
         $started = $p.started
+        # Exact: bullet prints each superbatch only to the console, so a log
+        # exists only when the output was sent to a file, as the overnight
+        # queue does (<id>-train.log) or a run started with "> file.log".
+        $exact = $null; $logFile = $null
+        $logDirs = @($out, (P $overnight "logs"))
+        foreach ($ld in $logDirs) {
+            if (-not (Test-Path -LiteralPath $ld)) { continue }
+            foreach ($lf in @(Get-ChildItem -LiteralPath $ld -File -Filter "*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
+                if ($started -and $lf.LastWriteTime -lt $started) { continue }
+                if ($ld -ne $out -and $lf.Name -ne "$id-train.log") { continue }
+                foreach ($raw in @(Read-Tail $lf.FullName 40)) {
+                    $l = $raw -replace "\x1b\[[0-9;]*m", ""
+                    if ($l -match '(?i)superbatch\s*[:#]?\s*(\d+)') { $exact = [int]$Matches[1]; $logFile = $lf.FullName }
+                }
+                if ($exact -ne $null) { break }
+            }
+            if ($exact -ne $null) { break }
+        }
         $last = $(if ($cps.Count) { $cps[-1] } else { $null })
         $per = $null
         if ($cps.Count -ge 2) { $per = ($cps[-1].time - $cps[0].time).TotalSeconds / ($cps[-1].n - $cps[0].n) }
         elseif ($last -and $started -and $last.n -ge $first) { $per = ($last.time - $started).TotalSeconds / ($last.n - $first + 1) }
+        # Before this run's second checkpoint, the speed of an earlier run of
+        # the same width (from its checkpoint times) stands in.
+        $perFrom = $(if ($per) { "this run" } else { $null })
+        if (-not $per) {
+            $hid = 0; [void][int]::TryParse($(if ($opts.ContainsKey("--hidden")) { $opts["--hidden"] } else { "256" }), [ref]$hid)
+            $seen = @()
+            foreach ($dir in @($out, (P $Repo "coach4" "trainer" "checkpoints"))) {
+                if (-not (Test-Path -LiteralPath $dir) -or $seen -contains $dir) { continue }
+                $seen += $dir
+                $groups = @{}
+                foreach ($c in Get-ChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue) {
+                    if ($c.Name -notmatch '^(.+)-(\d+)$' -or $Matches[1] -eq $id) { continue }
+                    $q = P $c.FullName "quantised.bin"
+                    if (-not (Test-Path -LiteralPath $q)) { continue }
+                    if ([math]::Round((Get-Item -LiteralPath $q).Length / (2 * (768 + 1 + 2))) -ne $hid) { continue }
+                    $k = $Matches[1]
+                    if (-not $groups.ContainsKey($k)) { $groups[$k] = @() }
+                    $groups[$k] += [pscustomobject]@{ n = [int]$Matches[2]; time = $c.LastWriteTime }
+                }
+                foreach ($k in $groups.Keys) {
+                    $g = @($groups[$k] | Sort-Object n)
+                    if ($g.Count -ge 2 -and $g[-1].n -gt $g[0].n) {
+                        $v = ($g[-1].time - $g[0].time).TotalSeconds / ($g[-1].n - $g[0].n)
+                        if ($v -gt 0) { $per = $v; $perFrom = "earlier run $k"; break }
+                    }
+                }
+                if ($per) { break }
+            }
+        }
         $estimate = $null
         if ($per -and $per -gt 0 -and $started) {
             $estimate = [math]::Min($total, $first - 1 + [math]::Floor(((Get-Date) - $started).TotalSeconds / $per))
@@ -637,8 +684,9 @@ function Get-TrainerRuns($procs) {
             data = $data; started = $(if ($started) { Iso $started } else { $null })
             checkpoint = $(if ($last) { $last.n } else { 0 }); checkpointTime = $(if ($last) { Iso $last.time } else { $null })
             secondsPerSuperbatch = $(if ($per) { [math]::Round($per) } else { $null })
-            superbatchEstimate = $estimate
-            eta = $(if ($per -and $estimate -ne $null) { Iso ((Get-Date).AddSeconds(($total - $estimate) * $per)) } else { $null })
+            superbatchEstimate = $estimate; speedFrom = $perFrom
+            superbatchExact = $exact; logFile = $logFile
+            eta = $(if ($per -and ($exact -ne $null -or $estimate -ne $null)) { Iso ((Get-Date).AddSeconds(($total - $(if ($exact -ne $null) { $exact } else { $estimate })) * $per)) } else { $null })
         }
     }
     return ,$runs

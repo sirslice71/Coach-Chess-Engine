@@ -12,6 +12,8 @@ $end = $src.IndexOf("function Get-Training {")
 function P { $p = $args[0]; for ($i = 1; $i -lt $args.Count; $i++) { $p = [IO.Path]::Combine($p, $args[$i]) }; return $p }
 function Iso($t) { return $t.ToString("yyyy-MM-ddTHH:mm:ss", [Globalization.CultureInfo]::InvariantCulture) }
 $Repo = Join-Path $Work "repo"
+$overnight = Join-Path $Work "overnight"
+function Read-Tail([string]$file, [int]$n) { return @(Get-Content -LiteralPath $file -Tail $n) }
 . ([ScriptBlock]::Create($src.Substring($start, $end - $start)))
 
 $out = Join-Path $Work "checkpoints-night"
@@ -35,4 +37,24 @@ Check ([math]::Abs(([datetime]::ParseExact($r.eta, "yyyy-MM-ddTHH:mm:ss", $null)
 Check (($r.data -join "+") -eq "jan file.binpack+feb.binpack") ("data files: " + ($r.data -join "+"))
 $none = Get-TrainerRuns @([pscustomobject]@{ pid = 43; started = $t0; commandLine = "coach4-trainer.exe count G:\nnue-data\feb.binpack"; exe = "" })
 Check ($none.Count -eq 0) "a count run is not training"
+
+# Before this run's second checkpoint: the speed of an earlier run of the same
+# width (1536: quantised.bin of 2 x (768 + 1 + 2) x 1536 bytes) stands in.
+$out2 = Join-Path $Work "night2"
+foreach ($n in 10, 30) {
+    $d = New-Item -ItemType Directory -Force -Path (Join-Path $out2 "q1536-w30-sb80-$n")
+    [IO.File]::WriteAllBytes((Join-Path $d.FullName "quantised.bin"), (New-Object byte[] (2 * 771 * 1536)))
+    $d.LastWriteTime = (Get-Date).AddDays(-2).AddMinutes(3 * $n)
+}
+$t1 = (Get-Date).AddMinutes(-31)
+$cmd2 = 'coach4-trainer.exe train G:\nnue-data\jan.binpack --id q1536-new --superbatches 160 --hidden 1536 --out "' + $out2 + '"'
+$r2 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
+Check ($r2.checkpoint -eq 0 -and $r2.secondsPerSuperbatch -eq 180 -and $r2.speedFrom -eq "earlier run q1536-w30-sb80") ("speed from an earlier run: " + $r2.secondsPerSuperbatch + " s, " + $r2.speedFrom)
+Check ($r2.superbatchEstimate -eq 10) ("estimate before the first checkpoint: " + $r2.superbatchEstimate)
+Check ($r2.superbatchExact -eq $null) "no log, no exact count"
+
+# A run whose output goes to a log in its --out folder: the exact superbatch.
+Set-Content -Path (Join-Path $out2 "q1536-new-train.log") -Value @("superbatch 11 | time 1900s | running loss 0.0041", "superbatch 12 | time 2070s | running loss 0.0040")
+$r3 = (Get-TrainerRuns @([pscustomobject]@{ pid = 44; started = $t1; commandLine = $cmd2; exe = "" }))[0]
+Check ($r3.superbatchExact -eq 12) ("exact superbatch from the log: " + $r3.superbatchExact)
 Write-Host "All training run checks passed."
