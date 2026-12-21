@@ -76,10 +76,18 @@ pub fn validate(dir: &Path, requested: Shape) -> Result<serde_json::Value, Strin
     if meta["weights_sha256"] != weights_sha {
         return Err("Checkpoint weight SHA mismatch".into());
     }
+    read_tensors(dir, requested)?;
+    Ok(meta)
+}
+
+pub(crate) fn read_tensors(
+    dir: &Path,
+    requested: Shape,
+) -> Result<std::collections::BTreeMap<String, Vec<f32>>, String> {
     // Bullet's loader otherwise accepts a file missing a tensor. Require every tensor exactly once.
-    let bytes = fs::read(&weights).map_err(|e| e.to_string())?;
+    let bytes = fs::read(dir.join("optimiser_state/weights.bin")).map_err(|e| e.to_string())?;
     let mut cursor = 0;
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = std::collections::BTreeMap::new();
     while cursor < bytes.len() {
         let n = bytes[cursor..]
             .iter()
@@ -99,7 +107,7 @@ pub fn validate(dir: &Path, requested: Shape) -> Result<serde_json::Value, Strin
             "l1b" => 1,
             _ => return Err("Unknown checkpoint tensor".into()),
         };
-        if count != expected || !seen.insert(id.to_owned()) {
+        if count != expected || seen.contains_key(id) {
             return Err("Checkpoint tensor shape/duplicate mismatch".into());
         }
         let end = cursor
@@ -112,24 +120,26 @@ pub fn validate(dir: &Path, requested: Shape) -> Result<serde_json::Value, Strin
         {
             return Err("Nonfinite checkpoint weight".into());
         }
+        seen.insert(
+            id.to_owned(),
+            values
+                .chunks_exact(4)
+                .map(|v| f32::from_le_bytes(v.try_into().unwrap()))
+                .collect(),
+        );
         cursor = end;
     }
     if seen.len() != 4 {
         return Err("Missing checkpoint tensors".into());
     }
-    Ok(meta)
+    Ok(seen)
 }
 
+#[cfg(test)]
 pub fn record(dir: &Path, shape: Shape) {
-    let value = serde_json::json!({"hidden":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
-        "weights_sha256":sha256(&dir.join("optimiser_state/weights.bin")),
-        "raw_sha256":sha256(&dir.join("raw.bin")),
-        "quantised_sha256":sha256(&dir.join("quantised.bin"))});
-    fs::write(
-        dir.join("shape.json"),
-        serde_json::to_vec_pretty(&value).unwrap(),
-    )
-    .unwrap();
+    let metadata =
+        crate::shape_metadata::TrainingMetadata::from_paths(&[], &[], "fixture").unwrap();
+    crate::shape_metadata::write_saved(dir, shape, &metadata).unwrap();
 }
 
 /// Float forward pass for the CPU checkpoint equivalence gate (no CUDA kernels).
@@ -168,8 +178,10 @@ pub fn save_cpu_fixture(weights: &ModelWeights, dir: &Path, shape: Shape) {
             raw.write_all(&x.to_le_bytes()).unwrap();
         }
     }
-    let mut q = vec![0; (771 * shape.hidden + 1) * 2];
-    q.extend_from_slice(&shape.tag());
+    drop(raw);
+    let q = weights
+        .to_quantised_buffer(&crate::saved_format(shape), true)
+        .unwrap();
     fs::write(dir.join("quantised.bin"), q).unwrap();
     record(dir, shape);
 }

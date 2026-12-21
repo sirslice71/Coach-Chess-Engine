@@ -328,10 +328,57 @@ defaults and the active calibration map have NOT changed.
 It does NOT load Adam momentum/velocity and does not resume the old schedule.
 The new id starts at SB1 of N with its own cosine curve. --resume is mutually
 exclusive; --start other than 1 is refused. Width, QB and output clip must match.
-New fine-tune checkpoints get shape.json with file SHAs. A legacy checkpoint
-without clip metadata is refused unless it matches the explicitly hash-pinned
-q1536-w30-sb80-80 profile. Clip is not guessed from the weights' extrema.
-CPU tests compare all loaded float bits and pre-training forward evaluations.
+EVERY saved checkpoint now gets shape.json in its own folder immediately at
+the save callback, including ordinary, resumed and fine-tune runs and arbitrary
+--out locations. Fields include hidden/width, qb, l1_clip, Chess768 input layout,
+all original base/self-play data paths with SHA-256, trainer build commit and
+dirty state, and raw/quantised/optimiser-weight SHAs. Data files are hashed ONCE
+before training per invocation (Jan+Feb is about 17 GB), not at each save; keep
+them immutable during a run. The build commit is embedded when compiling,
+not guessed from the working tree at checkpoint-save time. Source archives
+without Git or a supplied COACH_DATAGEN_COMMIT explicitly record unknown.
+
+A legacy checkpoint without clip metadata is still refused unless it matches
+the existing explicitly hash-pinned q1536-w30-sb80-80 profile, or gets a verified
+shape.json using the tool below. No shape guard or training approval is bypassed.
+CPU tests compare loaded float bits and pre-training forward evaluations.
+
+### Verified Metadata For Older Checkpoints
+
+This command verifies only checkpoint files and writes shape.json; it never
+trains, searches or starts matches. Width, QB and Clip are explicit declarations:
+
+```cmd
+cd /d G:\coach4-datagen && powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4\pack\make_shape_json.ps1 -Checkpoint G:\nnue-data\checkpoints-night\q1536-2m-sb160-160 -Width 1536 -QB 128 -Clip 0.99
+```
+
+It builds a separate CPU-only verifier when -Trainer is omitted, without
+overwriting the CUDA trainer. It refuses existing shape.json, wrong raw or
+quantised sizes (including 64-byte padding), a wrong QB tag, any disagreement
+with optimiser tensors, output weights outside the declared clip, or ANY byte
+difference from Bullet's exact re-quantisation (including padding). It also
+compares raw and dequantised scalar Chess768 SCReLU evaluations on six fixed
+FENs, both sides to move and mixed material. Each must differ by at most 25 cp
+to allow quantisation rounding; every evaluation and error is saved. A failed
+check writes no shape.json and leaves all binary files unchanged.
+
+Clip compatibility and matching evaluations do NOT prove historical optimizer
+settings. Backfilled metadata marks clip as user-declared, not inferred.
+Historical data files and trainer commit are not recoverable from weights:
+without explicit evidence they are empty/null, and the verifier's build commit
+is separately recorded. Optional -DataFiles accepts a '+'-joined known data
+list and hashes each file; -TrainerCommit accepts a known full 40-digit original
+build commit. Do not substitute a later promotion commit.
+
+With the two known training files recorded as well (this hashes both files):
+
+```cmd
+cd /d G:\coach4-datagen && powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4\pack\make_shape_json.ps1 -Checkpoint G:\nnue-data\checkpoints-night\q1536-2m-sb160-160 -Width 1536 -QB 128 -Clip 0.99 -DataFiles G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+G:\nnue-data\test80-2024-02-feb-2tb7p.min-v2.v6.binpack
+```
+
+Choose one command, not both: the tool never replaces an existing shape.json.
+Neither production command was executed during this change. HOLD TRAINING
+and separate -SirApproved gates remain in effect.
 
 ### Filtering And Pools
 

@@ -82,12 +82,25 @@ fn record(progress: &mut Progress, event: &TrainingEvent) {
     }
 }
 
+pub(crate) fn save_checkpoint<O: OptimiserState<ExecutionContext>>(
+    trainer: &bullet_trainer::optimiser::Optimiser<ExecutionContext, O>,
+    saved_format: &[bullet_trainer::model::SavedFormat],
+    path: &str,
+    shape: Shape,
+    metadata: &crate::shape_metadata::TrainingMetadata,
+) {
+    save::save_to_checkpoint(trainer, saved_format, path);
+    crate::shape_metadata::write_saved(Path::new(path), shape, metadata)
+        .expect("write saved checkpoint shape metadata");
+}
+
 pub fn run<O: OptimiserState<ExecutionContext>>(
     trainer: &mut ValueTrainer<O, Chess768, NoOutputBuckets>,
     shape: Shape,
     schedule: &TrainingSchedule<impl LrScheduler, impl WdlScheduler>,
     settings: &LocalSettings,
     resume: bool,
+    metadata: &crate::shape_metadata::TrainingMetadata,
     dataloader: &impl DataReader<ChessBoard>,
 ) {
     let mut progress = Progress::start(
@@ -154,7 +167,7 @@ pub fn run<O: OptimiserState<ExecutionContext>>(
                 let name = format!("{}-{superbatch}", schedule.net_id);
                 let path = format!("{}/{name}", settings.output_directory);
                 std::fs::create_dir(path.as_str()).unwrap_or(());
-                save::save_to_checkpoint(trainer, &saved_format, &path);
+                save_checkpoint(trainer, &saved_format, &path, shape, metadata);
                 save::write_losses(&format!("{path}/log.txt"), &error_record.borrow());
                 println!("Saved [{}]", logger::ansi(name, 31));
             }

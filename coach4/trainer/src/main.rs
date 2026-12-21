@@ -19,6 +19,7 @@
 mod checkpoint;
 mod mix_reader;
 mod progress;
+mod shape_metadata;
 mod text_data;
 mod training;
 
@@ -337,6 +338,16 @@ fn train(args: &Args) {
             "data file not found: {file}"
         );
     }
+    let metadata = shape_metadata::TrainingMetadata::from_paths(
+        &files,
+        &selfplay,
+        if args.rest.iter().any(|a| a == "--text") {
+            "base_text"
+        } else {
+            "leela_binpack"
+        },
+    )
+    .expect("hash training data provenance");
     if init_from.is_some() {
         std::fs::create_dir_all(&out).expect("create fine-tune output");
         std::fs::write(format!("{out}/{net_id}-training.json"),serde_json::to_vec_pretty(&serde_json::json!({
@@ -397,6 +408,7 @@ fn train(args: &Args) {
             &schedule,
             &settings,
             args.value("--resume").is_some(),
+            &metadata,
             &mixed,
         );
     } else if args.rest.iter().any(|a| a == "--text") {
@@ -409,6 +421,7 @@ fn train(args: &Args) {
             &schedule,
             &settings,
             args.value("--resume").is_some(),
+            &metadata,
             &loader,
         );
     } else {
@@ -424,16 +437,9 @@ fn train(args: &Args) {
             &schedule,
             &settings,
             args.value("--resume").is_some(),
+            &metadata,
             &loader,
         );
-    }
-    if init_from.is_some() {
-        for n in 1..=superbatches {
-            let dir = std::path::Path::new(&out).join(format!("{net_id}-{n}"));
-            if dir.is_dir() {
-                checkpoint::record(&dir, shape);
-            }
-        }
     }
 }
 fn expected_passes(share: f64, superbatches: usize, rows: u64) -> f64 {
@@ -509,7 +515,7 @@ fn count(args: &Args) {
 fn main() {
     let mut all: Vec<String> = std::env::args().skip(1).collect();
     if all.is_empty() {
-        eprintln!("usage: coach4-trainer train|eval|count ...");
+        eprintln!("usage: coach4-trainer train|eval|count|make-shape ...");
         std::process::exit(2);
     }
     let cmd = all.remove(0);
@@ -518,6 +524,12 @@ fn main() {
         "train" => train(&args),
         "eval" => eval(&args),
         "count" => count(&args),
+        "make-shape" => {
+            if let Err(error) = shape_metadata::legacy_command(&args) {
+                eprintln!("make-shape refused: {error}");
+                std::process::exit(1);
+            }
+        }
         other => {
             eprintln!("unknown command {other}");
             std::process::exit(2);
@@ -673,4 +685,20 @@ fn progress_test_pool(
 ) -> std::sync::Arc<bullet_trainer::run::HostPool<bullet::nn::ExecutionContext>> {
     let trainer = build_trainer!(shape);
     bullet_trainer::run::HostPool::new(trainer.optimiser.device())
+}
+
+#[cfg(test)]
+fn save_shape_test_checkpoint(
+    dir: &std::path::Path,
+    shape: Shape,
+    metadata: &shape_metadata::TrainingMetadata,
+) {
+    let trainer = build_trainer!(shape);
+    training::save_checkpoint(
+        &trainer.optimiser,
+        &saved_format(shape),
+        dir.to_str().unwrap(),
+        shape,
+        metadata,
+    );
 }

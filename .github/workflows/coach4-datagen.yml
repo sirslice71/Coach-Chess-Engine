@@ -79,10 +79,10 @@ jobs:
           mkdir -p datagen-artifacts
           status=0
           (cd coach3 && cargo fmt --all --check) > datagen-artifacts/fmt.log 2>&1 || status=1
-          rustfmt --edition 2024 --check coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs coach4/datagen/scale-audit/src/main.rs >> datagen-artifacts/fmt.log 2>&1 || status=1
+          rustfmt --edition 2024 --check coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs coach4/trainer/build.rs coach4/datagen/scale-audit/src/main.rs >> datagen-artifacts/fmt.log 2>&1 || status=1
           if [ "$status" != 0 ]; then
             (cd coach3 && cargo fmt --all)
-            rustfmt --edition 2024 coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs coach4/datagen/scale-audit/src/main.rs
+            rustfmt --edition 2024 coach4/trainer/src/text_data.rs coach4/trainer/src/main.rs coach4/trainer/build.rs coach4/datagen/scale-audit/src/main.rs
             python -c "import json,subprocess,pathlib; paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines(); print('DATAGEN_FORMAT '+json.dumps({p:pathlib.Path(p).read_text() for p in paths if p.endswith('.rs')}))"
           fi
           exit "$status"
@@ -99,8 +99,21 @@ jobs:
         if: always()
         shell: bash
         run: |
+          export COACH_SHAPE_FIXTURE="$(python -c "import pathlib; print(pathlib.Path('datagen-artifacts/shape-cli').resolve())")"
           cargo test --locked --manifest-path coach4/trainer/Cargo.toml
           cargo clippy --all-targets --locked --manifest-path coach4/trainer/Cargo.toml -- -D warnings
+      - name: CPU-only legacy shape tool round trip (no training or matches)
+        if: always()
+        shell: pwsh
+        run: |
+          cargo build --locked --manifest-path coach4/trainer/Cargo.toml --no-default-features
+          if($LASTEXITCODE -ne 0){throw 'CPU shape verifier build failed'}
+          $exe=if($IsWindows){'coach4-trainer.exe'}else{'coach4-trainer'}
+          & ./coach4/datagen/test_shape_tool.ps1 -Trainer (Join-Path $PWD "coach4/trainer/target/debug/$exe") -Checkpoint (Join-Path $PWD 'datagen-artifacts/shape-cli')
+          if($IsWindows){
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_shape_tool.ps1 -Trainer (Join-Path $PWD "coach4/trainer/target/debug/$exe") -Checkpoint (Join-Path $PWD 'datagen-artifacts/shape-cli')
+            if($LASTEXITCODE -ne 0){throw 'Native shape tool round trip failed'}
+          }
       - name: Authorized Leela 64-row scale audit
         if: always()
         shell: bash
