@@ -41,13 +41,14 @@ jobs:
         run: |
           mkdir -p nnue-simd-results
           status=0
-          for mode in default avx2 scalar lazy both plain; do
+          for mode in default avx2 scalar lazy both plain nnue-only; do
             args=()
             if [ "$mode" = avx2 ]; then args=(--features coach4-nnue)
             elif [ "$mode" = scalar ]; then args=(--features coach4-nnue-scalar)
             elif [ "$mode" = lazy ]; then args=(--features coach4-nnue-scalar,coach4-nnue-lazy)
             elif [ "$mode" = both ]; then args=(--features coach4-nnue-lazy)
-            elif [ "$mode" = plain ]; then args=(--no-default-features --features coach2-search); fi
+            elif [ "$mode" = plain ]; then args=(--no-default-features --features coach2-search)
+            elif [ "$mode" = nnue-only ]; then args=(--no-default-features --features coach4-nnue); fi
             cargo test --release --locked --manifest-path coach3/Cargo.toml "${args[@]}" > "nnue-simd-results/tests-$mode.log" 2>&1 || status=1
             cargo clippy --all-targets --locked --manifest-path coach3/Cargo.toml "${args[@]}" -- -D warnings > "nnue-simd-results/clippy-$mode.log" 2>&1 || status=1
           done
@@ -58,5 +59,44 @@ jobs:
         with:
           name: coach4-nnue-simd-${{ matrix.os }}
           path: nnue-simd-results/
+          retention-days: 30
+  parity-and-speed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 878c44b6622a3f80d613e663a85ae867334aa40c, path: .simd-base, persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 8be187e301062810d0acd5d743971f54d37ff70b, path: .simd-rc-fixtures, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Frozen equality packs and alternating speed measurements (no games)
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python coach4/nnue-simd/verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-nnue-simd-proof-${{ matrix.os }}
+          path: |
+            nnue-simd-results/*.json
+            nnue-simd-results/*.jsonl
+            nnue-simd-results/*.log
+            nnue-simd-results/*.txt
+            nnue-simd-results/*.tsv
           retention-days: 30
 

@@ -784,7 +784,7 @@ pub(crate) mod tests {
                         moves[(next() % moves.len() as u64) as usize]
                     };
                     pos.make(&mv);
-                    pos.nnue_eval();
+                    pos.nnue_eval().expect("net attached");
                     let mut fresh = vec![0i16; 2 * net.hidden()];
                     net.refresh(pos.board(), &mut fresh);
                     assert_eq!(pos.nnue().unwrap().top(), &fresh[..], "{}", pos.board());
@@ -792,7 +792,7 @@ pub(crate) mod tests {
                 }
                 while pos.moves_made() > 0 {
                     pos.undo();
-                    pos.nnue_eval();
+                    pos.nnue_eval().expect("net attached");
                     let mut fresh = vec![0i16; 2 * net.hidden()];
                     net.refresh(pos.board(), &mut fresh);
                     assert_eq!(
@@ -855,7 +855,7 @@ pub(crate) mod tests {
         pos.set_network(Some(Arc::clone(&net)));
         let before = pos.nnue().unwrap().top().to_vec();
         pos.make_null();
-        pos.nnue_eval();
+        pos.nnue_eval().expect("net attached");
         assert_eq!(pos.nnue().unwrap().top(), &before[..]);
         pos.undo_null();
         assert_eq!(pos.nnue().unwrap().top(), &before[..]);
