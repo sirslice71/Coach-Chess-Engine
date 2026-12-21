@@ -166,8 +166,8 @@ fn document(
     shape: Shape,
     metadata: &TrainingMetadata,
     evaluations: Option<Vec<Value>>,
-) -> Result<Value, String> {
-    Ok(json!({
+) -> Value {
+    json!({
         "schema":1,"hidden":shape.hidden,"width":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
         "input_features":{"name":"Chess768","count":768,"perspectives":2,"activation":"SCReLU","output_buckets":1},
         "data_files":metadata.data_files,"data_provenance_known":!metadata.data_files.is_empty(),
@@ -178,11 +178,11 @@ fn document(
         "raw_sha256":checkpoint::sha256(&dir.join("raw.bin")),
         "quantised_sha256":checkpoint::sha256(&dir.join("quantised.bin")),
         "verification":evaluations.map(|rows| json!({"exact_requantisation":true,"eval_tolerance_cp":MAX_EVAL_ERROR_CP,"evaluations":rows}))
-    }))
+    })
 }
 
 pub fn write_saved(dir: &Path, shape: Shape, metadata: &TrainingMetadata) -> Result<(), String> {
-    let value = document(dir, shape, metadata, None)?;
+    let value = document(dir, shape, metadata, None);
     fs::write(
         dir.join("shape.json"),
         serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())?,
@@ -195,7 +195,28 @@ pub fn make_legacy(dir: &Path, shape: Shape, metadata: &TrainingMetadata) -> Res
     if path.exists() {
         return Err("shape.json already exists; refusing to overwrite".into());
     }
-    let value = document(dir, shape, metadata)?;
+    let names = [
+        ("raw.bin", "raw_sha256"),
+        ("quantised.bin", "quantised_sha256"),
+        ("optimiser_state/weights.bin", "weights_sha256"),
+    ];
+    for (name, _) in names {
+        if !dir.join(name).is_file() {
+            return Err(format!("Missing checkpoint file: {name}"));
+        }
+    }
+    let before: Vec<String> = names
+        .iter()
+        .map(|(name, _)| checkpoint::sha256(&dir.join(name)))
+        .collect();
+    let value = document(dir, shape, metadata, Some(verify(dir, shape)?));
+    for ((name, field), hash) in names.iter().zip(&before) {
+        if value[*field].as_str() != Some(hash.as_str())
+            || checkpoint::sha256(&dir.join(name)) != *hash
+        {
+            return Err("Checkpoint files changed during verification; refusing metadata".into());
+        }
+    }
     // All validation happens before create_new, which also protects a concurrent creator.
     let bytes = serde_json::to_vec_pretty(&value).map_err(|e| e.to_string())?;
     let mut file = fs::OpenOptions::new()

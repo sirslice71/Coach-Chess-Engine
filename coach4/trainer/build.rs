@@ -10,7 +10,15 @@ fn git(args: &[&str]) -> Option<String> {
         .map(|s| s.trim().to_owned())
 }
 fn main() {
-    println!("cargo:rerun-if-changed=.");
+    for path in [
+        "src",
+        "Cargo.toml",
+        "Cargo.lock",
+        "build.rs",
+        "checkpoint-profiles",
+    ] {
+        println!("cargo:rerun-if-changed={path}");
+    }
     println!("cargo:rerun-if-env-changed=COACH_DATAGEN_COMMIT");
     for name in ["HEAD", "packed-refs"] {
         if let Some(path) = git(&["rev-parse", "--git-path", name]) {
@@ -22,7 +30,10 @@ fn main() {
     {
         println!("cargo:rerun-if-changed={path}");
     }
-    let commit = git(&["rev-parse", "HEAD"])
+    let tracked = git(&["ls-files", "--error-unmatch", "Cargo.toml", "src/main.rs"]).is_some();
+    let commit = tracked
+        .then(|| git(&["rev-parse", "HEAD"]))
+        .flatten()
         .or_else(|| env::var("COACH_DATAGEN_COMMIT").ok())
         .filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .unwrap_or_else(|| "unknown".into());
