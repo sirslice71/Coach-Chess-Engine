@@ -3,6 +3,7 @@
 //! Not the playing engine: this module reproduces Coach2's fixed-depth
 //! search on top of the ported Coach2 evaluation so its behaviour can be
 //! checked against the frozen JavaScript reference.
+pub mod audit;
 pub mod clock;
 #[cfg(feature = "coach3-corrhist")]
 pub mod corrhist;

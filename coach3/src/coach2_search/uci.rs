@@ -218,6 +218,13 @@ impl UciSession {
                         "option name PlateauGateFloorSec type spin default {} min {PLATEAU_GATE_FLOOR_SEC_MIN} max {PLATEAU_GATE_FLOOR_SEC_MAX}",
                         s.plateau_gate_floor_sec
                     ),
+                    "option name ImprovingLMR type check default false".to_string(),
+                    "option name ImprovingMargins type check default false".to_string(),
+                    "option name IIR type check default false".to_string(),
+                    "option name ProbCut type check default false".to_string(),
+                    "option name MultiCut type check default false".to_string(),
+                    "option name PVReductionGuard type check default false".to_string(),
+                    "option name QuietPruningGuard type check default false".to_string(),
                     // EvalFile sits before TimeManagerV2, which tests expect
                     // just above uciok.
                     #[cfg(feature = "coach4-nnue")]
@@ -390,6 +397,26 @@ impl UciSession {
                     Some(v) => s.plateau_gate_floor_sec = v,
                     None => return rejected("PlateauGateFloorSec"),
                 }
+            }
+            name @ ("ImprovingLMR" | "ImprovingMargins" | "IIR" | "ProbCut" | "MultiCut"
+            | "PVReductionGuard" | "QuietPruningGuard") => {
+                let enabled = match value.to_lowercase().as_str() {
+                    "true" => true,
+                    "false" => false,
+                    _ => return rejected(name),
+                };
+                let mut options = self.search.audit_options();
+                match name {
+                    "ImprovingLMR" => options.improving_lmr = enabled,
+                    "ImprovingMargins" => options.improving_margins = enabled,
+                    "IIR" => options.iir = enabled,
+                    "ProbCut" => options.probcut = enabled,
+                    "MultiCut" => options.multi_cut = enabled,
+                    "PVReductionGuard" => options.pv_reduction_guard = enabled,
+                    "QuietPruningGuard" => options.quiet_pruning_guard = enabled,
+                    _ => unreachable!(),
+                }
+                self.search.set_audit_options(options);
             }
             "ClockLeadExtension" => match value.to_lowercase().as_str() {
                 "true" => self.clock_lead_extension = true,
@@ -1237,5 +1264,50 @@ mod clock_lead_option_tests {
                 .to_string()
         };
         assert_eq!(alloc(&off), alloc(&on));
+    }
+}
+
+#[cfg(test)]
+mod search_audit_option_tests {
+    use super::*;
+    #[test]
+    fn strict_defaults_independence_and_persistence() {
+        let mut s = UciSession::new(1);
+        let names = [
+            "ImprovingLMR",
+            "ImprovingMargins",
+            "IIR",
+            "ProbCut",
+            "MultiCut",
+            "PVReductionGuard",
+            "QuietPruningGuard",
+        ];
+        let lines = s.handle_line("uci");
+        for name in names {
+            assert!(lines.contains(&format!("option name {name} type check default false")));
+            assert!(s
+                .handle_line(&format!("setoption name {name} value TRUE"))
+                .is_empty());
+            let before = s.search.audit_options();
+            assert_eq!(
+                s.handle_line(&format!("setoption name {name} value 1")),
+                vec![format!("info string {name} rejected: 1")]
+            );
+            assert_eq!(s.search.audit_options(), before);
+            for cmd in [
+                "position startpos",
+                "ucinewgame",
+                "setoption name Clear Hash",
+                "setoption name Hash value 2",
+            ] {
+                s.handle_line(cmd);
+                assert_eq!(s.search.audit_options(), before);
+            }
+            s.handle_line(&format!("setoption name {name} value false"));
+            assert_eq!(
+                s.search.audit_options(),
+                super::super::audit::AuditOptions::default()
+            );
+        }
     }
 }

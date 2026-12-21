@@ -1,0 +1,76 @@
+name: Coach4 search audit
+on:
+  push:
+    branches: [codex/coach4-search-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coach4-search-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 878c44b6622a3f80d613e663a85ae867334aa40c, path: .audit-base, persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 8be187e301062810d0acd5d743971f54d37ff70b, path: .history-rc-fixtures, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Format and full unfiltered release suites with strict Clippy
+        shell: bash
+        run: |
+          mkdir -p search-audit-results
+          (cd coach3 && cargo fmt --all --check)
+          status=0
+          for mode in default nnue plain nnue-only; do
+            args=()
+            if [ "$mode" = nnue ]; then args=(--features coach4-nnue)
+            elif [ "$mode" = plain ]; then args=(--no-default-features --features coach2-search)
+            elif [ "$mode" = nnue-only ]; then args=(--no-default-features --features coach4-nnue); fi
+            (cd coach3 && cargo test --release --locked "${args[@]}") > "search-audit-results/tests-$mode.log" 2>&1 || status=1
+            (cd coach3 && cargo clippy --all-targets --locked "${args[@]}" -- -D warnings) > "search-audit-results/clippy-$mode.log" 2>&1 || status=1
+          done
+          cat search-audit-results/tests-*.log search-audit-results/clippy-*.log
+          exit "$status"
+      - name: Audit pure guards and UCI tests with debug assertions
+        if: always()
+        shell: bash
+        run: |
+          cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue coach2_search::audit::tests
+          cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue search_audit_option_tests
+      - name: Frozen-base search, clock, virtual-clock, UCI, RC57 and bench comparisons
+        if: always()
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python coach4/search-audit/verify.py
+      - name: Read-only x86-64-v3 NNUE assembly evidence
+        if: always() && runner.os == 'Linux'
+        shell: bash
+        run: python coach4/search-audit/assembly.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-search-audit-${{ matrix.os }}
+          path: |
+            search-audit-results/*.json
+            search-audit-results/*.jsonl
+            search-audit-results/*.log
+            search-audit-results/*.txt
+          retention-days: 30
