@@ -114,13 +114,21 @@ fn replace(from: &Path, to: &Path) -> io::Result<()> {
     }
     let from: Vec<u16> = from.as_os_str().encode_wide().chain(Some(0)).collect();
     let to: Vec<u16> = to.as_os_str().encode_wide().chain(Some(0)).collect();
-    // REPLACE_EXISTING | WRITE_THROUGH; no remove-old window on Windows.
-    let ok = unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 0x1 | 0x8) };
-    if ok == 0 {
-        Err(io::Error::last_os_error())
-    } else {
-        Ok(())
+    // Windows can briefly deny rename while a dashboard reader has the old file open.
+    // Retry the atomic operation itself; never delete the destination.
+    for attempt in 0..100 {
+        // REPLACE_EXISTING | WRITE_THROUGH.
+        let ok = unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 0x1 | 0x8) };
+        if ok != 0 {
+            return Ok(());
+        }
+        let error = io::Error::last_os_error();
+        if attempt == 99 || !matches!(error.raw_os_error(), Some(5 | 32 | 33)) {
+            return Err(error);
+        }
+        std::thread::sleep(Duration::from_millis(10));
     }
+    unreachable!()
 }
 
 fn utc(time: SystemTime) -> String {
