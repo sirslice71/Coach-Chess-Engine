@@ -94,22 +94,26 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
           python coach4/datagen/ci_smoke.py
+          python coach4/datagen/test_win_curve_v2.py
       - name: Launcher syntax and helper regressions
         if: always()
         shell: pwsh
         run: |
           $tokens=$null;$errors=$null
-          foreach($path in @('coach4/pack/run_mix_test.ps1','coach4/pack/run_datagen.ps1','coach4/pack/relabel_latest.ps1','coach4/pack/run_leela_scale_audit.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
+          foreach($path in @('coach4/pack/run_finetune_test.ps1','coach4/pack/run_finetune_matches.ps1','coach4/pack/relabel_finetune_latest.ps1','coach4/pack/finetune_helpers.ps1','coach4/datagen/test_finetune_helpers.ps1','coach4/pack/run_mix_test.ps1','coach4/pack/run_datagen.ps1','coach4/pack/relabel_latest.ps1','coach4/pack/run_leela_scale_audit.ps1','coach4/pack/check_datagen_run.ps1','coach4/pack/datagen_helpers.ps1','coach4/pack/datagen_tasks.ps1','coach4/datagen/test_helpers.ps1')){
             [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors) | Out-Null
             if($errors.Count){throw ($errors|Out-String)}
           }
           & ./coach4/datagen/test_helpers.ps1
+          & ./coach4/datagen/test_finetune_helpers.ps1
       - name: Windows PowerShell 5.1 launcher helper regressions
         if: always() && runner.os == 'Windows'
         shell: pwsh
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_helpers.ps1
           if($LASTEXITCODE -ne 0){throw 'Windows PowerShell launcher helper tests failed'}
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_finetune_helpers.ps1
+          if($LASTEXITCODE -ne 0){throw 'Windows PowerShell fine-tune helper tests failed'}
       - name: Package offline relabel tools
         if: success() && runner.os == 'Windows'
         shell: pwsh

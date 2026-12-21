@@ -99,6 +99,7 @@ function Short-Options([string]$options) {
 }
 
 function Get-Kind([string]$id, [string]$folder) {
+    if ($id -like "finetune_*") { return "fine-tune test" }
     if ($id -like "tune_*") { return "search tune" }
     if ($id -like "clocklead_*") { return "option: clock-lead" }
     if ($id -like "calib_*") { return "calibration match" }
@@ -209,7 +210,7 @@ $rows = Load-Log
 
 if ($FromMatch) {
     $row = Read-Match $FromMatch
-    if ($row) { $rows = Set-Row $rows $row; Save-Log $rows; if (-not $Quiet) { Show-Summary } }
+    if ($row) { if($Note){$row.Note=$Note}; $rows = Set-Row $rows $row; Save-Log $rows; if (-not $Quiet) { Show-Summary } }
     return
 }
 

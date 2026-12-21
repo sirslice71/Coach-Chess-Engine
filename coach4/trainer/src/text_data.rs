@@ -8,6 +8,21 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+pub fn sha256(path: &Path) -> String {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut file = File::open(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 65536];
+    loop {
+        let n = file.read(&mut buffer).unwrap();
+        if n == 0 {
+            break;
+        }
+        hash.update(&buffer[..n]);
+    }
+    format!("{:x}", hash.finalize())
+}
 pub struct PreparedText {
     root: PathBuf,
     pub files: Vec<String>,
@@ -68,7 +83,7 @@ impl PreparedText {
             let path = prepared.root.join(format!("{index}.bullet"));
             let mut output = BufWriter::new(File::create(&path).unwrap());
             let mut buffer = Vec::<ChessBoard>::with_capacity(1_048_576);
-            let source_sha = crate::checkpoint::sha256(Path::new(file));
+            let source_sha = sha256(Path::new(file));
             let mut seed = seed.wrapping_add(index as u64).max(1);
             let mut total = 0;
             for (line_no, line) in BufReader::new(File::open(file).unwrap())

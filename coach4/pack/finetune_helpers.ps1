@@ -1,0 +1,72 @@
+function Test-FinetuneV1Map($Transform) {
+    if($Transform.mode -ne 'monotone'){return $false}
+    $lines=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../datagen/maps/leela-raw-cp-v1.tsv') | Where-Object {$_ -and -not $_.StartsWith('#')})
+    $expected=@($lines | ConvertFrom-Csv -Delimiter "`t")
+    if($Transform.knots.Count -ne $expected.Count){return $false}
+    for($i=0;$i -lt $expected.Count;$i++) {
+        $inv=[Globalization.CultureInfo]::InvariantCulture
+        if([math]::Abs($Transform.knots[$i].input_cp-[double]::Parse($expected[$i].raw_cp,$inv)) -gt 1e-9 -or
+           [math]::Abs($Transform.knots[$i].leela_cp-[double]::Parse($expected[$i].label,$inv)) -gt 1e-9){return $false}
+    }
+    return $true
+}
+# Shared preflight/math only: dot-sourcing never builds or starts a process.
+function Get-FinetuneBusyProcesses {
+    @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.ProcessName -match '^(fastchess|coach4-trainer|coach4-datagen)(\.exe)?$'
+    })
+}
+function Wait-FinetuneIdle([int]$PollSeconds=30) {
+    while($true) {
+        $busy=@(Get-FinetuneBusyProcesses)
+        if(-not $busy.Count){return}
+        Write-Host ('Waiting for idle PC: '+(($busy | ForEach-Object {"$($_.ProcessName) PID $($_.Id)"}) -join ', '))
+        Start-Sleep -Seconds $PollSeconds
+    }
+}
+function Get-FinetuneSources([string]$Given,[string]$Root) {
+    $explicit=[bool]$Given
+    if($explicit) {$files=@($Given -split '\+' | ForEach-Object {$_.Trim()} | Where-Object {$_})}
+    else {
+        $files=@(Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue | Sort-Object Name |
+            ForEach-Object {Join-Path $_.FullName 'positions-00.txt'} | Where-Object {Test-Path -LiteralPath $_})
+    }
+    $selected=@();$seen=@{}
+    foreach($file in $files) {
+        $dir=Split-Path -Parent $file
+        try {
+            $meta=Get-Content -Raw -LiteralPath (Join-Path $dir 'metadata.json') | ConvertFrom-Json
+            $counts=(Get-Content -Raw -LiteralPath (Join-Path $dir 'stats.json') | ConvertFrom-Json)
+            $valid=(Test-Path -LiteralPath (Join-Path $dir 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $dir 'INCOMPLETE')) -and
+                $meta.schema -eq 3 -and $meta.relabelled_training_only -eq $true -and $meta.uniform_weight -eq $true -and
+                $meta.row_filter.max_abs_raw -eq 400 -and $meta.row_filter.mates_excluded -eq $true -and
+                (Test-FinetuneV1Map $meta.label_transform) -and
+                $counts.positions -gt 0 -and $counts.positions -eq $counts.weighted_rows
+            if(-not $valid){throw "Not a COMPLETE uniform V1 raw400 pool: $file"}
+            $key=[string]$meta.dataset_id
+            if(-not $key){throw "Dataset id missing: $file"}
+            if($seen.ContainsKey($key)){throw "Duplicate underlying dataset $key in fine-tune pool"}
+            $seen[$key]=$true
+            $selected+=(Resolve-Path -LiteralPath $file).Path
+            Write-Host "Fine-tune source: $file ($($counts.positions) rows)"
+        } catch {
+            if($explicit -or $_.Exception.Message -like 'Duplicate underlying*'){throw}
+        }
+    }
+    if(-not $selected.Count){throw 'No eligible selfplay files. Run RELABEL_FINETUNE_LATEST.cmd after each completed night first.'}
+    return $selected
+}
+function Read-FinetuneResult([string]$Folder) {
+    $lines=@(Get-Content -LiteralPath (Join-Path $Folder 'SUMMARY.txt'))
+    if($lines.Count -lt 4 -or $lines[3] -like 'Not finished*'){throw "Unfinished pack: $Folder"}
+    if($lines[1] -notmatch 'Games: (\d+), .* score ([\d.]+)%'){throw "Missing score: $Folder"}
+    $n=[int]$Matches[1];$score=$Matches[2]
+    if($lines[2] -notmatch 'Elo:\s*(-?[\d.]+)\s*\+/-\s*([\d.]+)'){throw "Missing Elo/error: $Folder"}
+    $inv=[Globalization.CultureInfo]::InvariantCulture
+    [pscustomobject]@{Net=(Split-Path -Leaf $Folder);Games=$n;Score=$score;Elo=[double]::Parse($Matches[1],$inv);
+        Error=[double]::Parse($Matches[2],$inv);Verdict=$lines[3];Problems=($lines | Select-Object -Skip 4) -join '; '}
+}
+function Compare-FinetuneResults($Test,$Control) {
+    [pscustomobject]@{Delta=($Test.Elo-$Control.Elo);Error=[math]::Sqrt($Test.Error*$Test.Error+$Control.Error*$Control.Error);
+        Method='Approximate independent 95% errors in quadrature; shared openings/covariance and SPRT optional stopping are not modelled. Not a direct head-to-head estimate.'}
+}

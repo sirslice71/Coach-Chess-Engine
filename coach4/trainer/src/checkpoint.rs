@@ -71,6 +71,9 @@ pub fn validate(dir: &Path, requested: Shape) -> Result<serde_json::Value, Strin
     {
         return Err("Checkpoint width, QB or clip mismatch".into());
     }
+    if meta["raw_sha256"] != sha256(&raw) || meta["quantised_sha256"] != sha256(&quantised) {
+        return Err("Checkpoint raw/quantised SHA mismatch".into());
+    }
     if meta["weights_sha256"] != weights_sha {
         return Err("Checkpoint weight SHA mismatch".into());
     }
