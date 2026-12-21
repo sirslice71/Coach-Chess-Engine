@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/"history-results"
 BASE="d37a90f479189b0f6a795d18609256de130cf745"
+RC_FIXTURE_COMMIT="8be187e301062810d0acd5d743971f54d37ff70b"
 RELEASE_URL="https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v4.0.0/Coach-4.0.0.exe"
 EXE_SHA="dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac"
 NET_SHA="a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99"
@@ -91,8 +92,15 @@ class Engine:
         self.proc.wait(timeout=30);assert self.proc.returncode==0
         self.thread.join(timeout=5);self.proc.stdout.close();self.log.close()
 def cases():
+    search_path=ROOT/"coach3/reference-inputs/coach2-search-jobs.tsv"
+    rc_path=ROOT/".history-rc-fixtures/coach3/reference-inputs/coach31-sts20.json"
+    for path in (search_path,rc_path):
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Missing frozen history fixture: {path}; RC57 requires the separate "
+                f".history-rc-fixtures checkout at {RC_FIXTURE_COMMIT}, not an engine-branch copy")
     rows=[]
-    for line in (ROOT/"coach3/reference-inputs/coach2-search-jobs.tsv").read_text().splitlines():
+    for line in search_path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             name,fen,moves,depth=line.split("\t")
             pos=("position startpos" if fen=="startpos" else "position fen "+fen)+(" moves "+moves if moves else "")
@@ -100,15 +108,20 @@ def cases():
     assert len(rows)==37
     rc=[dict(r,depth=10) for r in rows]
     import chess
-    for item in json.loads((ROOT/".history-rc-fixtures/coach3/reference-inputs/coach31-sts20.json").read_text())["positions"]:
+    for item in json.loads(rc_path.read_text(encoding="utf-8"))["positions"]:
         board,ops=chess.Board.from_epd(item["epd"])
         rc.append(dict(id=ops["id"],fen=board.fen(),moves="",depth=10,position="position fen "+board.fen()))
     assert len(rc)==57
     return rows,rc
-def main():
+def main(check_only=False):
+    # Reject a missing RC fixture before any engine build or release download.
+    rows,rc=cases()
+    if check_only:
+        print(f"HISTORY_FIXTURES PASS: search37={len(rows)}, RC57={len(rc)}, STS source={RC_FIXTURE_COMMIT}")
+        return
     OUT.mkdir(exist_ok=True)
     ref=build(ROOT/".history-base","base");new=build(ROOT,"candidate");net=published_net()
-    rows,rc=cases();parity=[];raw=[];benches=[]
+    parity=[];raw=[];benches=[]
     # Full native 37 and RC57, both actual NNUE and HCE fallback.
     for net_label,loaded in (("hce",None),("nnue-release",net)):
         a=Engine(ref,"base",loaded);b=Engine(new,"off",loaded)
@@ -159,4 +172,8 @@ def main():
     (OUT/"raw-search-results.json").write_text(json.dumps(raw,indent=2))
     (OUT/"summary.json").write_text(json.dumps(report,indent=2))
     print("HISTORY_REPORT "+json.dumps(report),flush=True)
-if __name__=="__main__":main()
+if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-fixtures",action="store_true",help="validate frozen inputs without builds or searches")
+    main(parser.parse_args().check_fixtures)

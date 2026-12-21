@@ -24,8 +24,11 @@ $processes=@(
  [pscustomobject]@{Name='powershell.exe';ProcessId=4;CommandLine='-File run_clocklead_gauntlet.ps1'},
  [pscustomobject]@{Name='python.exe';ProcessId=5;CommandLine='run_tune.py'},
  [pscustomobject]@{Name='powershell.exe';ProcessId=6;CommandLine='run_history_sprt.ps1'},
- [pscustomobject]@{Name='notepad.exe';ProcessId=7;CommandLine='notes'})
-Assert (@(Select-HistoryBusy $processes 6).Count -eq 5) 'Busy filter/self exclusion'
+ [pscustomobject]@{Name='notepad.exe';ProcessId=7;CommandLine='notes'},
+ [pscustomobject]@{Name='powershell.exe';ProcessId=8;CommandLine='-File G:\coach4-datagen\coach4\pack\run_finetune_matches.ps1 -SirApproved'},
+ [pscustomobject]@{Name='powershell.exe';ProcessId=9;CommandLine='-File G:\coach4-datagen\coach4\pack\run_finetune_test.ps1 -SirApproved'},
+ [pscustomobject]@{Name='coach4-trainer.exe';ProcessId=10;CommandLine='coach4-trainer train binpack --id fine-tune'})
+Assert (@(Select-HistoryBusy $processes 6).Count -eq 8) 'Busy filter/self exclusion, fine-tune controllers and trainer'
 $script:poll=0;$script:sleeps=0
 function Get-HistoryBusy {$script:poll++;if($script:poll -lt 3){$processes[0]}}
 function Start-Sleep([int]$Seconds){$script:sleeps++}
