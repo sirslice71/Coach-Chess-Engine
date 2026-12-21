@@ -29,11 +29,6 @@ $processes=@(
  [pscustomobject]@{Name='powershell.exe';ProcessId=9;CommandLine='-File G:\coach4-datagen\coach4\pack\run_finetune_test.ps1 -SirApproved'},
  [pscustomobject]@{Name='coach4-trainer.exe';ProcessId=10;CommandLine='coach4-trainer train binpack --id fine-tune'})
 Assert (@(Select-HistoryBusy $processes 6).Count -eq 8) 'Busy filter/self exclusion, fine-tune controllers and trainer'
-$script:poll=0;$script:sleeps=0
-function Get-HistoryBusy {$script:poll++;if($script:poll -lt 3){$processes[0]}}
-function Start-Sleep([int]$Seconds){$script:sleeps++}
-Wait-HistoryIdle
-Assert ($script:poll -eq 3 -and $script:sleeps -eq 2) 'Wait/drain'
 $plan=Get-HistoryPlan 'CaptureHistory' $false
 $stats="Games: 100, Wins: 40, Losses: 30, Draws: 30, Points: 55.0 (55.00 %)"+[Environment]::NewLine+
  'Elo: 34.86 +/- 50.00, nElo: 40 +/- 55'+[Environment]::NewLine+'Ptnml(0-2): [1, 2, 3, 4, 5]'+[Environment]::NewLine+
@@ -98,3 +93,5 @@ try{
  if(-not $full.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))){throw 'Unsafe fixture cleanup'}
  Remove-Item -LiteralPath $full -Recurse -Force
 }
+
+& (Join-Path $PSScriptRoot 'test_history_idle.ps1')

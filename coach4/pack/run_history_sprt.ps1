@@ -12,22 +12,20 @@ if(-not(Test-Path -LiteralPath $SharedPack -PathType Container)){throw "Shared p
 $lock=$null
 while(-not $lock){
  try{$lock=[IO.File]::Open((Join-Path $SharedPack 'history-sprt.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)}
- catch [IO.IOException]{Write-Host 'Waiting for the other history SPRT controller';Start-Sleep -Seconds 30}
+ catch [IO.IOException]{Write-Host 'Waiting for the other history SPRT controller';Start-Sleep -Seconds 60}
 }
 Push-Location $repo
 try {
- Wait-HistoryIdle
  if(-not $BestNetFile){
   $local=Join-Path $PSScriptRoot 'BEST_NET.txt'
   $BestNetFile=if(Test-Path -LiteralPath $local){$local}else{Join-Path $SharedPack 'BEST_NET.txt'}
  }
  $BestNetFile=(Resolve-Path -LiteralPath $BestNetFile).Path
- $net=(Get-Content -LiteralPath $BestNetFile|Where-Object {$_ -and -not $_.StartsWith('#')}|Select-Object -First 1).Trim().Trim('"')
- if(-not [IO.Path]::IsPathRooted($net)){$net=Join-Path (Split-Path $BestNetFile) $net}
- $net=(Resolve-Path -LiteralPath $net).Path
- $netSha=(Get-FileHash -Algorithm SHA256 -LiteralPath $net).Hash.ToLower()
  $Book=Resolve-HistoryFile $Book @((Join-Path $PSScriptRoot '8moves_v3.pgn'),(Join-Path $SharedPack '8moves_v3.pgn'),'G:\nnue-data\8moves_v3.pgn') '8moves_v3.pgn' $SharedPack
  $FastChess=Resolve-HistoryFile $FastChess @((Join-Path $PSScriptRoot 'fastchess.exe'),(Join-Path $SharedPack 'fastchess.exe')) 'fastchess.exe' $SharedPack
+ $ready=Get-HistoryReadyEngine $BestNetFile {
+ param($selected)
+ $net=$selected.Path;$netSha=$selected.Sha256
  $tree=(& git rev-parse 'HEAD:coach3').Trim();if($LASTEXITCODE -ne 0){throw 'Cannot identify engine tree'}
  $compiler=(& rustc -vV|Out-String)
  $features='coach3-corrhist,coach3-king-safety,coach4-nnue-embed'
@@ -43,14 +41,13 @@ try {
    (Get-FileHash -Algorithm SHA256 -LiteralPath $snapshot).Hash.ToLower() -eq $netSha
  }
  if(-not $valid){
-  Wait-HistoryIdle
   New-Item -ItemType Directory -Force -Path $cache|Out-Null
   Copy-Item -LiteralPath $net -Destination $snapshot -Force
   if((Get-FileHash -Algorithm SHA256 -LiteralPath $snapshot).Hash.ToLower() -ne $netSha){throw 'Net changed while snapshotting'}
   $flags=$env:RUSTFLAGS;$evalFile=$env:COACH4_EVALFILE
   try{
    $env:RUSTFLAGS='-C target-cpu=x86-64-v3';$env:COACH4_EVALFILE=$snapshot
-   & cargo build --release --locked --manifest-path coach3/Cargo.toml --no-default-features --features $features --bin coach2-uci --target-dir (Join-Path $cache 'target')
+   & cargo build --release --locked --manifest-path coach3/Cargo.toml --no-default-features --features $features --bin coach2-uci --target-dir (Join-Path $cache 'target') | Out-Host
    if($LASTEXITCODE -ne 0){throw 'History engine build failed'}
   }finally{$env:RUSTFLAGS=$flags;$env:COACH4_EVALFILE=$evalFile}
   Copy-Item -LiteralPath (Join-Path $cache 'target\release\coach2-uci.exe') -Destination $exe -Force
@@ -64,13 +61,17 @@ try {
  foreach($name in @('CaptureHistory','ContinuationHistory')){
   if($probe -notmatch ("option name "+$name+" type check default false")){throw "Engine lacks default-off $name"}
  }
+ [pscustomobject]@{Exe=$exe;ExeSha256=$exeSha;Probe=$probe;SourceTree=$tree}
+ }
+ $net=$ready.Net.Path;$netSha=$ready.Net.Sha256
+ $exe=$ready.Engine.Exe;$exeSha=$ready.Engine.ExeSha256
+ $probe=$ready.Engine.Probe;$tree=$ready.Engine.SourceTree
  $plan=Get-HistoryPlan $Option ([bool]$Slow) ($probe -match 'option name Threads type spin')
  Write-Host "BEST_NET: $BestNetFile -> $net; SHA-256 $netSha"
  Write-Host "Engine: $exe; SHA-256 $exeSha (same exe for both players)"
  Write-Host 'Threads: 1 (native single-thread engine; send Threads=1 only when advertised)'
  $root=Join-Path $PSScriptRoot 'matches'
  $pass=if($Slow){Find-HistoryPass $root $Option $exeSha $netSha}else{''}
- Wait-HistoryIdle
  $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
  $tag="history-"+$Option.ToLower()+"-"+$stamp
  $out=Join-Path $root $tag

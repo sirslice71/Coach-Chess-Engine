@@ -10,19 +10,56 @@ function Get-HistoryPlan([string]$Option,[bool]$Slow,[bool]$HasThreads=$false) {
         Baseline=('CaptureHistory=false;ContinuationHistory=false'+$thread)}
 }
 function Select-HistoryBusy($Processes,[int]$OwnPid) {
+    $commands='(?i)(run_(clocklead_gauntlet|pack|nnue_pack|net_vs_net|calibration|tune_check|search_tune|loss_mining|datagen|finetune_(test|matches))\.ps1|overnight\.ps1|verify\.py|make_release\.py|build_pgo\.py|training_totals\.py|RELABEL_FINETUNE_LATEST|run_tune\.py)'
     @($Processes|Where-Object {
         if($_.ProcessId -eq $OwnPid){return $false}
         $name=[IO.Path]::GetFileNameWithoutExtension([string]$_.Name)
-        ($name -match '^(fastchess|cargo|rustc|coach4-spsa|coach4-datagen|coach4-trainer|selfplay|self-play|gauntlet|tune)$') -or
-        ($name -match '^(powershell|pwsh|python|python3|cmd)$' -and $_.CommandLine -match '(?i)(run[_-][^\s"]*(gauntlet|tune|selfplay|self.play|datagen)|overnight\.(ps1|cmd)|coach4-spsa)')
+        ($name -match '^(fastchess|cargo|rustc|coach4-trainer|coach4-datagen|coach4-spsa|loss_miner|selfplay|self-play|gauntlet|tune)$') -or
+        ([string]$_.CommandLine -match $commands)
     })
 }
 function Get-HistoryBusy {Select-HistoryBusy @(Get-CimInstance Win32_Process -ErrorAction Stop) $PID}
+function Get-HistorySeconds {[Diagnostics.Stopwatch]::GetTimestamp()/[double][Diagnostics.Stopwatch]::Frequency}
 function Wait-HistoryIdle {
+    $idleSince=$null;$lastReport=$null
     while($true){
-        $busy=@(Get-HistoryBusy);if(-not $busy.Count){return}
-        Write-Host ('Waiting for: '+(($busy|ForEach-Object {"$($_.Name) PID $($_.ProcessId): $($_.CommandLine)"}) -join '; '))
-        Start-Sleep -Seconds 30
+        $busy=@(Get-HistoryBusy);$now=Get-HistorySeconds
+        if($busy.Count){$idleSince=$null}
+        elseif($null -eq $idleSince){$idleSince=$now}
+        if($null -ne $idleSince -and ($now-$idleSince) -ge 180){return}
+        if($null -eq $lastReport -or ($now-$lastReport) -ge 60){
+            if($busy.Count){
+                Write-Host ('Waiting for: '+(($busy|ForEach-Object {"$($_.Name) PID $($_.ProcessId): $($_.CommandLine)"}) -join '; '))
+            }else{
+                Write-Host ('Waiting for 3 straight idle minutes: {0:N0}/180 seconds idle.' -f ($now-$idleSince))
+            }
+            $lastReport=$now
+        }
+        Start-Sleep -Seconds 5
+    }
+}
+function Read-HistoryBestNet([string]$BestNetFile) {
+    $pointer=(Resolve-Path -LiteralPath $BestNetFile).Path
+    $line=Get-Content -LiteralPath $pointer|ForEach-Object {$_.Trim()}|Where-Object {$_ -and -not $_.StartsWith('#')}|Select-Object -First 1
+    if(-not $line){throw "BEST_NET.txt has no net path: $pointer"}
+    $net=$line.Trim('"')
+    if(-not [IO.Path]::IsPathRooted($net)){$net=Join-Path (Split-Path $pointer) $net}
+    $net=(Resolve-Path -LiteralPath $net).Path
+    [pscustomobject]@{Path=$net;Sha256=(Get-FileHash -Algorithm SHA256 -LiteralPath $net).Hash.ToLower()}
+}
+function Get-HistoryReadyEngine([string]$BestNetFile,[scriptblock]$Prepare) {
+    while($true){
+        Wait-HistoryIdle
+        $selected=Read-HistoryBestNet $BestNetFile
+        $engine=& $Prepare $selected
+        # Compilation is busy work: require a new idle window before playing.
+        Wait-HistoryIdle
+        $latest=Read-HistoryBestNet $BestNetFile
+        if($latest.Sha256 -ne $selected.Sha256){
+            Write-Host "BEST_NET changed while waiting: $($selected.Sha256) -> $($latest.Sha256); preparing the latest net."
+            continue
+        }
+        return [pscustomobject]@{Net=$latest;Engine=$engine}
     }
 }
 function Resolve-HistoryFile([string]$Given,[string[]]$Candidates,[string]$Name,[string]$SharedPack) {

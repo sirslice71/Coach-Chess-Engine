@@ -86,7 +86,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          foreach($path in @('coach4/pack/history_sprt_helpers.ps1','coach4/pack/run_history_sprt.ps1','coach4/pack/run_pack.ps1','coach4/history/test_history_pack.ps1')){
+          foreach($path in @('coach4/pack/history_sprt_helpers.ps1','coach4/pack/run_history_sprt.ps1','coach4/pack/run_pack.ps1','coach4/history/test_history_pack.ps1','coach4/history/test_history_idle.ps1')){
             $tokens=$null;$errors=$null
             [Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $path),[ref]$tokens,[ref]$errors)|Out-Null
             if($errors.Count){throw ($errors|Out-String)}
