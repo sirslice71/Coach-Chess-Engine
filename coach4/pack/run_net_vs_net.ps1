@@ -22,6 +22,8 @@ or RUN_NET_VS_BEST_60s.cmd (60+0.6), or from PowerShell
   powershell -NoProfile -ExecutionPolicy Bypass -File .\run_net_vs_net.ps1 -New C:\path\quantised.bin -TC 10+0.1
 Options: -Old <net>  -Concurrency 18  -Pairs 2000  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
          -NoSprt  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
+         -AutoPromote  (a net that passes becomes the best net with no question;
+                        Sir's rule for the automated loop, Dec 21)
 #>
 param(
     [string]$New = "",
@@ -34,7 +36,8 @@ param(
     [string]$FastChess = "",
     [string]$Book = "",
     [switch]$SkipCheck,
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$AutoPromote
 )
 
 $ErrorActionPreference = "Stop"
@@ -144,7 +147,12 @@ if ((Test-Path $summary) -and ((Get-Content $summary) -match "^PASS")) {
         Write-Host "The new net passed against $Old, which is not the best net in BEST_NET.txt," -ForegroundColor Yellow
         Write-Host "so it was not offered as the new best. Play it against the best net to promote it." -ForegroundColor Yellow
     } else {
-        $ans = Read-Host "The new net passed. Make it the best net for the next test? (Y/n)"
+        if ($AutoPromote) {
+            Write-Host "The new net passed; -AutoPromote makes it the best net." -ForegroundColor Green
+            $ans = "Y"
+        } else {
+            $ans = Read-Host "The new net passed. Make it the best net for the next test? (Y/n)"
+        }
         if ($ans -notmatch '^[Nn]') {
             Set-Best $newCopy $newSha "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')"
             try { & (Join-Path $here "elo_history.ps1") -Kept -Id "$($tag)_$tcTag" -Note "promoted after this net-vs-net pack" }
