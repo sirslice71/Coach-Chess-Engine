@@ -47,6 +47,8 @@ setTimeout(() => {
     new RegExp("^" + (process.env.EXPECT_ENGINE || "Coach 4.0").replace(/\./g, "\\.") + " live dashboard$").test(d.querySelector("h1").textContent) && d.title === d.querySelector("h1").textContent,
     !["live", "now", "best", "elo"].some(id => /Coach 3\.0\.0/.test(text(id))),
     !/Coach 3\.0\.0(?! \(old release\))/.test(text("hist")),
+    // The best net card carries its training numbers.
+    /Positions trained on: 8,000,634,880 \(training steps, 80 superbatches\)Unique positions: ~987,654,321 \(estimate \u00B10\.4%\)/.test(text("best")),
     // A tune that was checked shows its checks, not "still needs a check".
     /Checked .*: -2\.1 \+\/- 12\.9 Elo, dropped\./.test(text("tune")) && !/still needs/.test(text("tune")),
     // The Update button is always there when the helper serves the page.

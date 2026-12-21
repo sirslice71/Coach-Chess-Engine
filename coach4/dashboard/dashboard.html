@@ -364,6 +364,23 @@ function renderHeader(D) {
   } else stale.className = "banner hidden";
 }
 
+// The best net's training numbers, from the same TRAINING-TOTALS files as the
+// Training totals card (Sir, Dec 20). The row is the one whose net-<sha12>
+// matches the best net's file name, else the row marked Best.
+function bestTraining(D, b) {
+  const T = D.trainingTotals;
+  const num = n => Number(n).toLocaleString("en-US");
+  const m = /net-([0-9a-f]{12})/i.exec(b.name || "");
+  const row = T ? (arr(T.nets).find(n => m && String(n.sha12 || "").toLowerCase() === m[1].toLowerCase()) || T.best) : null;
+  if (!row) return [h("div", { cls: "sub", style: "margin-top:8px" }, "Positions trained on: not counted yet."), h("div", { cls: "sub" }, "Unique positions: not counted yet.")];
+  const S = (T && T.summary) || {};
+  const errPct = S.unique_estimate_relative_error ? " \u00B1" + (100 * S.unique_estimate_relative_error).toFixed(1) + "%" : "";
+  const uniq = row.unique != null ? row.unique : (row === T.best ? S.best_unique_positions_estimate : null);
+  return [
+    h("div", { cls: "sub", style: "margin-top:8px" }, ["Positions trained on: ", h("b", null, num(row.positions)), " (training steps, " + row.superbatches + " superbatches)"]),
+    h("div", { cls: "sub" }, uniq != null ? ["Unique positions: ", h("b", null, "~" + num(uniq)), errPct ? " (estimate" + errPct + ")" : " (estimate)"] : "Unique positions: not counted yet.")
+  ];
+}
 function renderBest(D) {
   const b = D.bestNet;
   if (!b) return fill("best", h("div", { cls: "empty" }, "No BEST_NET.txt found yet."));
@@ -373,6 +390,7 @@ function renderBest(D) {
     h("div", { cls: "sub" }, "Made best " + fmtDate(parseDate(b.set)) + " (" + ago(parseDate(b.set)) + ")"),
     b.note ? h("div", { cls: "muted" }, b.note) : null,
     b.sha256 ? h("div", { cls: "muted mono" }, "SHA-256 " + b.sha256.slice(0, 16) + "...") : null,
+    ...bestTraining(D, b),
     b.exists === false ? h("div", { style: "color:var(--warning)" }, "\u26A0 The net file named in BEST_NET.txt is missing.") : null
   ]);
 }
