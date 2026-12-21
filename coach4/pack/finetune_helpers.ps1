@@ -13,7 +13,7 @@ function Test-FinetuneV1Map($Transform) {
 # Shared preflight/math only: dot-sourcing never builds or starts a process.
 function Get-FinetuneBusyProcesses {
     @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
-        $_.ProcessName -match '^(fastchess|coach4-trainer|coach4-datagen)(\.exe)?$'
+        $_.ProcessName -match '^(fastchess|(?:coach4-)?trainer|(?:coach4-)?datagen)(\.exe)?$'
     })
 }
 function Wait-FinetuneIdle([int]$PollSeconds=30) {
@@ -38,7 +38,7 @@ function Get-FinetuneSources([string]$Given,[string]$Root) {
             $meta=Get-Content -Raw -LiteralPath (Join-Path $dir 'metadata.json') | ConvertFrom-Json
             $counts=(Get-Content -Raw -LiteralPath (Join-Path $dir 'stats.json') | ConvertFrom-Json)
             $valid=(Test-Path -LiteralPath (Join-Path $dir 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $dir 'INCOMPLETE')) -and
-                $meta.schema -eq 3 -and $meta.relabelled_training_only -eq $true -and $meta.uniform_weight -eq $true -and
+                $meta.schema -eq 3 -and $meta.score_units -eq 'raw-sf-calibrated-to-leela-cap-v1' -and $meta.label_transform.cap -eq 2500 -and $meta.relabelled_training_only -eq $true -and $meta.uniform_weight -eq $true -and
                 $meta.row_filter.max_abs_raw -eq 400 -and $meta.row_filter.mates_excluded -eq $true -and
                 (Test-FinetuneV1Map $meta.label_transform) -and
                 $counts.positions -gt 0 -and $counts.positions -eq $counts.weighted_rows

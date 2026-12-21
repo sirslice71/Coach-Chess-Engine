@@ -314,28 +314,137 @@ Validate an already completed output instead of rerunning the relabel:
 
     cd /d G:\coach4-datagen && python coach4\datagen\check_run.py G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1
 
-## Mixed Q1536 Test: Training Still On Hold
+## Fine-Tune Test: HOLD TRAINING
 
-Trainer --selfplay enables mixing with Leela binpack, --selfplay-share defaults
-to 0.10 only then. Sampling is by training records, not file count or file size.
-Queues are bounded, cancellation drops both source receivers, and CPU tests
-verify the quota. Unmixed training is unchanged. Mixed resume is not supported
-for this first experiment. The mix manifest records sources/share/shape and
-approximate repeated presentations.
+Sir rejected the old TRAIN_MIX_Q1536 preset (roughly 1300 reuses per row).
+Do NOT run that historical launcher. Plan: collect 2-3 nights first, then
+approve this short, paired fine-tune experiment separately. Nothing here
+starts training or matches automatically. Existing generator/trainer/engine
+defaults and the active calibration map have NOT changed.
 
-Preset: hidden1536, QB128, clip0.99, WDL0.3, LR0.001, 80 superbatches, 6 loaders.
-10% means roughly 800 million presentations of the small selfplay set: heavy
-reuse, not fresh data. Inspect overfit and net-vs-best evidence. No net has
-been trained by this task; CI compiles/tests the CPU mock, not CUDA training.
+### Checkpoint Initialization
 
-Only after Sir's explicit OK; helper AND trainer require an approval flag:
+--init-from loads only optimiser_state/weights.bin into a fresh trainer.
+It does NOT load Adam momentum/velocity and does not resume the old schedule.
+The new id starts at SB1 of N with its own cosine curve. --resume is mutually
+exclusive; --start other than 1 is refused. Width, QB and output clip must match.
+New fine-tune checkpoints get shape.json with file SHAs. A legacy checkpoint
+without clip metadata is refused unless it matches the explicitly hash-pinned
+q1536-w30-sb80-80 profile. Clip is not guessed from the weights' extrema.
+CPU tests compare all loaded float bits and pre-training forward evaluations.
 
-    cd /d G:\coach4-datagen && coach4\pack\TRAIN_MIX_Q1536.cmd -SirApproved
+### Filtering And Pools
 
-After training, separately run net-vs-current-best, 8+0.1, 2000 paired starts
-cap (4000 games), concurrency18, Hash16, 8moves_v3, existing SPRT. It reads
-G:\coach4's current BEST_NET at invocation; -NoPromote prevents any promotion.
+--max-abs-raw N / -MaxAbsRaw excludes |raw_stockfish_cp_white| > N;
+all mate rows are excluded whenever the option is present. Boundaries are
+inclusive, so -400 and +400 are kept at N=400. Filtering updates text, TSV,
+Zobrist rows, checkpoint counts, metadata and RUN-SUMMARY together; copies
+the game ledger for PGN membership; never changes the source or calls SF.
+Kept/dropped/mate counts and filter N are recorded.
 
-    cd /d G:\coach4-datagen && coach4\pack\RUN_MIX_NET_8s.cmd
+Repeated --selfplay flags and '+'-joined paths form ONE cyclic row pool,
+not equal shares per file. The mix manifest records each original file's
+SHA-256 and row count. Expected passes per row are printed as
+share * superbatches * 100,007,936 / pool_rows. One million filtered rows
+at 3%, SB8 means about 24.00 passes, not 1300. Do not confuse weighted
+training records with new unique positions.
 
-Neither command was executed by this task.
+After EACH finished night, this command selects the newest COMPLETE schema-3
+run, relabels into a NEW named folder under selfplay-relabel with V1,
+uniform weights and raw400, and refuses an existing destination:
+
+```cmd
+cd /d G:\coach4-datagen && git pull --ff-only origin codex/coach4-datagen && coach4\pack\RELABEL_FINETUNE_LATEST.cmd
+```
+
+Explicit first-run equivalent (NEW destination; the old unfiltered V1 output
+and generation source stay untouched):
+
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -Source G:\nnue-data\selfplay\run-20261220-003515-438 -Out G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1-raw400 -RawCpMap G:\coach4-datagen\coach4\datagen\maps\leela-raw-cp-v1.tsv -UniformWeight -MaxAbsRaw 400
+```
+
+Use EITHER command for that source, not both. No production relabel was run
+for this change. The original unfiltered COMPLETE copy is still valid.
+Python check_run.py --latest now also requires COMPLETE and no INCOMPLETE;
+a newer unfinished folder cannot displace a finished run.
+
+### Optional V2 Curve
+
+maps/leela-raw-cp-v2.tsv uses the same frozen 1587 fit / 412 held-out rows.
+V1's 17 distinct-raw-cp bins keep tied values together. V2 averages
+sigmoid(Leela_cp/400) per bin, weighted isotonic-pools adjacent violations,
+takes 400*logit with p clipped to [0.0005,0.9995], then applies V1's odd
+symmetrization. End interpolation/extrapolation stays linear, cap last.
+No holdout row is fitted. V2 is exported under ODbL with provenance, not
+automatically selected. These numbers compare the rounded/capped2500 maps:
+
+| Metric, 412 held-out rows | V1 | V2 |
+| --- | ---: | ---: |
+| Requested sigmoid(cp/400) win% RMS, pp | 3.711414 | 3.405581 |
+| Producer-native Leela Q win% RMS, pp (continuity metric) | 4.173469 | 4.090065 |
+
+The requested sigmoid target differs from the producer-native inverse used
+by the earlier 4.17 pp report. Do not compare the first row to that old number.
+This is calibration evidence, not playing-strength or a training approval.
+
+Reproduce the optional map from the existing private audit without SF searches
+(the new output directory must not exist):
+
+```cmd
+cd /d G:\coach4-datagen && python coach4\datagen\fit_win_curve_v2.py --csv G:\nnue-data\leela-scale-audit\muse42-2000-be73048-analysis\leela-scale-audit.csv --audit G:\nnue-data\leela-scale-audit\muse42-2000-be73048-analysis\audit.json --v1-map coach4\datagen\maps\leela-raw-cp-v1.tsv --out G:\nnue-data\leela-scale-audit\v2-win-curve
+```
+
+### Approved Runs Only, Not Yet Authorized
+
+TRAIN_FINETUNE_TEST.cmd discovers ALL eligible COMPLETE, uniform-weight,
+V1 raw400 relabelled runs under G:\nnue-data\selfplay-relabel, sorted by
+name. It refuses duplicate dataset ids; unfiltered runs, other maps,
+unfinished/empty runs are not included. Explicit -SelfplayFiles takes a
+'+'-joined pool and refuses any invalid member rather than silently dropping it.
+The console prints each source; the trainer manifest preserves hashes/counts.
+
+Both test ft-q1536-self3-v1 and control ft-q1536-self0-v1 initialize from
+G:\coach4\coach4\trainer\checkpoints\q1536-w30-sb80-80.
+They run sequentially, 8 superbatches each, width1536, QB128, clip0.99,
+WDL0.3, LR0.0001 cosine-decaying to 0.000000243, threads6,
+seed20261220. Test uses 3% pooled self-play, control uses none.
+Both use the same 256 MB Leela shuffle buffer. Important limitation:
+the pinned Bullet Leela loader uses entropy and multithreaded conversion,
+so its data order CANNOT be made identical by this seed. The seed controls
+self-play staging and mixing only; identical starting weights are verified.
+This is not a perfectly order-paired training experiment.
+
+Both launchers require -SirApproved BEFORE any build or filesystem change
+and wait while fastchess, trainer or datagen is running. Existing ids are
+never overwritten. Training output goes to G:\nnue-data\finetune-tests.
+
+ONLY after Sir approves training:
+
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\TRAIN_FINETUNE_TEST.cmd -SirApproved
+```
+
+Explicit single-source training example, also approval-only:
+
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\TRAIN_FINETUNE_TEST.cmd -SirApproved -SelfplayFiles G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1-raw400\positions-00.txt
+```
+
+ONLY after both nets exist AND Sir separately approves matches:
+
+```cmd
+cd /d G:\coach4-datagen && coach4\pack\RUN_FINETUNE_MATCHES_8s.cmd -SirApproved
+```
+
+Each pack uses 8+0.1, at most 2000 opening pairs/4000 games, Hash16,
+8moves_v3, concurrency18, existing normalized-Elo SPRT 0..10, alpha/beta .05,
+and NoPromote. It freezes one snapshot of G:\coach4's current BEST_NET
+for both packs. Both rows are logged as "fine-tune test" in
+coach4\pack\history\ELO-HISTORY.csv/.txt. The side-by-side summary and
+test-minus-control Elo/error go to G:\nnue-data\finetune-tests\FINETUNE-MATCH-SUMMARY.txt.
+The approximate 95% error uses quadrature of the two independent estimates;
+shared openings/covariance and SPRT stopping are not modelled. This is NOT
+a direct test-control match, or a promotion decision.
+
+Neither training nor match launcher has been executed.

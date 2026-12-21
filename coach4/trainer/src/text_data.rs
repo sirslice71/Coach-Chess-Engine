@@ -85,7 +85,7 @@ impl PreparedText {
             let mut buffer = Vec::<ChessBoard>::with_capacity(1_048_576);
             let source_sha = sha256(Path::new(file));
             let mut seed = seed.wrapping_add(index as u64).max(1);
-            let mut total = 0;
+            let mut total = 0u64;
             for (line_no, line) in BufReader::new(File::open(file).unwrap())
                 .lines()
                 .enumerate()
@@ -114,7 +114,7 @@ impl PreparedText {
             );
             assert_eq!(
                 source_sha,
-                crate::checkpoint::sha256(Path::new(file)),
+                sha256(Path::new(file)),
                 "Selfplay source changed during staging"
             );
             prepared.sources.push(serde_json::json!({"path":fs::canonicalize(file).unwrap(),"sha256":source_sha,"rows":total}));

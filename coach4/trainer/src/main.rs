@@ -199,6 +199,17 @@ fn train(args: &Args) {
     assert!(seed != 0, "--seed must be nonzero");
     if init_from.is_some() {
         assert!(
+            args.value("--id").is_some(),
+            "--init-from requires a new explicit --id"
+        );
+        assert!(
+            !net_id.is_empty()
+                && net_id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'),
+            "Invalid fresh net id"
+        );
+        assert!(
             args.rest.iter().any(|x| x == "--sir-approved"),
             "HOLD TRAINING: --sir-approved is required for fine tuning"
         );
@@ -567,5 +578,49 @@ mod finetune_tests {
         }
         assert!(!dir.join("optimiser_state/momentum.bin").exists());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod pool_tests {
+    use super::*;
+    #[test]
+    fn two_completed_inputs_have_individual_hashes_and_row_counts() {
+        let root = std::env::temp_dir().join(format!(
+            "coach-pool-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let mut files = Vec::new();
+        for (index, rows) in [2, 3].into_iter().enumerate() {
+            let dir = root.join(index.to_string());
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("metadata.json"),r#"{"schema":3,"score_units":"wdl-logit-400-cap-1000-v1","policy":{"label_scale":1}}"#).unwrap();
+            std::fs::write(dir.join("COMPLETE"), "").unwrap();
+            let file = dir.join("positions-00.txt");
+            std::fs::write(
+                &file,
+                "4k3/8/8/8/8/8/8/4K3 w - - 0 1 | 20 | 0.5\n".repeat(rows),
+            )
+            .unwrap();
+            files.push(file.to_str().unwrap().to_owned());
+        }
+        let paths: Vec<&str> = files.iter().map(String::as_str).collect();
+        {
+            let prepared = text_data::PreparedText::with_seed(&paths, 42);
+            assert_eq!(prepared.sources.len(), 2);
+            for (i, n) in [2u64, 3].into_iter().enumerate() {
+                assert_eq!(prepared.sources[i]["rows"].as_u64(), Some(n));
+                assert_eq!(
+                    prepared.sources[i]["sha256"],
+                    checkpoint::sha256(std::path::Path::new(&files[i]))
+                );
+                assert_eq!(std::fs::metadata(&prepared.files[i]).unwrap().len(), n * 32);
+            }
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
