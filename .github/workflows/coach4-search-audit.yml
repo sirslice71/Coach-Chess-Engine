@@ -32,6 +32,17 @@ jobs:
         with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
+      - name: Approval, idle and SPRT controller unit tests (no games)
+        shell: pwsh
+        run: |
+          ./coach4/search-audit/test_pack.ps1
+          ./coach4/search-audit/test_idle.ps1
+      - name: Native Windows PowerShell 5.1 controller checks
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          ./coach4/search-audit/test_pack.ps1
+          ./coach4/search-audit/test_idle.ps1
       - name: Format and full unfiltered release suites with strict Clippy
         shell: bash
         run: |

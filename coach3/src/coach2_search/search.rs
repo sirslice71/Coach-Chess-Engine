@@ -1458,6 +1458,8 @@ impl Search {
     ) -> Score {
         self.check_deadline()?;
         self.stats.nodes += 1;
+        // Keep the entry window for the opt-in guard even if a TT bound narrows it.
+        let guarded_pv = self.audit_options.pv_reduction_guard && beta - alpha > 1;
         if self.audit_options.tracks_evaluation() {
             self.audit_evals.enter(ply as usize);
         }
@@ -1501,6 +1503,7 @@ impl Search {
         let in_check = self.pos.in_check();
         // Store reduced-depth bounds at the depth actually searched, never the original depth.
         let depth = if self.audit_options.iir
+            && !guarded_pv
             && self.audit_probe_nesting == 0
             && depth >= audit::IIR_MIN_DEPTH
             && !is_root
@@ -1585,6 +1588,7 @@ impl Search {
             }
         }
         if (self.audit_options.probcut || self.audit_options.multi_cut)
+            && !guarded_pv
             && (audit::PruneGate {
                 root: is_root,
                 in_check,
@@ -1627,6 +1631,7 @@ impl Search {
         }
         if !is_root
             && null_allowed
+            && !guarded_pv
             && !in_check
             && beta == alpha + 1
             && depth >= NULL_MOVE_MIN_DEPTH
@@ -1805,8 +1810,10 @@ impl Search {
                     && mv.key() != killers[0]
                     && mv.key() != killers[1]
                     && !gives_check
-                    && audit::pv_lmr_allowed(pv_node, self.audit_options.pv_reduction_guard);
+                    && audit::pv_lmr_allowed(pv_node, self.audit_options.pv_reduction_guard)
+                    && !guarded_pv;
                 if self.audit_options.improving_lmr
+                    && !guarded_pv
                     && r != base_r
                     && depth >= min_depth
                     && move_index >= min_index
@@ -2558,6 +2565,20 @@ mod search_audit_tests {
         });
         s.negamax(5, -2001, -2000, 1, false, 1, true).unwrap();
         assert_eq!(s.audit_stats.iir_reductions, 0);
+    }
+    #[test]
+    fn pv_guard_remembers_the_window_before_tt_narrowing() {
+        for guard in [false, true] {
+            let mut s = search(START);
+            s.set_audit_options(AuditOptions {
+                iir: true,
+                pv_reduction_guard: guard,
+                ..AuditOptions::default()
+            });
+            s.tt.store(s.pos.hash(), 6, -1999, Flag::Upper, None);
+            s.negamax(6, -2000, 2000, 1, false, 1, true).unwrap();
+            assert_eq!(s.audit_stats.iir_reductions > 0, !guard);
+        }
     }
     #[test]
     fn probcut_requires_a_good_nonchecking_capture_and_confirmed_nonmate_bound() {
