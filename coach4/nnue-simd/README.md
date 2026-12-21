@@ -1,0 +1,85 @@
+# Exact NNUE SIMD and lazy accumulators
+
+Base: `878c44b6622a3f80d613e663a85ae867334aa40c` on coach4/nnue.
+No search, evaluation weights, clock policy, training or match changes.
+
+## Selection and defaults
+
+- `coach4-nnue`: runtime AVX2 detection once per loaded net. Non-x86 and
+  CPUs without AVX2 use the original portable Rust kernels.
+- `coach4-nnue-scalar`: force the original Rust path for diagnostics.
+- `coach4-nnue-lazy`: queue feature deltas until evaluation; **off by default**.
+- Combine the last two features for scalar + lazy. Neither changes UCI options
+  or output. The SIMD backend is the only intended default implementation change.
+- `Network::backend()` reports the selected backend to diagnostic tools.
+
+The main engine retains `forbid(unsafe_code)`. The small private MIT crate
+`coach3/nnue-kernels` owns the architecture intrinsics, runtime CPU gate and
+checked slice boundaries. Its backend flag is private, so safe callers cannot
+request AVX2 on unsupported hardware. There are no new registry dependencies.
+
+## Exact arithmetic
+
+Feature refresh/add/sub and fused quiet/capture/castle updates use unaligned
+256-bit loads/stores and wrapping `vpaddw`/`vpsubw` in both perspectives.
+There is no saturating accumulator arithmetic. Scalar tails handle any length.
+
+The small-weight forward path clips signed i16 activations to [0,255], then
+uses `vpmullw` and `vpmaddwd`. With |weight| <=127, activation*weight fits i16.
+It accumulates at most 128 terms before widening signed lane sums to i64.
+The wide path supports every accepted output weight (+/-4096), widening to
+i32 before multiplying and widening every product to i64 before accumulation.
+The existing output bias, QB tag, division order and truncation are unchanged.
+
+The forced scalar backend preserves the original Rust loops. LLVM may still
+auto-vectorize those loops; "scalar" is not a promise of scalar-only machine code.
+
+## Lazy state
+
+Each pending frame stores at most two removed and two added features. On demand,
+the stack walks back to the latest computed frame, applies the deltas forward,
+and marks those frames computed. Null moves queue a zero delta. Pop discards a
+pending branch; reuse always resets its metadata. Clone owns independent buffers.
+Network replacement refreshes the entire attached board stack as before.
+
+`NnueStack::evaluate` and `Pos::nnue_eval` now borrow mutably so materialization
+uses normal exclusive Rust ownership, not interior mutability or unsafe pointers.
+The low-level `top()` requires a computed frame; diagnostic callers first call
+`materialize()` or `evaluate()`. The original writable `push_copy()` remains eager.
+Debug position invariants deliberately materialize for their full-refresh check;
+release builds realize only when evaluation requests the accumulator.
+
+## Gates and measurement
+
+The Windows/Linux workflow runs full unfiltered release tests and strict Clippy
+for the unchanged default, AVX2, forced scalar, scalar+lazy, AVX2+lazy, plain
+search and NNUE-only builds. The kernel crate also has independent arithmetic tests (i128
+oracle, overflow, clipping, unaligned access, tails, bad lengths, dispatch).
+
+The proof driver is shared with the untouched base checkout. It compares the
+22 frozen NNUE FENs plus search37 and RC57 (116 rows), including every i16 in
+both accumulators, and runs the existing deterministic make/undo position walk.
+All existing search37, clock815, virtual-clock280 and UCI327 comparisons run
+with both HCE fallback and the frozen NNUE net. RC57 and search37 additionally
+compare bestmove, score, depth, nodes, bounds and legal PVs over native UCI.
+Only the lab's temporary diagnostic adapter adds net attachment hooks; its HCE
+output is checked against the untouched original lab. No engine fixtures change.
+
+The net is the exact resource from the published Coach 4.0.0 executable:
+exe SHA-256 `dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac`,
+net SHA-256 `a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99`.
+It is downloaded only in CI, not committed. Synthetic tests also cover widths
+16 through 4096, full-range wrapping feature weights and wide output weights.
+
+Speed uses the same release/ThinLTO x86-64-v3 flags for all builds, without PGO,
+Hash 16 and one native thread. Bench is the first 10 frozen search37 positions
+at requested depth 10, four alternating repeats. Startpos `go movetime 10000`
+uses three alternating repeats with OpeningVariety off and otherwise unchanged
+clock/stop rules. Actual wall durations and stop telemetry are recorded.
+NPS uses the existing main-search node counter (not quiescence leaf nodes).
+Timings include UCI transport and are descriptive CI measurements, not Elo,
+confidence intervals or a guarantee of the same gain on another CPU.
+
+All raw equality and timing results are CI artifacts; `summary.json` includes
+the engine commit, CPU/OS/compiler, net provenance, checks and speed table.
+No training or engine-vs-engine matches are started by this workflow.
