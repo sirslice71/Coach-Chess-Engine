@@ -27,6 +27,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/checkout@v6
         with: {ref: d37a90f479189b0f6a795d18609256de130cf745, path: .history-base, persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 8be187e301062810d0acd5d743971f54d37ff70b, path: .history-rc-fixtures, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable
         with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
       - uses: actions/setup-python@v6

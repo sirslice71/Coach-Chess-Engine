@@ -75,3 +75,8 @@ Quiescence leaf nodes are not included in that existing counter. Timings are
 descriptive CI-host measurements, not Elo or a playing-strength claim.
 Raw per-repeat and search results are CI artifacts. The final report records
 both platforms' nodes and NPS, plus CI links.
+
+The extra 20 RC57 STS positions come from the frozen v3.1.0 fixture at
+8be187e301062810d0acd5d743971f54d37ff70b, read in a separate CI checkout.
+Its JSON retains upstream MIT source/licence URLs and the frozen selection policy.
+The engine comparison baseline remains d37a90f, not the fixture-source engine.

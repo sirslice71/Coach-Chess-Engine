@@ -100,7 +100,7 @@ def cases():
     assert len(rows)==37
     rc=[dict(r,depth=10) for r in rows]
     import chess
-    for item in json.loads((ROOT/"coach3/reference-inputs/coach31-sts20.json").read_text())["positions"]:
+    for item in json.loads((ROOT/".history-rc-fixtures/coach3/reference-inputs/coach31-sts20.json").read_text())["positions"]:
         board,ops=chess.Board.from_epd(item["epd"])
         rc.append(dict(id=ops["id"],fen=board.fen(),moves="",depth=10,position="position fen "+board.fen()))
     assert len(rc)==57
