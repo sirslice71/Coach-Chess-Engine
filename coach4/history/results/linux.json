@@ -1,0 +1,233 @@
+{
+  "base": "d37a90f479189b0f6a795d18609256de130cf745",
+  "head": "ee8fb1dfd8c73341b07d8036fe30fbd0a5482fb0",
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "rust": "1.100.1",
+  "features": "default + coach4-nnue",
+  "cpu": "x86-64-v3",
+  "pgo": false,
+  "threads": 1,
+  "hashMB": 16,
+  "netSHA256": "a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99",
+  "netSource": "https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v4.0.0/Coach-4.0.0.exe",
+  "releaseExeSHA256": "dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac",
+  "parity": [
+    {
+      "net": "hce",
+      "pack": "search37",
+      "rows": 37,
+      "differences": []
+    },
+    {
+      "net": "hce",
+      "pack": "RC57",
+      "rows": 57,
+      "differences": []
+    },
+    {
+      "net": "nnue-release",
+      "pack": "search37",
+      "rows": 37,
+      "differences": []
+    },
+    {
+      "net": "nnue-release",
+      "pack": "RC57",
+      "rows": 57,
+      "differences": []
+    }
+  ],
+  "bench": [
+    {
+      "mode": "base",
+      "nodes": 3592857,
+      "medianNps": 925316.6501818484,
+      "minNps": 908429.2707527308,
+      "maxNps": 936322.5699353864,
+      "medianSeconds": 3.8829791015,
+      "changedMovesVsOff": 0
+    },
+    {
+      "mode": "off",
+      "nodes": 3592857,
+      "medianNps": 965112.1686110375,
+      "minNps": 956437.5437672444,
+      "maxNps": 980648.1682790953,
+      "medianSeconds": 3.7229745265,
+      "changedMovesVsOff": 0
+    },
+    {
+      "mode": "capture",
+      "nodes": 3574417,
+      "medianNps": 961169.299294895,
+      "minNps": 954612.9944216509,
+      "maxNps": 974007.5325456022,
+      "medianSeconds": 3.718947051,
+      "changedMovesVsOff": 0
+    },
+    {
+      "mode": "continuation",
+      "nodes": 3441773,
+      "medianNps": 941686.9701893935,
+      "minNps": 931276.9901793998,
+      "maxNps": 958510.9470376915,
+      "medianSeconds": 3.655237348,
+      "changedMovesVsOff": 2
+    },
+    {
+      "mode": "both",
+      "nodes": 3429591,
+      "medianNps": 945650.6104742537,
+      "minNps": 939429.3914568828,
+      "maxNps": 959247.3249133994,
+      "medianSeconds": 3.6267550045,
+      "changedMovesVsOff": 2
+    }
+  ],
+  "samples": [
+    {
+      "mode": "base",
+      "repeat": 1,
+      "nodes": 3592857,
+      "seconds": 3.9061747560000004,
+      "nps": 919789.1094046074
+    },
+    {
+      "mode": "off",
+      "repeat": 1,
+      "nodes": 3592857,
+      "seconds": 3.752826974,
+      "nps": 957373.4746876715
+    },
+    {
+      "mode": "capture",
+      "repeat": 1,
+      "nodes": 3574417,
+      "seconds": 3.7443623969999997,
+      "nps": 954612.9944216509
+    },
+    {
+      "mode": "continuation",
+      "repeat": 1,
+      "nodes": 3441773,
+      "seconds": 3.6201935260000004,
+      "nps": 950715.1966549314
+    },
+    {
+      "mode": "both",
+      "repeat": 1,
+      "nodes": 3429591,
+      "seconds": 3.6408883870000004,
+      "nps": 941965.4313616287
+    },
+    {
+      "mode": "both",
+      "repeat": 2,
+      "nodes": 3429591,
+      "seconds": 3.6507171600000006,
+      "nps": 939429.3914568828
+    },
+    {
+      "mode": "continuation",
+      "repeat": 2,
+      "nodes": 3441773,
+      "seconds": 3.69028117,
+      "nps": 932658.7437238556
+    },
+    {
+      "mode": "capture",
+      "repeat": 2,
+      "nodes": 3574417,
+      "seconds": 3.740560281,
+      "nps": 955583.3167977757
+    },
+    {
+      "mode": "off",
+      "repeat": 2,
+      "nodes": 3592857,
+      "seconds": 3.7564993380000002,
+      "nps": 956437.5437672444
+    },
+    {
+      "mode": "base",
+      "repeat": 2,
+      "nodes": 3592857,
+      "seconds": 3.955021173,
+      "nps": 908429.2707527308
+    },
+    {
+      "mode": "base",
+      "repeat": 3,
+      "nodes": 3592857,
+      "seconds": 3.8597834469999994,
+      "nps": 930844.1909590894
+    },
+    {
+      "mode": "off",
+      "repeat": 3,
+      "nodes": 3592857,
+      "seconds": 3.693122079,
+      "nps": 972850.8625344036
+    },
+    {
+      "mode": "capture",
+      "repeat": 3,
+      "nodes": 3574417,
+      "seconds": 3.697333821,
+      "nps": 966755.2817920144
+    },
+    {
+      "mode": "continuation",
+      "repeat": 3,
+      "nodes": 3441773,
+      "seconds": 3.590749809,
+      "nps": 958510.9470376915
+    },
+    {
+      "mode": "both",
+      "repeat": 3,
+      "nodes": 3429591,
+      "seconds": 3.612621622,
+      "nps": 949335.7895868786
+    },
+    {
+      "mode": "both",
+      "repeat": 4,
+      "nodes": 3429591,
+      "seconds": 3.575293786,
+      "nps": 959247.3249133994
+    },
+    {
+      "mode": "continuation",
+      "repeat": 4,
+      "nodes": 3441773,
+      "seconds": 3.695756511,
+      "nps": 931276.9901793998
+    },
+    {
+      "mode": "capture",
+      "repeat": 4,
+      "nodes": 3574417,
+      "seconds": 3.669804268,
+      "nps": 974007.5325456022
+    },
+    {
+      "mode": "off",
+      "repeat": 4,
+      "nodes": 3592857,
+      "seconds": 3.6637574170000002,
+      "nps": 980648.1682790953
+    },
+    {
+      "mode": "base",
+      "repeat": 4,
+      "nodes": 3592857,
+      "seconds": 3.837200037,
+      "nps": 936322.5699353864
+    }
+  ],
+  "method": "First10 frozen search37 rows, depth10, four alternating repeats, warmup. NPS is UCI main nodes / wall seconds for go only (includes pipe/reader overhead; excludes setup). Quiescence leaf nodes are NOT included in the existing UCI node counter. Not an Elo or strength estimate.",
+  "matchesStarted": 0,
+  "tuningPerformed": false,
+  "defaultsChanged": false
+}
