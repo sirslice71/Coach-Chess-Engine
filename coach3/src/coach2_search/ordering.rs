@@ -139,6 +139,48 @@ pub fn order(
     moves.sort_by(by_score);
 }
 
+/// Preserve the original capture score (including SEE/MVV-LVA) as the primary
+/// key. Capture history breaks only primary-score ties; TT always stays first.
+#[allow(clippy::too_many_arguments)]
+pub fn order_with_histories(
+    pos: &Pos,
+    moves: &mut [JsMove],
+    killers: [i32; 2],
+    tt_key: Option<i32>,
+    history: Option<&History>,
+    evasion: bool,
+    extra: &super::histories::MoveHistories,
+    ply: usize,
+) {
+    let context = (moves.len() >= CHECK_CONTEXT_MIN_MOVES).then(|| CheckContext::new(pos));
+    for mv in moves.iter_mut() {
+        score_move(pos, context.as_ref(), mv, killers, tt_key, history, evasion);
+        if tt_key != Some(mv.key())
+            && !mv.is_capture()
+            && !mv.is_promotion()
+            && extra.continuation_on()
+        {
+            mv.score += extra.quiet_score(mv, ply);
+        }
+    }
+    resort_with_histories(moves, extra);
+}
+
+pub fn resort_with_histories(moves: &mut [JsMove], extra: &super::histories::MoveHistories) {
+    moves.sort_by(|a, b| {
+        b.score
+            .cmp(&a.score)
+            .then_with(|| {
+                if a.is_capture() && b.is_capture() && a.score != SCORE_TT && b.score != SCORE_TT {
+                    extra.capture_score(b).cmp(&extra.capture_score(a))
+                } else {
+                    Ordering::Equal
+                }
+            })
+            .then_with(|| compare_identity(a, b))
+    });
+}
+
 pub fn resort(moves: &mut [JsMove]) {
     moves.sort_by(by_score);
 }
@@ -255,20 +297,54 @@ impl StagedPicker {
     }
 
     pub fn next(&mut self, pos: &Pos, killers: [i32; 2], history: &History) -> Option<JsMove> {
+        self.next_impl(pos, killers, history, None)
+    }
+
+    pub fn next_with_histories(
+        &mut self,
+        pos: &Pos,
+        killers: [i32; 2],
+        history: &History,
+        extra: &super::histories::MoveHistories,
+        ply: usize,
+    ) -> Option<JsMove> {
+        self.next_impl(pos, killers, history, Some((extra, ply)))
+    }
+
+    fn next_impl(
+        &mut self,
+        pos: &Pos,
+        killers: [i32; 2],
+        history: &History,
+        extra: Option<(&super::histories::MoveHistories, usize)>,
+    ) -> Option<JsMove> {
         while self.bucket < 4 {
             let b = self.bucket;
             let end = self.ends[b];
             if !self.scored[b] {
                 let start = if b == 0 { 0 } else { self.ends[b - 1] };
                 let hist = self.use_history.then_some(history);
-                order(
-                    pos,
-                    &mut self.moves[start..end],
-                    killers,
-                    None,
-                    hist,
-                    self.evasion,
-                );
+                if let Some((extra, ply)) = extra {
+                    order_with_histories(
+                        pos,
+                        &mut self.moves[start..end],
+                        killers,
+                        None,
+                        hist,
+                        self.evasion,
+                        extra,
+                        ply,
+                    );
+                } else {
+                    order(
+                        pos,
+                        &mut self.moves[start..end],
+                        killers,
+                        None,
+                        hist,
+                        self.evasion,
+                    );
+                }
                 self.scored[b] = true;
             }
             if self.index < end {
@@ -285,5 +361,39 @@ impl StagedPicker {
 impl Drop for StagedPicker {
     fn drop(&mut self) {
         recycle_moves(std::mem::take(&mut self.moves));
+    }
+}
+
+#[cfg(test)]
+mod optional_history_order_tests {
+    use super::*;
+    use crate::coach2_search::histories::MoveHistories;
+    #[test]
+    fn capture_ties_use_history_after_primary_score_and_tt_wins() {
+        let pos = Pos::from_fen("4k3/8/8/2p1p3/3P4/8/8/4K3 w - - 0 1").unwrap();
+        let mut moves = pos.legal_captures();
+        let preferred = *moves.iter().max_by_key(|m| m.key()).unwrap();
+        let mut extra = MoveHistories::default();
+        extra.set_captures(true);
+        extra.update_capture(&preferred, 400);
+        order_with_histories(&pos, &mut moves, [-1, -1], None, None, false, &extra, 0);
+        assert_eq!(moves[0].key(), preferred.key());
+        // Stronger primary SEE/MVV score must dominate all capture history.
+        moves[1].score = moves[0].score + 1;
+        let higher = moves[1].key();
+        resort_with_histories(&mut moves, &extra);
+        assert_eq!(moves[0].key(), higher);
+        order_with_histories(
+            &pos,
+            &mut moves,
+            [-1, -1],
+            Some(preferred.key()),
+            None,
+            false,
+            &extra,
+            0,
+        );
+        assert_eq!(moves[0].score, SCORE_TT);
+        assert_eq!(moves[0].key(), preferred.key());
     }
 }

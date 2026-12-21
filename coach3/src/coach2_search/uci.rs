@@ -222,6 +222,8 @@ impl UciSession {
                     // just above uciok.
                     #[cfg(feature = "coach4-nnue")]
                     format!("option name EvalFile type string default {}", crate::nnue_uci::default_name()),
+                    "option name CaptureHistory type check default false".to_string(),
+                    "option name ContinuationHistory type check default false".to_string(),
                     "option name ClockLeadExtension type check default true".to_string(),
                     #[cfg(feature = "coach3-king-safety")]
                     "option name KingSafety type check default true".to_string(),
@@ -300,10 +302,13 @@ impl UciSession {
         let start_full = self.full_move_number;
         let start_white = self.search.pos.white_to_move();
         for mv in moves {
-            self.search
+            let played = self
+                .search
                 .pos
-                .apply_uci(mv)
-                .map_err(|_| format!("Illegal UCI move: {mv}"))?;
+                .find_uci(mv)
+                .ok_or_else(|| format!("Illegal UCI move: {mv}"))?;
+            self.search.note_game_move(&played);
+            self.search.pos.make(&played);
         }
         self.full_move_number = tracked_full_move_number(start_full, start_white, moves.len());
         Ok(())
@@ -391,6 +396,17 @@ impl UciSession {
                     None => return rejected("PlateauGateFloorSec"),
                 }
             }
+            "CaptureHistory" | "ContinuationHistory" => match value.to_lowercase().as_str() {
+                "true" | "false" => {
+                    let on = value.eq_ignore_ascii_case("true");
+                    if name == "CaptureHistory" {
+                        self.search.set_capture_history(on);
+                    } else {
+                        self.search.set_continuation_history(on);
+                    }
+                }
+                _ => return rejected(&name),
+            },
             "ClockLeadExtension" => match value.to_lowercase().as_str() {
                 "true" => self.clock_lead_extension = true,
                 "false" => self.clock_lead_extension = false,
@@ -1237,5 +1253,64 @@ mod clock_lead_option_tests {
                 .to_string()
         };
         assert_eq!(alloc(&off), alloc(&on));
+    }
+}
+
+#[cfg(test)]
+mod move_history_option_tests {
+    use super::*;
+    #[test]
+    fn independent_default_off_strict_and_persistent() {
+        let mut s = UciSession::new(1);
+        let options = s.handle_line("uci");
+        for name in ["CaptureHistory", "ContinuationHistory"] {
+            assert!(options.contains(&format!("option name {name} type check default false")));
+            assert_eq!(
+                s.handle_line(&format!("setoption name {name} value 1")),
+                vec![format!("info string {name} rejected: 1")]
+            );
+            assert!(s
+                .handle_line(&format!("setoption name {name} value TRUE"))
+                .is_empty());
+            for command in [
+                "position startpos moves e2e4 e7e5",
+                "setoption name Clear Hash",
+                "setoption name Hash value 1",
+                "ucinewgame",
+            ] {
+                s.handle_line(command);
+                assert!(if name == "CaptureHistory" {
+                    s.search.capture_history()
+                } else {
+                    s.search.continuation_history()
+                });
+            }
+            s.handle_line(&format!("setoption name {name} value false"));
+        }
+        assert!(!s.search.capture_history() && !s.search.continuation_history());
+        s.handle_line("setoption name CaptureHistory value true");
+        assert!(s.search.capture_history() && !s.search.continuation_history());
+    }
+    #[test]
+    fn toggling_back_to_off_matches_fresh_search() {
+        let mut used = UciSession::new(1);
+        let mut fresh = UciSession::new(1);
+        for name in ["CaptureHistory", "ContinuationHistory"] {
+            used.handle_line(&format!("setoption name {name} value true"));
+        }
+        used.handle_line("setoption name OpeningVariety value false");
+        used.handle_line("position startpos moves e2e4 e7e5 g1f3");
+        used.handle_line("go depth 4");
+        for name in ["CaptureHistory", "ContinuationHistory"] {
+            used.handle_line(&format!("setoption name {name} value false"));
+        }
+        for s in [&mut used, &mut fresh] {
+            s.handle_line("setoption name OpeningVariety value false");
+            s.handle_line("position startpos");
+        }
+        assert_eq!(
+            used.handle_line("go depth 4"),
+            fresh.handle_line("go depth 4")
+        );
     }
 }

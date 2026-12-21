@@ -1,0 +1,79 @@
+name: Coach4 optional histories
+on:
+  push:
+    branches: [codex/coach4-history]
+    paths: [coach3/**, coach4/history/**, .github/workflows/coach4-history.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      RUST_TEST_THREADS: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: d37a90f479189b0f6a795d18609256de130cf745, path: .history-base, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1", components: "rustfmt, clippy"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Formatting and exact repair export
+        shell: bash
+        run: |
+          if ! (cd coach3 && cargo fmt --all --check); then
+            (cd coach3 && cargo fmt --all)
+            python -c "import json,pathlib,subprocess; paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines(); print('HISTORY_FORMAT '+json.dumps({p:pathlib.Path(p).read_text() for p in paths if p.endswith('.rs')}))"
+            exit 1
+          fi
+      - name: Full unfiltered suites and strict Clippy
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p history-results
+          status=0
+          for features in default coach4-nnue plain nnue-only; do
+            args=()
+            if [ "$features" = coach4-nnue ]; then args=(--features coach4-nnue)
+            elif [ "$features" = plain ]; then args=(--no-default-features --features coach2-search)
+            elif [ "$features" = nnue-only ]; then args=(--no-default-features --features coach4-nnue); fi
+            (cd coach3 && cargo test --locked "${args[@]}") > "history-results/tests-$features.log" 2>&1 || status=1
+            (cd coach3 && cargo clippy --all-targets --locked "${args[@]}" -- -D warnings) > "history-results/clippy-$features.log" 2>&1 || status=1
+          done
+          cat history-results/tests-*.log history-results/clippy-*.log
+          exit "$status"
+      - name: Script verification components (no match runner)
+        if: always()
+        shell: pwsh
+        run: |
+          Push-Location coach3
+          try {
+            cargo clippy --all-targets --locked --no-default-features -- -D warnings
+            if($LASTEXITCODE -ne 0){throw 'verify.ps1 Clippy component failed'}
+            cargo test --release --locked --no-default-features
+            if($LASTEXITCODE -ne 0){throw 'verify.ps1 release-test component failed'}
+          } finally {Pop-Location}
+      - name: Off parity and release-net bench, no games
+        if: always()
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python coach4/history/verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-history-${{ matrix.os }}
+          path: |
+            history-results/*.json
+            history-results/*.log
+          retention-days: 30

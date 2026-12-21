@@ -8,6 +8,7 @@ pub mod clock;
 pub mod corrhist;
 #[cfg(feature = "coach3-king-safety")]
 pub mod king_safety;
+pub mod histories;
 mod opening;
 pub mod ordering;
 pub mod pos;

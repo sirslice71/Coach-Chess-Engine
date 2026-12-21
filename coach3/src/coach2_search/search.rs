@@ -5,6 +5,7 @@
 //! (mode 1), SEE pruning, stability time, static-eval cache, razoring
 //! (400 + 300 * depth), PV legality guard and mate-aware root ties.
 use super::clock::{time_v2_factors, time_v2_soft_deadline, TIME_V2_MIN_DEPTH};
+use super::histories::{lmr_adjustment, MoveHistories};
 use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
 use super::see::{evaluate_capture, evaluate_move, gives_check, piece_value};
@@ -247,6 +248,7 @@ pub struct Search {
     tt: Table,
     qtt: Table,
     history: Box<History>,
+    move_histories: MoveHistories,
     killers: Vec<[i32; 2]>,
     se_excluded: [i32; SE_SLOTS],
     se_root_depth: i32,
@@ -299,7 +301,10 @@ impl Search {
         let king_safety = self.king_safety;
         #[cfg(feature = "coach4-nnue")]
         let nnue = self.nnue.take();
+        let mut move_histories = std::mem::take(&mut self.move_histories);
+        move_histories.reset_game();
         *self = Self::with_tables(pos, tt, qtt);
+        self.move_histories = move_histories;
         #[cfg(feature = "coach3-king-safety")]
         {
             self.king_safety = king_safety;
@@ -356,6 +361,7 @@ impl Search {
             tt,
             qtt,
             history: Box::new([[0; 64]; 64]),
+            move_histories: MoveHistories::default(),
             killers: Vec::new(),
             se_excluded: [-1; SE_SLOTS],
             se_root_depth: 0,
@@ -398,6 +404,7 @@ impl Search {
     /// evaluation (KingSafety or EvalFile) between searches.
     pub fn forget_evaluation(&mut self) {
         self.clear_hash();
+        self.move_histories.clear();
         self.eval_cache.fill(None);
         #[cfg(feature = "coach3-corrhist")]
         self.corrhist.clear();
@@ -499,6 +506,51 @@ impl Search {
         *h = *h + bonus - (*h * bonus.abs()) / HISTORY_MAX;
     }
 
+    pub fn capture_history(&self) -> bool {
+        self.move_histories.captures_on()
+    }
+    pub fn continuation_history(&self) -> bool {
+        self.move_histories.continuation_on()
+    }
+    pub fn set_capture_history(&mut self, on: bool) {
+        if self.move_histories.set_captures(on) {
+            self.forget_evaluation();
+        }
+    }
+    pub fn set_continuation_history(&mut self, on: bool) {
+        if self.move_histories.set_continuation(on) {
+            self.forget_evaluation();
+        }
+    }
+    /// Called when UCI replays a validated real game move, even while off.
+    pub fn note_game_move(&mut self, mv: &JsMove) {
+        self.move_histories.note_game_move(mv);
+    }
+
+    fn order_moves(
+        &self,
+        moves: &mut [JsMove],
+        killers: [i32; 2],
+        tt: Option<i32>,
+        evasion: bool,
+        ply: usize,
+    ) {
+        if self.move_histories.enabled() {
+            super::ordering::order_with_histories(
+                &self.pos,
+                moves,
+                killers,
+                tt,
+                Some(&self.history),
+                evasion,
+                &self.move_histories,
+                ply,
+            );
+        } else {
+            order(&self.pos, moves, killers, tt, Some(&self.history), evasion);
+        }
+    }
+
     fn has_promotion_ready_pawn(&self) -> bool {
         let white = self.pos.white_to_move();
         let (pawn, start) = if white { (PAWN, 8u8) } else { (-PAWN, 48u8) };
@@ -524,10 +576,23 @@ impl Search {
 
     fn picker_next(&mut self, picker: &mut Picker, ply: i32) -> Option<JsMove> {
         let killers = self.killers_at(ply);
+        let next = |p: &mut StagedPicker| {
+            if self.move_histories.enabled() {
+                p.next_with_histories(
+                    &self.pos,
+                    killers,
+                    &self.history,
+                    &self.move_histories,
+                    ply as usize,
+                )
+            } else {
+                p.next(&self.pos, killers, &self.history)
+            }
+        };
         match picker {
-            Picker::Staged(p) => p.next(&self.pos, killers, &self.history),
+            Picker::Staged(p) => next(p),
             Picker::Lazy { captures, quiets } => {
-                if let Some(mv) = captures.next(&self.pos, killers, &self.history) {
+                if let Some(mv) = next(captures) {
                     return Some(mv);
                 }
                 if quiets.is_none() {
@@ -535,10 +600,7 @@ impl Search {
                     list.retain(|m| !m.is_capture());
                     *quiets = Some(StagedPicker::new(list, killers, None, true, false));
                 }
-                quiets
-                    .as_mut()
-                    .expect("quiet picker")
-                    .next(&self.pos, killers, &self.history)
+                next(quiets.as_mut().expect("quiet picker"))
             }
         }
     }
@@ -593,6 +655,7 @@ impl Search {
         self.eval_cache.fill(None);
         self.killers.clear();
         *self.history = [[0; 64]; 64];
+        self.move_histories.begin_search();
         self.stats = Stats::default();
         let start_time = self.clock_ms();
         let mut result: Option<Iteration> = None;
@@ -920,14 +983,7 @@ impl Search {
             self.tt.probe(self.pos.hash())
         };
         let tt_key = tt_entry.and_then(|e| e.mv).map(|m| m.key());
-        order(
-            &self.pos,
-            &mut moves,
-            [-1, -1],
-            tt_key,
-            Some(&self.history),
-            false,
-        );
+        self.order_moves(&mut moves, [-1, -1], tt_key, false, 0);
         let white = self.pos.white_to_move();
         let pawn = if white { PAWN } else { -PAWN };
         let start = if white { 8u8 } else { 48u8 };
@@ -954,13 +1010,18 @@ impl Search {
                     mv.score += ROOT_CHECK_ORDER_BONUS;
                 }
             }
-            resort(&mut moves);
+            if self.move_histories.enabled() {
+                super::ordering::resort_with_histories(&mut moves, &self.move_histories);
+            } else {
+                resort(&mut moves);
+            }
         }
         for (index, mv) in moves.iter().enumerate() {
             self.check_deadline()?;
             let visits_before = self
                 .time_manager_v2
                 .then(|| self.stats.nodes + self.stats.leaf_nodes);
+            self.move_histories.played(0, Some(mv));
             self.pos.make(mv);
             let window_alpha = alpha;
             let gives = self.pos.in_check();
@@ -1248,6 +1309,7 @@ impl Search {
             } else {
                 None
             };
+            self.move_histories.played(0, Some(&row.mv));
             self.pos.make(&row.mv);
             let outcome = self.negamax(
                 depth,
@@ -1378,14 +1440,7 @@ impl Search {
         if !use_static {
             return None;
         }
-        order(
-            &self.pos,
-            &mut moves,
-            [-1, -1],
-            None,
-            Some(&self.history),
-            false,
-        );
+        self.order_moves(&mut moves, [-1, -1], None, false, 0);
         let root_white = self.pos.white_to_move();
         let mut best = moves[0];
         let mut best_score = -INFINITY;
@@ -1509,6 +1564,7 @@ impl Search {
             if has_piece && static_eval!() >= beta {
                 self.stats.null_attempts += 1;
                 let eval = static_eval!();
+                self.move_histories.played(ply as usize, None);
                 self.pos.make_null();
                 let r = NULL_MOVE_BASE_R + depth / 4 + 3.min((eval - beta).div_euclid(200));
                 let null_score = -self.negamax(
@@ -1569,6 +1625,7 @@ impl Search {
         let mut best_move: Option<JsMove> = None;
         let mut move_index = 0;
         let mut quiets_tried: Vec<JsMove> = Vec::new();
+        let mut captures_tried: Vec<JsMove> = Vec::new();
         while let Some(mv) = self.picker_next(&mut picker, ply) {
             if mv.key() == se_excluded_key {
                 continue;
@@ -1614,6 +1671,13 @@ impl Search {
                     && !self.has_promotion_ready_pawn()
                     && static_eval!() + LATE_MOVE_PRUNING_STATIC_MARGIN <= alpha
             };
+            let continuation_score =
+                if self.continuation_history() && !mv.is_capture() && !mv.is_promotion() {
+                    self.move_histories.quiet_score(&mv, ply as usize)
+                } else {
+                    0
+                };
+            self.move_histories.played(ply as usize, Some(&mv));
             self.pos.make(&mv);
             let gives_check = self.pos.in_check();
             let extend =
@@ -1638,6 +1702,11 @@ impl Search {
                     LMR_V1_REDUCTION
                 } else {
                     lmr_reduction(depth, move_index, pv_node)
+                };
+                let r = if self.continuation_history() {
+                    (r - lmr_adjustment(continuation_score)).max(0)
+                } else {
+                    r
                 };
                 let min_depth = if low_material {
                     LMR_V1_MIN_DEPTH
@@ -1719,6 +1788,9 @@ impl Search {
                 )?
             };
             self.pos.undo();
+            if self.capture_history() && mv.is_capture() {
+                captures_tried.push(mv);
+            }
             if !mv.is_capture() && !mv.is_promotion() {
                 quiets_tried.push(mv);
             }
@@ -1732,6 +1804,15 @@ impl Search {
             }
             if alpha >= beta {
                 self.stats.cutoffs += 1;
+                if self.capture_history() && mv.is_capture() {
+                    let bonus = HISTORY_MAX_BONUS.min(depth * depth);
+                    self.move_histories.update_capture(&mv, bonus);
+                    for capture in &captures_tried {
+                        if capture.key() != mv.key() {
+                            self.move_histories.update_capture(capture, -bonus);
+                        }
+                    }
+                }
                 if !mv.is_capture() {
                     self.stats.killer_cutoffs += 1;
                     let key = mv.key();
@@ -1743,9 +1824,16 @@ impl Search {
                     if !mv.is_promotion() {
                         let bonus = HISTORY_MAX_BONUS.min(depth * depth);
                         self.update_history(&mv, bonus);
+                        if self.continuation_history() {
+                            self.move_histories.update_quiet(&mv, ply as usize, bonus);
+                        }
                         for quiet in &quiets_tried {
                             if quiet.key() != key {
                                 self.update_history(quiet, -bonus);
+                                if self.continuation_history() {
+                                    self.move_histories
+                                        .update_quiet(quiet, ply as usize, -bonus);
+                                }
                             }
                         }
                     }
@@ -1947,7 +2035,18 @@ impl Search {
             } else {
                 [-1, -1]
             };
-            let Some(mv) = picker.next(&self.pos, current, &self.history) else {
+            let next = if self.move_histories.enabled() {
+                picker.next_with_histories(
+                    &self.pos,
+                    current,
+                    &self.history,
+                    &self.move_histories,
+                    ply as usize,
+                )
+            } else {
+                picker.next(&self.pos, current, &self.history)
+            };
+            let Some(mv) = next else {
                 break;
             };
             if !in_check
@@ -1960,6 +2059,7 @@ impl Search {
                 }
                 continue;
             }
+            self.move_histories.played(ply as usize, Some(&mv));
             self.pos.make(&mv);
             let score = -self.quiescence(-beta, -alpha, ply + 1, q_ply + 1)?;
             self.pos.undo();
