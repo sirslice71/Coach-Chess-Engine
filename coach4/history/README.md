@@ -19,7 +19,7 @@ merges, tags or release. Neither option changes existing defaults.
 ## Implementation
 
 Capture history: [12 signed moving pieces][64 destinations][6 victim types],
-18 KiB of i32 entries, allocated only when enabled. It breaks ties AFTER the
+18 KiB of i32 entries, allocated only when enabled. Its total-order secondary key breaks ties AFTER the
 existing capture score (SEE class/value, MVV-LVA, checks/promotions); TT remains
 first. En passant uses its captured pawn type; capture promotions use the
 moving pawn key. At main-search beta cutoffs reward the successful capture
@@ -52,9 +52,9 @@ Search callers can supply their real game moves via note_game_move.
 
 ## Verification
 
-The Windows/Linux workflow runs full unfiltered suites and strict Clippy for
+The Windows/Linux workflow runs full unfiltered release suites and strict Clippy for
 default, default+coach4-nnue, plain coach2-search and NNUE-only builds.
-It also runs verify.ps1's no-default Clippy/release-test components; the match
+New histories also run with debug assertions enabled. It also runs verify.ps1's no-default Clippy/release-test components; the match
 runner portions are deliberately not invoked because Sir prohibited matches.
 
 Off parity: 37 native-depth rows and RC57 at depth 10, with both HCE fallback

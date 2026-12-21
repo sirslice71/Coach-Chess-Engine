@@ -167,16 +167,19 @@ pub fn order_with_histories(
 }
 
 pub fn resort_with_histories(moves: &mut [JsMove], extra: &super::histories::MoveHistories) {
+    let capture_key = |mv: &JsMove| {
+        if mv.is_capture() && mv.score != SCORE_TT {
+            extra.capture_score(mv)
+        } else {
+            0
+        }
+    };
+    // A per-move secondary key is a total order even if a capture and a quiet
+    // happen to have the same primary score. Pair-dependent ties are not.
     moves.sort_by(|a, b| {
         b.score
             .cmp(&a.score)
-            .then_with(|| {
-                if a.is_capture() && b.is_capture() && a.score != SCORE_TT && b.score != SCORE_TT {
-                    extra.capture_score(b).cmp(&extra.capture_score(a))
-                } else {
-                    Ordering::Equal
-                }
-            })
+            .then_with(|| capture_key(b).cmp(&capture_key(a)))
             .then_with(|| compare_identity(a, b))
     });
 }
@@ -420,5 +423,27 @@ mod optional_history_order_tests {
         order_with_histories(&pos, &mut moves, [-1, -1], None, None, false, &extra, 0);
         assert_eq!(moves[0].key(), preferred.key());
         assert_eq!(moves[0].score, extra.quiet_score(&preferred, 0));
+    }
+    #[test]
+    fn mixed_primary_ties_remain_a_total_order() {
+        let pos = Pos::from_fen("4k3/8/8/2p1p3/3P4/8/8/4K3 w - - 0 1").unwrap();
+        let captures = pos.legal_captures();
+        let mut a = captures[0];
+        let mut b = captures[1];
+        let mut quiet = pos.find_uci("e1f1").unwrap();
+        let mut extra = MoveHistories::default();
+        extra.set_captures(true);
+        extra.update_capture(&a, 400);
+        extra.update_capture(&b, -400);
+        a.score = 100;
+        b.score = 100;
+        quiet.score = 100;
+        for mut moves in [vec![a, b, quiet], vec![quiet, b, a], vec![b, a, quiet]] {
+            resort_with_histories(&mut moves, &extra);
+            assert_eq!(
+                moves.iter().map(JsMove::key).collect::<Vec<_>>(),
+                vec![a.key(), quiet.key(), b.key()]
+            );
+        }
     }
 }

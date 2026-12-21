@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: coach4-history-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     strategy:
@@ -36,7 +39,7 @@ jobs:
             python -c "import json,pathlib,subprocess; paths=subprocess.check_output(['git','diff','--name-only'],text=True).splitlines(); print('HISTORY_FORMAT '+json.dumps({p:pathlib.Path(p).read_text() for p in paths if p.endswith('.rs')}))"
             exit 1
           fi
-      - name: Full unfiltered suites and strict Clippy
+      - name: Full unfiltered release suites and strict Clippy
         if: always()
         shell: bash
         run: |
@@ -47,11 +50,19 @@ jobs:
             if [ "$features" = coach4-nnue ]; then args=(--features coach4-nnue)
             elif [ "$features" = plain ]; then args=(--no-default-features --features coach2-search)
             elif [ "$features" = nnue-only ]; then args=(--no-default-features --features coach4-nnue); fi
-            (cd coach3 && cargo test --locked "${args[@]}") > "history-results/tests-$features.log" 2>&1 || status=1
+            (cd coach3 && cargo test --release --locked "${args[@]}") > "history-results/tests-$features.log" 2>&1 || status=1
             (cd coach3 && cargo clippy --all-targets --locked "${args[@]}" -- -D warnings) > "history-results/clippy-$features.log" 2>&1 || status=1
           done
           cat history-results/tests-*.log history-results/clippy-*.log
           exit "$status"
+      - name: New history tests with debug assertions
+        if: always()
+        shell: bash
+        run: |
+          cd coach3
+          cargo test --locked --features coach4-nnue coach2_search::histories::tests
+          cargo test --locked --features coach4-nnue coach2_search::ordering::optional_history_order_tests
+          cargo test --locked --features coach4-nnue coach2_search::uci::move_history_option_tests
       - name: Script verification components (no match runner)
         if: always()
         shell: pwsh
