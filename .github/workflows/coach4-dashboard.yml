@@ -77,6 +77,7 @@ jobs:
             ok(T && T.netCount === 4 && T.allPositions === 36002856960 && T.best && T.best.net === "q1536-w30-sb80" && T.best.positions === 8000634880 && T.best.width === 1536, "training totals: " + JSON.stringify(T));
             ok(T.best.unique === 987654321 && T.best.sourceKept === 1100000000 && T.nets[3].unique === null && T.summary && T.summary.all_data_unique_positions_estimate === 1500000000 && T.data[0].unique === 987654321, "unique estimate: " + JSON.stringify(T));
             ok(T.data.length === 2 && T.data[0].positions === 1234567890 && T.data[0].kept === 1100000000 && T.data[1].positions === null, "data file counts: " + JSON.stringify(T.data));
+            ok(D.pc && D.pc.gpu && D.pc.cpu && Array.isArray(D.pc.history) && D.pc.history.length === 1, "PC health: " + JSON.stringify(D.pc));
             ok(D.engine && D.engine.version === "4.0.0", "engine version from coach3/Cargo.toml: " + JSON.stringify(D.engine));
             ok(!D.matches.some(m => m.id === "gauntlet"), "the gauntlet folder itself is no match");
             const g8 = D.matches.find(m => m.id === "gauntlet_8p01");
@@ -140,6 +141,10 @@ jobs:
         shell: pwsh
         timeout-minutes: 4
         run: pwsh -NoProfile -File coach4/dashboard/test/update_test.ps1 -Sim (Join-Path $env:RUNNER_TEMP "sim") -Work (Join-Path $env:RUNNER_TEMP "upd") -Shell ${{ matrix.shell }}
+      - name: PC health reads the GPU, programs' CPU and (on Windows) CPU, memory and disks (${{ matrix.shell }})
+        shell: pwsh
+        timeout-minutes: 2
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/test/pc_health_test.ps1 -Work (Join-Path $env:RUNNER_TEMP "pch")
       - name: The page renders with that data
         shell: bash
         run: |

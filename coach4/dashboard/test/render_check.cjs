@@ -30,7 +30,7 @@ setTimeout(() => {
   const d = window.document;
   const text = id => (d.getElementById(id) ? d.getElementById(id).textContent.replace(/\s+/g, " ").trim() : "(missing)");
   const out = {};
-  for (const id of ["updated", "gitline", "stale", "overlap", "updatebar", "updhead", "best", "elo", "now", "loop", "loopnote", "live", "selfplay", "spcontrols", "tune", "train", "totals", "ais", "aisource", "steps", "legend1", "legend2", "histsource", "notes"]) out[id] = text(id);
+  for (const id of ["updated", "gitline", "stale", "overlap", "updatebar", "updhead", "best", "elo", "now", "loop", "loopnote", "live", "selfplay", "spcontrols", "tune", "train", "totals", "pc", "pcwarn", "pcprocs", "ais", "aisource", "steps", "legend1", "legend2", "histsource", "notes"]) out[id] = text(id);
   out.chart1Svg = !!d.querySelector("#chart1 svg");
   out.chart2Svg = !!d.querySelector("#chart2 svg");
   out.chart1Points = d.querySelectorAll("#chart1 circle[fill='transparent']").length;

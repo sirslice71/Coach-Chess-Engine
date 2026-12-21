@@ -61,6 +61,15 @@
   button.btn.warn { background: #3a1414; border-color: var(--critical); }
   button.btn:disabled { opacity: .45; cursor: default; }
   .okline { color: var(--good); font-size: 13px; }
+  .tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .tile { border: 1px solid var(--border); border-left: 4px solid var(--neutral); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); min-width: 0; }
+  .tile.ok { border-left-color: var(--good); }
+  .tile.warn { border-left-color: var(--warning); }
+  .tile.hot { border-left-color: var(--critical); }
+  .tile .lbl { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); }
+  .tile .val { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .tile .val.na { font-size: 14px; font-weight: 500; color: var(--text-muted); }
+  .tile .sub2 { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
   .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); white-space: nowrap; }
   .badge .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .loop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -129,6 +138,13 @@
       <div class="sub" id="loopnote" style="margin-top:8px"></div>
     </section>
   </div>
+
+  <section>
+    <h2>PC health</h2>
+    <div class="banner danger hidden" id="pcwarn" style="margin-bottom:10px"></div>
+    <div class="tiles" id="pc"></div>
+    <div class="sub" id="pcprocs" style="margin-top:8px"></div>
+  </section>
 
   <div class="grid work">
     <section>
@@ -644,6 +660,66 @@ function renderTotals(D) {
   kids.push(h("div", { cls: "muted", style: "margin-top:6px" }, "Positions processed are training steps: training reads the data files several times, so they count repeats. Different positions are an estimate. Counted " + ago(parseDate(T.updated)) + "."));
   fill("totals", kids);
 }
+// PC health (Sir, Dec 20): he runs YouTube and other programs beside
+// self-play and training, so warn when the CPU or GPU stays near 100% or the
+// temperatures run high. "Stays" means the last 3 readings (about 90 s).
+function renderPc(D) {
+  const P = D.pc;
+  const warnEl = document.getElementById("pcwarn");
+  if (!P) { warnEl.className = "banner danger hidden"; fill("pcprocs", ""); return fill("pc", h("div", { cls: "empty" }, "No PC readings yet (the updater adds them every 30 s).")); }
+  const hist = arr(P.history);
+  const last3 = key => { const v = hist.slice(-3).map(x => x[key]); return v.length >= 3 && v.every(x => x != null) ? v : null; };
+  const stays = (key, limit) => { const v = last3(key); return !!v && v.every(x => x >= limit); };
+  const level = (v, warnAt, hotAt) => v == null ? "" : v >= hotAt ? "hot" : v >= warnAt ? "warn" : "ok";
+  const avgMax = key => { const v = hist.map(x => x[key]).filter(x => x != null); if (v.length < 2) return ""; const a = v.reduce((p, c) => p + c, 0) / v.length; return "last " + Math.round(v.length * 0.5) + " min: avg " + Math.round(a) + ", max " + Math.round(Math.max(...v)); };
+  const tile = (lbl, val, sub, lv) => h("div", { cls: "tile " + (lv || "") }, [h("div", { cls: "lbl" }, lbl), val == null ? h("div", { cls: "val na" }, "not available") : h("div", { cls: "val" }, val), sub ? h("div", { cls: "sub2" }, sub) : null]);
+  const tiles = [];
+  const warns = [];
+  const c = P.cpu || {};
+  if (c.available) {
+    const lv = stays("cpu", 95) ? "hot" : level(c.total, 85, 101);
+    if (lv === "hot") warns.push("CPU has stayed at " + c.total + "% for the last 3 readings, so other programs may stutter.");
+    tiles.push(tile("CPU", c.total + "%", (c.cores ? c.coresBusy + " of " + c.cores + " threads at 90%+, busiest " + c.coreMax + "%. " : "") + avgMax("cpu") + "%", lv));
+  } else tiles.push(tile("CPU", null, c.reason));
+  const t = P.cpuTemp || {};
+  if (t.available) {
+    const lv = level(t.celsius, 80, 90);
+    if (lv === "hot") warns.push("CPU temperature is " + t.celsius + " \u00B0C.");
+    tiles.push(tile("CPU temperature", t.celsius + " \u00B0C", t.source, lv));
+  } else tiles.push(tile("CPU temperature", null, t.reason));
+  const g = P.gpu || {};
+  if (g.available) {
+    const lv = stays("gpu", 95) ? "hot" : level(g.util, 85, 101);
+    if (lv === "hot") warns.push("GPU has stayed at " + g.util + "% for the last 3 readings.");
+    tiles.push(tile("GPU", g.util + "%", (g.name || "") + (avgMax("gpu") ? ". " + avgMax("gpu") + "%" : ""), lv));
+    const tl = stays("gpuTemp", 83) ? "hot" : level(g.temp, 75, 83);
+    if (tl === "hot") warns.push("GPU temperature is " + g.temp + " \u00B0C, where an RTX 3080 starts to slow itself down.");
+    tiles.push(tile("GPU temperature", g.temp + " \u00B0C", (g.fan != null ? "fan " + g.fan + "%. " : "") + (avgMax("gpuTemp") ? avgMax("gpuTemp") + " \u00B0C" : ""), tl));
+    const mp = g.memTotalMB ? 100 * g.memUsedMB / g.memTotalMB : null;
+    tiles.push(tile("GPU memory", (g.memUsedMB / 1024).toFixed(1) + " of " + (g.memTotalMB / 1024).toFixed(0) + " GB", mp != null ? Math.round(mp) + "% used" : "", level(mp, 85, 95)));
+    tiles.push(tile("GPU power", Math.round(g.powerW) + " W", g.powerLimitW ? "of " + Math.round(g.powerLimitW) + " W limit" : "", level(g.powerLimitW ? 100 * g.powerW / g.powerLimitW : null, 90, 101)));
+  } else tiles.push(tile("GPU", null, g.reason));
+  if (P.ram) {
+    const rp = 100 * P.ram.usedGB / P.ram.totalGB;
+    const lv = level(rp, 85, 93);
+    if (lv === "hot") warns.push("Memory is " + Math.round(rp) + "% used.");
+    tiles.push(tile("Memory", P.ram.usedGB + " of " + P.ram.totalGB + " GB", Math.round(rp) + "% used", lv));
+  } else tiles.push(tile("Memory", null, "Read on Windows only."));
+  for (const d of arr(P.disks)) {
+    const lv = d.freeGB < 5 ? "hot" : d.freeGB < 20 ? "warn" : "ok";
+    if (lv === "hot") warns.push("Drive " + d.drive + " has " + d.freeGB + " GB free.");
+    tiles.push(tile("Disk " + d.drive + " free", d.freeGB + " GB", "of " + d.totalGB + " GB", lv));
+  }
+  fill("pc", tiles);
+  if (warns.length) { warnEl.className = "banner danger"; warnEl.replaceChildren(h("b", null, "PC is working hard: "), warns.join(" ")); }
+  else warnEl.className = "banner danger hidden";
+  const fmt = p => p.name + (p.count > 1 ? " \u00D7" + p.count : "") + " " + p.cpu + "%";
+  const lines = [];
+  if (arr(P.coach).length) lines.push(h("div", null, ["Coach work: ", arr(P.coach).map(fmt).join(", ")]));
+  if (arr(P.top).length) lines.push(h("div", { cls: "muted" }, "Top programs by CPU (share of the whole CPU): " + arr(P.top).map(fmt).join(", ") + "."));
+  else if (P.perProgramNote) lines.push(h("div", { cls: "muted" }, P.perProgramNote));
+  fill("pcprocs", lines);
+}
 function renderTrain(D) {
   const T = D.training || {};
   const kids = [];
@@ -1037,7 +1113,7 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderPc, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 

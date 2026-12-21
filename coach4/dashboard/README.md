@@ -65,6 +65,20 @@ can only start and stop self-play.
 - A red banner shows whenever self-play runs at the same time as a match, the
   search tune or net training.
 
+## PC health
+
+The PC health card shows CPU use (and how many threads are at 90% or more),
+GPU use, temperature, memory and power from `nvidia-smi`, system memory, free
+space on C: and G:, and which programs use the CPU (Coach's own work listed
+first). It turns amber or red, with a red bar on top, when the CPU or GPU has
+stayed at 95% or more for the last 3 readings (about 90 seconds), the GPU
+reaches 83 C, memory passes 93%, or a drive has under 5 GB free. Windows gives
+the CPU cores' own temperature only to programs run as administrator or to
+tools like LibreHardwareMonitor, so the card shows the board's ACPI thermal
+zone where Windows offers it, and "not available" with that reason otherwise.
+It reads once per updater cycle (30 s) and installs nothing.
+
+
 ## Update button
 
 Every minute the updater fetches `origin coach4/dashboard` (a fetch changes

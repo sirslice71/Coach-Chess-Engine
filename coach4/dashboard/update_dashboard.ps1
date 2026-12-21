@@ -66,6 +66,7 @@ function P {
 }
 
 . (P $here "selfplay_common.ps1")
+. (P $here "pc_health.ps1")
 $pack = P $Repo "coach4" "pack"
 $overnight = P $Repo "coach4" "trainer" "overnight"
 $trainerWin = P $Repo "coach4" "trainer" "windows"
@@ -790,7 +791,7 @@ function Update-Once {
     $parts = @(
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
-        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }), @("engine", "engine version", { Get-EngineInfo }), @("trainingTotals", "training totals", { Get-TrainingTotals }),
+        @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }), @("engine", "engine version", { Get-EngineInfo }), @("trainingTotals", "training totals", { Get-TrainingTotals }), @("pc", "PC health", { Get-PcHealth }),
         @("processes", "processes", { Get-Work }), @("git", "git", { Get-GitInfo }), @("ai", "AI status", { Get-AiStatus }),
         @("selfplay", "self-play", { Get-SelfPlay $script:Data (P $Out "selfplay-state.json") (P $Out "selfplay-logs") })
     )
