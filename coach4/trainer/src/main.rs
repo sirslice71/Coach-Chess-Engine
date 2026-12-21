@@ -16,6 +16,7 @@
 //!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
 //!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
 //!   coach4-trainer count  <binpack> [--limit N]
+mod checkpoint;
 mod mix_reader;
 mod text_data;
 
@@ -35,7 +36,7 @@ const QA: i16 = 255;
 
 /// The net's width and output rounding, chosen per run (`settings.cmd`).
 /// A resumed run must use the same values as the run it continues.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Shape {
     /// Hidden layer width. Coach reads it from the file size.
     hidden: usize,
@@ -99,6 +100,23 @@ impl Args {
             .iter()
             .position(|a| a == flag)
             .and_then(|i| self.rest.get(i + 1).cloned())
+    }
+    fn values(&self, flag: &str) -> Vec<String> {
+        self.rest
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| a.as_str() == flag)
+            .flat_map(|(i, _)| {
+                let value = self.rest.get(i + 1).expect("missing repeated option value");
+                assert!(!value.starts_with("--"), "missing value for {flag}");
+                value
+                    .split('+')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .collect()
     }
     fn num<T: std::str::FromStr>(&self, flag: &str, default: T) -> T {
         self.value(flag)
@@ -175,9 +193,44 @@ fn train(args: &Args) {
         .value("--out")
         .unwrap_or_else(|| "checkpoints".to_string());
 
-    let selfplay = args.value("--selfplay");
+    let selfplay = args.values("--selfplay");
+    let init_from = args.value("--init-from");
+    let seed: u64 = args.num("--seed", 0x1234_5678_9abc_def0);
+    assert!(seed != 0, "--seed must be nonzero");
+    if init_from.is_some() {
+        assert!(
+            args.rest.iter().any(|x| x == "--sir-approved"),
+            "HOLD TRAINING: --sir-approved is required for fine tuning"
+        );
+        assert!(
+            args.value("--resume").is_none(),
+            "--init-from and --resume are mutually exclusive"
+        );
+        assert!(
+            start == 1,
+            "--init-from starts a fresh schedule at superbatch 1"
+        );
+        assert!(
+            superbatches > 0 && initial_lr.is_finite() && initial_lr > 0.0,
+            "Invalid fresh schedule"
+        );
+        assert!(
+            !std::path::Path::new(&out)
+                .join(format!("{net_id}-training.json"))
+                .exists(),
+            "New fine-tune id required"
+        );
+        for n in 1..=superbatches {
+            assert!(
+                !std::path::Path::new(&out)
+                    .join(format!("{net_id}-{n}"))
+                    .exists(),
+                "Fine-tune checkpoint id exists"
+            );
+        }
+    }
     let selfplay_share: f64 = args.num("--selfplay-share", 0.1);
-    if selfplay.is_some() {
+    if !selfplay.is_empty() {
         assert!(
             args.rest.iter().any(|x| x == "--sir-approved"),
             "HOLD TRAINING: --sir-approved is required for a mixed test"
@@ -205,7 +258,23 @@ fn train(args: &Args) {
         "net: (768 -> {})x2 -> 1, QB {}, output clip {}",
         shape.hidden, shape.qb, shape.l1_clip
     );
+    let init_meta = init_from.as_ref().map(|dir| {
+        checkpoint::validate(std::path::Path::new(dir), shape)
+            .unwrap_or_else(|e| panic!("--init-from {dir}: {e}"))
+    });
     let mut trainer = build_trainer!(shape);
+    if let Some(dir) = &init_from {
+        trainer
+            .optimiser
+            .load_weights_from_file(&format!("{dir}/optimiser_state/weights.bin"))
+            .expect("load initial weights only");
+        println!(
+            "Fine tune: weights only, fresh Adam state, fresh schedule SB1/{superbatches}; seed {seed}"
+        );
+        println!(
+            "Data-order limitation: pinned upstream Leela loader uses entropy and multithreaded conversion; its shuffle is NOT reproducible across runs. The seed controls selfplay staging and mixing only."
+        );
+    }
     if let Some(dir) = args.value("--resume") {
         trainer.load_from_checkpoint(&dir);
     }
@@ -249,19 +318,53 @@ fn train(args: &Args) {
             "data file not found: {file}"
         );
     }
-    if let Some(selfplay) = selfplay {
-        let prepared = text_data::PreparedText::new(&[selfplay.as_str()]);
+    if init_from.is_some() {
+        std::fs::create_dir_all(&out).expect("create fine-tune output");
+        std::fs::write(format!("{out}/{net_id}-training.json"),serde_json::to_vec_pretty(&serde_json::json!({
+            "init_from":init_from,"initial_checkpoint":init_meta,"weights_only":true,"fresh_optimizer":true,
+            "start_superbatch":1,"superbatches":superbatches,"initial_lr":initial_lr,"final_lr":initial_lr*0.3f32.powi(5),
+            "id":net_id,"hidden":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
+            "seed":seed,"wdl":wdl_share,"threads":threads,"base_binpacks":files,
+            "selfplay_share":if selfplay.is_empty(){0.0}else{selfplay_share},
+            "leela_shuffle_buffer_mb":256,"data_order":"upstream Leela entropy/multithreaded; not reproducibly seeded",
+            "training":"explicitly approved at invocation"
+        })).unwrap()).expect("write fresh schedule manifest");
+    }
+    if !selfplay.is_empty() {
+        let source_paths: Vec<&str> = selfplay.iter().map(String::as_str).collect();
+        let mut unique = std::collections::BTreeSet::new();
+        for file in &source_paths {
+            assert!(
+                unique.insert(std::fs::canonicalize(file).expect("selfplay path")),
+                "Duplicate selfplay source"
+            );
+        }
+        let prepared = text_data::PreparedText::with_seed(&source_paths, seed);
         let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
         let leela = loader::SfBinpackLoader::new_concat_multiple(&files, 256, threads, filter);
         let own = loader::DirectSequentialDataLoader::new(&paths);
-        let mixed = mix_reader::MixedReader::new(leela, own, selfplay_share);
-        let rows = std::fs::metadata(&prepared.files[0]).unwrap().len() / 32;
+        let mixed = mix_reader::MixedReader::new(leela, own, selfplay_share).with_seed(
+            if args.value("--seed").is_some() {
+                seed
+            } else {
+                0x436f616368
+            },
+        );
+        let rows: u64 = prepared
+            .sources
+            .iter()
+            .map(|s| s["rows"].as_u64().unwrap())
+            .sum();
+        let passes = expected_passes(selfplay_share, superbatches, rows);
+        println!(
+            "Expected passes per selfplay row: {passes:.6} = {selfplay_share} x {superbatches} x 100007936 / {rows}"
+        );
         println!(
             "Mixed test: selfplay share {selfplay_share:.6}, {rows} selfplay records; dataset repeats cyclically"
         );
         std::fs::create_dir_all(&out).expect("create mixed output directory");
         std::fs::write(format!("{out}/{net_id}-mix.json"),serde_json::to_vec_pretty(&serde_json::json!({
-            "base_binpacks":files,"selfplay":selfplay,"selfplay_share":selfplay_share,
+            "base_binpacks":files,"selfplay":selfplay,"selfplay_sources":prepared.sources,"selfplay_share":selfplay_share,"seed":seed,
             "selfplay_records":rows,"hidden":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
             "superbatches":superbatches,"wdl":wdl_share,"eval_scale":SCALE,
             "source_commit":option_env!("COACH_DATAGEN_COMMIT").unwrap_or("unrecorded"),
@@ -276,9 +379,26 @@ fn train(args: &Args) {
         let loader = loader::DirectSequentialDataLoader::new(&paths);
         trainer.run(&schedule, &settings, &loader);
     } else {
-        let loader = loader::SfBinpackLoader::new_concat_multiple(&files, 4096, threads, filter);
+        let loader = loader::SfBinpackLoader::new_concat_multiple(
+            &files,
+            if init_from.is_some() { 256 } else { 4096 },
+            threads,
+            filter,
+        );
         trainer.run(&schedule, &settings, &loader);
     }
+    if init_from.is_some() {
+        for n in 1..=superbatches {
+            let dir = std::path::Path::new(&out).join(format!("{net_id}-{n}"));
+            if dir.is_dir() {
+                checkpoint::record(&dir, shape);
+            }
+        }
+    }
+}
+fn expected_passes(share: f64, superbatches: usize, rows: u64) -> f64 {
+    assert!(rows > 0, "Empty selfplay pool");
+    share * superbatches as f64 * (BATCHES_PER_SUPERBATCH * BATCH_SIZE) as f64 / rows as f64
 }
 
 /// Prints bullet's own float evaluation (side to move, centipawns) for each
@@ -362,5 +482,90 @@ fn main() {
             eprintln!("unknown command {other}");
             std::process::exit(2);
         }
+    }
+}
+
+#[cfg(test)]
+mod finetune_tests {
+    use super::*;
+    #[test]
+    fn repeated_plus_pool_and_expected_passes() {
+        let args = Args {
+            rest: vec![
+                "--selfplay".into(),
+                "a+b".into(),
+                "--selfplay".into(),
+                "c".into(),
+            ],
+        };
+        assert_eq!(args.values("--selfplay"), vec!["a", "b", "c"]);
+        assert_eq!(BATCHES_PER_SUPERBATCH * BATCH_SIZE, 100_007_936);
+        assert!((expected_passes(0.03, 8, 1_000_000) - 24.00190464).abs() < 1e-10);
+    }
+    #[test]
+    fn weights_only_cpu_evaluation_and_shape_refusals() {
+        let shape = Shape {
+            hidden: 16,
+            qb: 128,
+            l1_clip: 0.99,
+        };
+        let source = build_trainer!(shape);
+        let dir = std::env::temp_dir().join(format!(
+            "coach-finetune-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let weights = source.optimiser.cpu_weights().unwrap();
+        checkpoint::save_cpu_fixture(&weights, &dir, shape);
+        assert!(checkpoint::validate(&dir, shape).is_ok());
+        for bad in [
+            Shape {
+                hidden: 32,
+                ..shape
+            },
+            Shape { qb: 64, ..shape },
+            Shape {
+                l1_clip: 1.0,
+                ..shape
+            },
+        ] {
+            assert!(checkpoint::validate(&dir, bad).is_err());
+        }
+        let mut loaded = build_trainer!(shape);
+        loaded
+            .optimiser
+            .load_weights_from_file(dir.join("optimiser_state/weights.bin").to_str().unwrap())
+            .unwrap();
+        let copy = loaded.optimiser.cpu_weights().unwrap();
+        for (id, a) in weights.iter() {
+            assert_eq!(
+                a.values
+                    .f32()
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .collect::<Vec<_>>(),
+                copy.get(id)
+                    .values
+                    .f32()
+                    .iter()
+                    .map(|v| v.to_bits())
+                    .collect::<Vec<_>>()
+            );
+        }
+        for fen in [
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            "4k3/8/3p4/4P3/8/8/4K3/8 b - - 0 20",
+            "7k/8/8/8/8/8/P7/K7 w - - 0 1",
+        ] {
+            assert_eq!(
+                checkpoint::cpu_eval(&weights, 16, fen).to_bits(),
+                checkpoint::cpu_eval(&copy, 16, fen).to_bits()
+            );
+        }
+        assert!(!dir.join("optimiser_state/momentum.bin").exists());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -1,0 +1,9 @@
+{
+  "hidden": 1536,
+  "qb": 128,
+  "l1_clip": 0.99,
+  "weights_sha256": "f4519116623015dc840a7f06a2f4d1aa02b1b8c0e4a7c98627a4a27fbc05565b",
+  "raw_sha256": "68bb1fa0687819c32724acd7bbf1e7876ad17ead349552d9e1424ea8bb7e644b",
+  "quantised_sha256": "a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99",
+  "provenance": "Read-only target checkpoint hashes; q1536-w30-sb80 in G:/coach4/coach4/trainer/windows/queue.txt: hidden=1536, QB=128, 80 superbatches, WDL=0.3. Queue runner selects output clip 0.99 for QB128. No weights included; clip cannot be inferred from raw weights."
+}

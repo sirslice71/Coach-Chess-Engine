@@ -314,6 +314,23 @@ def main():
     assert "Share at label cap:" in (symmetric/"RUN-SUMMARY.txt").read_text()
     with (symmetric/"scores-00.tsv").open() as handle:
         assert all(r["weight"]=="1" for r in csv.DictReader(handle,delimiter="\t"))
+    filtered=OUT/"uniform-raw400"
+    before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    with patch("subprocess.Popen",side_effect=AssertionError("Filtered relabel is offline")):
+        selected=offline_rewrite(folder,filtered,raw_cp_map=ROOT/"coach4/datagen/maps/leela-raw-cp-v1.tsv",uniform_weight=True,max_abs_raw=400)
+    assert before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
+    from label_transforms import mate_sign
+    with (folder/"scores-00.tsv").open() as h:original=list(csv.DictReader(h,delimiter="\t"))
+    with (filtered/"scores-00.tsv").open() as h:kept=list(csv.DictReader(h,delimiter="\t"))
+    indices=[i for i,r in enumerate(original) if mate_sign(r) is None and abs(int(r["raw_stockfish_cp_white"]))<=400]
+    assert [r["fen"] for r in kept]==[original[i]["fen"] for i in indices]
+    keys=(folder/"zobrist.bin").read_bytes()
+    assert (filtered/"zobrist.bin").read_bytes()==b"".join(keys[i*8:i*8+8] for i in indices)
+    assert selected["rows_kept"]==len(indices) and selected["rows_dropped"]==len(original)-len(indices)
+    assert selected["self_check"]["passed"]
+    assert "Max absolute raw filter: 400" in (filtered/"RUN-SUMMARY.txt").read_text()
+    from check_run import validate as validate_filtered
+    assert validate_filtered(filtered).startswith("PASS:")
     run([sys.executable,"coach4/datagen/test_relabel_scale.py"],timeout=60)
     bad_pgn=OUT/"pgn-is-directory";bad_pgn.mkdir()
     target=OUT/"summary-on-error"

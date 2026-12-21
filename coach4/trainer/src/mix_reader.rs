@@ -11,6 +11,7 @@ pub struct MixedReader<A, B> {
     leela: A,
     selfplay: B,
     parts: u64,
+    seed: u64,
 }
 impl<A, B> MixedReader<A, B> {
     pub fn new(leela: A, selfplay: B, share: f64) -> Self {
@@ -27,7 +28,12 @@ impl<A, B> MixedReader<A, B> {
             leela,
             selfplay,
             parts,
+            seed: 0x436f616368,
         }
+    }
+    pub fn with_seed(mut self, seed: u64) -> Self {
+        self.seed = seed.max(1);
+        self
     }
 }
 struct Cursor<T> {
@@ -72,7 +78,7 @@ where
     fn read_chunks<F: FnMut(&[T]) -> bool>(&self, skip_count: usize, mut f: F) {
         let self_skip = ((skip_count as u128 * self.parts as u128) / DENOMINATOR as u128) as usize;
         let mut carry = ((skip_count as u128 * self.parts as u128) % DENOMINATOR as u128) as u64;
-        let mut random = 0x436f616368u64.wrapping_add(skip_count as u64);
+        let mut random = self.seed.wrapping_add(skip_count as u64).max(1);
         let (a_sender, a_receiver) = mpsc::sync_channel(2);
         let (b_sender, b_receiver) = mpsc::sync_channel(2);
         thread::scope(|scope| {

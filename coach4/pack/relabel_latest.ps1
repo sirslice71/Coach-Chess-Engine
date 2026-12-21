@@ -4,6 +4,7 @@ param(
     [string]$RawCpMap="",
     [int]$LabelCap=2500,
     [switch]$UniformWeight,
+    [int]$MaxAbsRaw=-1,
     [string]$Data="G:\nnue-data",
     [string]$Source="",
     [string]$Out=""
@@ -23,6 +24,7 @@ switch($choices[0]){
 }
 if($choices[0] -ne 'LabelScale' -or $PSBoundParameters.ContainsKey('LabelCap')){$argsList+=@('--label-cap',"$LabelCap")}
 if($UniformWeight){$argsList+='--uniform-weight'}
+if($PSBoundParameters.ContainsKey('MaxAbsRaw')){$argsList+=@('--max-abs-raw',"$MaxAbsRaw")}
 Push-Location $repo
 try{
     & python @argsList

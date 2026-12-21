@@ -106,6 +106,30 @@ class SecondPassCheck(unittest.TestCase):
             revised[index]["stockfish_cp_white"]="999"
             write(out,revised)
             with self.assertRaisesRegex(ValueError,"self-check failed"):verify(source,out,spec,policy,1100,seed=123)
+class RowFilter(unittest.TestCase):
+    def test_400_boundary_mates_and_independent_filtered_check(self):
+        import csv,tempfile
+        from pathlib import Path
+        from relabel_self_check import verify
+        from label_transforms import raw_spec,value,chance
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/"source";out=Path(tmp)/"out";source.mkdir();out.mkdir()
+            spec=raw_spec(scale=1,cap=2500);policy={"weight_disagreement":False,"disagreement_wdl":10}
+            rows=[dict(fen="4k3/8/8/8/8/8/8/4K3 w - - 0 1",raw_stockfish_cp_white=str(x),sf_mate_white=m,
+                       coach_cp_white="0",stockfish_cp_white="0",result_white="0.5",weight="1",disagreement_points="0")
+                  for x,m in [(-401,""),(-400,""),(0,""),(400,""),(401,""),(0,"3")]]
+            def write(folder,data):
+                with (folder/"scores-00.tsv").open("w",newline="") as h:
+                    w=csv.DictWriter(h,fieldnames=list(rows[0]),delimiter="\t");w.writeheader();w.writerows(data)
+            write(source,rows)
+            kept=[dict(r,stockfish_cp_white=str(value(r,spec)),disagreement_points=str(100*abs(chance(0,spec)-chance(value(r,spec),spec))))
+                  for r in rows[1:4]]
+            write(out,kept)
+            result=verify(source,out,spec,policy,3,seed=1,max_abs_raw=400)
+            self.assertTrue(result["passed"]);self.assertEqual(result["checked"],3)
+            write(out,kept+[rows[0]])
+            with self.assertRaises(ValueError):verify(source,out,spec,policy,3,seed=1,max_abs_raw=400)
 if __name__=="__main__":unittest.main()
+
 
 

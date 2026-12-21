@@ -63,11 +63,13 @@ class GateTests(unittest.TestCase):
             root=Path(tmp);base=root/"selfplay";base.mkdir()
             for index,(name,schema,games,training) in enumerate([
                 ("good",3,2,False),("schema2",2,10,False),
-                ("skeleton",3,0,False),("training",3,10,True)]):
+                ("skeleton",3,0,False),("training",3,10,True),("unfinished",3,10,False)]):
                 folder=base/name;folder.mkdir()
                 (folder/"metadata.json").write_text(json.dumps(dict(schema=schema,
                     score_units="wdl-logit-400-cap-1000-v1",relabelled_training_only=training)))
                 (folder/"checkpoint.json").write_text(json.dumps({"counts":{"games":games,"positions":5}}))
+                (folder/"COMPLETE").touch()
+                if name=="unfinished":(folder/"COMPLETE").unlink()
                 os.utime(folder,(100+index,100+index))
             malformed=base/"newest-broken";malformed.mkdir()
             (malformed/"metadata.json").write_text("{")

@@ -31,7 +31,7 @@ def latest(data):
     root = Path(data) / "selfplay"
     runs=[]
     for p in root.iterdir():
-        if not p.is_dir():continue
+        if not p.is_dir() or not (p/"COMPLETE").is_file() or (p/"INCOMPLETE").exists():continue
         try:
             meta=json.loads((p/"metadata.json").read_text())
             state=json.loads((p/"checkpoint.json").read_text())
@@ -102,6 +102,9 @@ def validate(folder, stockfish=None, allow_source_mates=False):
     with (folder / "scores-00.tsv").open(newline="") as scores, (folder / "positions-00.txt").open() as positions:
         for row in csv.DictReader(scores, delimiter="\t"):
             require(row["game_id"] in games, "Score references missing game")
+            row_filter=meta.get("row_filter")
+            if row_filter:
+                require(mate_sign(row) is None and abs(int(row["raw_stockfish_cp_white"]))<=row_filter["max_abs_raw"],"Row violates raw-cp filter")
             result = row["result_white"]
             require(result in ("0.0", "0.5", "1.0"), "Invalid score result")
             require(result == games[row["game_id"]]["result_white"], "Score/game result mismatch")

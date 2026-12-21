@@ -11,9 +11,13 @@ use std::{
 pub struct PreparedText {
     root: PathBuf,
     pub files: Vec<String>,
+    pub sources: Vec<serde_json::Value>,
 }
 impl PreparedText {
     pub fn new(files: &[&str]) -> Self {
+        Self::with_seed(files, 0x1234_5678_9abc_def0)
+    }
+    pub fn with_seed(files: &[&str], seed: u64) -> Self {
         assert!(!files.is_empty(), "No training text inputs");
         let mut label_caps = Vec::with_capacity(files.len());
         for file in files {
@@ -53,6 +57,7 @@ impl PreparedText {
         let mut prepared = Self {
             root,
             files: Vec::new(),
+            sources: Vec::new(),
         };
         for (index, file) in files.iter().enumerate() {
             let parent = Path::new(file).parent().unwrap_or(Path::new("."));
@@ -63,7 +68,8 @@ impl PreparedText {
             let path = prepared.root.join(format!("{index}.bullet"));
             let mut output = BufWriter::new(File::create(&path).unwrap());
             let mut buffer = Vec::<ChessBoard>::with_capacity(1_048_576);
-            let mut seed = 0x1234_5678_9abc_def0u64.wrapping_add(index as u64);
+            let source_sha = crate::checkpoint::sha256(Path::new(file));
+            let mut seed = seed.wrapping_add(index as u64).max(1);
             let mut total = 0;
             for (line_no, line) in BufReader::new(File::open(file).unwrap())
                 .lines()
@@ -91,6 +97,12 @@ impl PreparedText {
                 "text: {file}: {total} rows -> {} (temporary; block shuffle, 32 MB max)",
                 path.display()
             );
+            assert_eq!(
+                source_sha,
+                crate::checkpoint::sha256(Path::new(file)),
+                "Selfplay source changed during staging"
+            );
+            prepared.sources.push(serde_json::json!({"path":fs::canonicalize(file).unwrap(),"sha256":source_sha,"rows":total}));
             prepared.files.push(path.to_string_lossy().into_owned());
         }
         prepared
