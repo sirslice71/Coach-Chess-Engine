@@ -176,6 +176,19 @@ def deterministic(bins,net,search,rc,evals,frozen):
             else:assert got==reference and header==expected_header,(label,mode,"search or UCI advertisement mismatch")
         checks.extend(dict(pack=pack+"-"+label,rows=len(rows),differences=0) for pack,rows in (("search37",search),("RC57",rc)))
     (OUT/"fixed-search.json").write_text(json.dumps(raw,indent=2))
+    # Toggle a live stack within one process, without clearing caches, and
+    # compare the next search against an untouched process with the same history.
+    for mode in ("scalar","avx2"):
+        toggled=Engine(bins[mode]["coach2-uci"],mode,net)
+        control=Engine(bins[mode]["coach2-uci"],mode,net)
+        try:
+            for lazy in (True,False,True,False):
+                toggled.send("setoption name NNUELazy value "+str(lazy).lower())
+                for row in search[:3]:
+                    assert toggled.search(row)[0]==control.search(row)[0],(mode,lazy,"live toggle")
+        finally:
+            toggled.close();control.close()
+    checks.append(dict(pack="same-executable-runtime-toggles",rows=24,differences=0))
     jobs=ROOT/"coach3/reference-inputs"
     # Validate the adapter's no-net output against the original native lab first.
     for file,args in (("coach2-search-jobs.tsv",[]),("coach2-clock-jobs.tsv",["--clock"]),("coach2-vclock-jobs.tsv",["--vclock"])):

@@ -75,8 +75,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y linux-tools-common linux-tools-generic
           sudo sysctl -w kernel.perf_event_paranoid=-1
-          PERF=$(find /usr/lib/linux-tools -type f -name perf | sort | tail -1)
+          PERF=$(command -v perf)
+          if ! "$PERF" --version; then
+            PERF=$(find -L /usr/lib/linux-tools -type f -name perf | sort | tail -1)
+          fi
           test -x "$PERF"
+          "$PERF" --version
           echo "PERF=$PERF" >> "$GITHUB_ENV"
       - name: Parser tests and 10-second startpos profiles
         shell: bash

@@ -502,7 +502,11 @@ impl NnueStack {
             self.frames.resize(self.used, PendingFrame::computed());
         } else {
             // Realize pending ancestors before discarding the delta metadata.
-            self.materialize();
+            for ply in 1..self.used {
+                if !self.frames[ply].ready {
+                    self.apply_frame(ply);
+                }
+            }
             self.frames.clear();
         }
         self.lazy = enabled;
@@ -576,19 +580,23 @@ impl NnueStack {
                 .checked_sub(1)
                 .expect("root accumulator must be computed");
         }
-        let w = self.width();
         for ply in first + 1..self.used {
-            let frame = self.frames[ply];
-            let top = ply * w;
-            let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
-            self.net.update(
-                prev,
-                out,
-                &frame.subs[..frame.n_sub],
-                &frame.adds[..frame.n_add],
-            );
-            self.frames[ply].ready = true;
+            self.apply_frame(ply);
         }
+    }
+    #[inline]
+    fn apply_frame(&mut self, ply: usize) {
+        let w = self.width();
+        let frame = self.frames[ply];
+        let top = ply * w;
+        let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+        self.net.update(
+            prev,
+            out,
+            &frame.subs[..frame.n_sub],
+            &frame.adds[..frame.n_add],
+        );
+        self.frames[ply].ready = true;
     }
     pub fn pending_frames(&self) -> usize {
         if self.lazy {

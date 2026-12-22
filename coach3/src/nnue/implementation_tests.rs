@@ -84,7 +84,10 @@ fn runtime_toggle_materializes_pending_frames_and_keeps_ancestors() {
     );
     board.play_unchecked("e2e4".parse().unwrap());
     assert_eq!(stack.pending_frames(), 1);
+    // A fresh computed descendant must not hide pending ancestors at toggle.
+    stack.push_refresh(&board);
     stack.set_lazy(false);
+    stack.pop();
     assert_eq!(stack.pending_frames(), 0);
     let mut fresh = vec![0; 2 * net.hidden()];
     net.refresh(&board, &mut fresh);
