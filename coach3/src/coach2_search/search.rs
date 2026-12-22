@@ -2022,10 +2022,11 @@ impl Search {
         } else {
             self.pos.legal_moves()
         };
+        let killers = self.killers_at(ply);
         order(
             &self.pos,
             &mut moves,
-            self.killers_at(ply),
+            killers,
             tt_move.map(|m| m.key()),
             Some(&self.history),
             false,
