@@ -14,6 +14,7 @@ import verify
 
 
 def category(symbol):
+    symbol = symbol.replace(">::", "::").replace("<", "")
     if any(s in symbol for s in ("screlu_dot", "::dot", "Network::evaluate")):
         return "NNUE forward"
     if any(s in symbol for s in ("NnueStack::", "Network::update", "Network::refresh",
@@ -21,7 +22,8 @@ def category(symbol):
                                 "Backend::update", "avx2::inplace", "Backend::inplace")):
         return "NNUE accumulator"
     if any(s in symbol for s in ("cozy_chess::board::movegen", "cozy_chess::moves",
-                                "Pos::legal_", "Pos::has_legal_move")):
+                                "Board::generate_moves", "Pos::legal_", "Pos::has_legal_move",
+                                "Pos::captures_and_quiet_candidates")):
         return "move generation"
     if "coach2_search::tt::" in symbol:
         return "TT"
@@ -36,7 +38,7 @@ def summarize(text):
     # lines are leaf-to-root frames, including DWARF inline expansions.
     leaf, groups = Counter(), Counter()
     total = samples = 0
-    stacks = re.split(r"\n\s*\n", text.strip())
+    stacks = re.split(r"\n(?=\s*\S+\s+\d+/\d+\s+\d+\.\d+:)", text.strip())
     for block in stacks:
         lines = block.splitlines()
         if not lines:
@@ -111,13 +113,18 @@ def main():
                 raise RuntimeError(f"perf record failed: {perf.returncode}")
             script = verify.call([args.perf, "script", "--demangle", "--inline",
                                   "-i", folder/"perf.data",
-                                  "-F", "comm,pid,tid,time,event,period"], text=True).stdout
+                                  "-F", "comm,pid,tid,time,event,period,ip,sym,dso"], text=True).stdout
             (folder/"perf-script.txt").write_text(script)
             report = verify.call([args.perf, "report", "--stdio", "--no-children", "--inline",
                                   "-i", folder/"perf.data", "--percent-limit", "0.1"], text=True).stdout
             (folder/"perf-report.txt").write_text(report)
+            parsed = summarize(script)
+            assert parsed["samples"]>=1000, "Too few samples; incomplete perf decoding"
+            unresolved = sum(row["sampledNanoseconds"] for row in parsed["top10"]
+                             if row["name"] in ("[unresolved]", "[unknown]"))
+            assert unresolved/parsed["sampledNanoseconds"]<0.1, "Unresolved leaf symbols"
             measured = dict(mode=mode, seconds=elapsed, uci=response,
-                            recordCommand=cmd, **summarize(script))
+                            recordCommand=cmd, **parsed)
             reports.append(measured)
             print("PERF_PROFILE "+json.dumps(measured), flush=True)
         finally:
