@@ -66,6 +66,8 @@ coach3-king-safety = ["coach2-search"]
 coach4-nnue = ["coach2-search", "dep:coach-nnue-kernels"]
 # Diagnostic rollback to portable Rust arithmetic, no explicit AVX2 kernels.
 coach4-nnue-scalar = ["coach4-nnue"]
+# Diagnostic counters only; never enabled in production or speed builds.
+coach4-nnue-profile = ["coach4-nnue"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
 # executable as the default EvalFile.
 coach4-nnue-embed = ["coach4-nnue"]

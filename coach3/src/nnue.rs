@@ -39,6 +39,17 @@ pub const MAX_HIDDEN: usize = 4096;
 /// Largest output weight accepted (see `screlu_dot`).
 pub const MAX_OUTPUT_WEIGHT: i32 = 4096;
 
+#[cfg(feature = "coach4-nnue-profile")]
+std::thread_local! {
+    static PROFILE_EVALS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Actual NNUE forward evaluations on this thread, excluding cache hits.
+#[cfg(feature = "coach4-nnue-profile")]
+pub fn profile_evals(reset: bool) -> u64 {
+    PROFILE_EVALS.with(|n| if reset { n.replace(0) } else { n.get() })
+}
+
 #[derive(Debug)]
 pub struct NetError(pub String);
 
@@ -119,6 +130,7 @@ impl Network {
             )));
         }
         let small_output_weights = output_weights.iter().all(|&w| (-127..=127).contains(&w));
+        coach_nnue_kernels::Backend::assert_weight_bounds(&output_weights, small_output_weights);
         let tail = &bytes[used..];
         let qb = if tail.len() >= 10 && &tail[..8] == QB_TAG {
             let qb = i32::from(u16::from_le_bytes([tail[8], tail[9]]));
@@ -215,6 +227,8 @@ impl Network {
     /// Side-to-move score in centipawns from a `refresh`/incrementally kept
     /// accumulator pair.
     pub fn evaluate(&self, acc: &[i16], stm: Color) -> i32 {
+        #[cfg(feature = "coach4-nnue-profile")]
+        PROFILE_EVALS.with(|n| n.set(n.get() + 1));
         let h = self.hidden;
         let (white, black) = acc.split_at(h);
         let (us, them) = if stm == Color::White {
@@ -395,13 +409,18 @@ fn sub_add_into(acc: &mut [i16], sub: &[i16], add: &[i16]) {
 #[inline]
 fn screlu_dot(acc: &[i16], weights: &[i16]) -> i64 {
     let mut total: i64 = 0;
-    for (a, w) in acc.chunks_exact(8).zip(weights.chunks_exact(8)) {
+    let (mut a_chunks, mut w_chunks) = (acc.chunks_exact(8), weights.chunks_exact(8));
+    for (a, w) in a_chunks.by_ref().zip(w_chunks.by_ref()) {
         let mut block: i32 = 0;
         for (&x, &wt) in a.iter().zip(w) {
             let y = i32::from(x).clamp(0, QA);
             block += (y * i32::from(wt)) * y;
         }
         total += i64::from(block);
+    }
+    for (&x, &wt) in a_chunks.remainder().iter().zip(w_chunks.remainder()) {
+        let y = i64::from(x).clamp(0, i64::from(QA));
+        total += y * y * i64::from(wt);
     }
     total
 }
@@ -436,13 +455,15 @@ struct PendingFrame {
 }
 impl PendingFrame {
     fn new(subs: &[Feature], adds: &[Feature]) -> Self {
+        assert!(subs.len() <= 2, "NNUE frame supports at most 2 subs");
+        assert!(adds.len() <= 2, "NNUE frame supports at most 2 adds");
         let empty = (Color::White, Piece::Pawn, 0);
         let mut frame = Self {
             ready: false,
             subs: [empty; 2],
             adds: [empty; 2],
-            n_sub: subs.len().min(2),
-            n_add: adds.len().min(2),
+            n_sub: subs.len(),
+            n_add: adds.len(),
         };
         frame.subs[..frame.n_sub].copy_from_slice(&subs[..frame.n_sub]);
         frame.adds[..frame.n_add].copy_from_slice(&adds[..frame.n_add]);

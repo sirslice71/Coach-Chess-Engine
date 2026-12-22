@@ -93,6 +93,37 @@ All raw equality and timing results are CI artifacts; `summary.json` includes
 the engine commit, CPU/OS/compiler, net provenance, checks and speed table.
 No training or engine-vs-engine matches are started by this workflow.
 
+## Review 48 follow-up
+
+RUN_NNUELAZY_CHECK.cmd was absent at 9b446785. The new launcher delegates to
+the existing run_pack.ps1: one generic executable, NNUELazy on versus off,
+Hash 16 and the same frozen best net. It requires -SirApproved before playing,
+waits for three idle minutes before building and again before playing, and reads
+BEST_NET.txt only after the final wait. Defaults are 10+0.1, 750 paired starts
+and concurrency 4. No promotion is performed.
+
+The build unsets RUSTFLAGS and Cargo's encoded/build/target Rust flag overrides,
+restores the caller environment, and refuses injected CPU/feature flags from
+Cargo configuration. BUILD-RECORD.json records exact Cargo arguments, compiler,
+commit and exe SHA-256; build.log retains verbose rustc invocations. The record
+sits above the runner's PGN/results subfolder. Only verify.py and profile.py
+select x86-64-v3 as CI diagnostics; user launchers are generic.
+
+Future approved check from cmd.exe:
+
+```bat
+cd /d G:\coach4-nnue-simd && coach4\pack\RUN_NNUELAZY_CHECK.cmd -SirApproved
+```
+
+Kernel wide/small weight invariants are release assertions checked once at net
+load, after malformed-file error handling. PendingFrame rejects more than two
+adds/subs in release mode instead of truncating. Wide scalar dots include all
+remainder lanes. Release tests exercise guards and tails.
+
+The speed job also builds 9b446785 with identical flags/net on the same host.
+review48BeforeAfter records alternating eager/lazy medians and measured ranges,
+not an asserted significance or Elo gain.
+
 ## Linux profile
 
 A separate CI job samples startpos `go movetime 10000` with lazy off and on.
@@ -106,3 +137,7 @@ it does not drop samples whose DWARF callchain cannot be completely unwound.
 The raw stacks and perf report are artifacts; no estimated attribution is used.
 Profiling builds add debuginfo and frame pointers; NPS runs do not, so their
 timings are independent. Both use the frozen release net, Hash 16, one thread.
+Profile-only feature coach4-nnue-profile adds thread-local counts of actual NNUE
+forward calls (not cache hits). It is absent from normal and speed builds.
+Every profile setting prints eval count, total sampled nanoseconds, and each
+subsystem's percentage, sampled nanoseconds and sampled nanoseconds per eval.

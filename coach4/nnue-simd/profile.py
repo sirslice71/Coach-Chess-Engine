@@ -1,4 +1,6 @@
-"""User CPU-clock sampling of a real 10-second UCI search; no games."""
+"""CI DIAGNOSTIC ONLY: x86-64-v3 plus debug/frame pointers and eval counters.
+User match launchers build generically with RUSTFLAGS unset. No games here.
+"""
 import argparse
 import hashlib
 import json
@@ -107,7 +109,7 @@ def main():
     env = {**os.environ, "RUSTFLAGS":
            "-C target-cpu=x86-64-v3 -C debuginfo=2 -C force-frame-pointers=yes"}
     target = out/"target"
-    verify.call(["cargo", "build", "--release", "--locked", "--features", "coach4-nnue",
+    verify.call(["cargo", "build", "--release", "--locked", "--features", "coach4-nnue-profile",
                  "--manifest-path", verify.ROOT/"coach3/Cargo.toml",
                  "--bin", "coach2-uci", "--target-dir", target], env=env, timeout=1200)
     exe = target/"release/coach2-uci"
@@ -123,6 +125,8 @@ def main():
             engine.send("position startpos")
             engine.send("isready")
             engine.until("readyok")
+            engine.send("nnueprofile reset")
+            engine.until("info string nnueprofile evals ")
             with (folder/"perf-record.log").open("w") as log:
                 cmd = [args.perf, "record", "-e", "cpu-clock:u", "-F", "499",
                        "--call-graph", "dwarf,16384", "-p", str(engine.p.pid),
@@ -139,6 +143,9 @@ def main():
                 perf.wait(timeout=30)
             if perf.returncode not in (0, -signal.SIGINT, 130):
                 raise RuntimeError(f"perf record failed: {perf.returncode}")
+            engine.send("nnueprofile")
+            evals = int(engine.until("info string nnueprofile evals ")[-1].split()[-1])
+            assert evals>0, "Profile did not count any actual NNUE evaluations"
             script = verify.call([args.perf, "script", "--demangle", "--inline",
                                   "-i", folder/"perf.data",
                                   "-F", "comm,pid,tid,time,event,period,ip,sym,dso"], text=True).stdout
@@ -155,8 +162,14 @@ def main():
             parsed = summarize(self_report.stdout)
             assert parsed["samples"]>=1000, "Too few samples; incomplete perf decoding"
             assert parsed["unresolvedPercent"]<10, "Unresolved leaf symbols"
+            for row in parsed["top10"]+parsed["categories"]:
+                row["sampledNanosecondsPerEval"] = row["sampledNanoseconds"]/evals
             measured = dict(mode=mode, seconds=elapsed, uci=response,
+                            evals=evals, sampledNanosecondsPerEval=parsed["sampledNanoseconds"]/evals,
                             recordCommand=cmd, **parsed)
+            print(f"PERF_ABSOLUTE mode={mode} evals={evals} sampled_ns={parsed['sampledNanoseconds']}",flush=True)
+            for row in parsed["categories"]:
+                print(f"  {row['name']}: {row['percent']:.3f}% sampled_ns={row['sampledNanoseconds']} ns_per_eval={row['sampledNanosecondsPerEval']:.3f}",flush=True)
             reports.append(measured)
             print("PERF_PROFILE "+json.dumps(measured), flush=True)
         finally:
@@ -168,7 +181,7 @@ def main():
                   flags=env["RUSTFLAGS"], netSHA256=verify.NET_SHA,
                   perfVersion=verify.call([args.perf, "--version"], text=True).stdout.strip(),
                   cpu=verify.call(["lscpu"], text=True).stdout, profiles=reports,
-                  method="499Hz user CPU-clock; perf report exact sampled periods, self/leaf top10; categories classify leaf symbols only, exclusive, no double counting. Inlined TT/order work charged to search remains other: category shares are directly attributed self-time, not inclusive costs. Setup/quit excluded. DWARF stacks saved separately; partially unwindable chains do not drop IP samples. Profiling flags differ from uninstrumented speed runs.")
+                  method="499Hz user CPU-clock; exact sampled periods and actual NNUE forward-call counts (not cache hits). Thread-local counters exist only in the profiling feature, not production or speed builds. Each row includes sampled nanoseconds and nanoseconds/eval. Self/leaf categories are exclusive; inlined TT/order work under search remains other. Setup/quit excluded. DWARF stacks saved separately. Profiling flags differ from uninstrumented speed runs.")
     (out/"profile.json").write_text(json.dumps(result, indent=2))
 
 

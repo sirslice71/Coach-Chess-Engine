@@ -3,6 +3,50 @@ use super::*;
 use crate::coach2_search::Pos;
 use coach_nnue_kernels::Backend;
 
+#[test]
+fn wide_scalar_dot_includes_every_tail_and_extreme_weight() {
+    for n in 0..=39 {
+        let acc: Vec<i16> = (0..n)
+            .map(|i| [-32768, -1, 0, 1, 254, 255, 32767][i % 7])
+            .collect();
+        for weight in [-4096i16, -127, 127, 4096] {
+            let weights = vec![weight; n];
+            let expected: i64 = acc
+                .iter()
+                .map(|&x| {
+                    let y = i64::from(x.clamp(0, 255));
+                    y * y * i64::from(weight)
+                })
+                .sum();
+            assert_eq!(screlu_dot(&acc, &weights), expected, "length {n}");
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "at most 2 subs")]
+fn pending_frame_refuses_excess_subs_in_release() {
+    PendingFrame::new(&[(Color::White, Piece::Pawn, 0); 3], &[]);
+}
+
+#[test]
+#[should_panic(expected = "at most 2 adds")]
+fn pending_frame_refuses_excess_adds_in_release() {
+    PendingFrame::new(&[], &[(Color::White, Piece::Pawn, 0); 3]);
+}
+
+#[cfg(feature = "coach4-nnue-profile")]
+#[test]
+fn profile_counter_counts_forward_calls_and_resets() {
+    let net = Network::from_bytes(&random_net_bytes(16, 3), "counter").unwrap();
+    profile_evals(true);
+    net.evaluate_board(&Board::default());
+    net.evaluate_board(&Board::default());
+    assert_eq!(profile_evals(false), 2);
+    assert_eq!(profile_evals(true), 2);
+    assert_eq!(profile_evals(false), 0);
+}
+
 fn edge_net(hidden: usize, wide: bool, backend: Backend) -> Network {
     let mut bytes = random_net_bytes(hidden, 123);
     for (i, word) in bytes[..2 * (INPUTS + 1) * hidden]

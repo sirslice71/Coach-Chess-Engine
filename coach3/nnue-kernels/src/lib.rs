@@ -12,6 +12,19 @@ pub struct Backend {
 }
 
 impl Backend {
+    /// Validate once when loading a net, not during every forward pass.
+    /// Keep this bound shared with the release-safe kernel preconditions.
+    pub fn assert_weight_bounds(weights: &[i16], small: bool) {
+        assert!(
+            weights.iter().all(|&w| i32::from(w).abs() <= 4096),
+            "NNUE dot output weight exceeds 4096"
+        );
+        assert!(
+            !small || weights.iter().all(|&w| (-127..=127).contains(&w)),
+            "NNUE small dot output weight exceeds 127"
+        );
+    }
+
     pub const fn scalar() -> Self {
         Self { avx2: false }
     }

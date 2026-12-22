@@ -1,4 +1,5 @@
-"""Frozen-base NNUE implementation equality and descriptive CI speed checks.
+"""CI DIAGNOSTIC ONLY: explicitly uses x86-64-v3, unlike generic user launchers.
+Frozen-base NNUE implementation equality and descriptive CI speed checks.
 No games, training, tuning, defaults or releases. All engines are single-threaded.
 """
 import csv,hashlib,json,os,platform,queue,re,statistics,subprocess,threading,time,urllib.request
@@ -9,7 +10,8 @@ BASE="878c44b6622a3f80d613e663a85ae867334aa40c"
 RELEASE="https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v4.0.0/Coach-4.0.0.exe"
 EXE_SHA="dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac"
 NET_SHA="a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99"
-MODES={"base":["coach4-nnue"],"scalar":["coach4-nnue-scalar"],"avx2":["coach4-nnue"],
+MODES={"base":["coach4-nnue"],"before":["coach4-nnue"],"before-lazy":["coach4-nnue"],
+       "scalar":["coach4-nnue-scalar"],"avx2":["coach4-nnue"],
        "lazy":["coach4-nnue-scalar"],"avx2-lazy":["coach4-nnue"]}
 ENV={**os.environ,"RUSTFLAGS":"-C target-cpu=x86-64-v3"}
 SUFFIX=".exe" if os.name=="nt" else ""
@@ -58,7 +60,8 @@ def cases():
 def build(mode):
     if mode in ("lazy","avx2-lazy"):
         return BUILT["scalar" if mode=="lazy" else "avx2"]
-    crate=ROOT/".simd-base/coach3" if mode=="base" else ROOT/"coach3"
+    if mode=="before-lazy":return BUILT["before"]
+    crate=ROOT/(".simd-base/coach3" if mode=="base" else ".simd-before/coach3" if mode=="before" else "coach3")
     target=OUT/("target-"+mode)
     call(["cargo","build","--release","--locked","--manifest-path",crate/"Cargo.toml",
         "--features",",".join(MODES[mode]),"--bin","coach2-uci","--bin","coach2-search-lab",
@@ -233,7 +236,7 @@ def speed(bins,net,search):
                 rows.append(dict(kind="bench10-depth10",mode=mode,repeat=repeat+1,nodes=nodes,seconds=seconds,nps=nodes/seconds))
                 print("SIMD_BENCH "+json.dumps(rows[-1]),flush=True)
         for repeat in range(3):
-            modes=["base","scalar","avx2","avx2-lazy"]
+            modes=["base","before","before-lazy","scalar","avx2","avx2-lazy"]
             if repeat%2:modes.reverse()
             for mode in modes:
                 answer,seconds=engines[mode].search(search[0],10000)
@@ -272,7 +275,19 @@ def main():
         implementations=implementations,checks=checks,speed=table,samples=samples,
         method="Same release flags, 1 thread, Hash16, fixed release net, OpeningVariety off. Bench is first10 frozen search37 rows at requested depth10, four alternating repeats; nodes include the existing main-search counter, not qsearch leaf nodes. Startpos go movetime10000: three alternating repeats, actual wall duration includes UCI transport; default overhead/stop rules are unchanged. Scalar backend preserves the original Rust loops, which LLVM may auto-vectorize. Descriptive CI timings, not confidence intervals or Elo.",
         gamesStarted=0,trainingStarted=False,lazyDefault=False)
+    comparison=[]
+    for kind in ("bench10-depth10","startpos-movetime10000"):
+        for before,after in (("before","avx2"),("before-lazy","avx2-lazy")):
+            a=next(r for r in table if r["kind"]==kind and r["mode"]==before)
+            b=next(r for r in table if r["kind"]==kind and r["mode"]==after)
+            comparison.append(dict(kind=kind,lazy="lazy" in before,
+                beforeCommit="9b446785d1700586b855fbb0edf6cab12d756699",
+                beforeNps=a["medianNps"],afterNps=b["medianNps"],
+                changePercent=100*(b["medianNps"]/a["medianNps"]-1),
+                beforeRange=a["npsRange"],afterRange=b["npsRange"]))
+    report["review48BeforeAfter"]=comparison
     (OUT/"summary.json").write_text(json.dumps(report,indent=2))
+    print("REVIEW48_SPEED "+json.dumps(comparison),flush=True)
     print("SIMD_REPORT "+json.dumps(report),flush=True)
 BUILT={}
 if __name__=="__main__":main()

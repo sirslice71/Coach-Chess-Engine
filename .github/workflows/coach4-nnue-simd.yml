@@ -32,6 +32,7 @@ jobs:
           cargo fmt --all --manifest-path coach3/Cargo.toml --check
           cargo fmt --all --manifest-path coach3/nnue-kernels/Cargo.toml --check
           cargo test --locked --manifest-path coach3/nnue-kernels/Cargo.toml
+          cargo test --release --locked --manifest-path coach3/nnue-kernels/Cargo.toml
           cargo clippy --all-targets --locked --manifest-path coach3/nnue-kernels/Cargo.toml -- -D warnings
           cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue --lib nnue::
       - name: Full unfiltered suites and strict Clippy
@@ -40,10 +41,11 @@ jobs:
         run: |
           mkdir -p nnue-simd-results
           status=0
-          for mode in default avx2 scalar plain nnue-only; do
+          for mode in default avx2 scalar profile plain nnue-only; do
             args=()
             if [ "$mode" = avx2 ]; then args=(--features coach4-nnue)
             elif [ "$mode" = scalar ]; then args=(--features coach4-nnue-scalar)
+            elif [ "$mode" = profile ]; then args=(--features coach4-nnue-profile)
             elif [ "$mode" = plain ]; then args=(--no-default-features --features coach2-search)
             elif [ "$mode" = nnue-only ]; then args=(--no-default-features --features coach4-nnue); fi
             cargo test --release --locked --manifest-path coach3/Cargo.toml "${args[@]}" > "nnue-simd-results/tests-$mode.log" 2>&1 || status=1
@@ -51,6 +53,23 @@ jobs:
           done
           cat nnue-simd-results/*.log
           exit "$status"
+      - name: Generic launcher build record (no match)
+        if: ${{ matrix.os == 'windows-latest' && !cancelled() }}
+        shell: powershell
+        run: |
+          $tokens = $null; $errors = $null
+          [void][Management.Automation.Language.Parser]::ParseFile(
+            "$PWD/coach4/pack/run_nnuelazy_check.ps1", [ref]$tokens, [ref]$errors)
+          if ($errors.Count) { throw ($errors | Out-String) }
+          $env:RUSTFLAGS = '--cfg=nnuelazy_env_must_be_cleared'
+          & ./coach4/pack/run_nnuelazy_check.ps1 -BuildOnly -RecordRoot "$env:RUNNER_TEMP/nnuelazy-generic"
+          $record = Get-Content "$env:RUNNER_TEMP/nnuelazy-generic/BUILD-RECORD.json" -Raw | ConvertFrom-Json
+          if (-not $record.genericBuild -or $null -ne $record.rustflags) { throw 'Not a generic build record' }
+          if ($record.exeSha256 -ne (Get-FileHash $record.exe -Algorithm SHA256).Hash.ToLower()) { throw 'Wrong executable hash' }
+          if ((Get-Content "$env:RUNNER_TEMP/nnuelazy-generic/build.log" -Raw) -match 'target-cpu|target-feature|nnuelazy_env_must_be_cleared') { throw 'Build inherited Rust overrides' }
+          if ($env:RUSTFLAGS -ne '--cfg=nnuelazy_env_must_be_cleared') { throw 'Caller environment was not restored' }
+          Copy-Item "$env:RUNNER_TEMP/nnuelazy-generic/BUILD-RECORD.json" nnue-simd-results/
+          Copy-Item "$env:RUNNER_TEMP/nnuelazy-generic/build.log" nnue-simd-results/generic-build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -115,6 +134,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/checkout@v6
         with: {ref: 878c44b6622a3f80d613e663a85ae867334aa40c, path: .simd-base, persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {ref: 9b446785d1700586b855fbb0edf6cab12d756699, path: .simd-before, persist-credentials: false}
       - uses: actions/checkout@v6
         with: {ref: 8be187e301062810d0acd5d743971f54d37ff70b, path: .simd-rc-fixtures, persist-credentials: false}
       - uses: dtolnay/rust-toolchain@stable

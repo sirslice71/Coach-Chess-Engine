@@ -1,5 +1,23 @@
 use coach_nnue_kernels::Backend;
 
+#[test]
+fn release_weight_validation_accepts_boundary_values() {
+    Backend::assert_weight_bounds(&[-4096, 4096], false);
+    Backend::assert_weight_bounds(&[-127, 127], true);
+}
+
+#[test]
+#[should_panic(expected = "exceeds 4096")]
+fn release_weight_validation_rejects_wide_overflow() {
+    Backend::assert_weight_bounds(&[4097], false);
+}
+
+#[test]
+#[should_panic(expected = "exceeds 127")]
+fn release_weight_validation_rejects_small_overflow() {
+    Backend::assert_weight_bounds(&[-128], true);
+}
+
 fn check_update<const S: usize, const A: usize>(
     prev: &[i16],
     subs: [&[i16]; S],
