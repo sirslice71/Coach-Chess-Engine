@@ -2634,8 +2634,8 @@ mod search_audit_tests {
         });
         let hash = s.pos.hash();
         assert_eq!(
-            s.audit_probe(7, -2000, 1, 1, false, None).unwrap(),
-            Some(-2000)
+            s.negamax(7, -2001, -2000, 1, false, 1, true).unwrap(),
+            -2000
         );
         assert!(s.audit_stats.multicut_attempts > 0 && s.audit_stats.multicut_cutoffs > 0);
         assert_eq!(s.pos.hash(), hash);
