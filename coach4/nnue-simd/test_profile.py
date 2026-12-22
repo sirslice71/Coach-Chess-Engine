@@ -36,7 +36,7 @@ coach 1/1 123.01: 300 cpu-clock:u:
 
     def test_perf_report_keeps_all_leaf_samples_without_callchains(self):
         result = summarize("""# Overhead;Period;Samples;Symbol
-25.00;100;1;[.] <coach_engine::nnue::Network>::update
+25.00%  ;100 ;1 ;[.] <coach_engine::nnue::Network>::update  ;-  -
 74.75;299;3;[.] <coach_nnue_kernels::Backend>::dot
 0.25;1;1;[.] [unknown]
 """)

@@ -75,7 +75,8 @@ def summarize(text):
     total = samples = 0
     for line in text.splitlines():
         fields = line.strip().split(";")
-        if len(fields)!=4 or not re.fullmatch(r"[0-9.]+%?",fields[0].strip()):
+        # Newer perf appends an IPC coverage column even with explicit -F.
+        if len(fields)<4 or not re.fullmatch(r"[0-9.]+%?",fields[0].strip()):
             continue
         period, count = int(fields[1]), int(fields[2])
         symbol = re.sub(r"^\[.\]\s*", "", fields[3].strip())
