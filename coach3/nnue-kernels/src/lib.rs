@@ -133,6 +133,29 @@ impl Backend {
         }
         scalar_dot(acc, weights)
     }
+
+    /// Two perspectives with output weights [us, them], no activation buffer.
+    /// The same once-at-net-load weight bounds as dot() apply.
+    pub fn dot_pair(self, us: &[i16], them: &[i16], weights: &[i16], small: bool) -> i64 {
+        assert_eq!(us.len(), them.len());
+        assert_eq!(weights.len(), 2 * us.len());
+        debug_assert!(weights.iter().all(|&w| i32::from(w).abs() <= 4096));
+        debug_assert!(!small || weights.iter().all(|&w| (-127..=127).contains(&w)));
+        let (w_us, w_them) = weights.split_at(us.len());
+        #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+        if self.avx2 {
+            // SAFETY: runtime detection, equal checked lengths and validated
+            // weight bounds; kernels handle unaligned vectors and scalar tails.
+            return unsafe {
+                if small {
+                    avx2::dot_pair_small(us, them, w_us, w_them)
+                } else {
+                    avx2::dot_pair_wide(us, them, w_us, w_them)
+                }
+            };
+        }
+        scalar_dot(us, w_us) + scalar_dot(them, w_them)
+    }
 }
 
 fn scalar_dot(acc: &[i16], weights: &[i16]) -> i64 {

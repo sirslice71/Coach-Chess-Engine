@@ -108,14 +108,22 @@ def main():
     net = verify.net_file()
     env = {**os.environ, "RUSTFLAGS":
            "-C target-cpu=x86-64-v3 -C debuginfo=2 -C force-frame-pointers=yes"}
-    target = out/"target"
-    verify.call(["cargo", "build", "--release", "--locked", "--features", "coach4-nnue-profile",
-                 "--manifest-path", verify.ROOT/"coach3/Cargo.toml",
-                 "--bin", "coach2-uci", "--target-dir", target], env=env, timeout=1200)
-    exe = target/"release/coach2-uci"
+    variants = {
+        "before": (verify.ROOT/".simd-before/coach3", "coach4-nnue-profile"),
+        "forward": (verify.ROOT/"coach3", "coach4-nnue-profile,coach4-see-reference"),
+        "avx2": (verify.ROOT/"coach3", "coach4-nnue-profile"),
+    }
+    binaries = {}
+    for stage,(crate,features) in variants.items():
+        target = out/("target-"+stage)
+        verify.call(["cargo","build","--release","--locked","--features",features,
+            "--manifest-path",crate/"Cargo.toml","--bin","coach2-uci","--target-dir",target],
+            env=env,timeout=1200)
+        binaries[stage] = target/"release/coach2-uci"
     reports = []
-    for lazy in (False, True):
-        mode = "avx2-lazy" if lazy else "avx2"
+    for mode in ("before","before-lazy","forward","forward-lazy","avx2","avx2-lazy"):
+        stage=mode.removesuffix("-lazy")
+        exe=binaries[stage]
         folder = out/mode
         folder.mkdir(exist_ok=True)
         engine = verify.Engine(exe, mode, net)
@@ -177,7 +185,10 @@ def main():
                 os.killpg(perf.pid, signal.SIGINT)
                 perf.wait(timeout=30)
             engine.close()
-    result = dict(head=os.environ.get("GITHUB_SHA"), binarySHA256=hashlib.sha256(exe.read_bytes()).hexdigest(),
+    result = dict(head=os.environ.get("GITHUB_SHA"),
+                  beforeCommit="06ee4c7cc4b91e3ac2a0052c3c17d15024f27090",
+                  binaries={stage:dict(sha256=hashlib.sha256(exe.read_bytes()).hexdigest(),
+                    features=variants[stage][1]) for stage,exe in binaries.items()},
                   flags=env["RUSTFLAGS"], netSHA256=verify.NET_SHA,
                   perfVersion=verify.call([args.perf, "--version"], text=True).stdout.strip(),
                   cpu=verify.call(["lscpu"], text=True).stdout, profiles=reports,

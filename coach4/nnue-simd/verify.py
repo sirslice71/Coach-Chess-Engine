@@ -11,8 +11,10 @@ RELEASE="https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v4.0
 EXE_SHA="dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac"
 NET_SHA="a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99"
 MODES={"base":["coach4-nnue"],"before":["coach4-nnue"],"before-lazy":["coach4-nnue"],
+       "forward":["coach4-nnue","coach4-see-reference"],"forward-lazy":["coach4-nnue","coach4-see-reference"],
        "scalar":["coach4-nnue-scalar"],"avx2":["coach4-nnue"],
        "lazy":["coach4-nnue-scalar"],"avx2-lazy":["coach4-nnue"]}
+CHECK_MODES={"see-check":["coach4-nnue","coach4-see-verify"]}
 ENV={**os.environ,"RUSTFLAGS":"-C target-cpu=x86-64-v3"}
 SUFFIX=".exe" if os.name=="nt" else ""
 def call(cmd,**kwargs):
@@ -61,15 +63,17 @@ def build(mode):
     if mode in ("lazy","avx2-lazy"):
         return BUILT["scalar" if mode=="lazy" else "avx2"]
     if mode=="before-lazy":return BUILT["before"]
+    if mode=="forward-lazy":return BUILT["forward"]
+    active_features=(MODES|CHECK_MODES)[mode]
     crate=ROOT/(".simd-base/coach3" if mode=="base" else ".simd-before/coach3" if mode=="before" else "coach3")
     target=OUT/("target-"+mode)
     call(["cargo","build","--release","--locked","--manifest-path",crate/"Cargo.toml",
-        "--features",",".join(MODES[mode]),"--bin","coach2-uci","--bin","coach2-search-lab",
+        "--features",",".join(active_features),"--bin","coach2-uci","--bin","coach2-search-lab",
         "--bin","coach4-nnue-check","--target-dir",target],env=ENV,timeout=1200)
     # One generated bridge uses the same pinned lab source and public APIs for
     # every build. Only two net-attachment hooks are added, never engine edits.
     driver=target/"proof-driver";(driver/"src").mkdir(parents=True,exist_ok=True)
-    dep="{path="+json.dumps(str(crate.resolve()))+",features="+json.dumps(MODES[mode])+"}"
+    dep="{path="+json.dumps(str(crate.resolve()))+",features="+json.dumps(active_features)+"}"
     (driver/"Cargo.toml").write_text('[package]\nname="coach4-simd-proof"\nversion="0.1.0"\nedition="2021"\n'
         '[features]\nimplementation=[]\nlazy=[]\n[dependencies]\ncoach-engine='+dep+
         '\n[[bin]]\nname="proof"\npath="src/proof.rs"\n[[bin]]\nname="lab"\npath="src/lab.rs"\n')
@@ -236,7 +240,7 @@ def speed(bins,net,search):
                 rows.append(dict(kind="bench10-depth10",mode=mode,repeat=repeat+1,nodes=nodes,seconds=seconds,nps=nodes/seconds))
                 print("SIMD_BENCH "+json.dumps(rows[-1]),flush=True)
         for repeat in range(3):
-            modes=["base","before","before-lazy","scalar","avx2","avx2-lazy"]
+            modes=["before","before-lazy","forward","forward-lazy","avx2","avx2-lazy"]
             if repeat%2:modes.reverse()
             for mode in modes:
                 answer,seconds=engines[mode].search(search[0],10000)
@@ -277,17 +281,50 @@ def main():
         gamesStarted=0,trainingStarted=False,lazyDefault=False)
     comparison=[]
     for kind in ("bench10-depth10","startpos-movetime10000"):
-        for before,after in (("before","avx2"),("before-lazy","avx2-lazy")):
-            a=next(r for r in table if r["kind"]==kind and r["mode"]==before)
-            b=next(r for r in table if r["kind"]==kind and r["mode"]==after)
-            comparison.append(dict(kind=kind,lazy="lazy" in before,
-                beforeCommit="9b446785d1700586b855fbb0edf6cab12d756699",
-                beforeNps=a["medianNps"],afterNps=b["medianNps"],
-                changePercent=100*(b["medianNps"]/a["medianNps"]-1),
-                beforeRange=a["npsRange"],afterRange=b["npsRange"]))
-    report["review48BeforeAfter"]=comparison
+        for suffix in ("","-lazy"):
+            stages=[next(r for r in table if r["kind"]==kind and r["mode"]==stage+suffix)
+                    for stage in ("before","forward","avx2")]
+            comparison.append(dict(kind=kind,lazy=bool(suffix),
+                beforeCommit="06ee4c7cc4b91e3ac2a0052c3c17d15024f27090",
+                stages=[dict(mode=s["mode"],medianNps=s["medianNps"],npsRange=s["npsRange"]) for s in stages],
+                forwardChangePercent=100*(stages[1]["medianNps"]/stages[0]["medianNps"]-1),
+                seeChangePercent=100*(stages[2]["medianNps"]/stages[1]["medianNps"]-1)))
+    report["forwardAndSeeBeforeAfter"]=comparison
     (OUT/"summary.json").write_text(json.dumps(report,indent=2))
-    print("REVIEW48_SPEED "+json.dumps(comparison),flush=True)
+    print("FORWARD_SEE_SPEED "+json.dumps(comparison),flush=True)
     print("SIMD_REPORT "+json.dumps(report),flush=True)
 BUILT={}
-if __name__=="__main__":main()
+
+def see_check():
+    OUT.mkdir(exist_ok=True)
+    net=net_file();search,rc,_,_=cases()
+    binary=build("see-check")["coach2-uci"]
+    before_binary=build("before")["coach2-uci"]
+    rows=[]
+    for mode in ("see-check","see-check-lazy"):
+        for label,loaded in (("hce",None),("nnue",net)):
+            engine=Engine(binary,mode,loaded)
+            baseline=Engine(before_binary,"before-lazy" if "lazy" in mode else "before",loaded)
+            try:
+                engine.send("seecheck reset");engine.until("info string seecheck ")
+                for pack,cases_ in (("search37",search),("RC57",rc)):
+                    for row in cases_:
+                        actual=engine.search(row)[0]
+                        expected=baseline.search(row)[0]
+                        assert actual==expected,(mode,label,pack,row["id"],"SEE comparison search drift")
+                engine.send("seecheck")
+                counts=engine.until("info string seecheck ")[-1]
+                exact=int(re.search(r"exact (\d+)",counts).group(1))
+                threshold=int(re.search(r"threshold (\d+)",counts).group(1))
+                assert exact>0 and threshold>0
+                rows.append(dict(mode=mode,net=label,positions=94,exactCalls=exact,thresholdCalls=threshold,differences=0))
+            finally:engine.close();baseline.close()
+    report=dict(head=os.environ.get("GITHUB_SHA"),rows=rows,gamesStarted=0)
+    (OUT/"see-oracle.json").write_text(json.dumps(report,indent=2))
+    print("SEE_ORACLE "+json.dumps(report),flush=True)
+
+if __name__=="__main__":
+    import sys
+    if "--see-check" in sys.argv:
+        see_check()
+    else:main()

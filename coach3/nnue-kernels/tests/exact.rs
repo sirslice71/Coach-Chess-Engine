@@ -1,6 +1,63 @@
 use coach_nnue_kernels::Backend;
 
 #[test]
+fn fused_perspectives_match_i128_at_overflow_boundaries_and_tails() {
+    for n in [
+        0, 1, 7, 8, 15, 16, 17, 31, 32, 33, 127, 128, 129, 1023, 1024, 1025, 1536, 4096,
+    ] {
+        for bound in [127i16, 4096] {
+            for round in 0..8 {
+                let a: Vec<_> = (0..n + 2)
+                    .map(|i| [-32768, -1, 0, 1, 254, 255, 256, 32767][(i + round) % 8])
+                    .collect();
+                let b: Vec<_> = (0..n + 2)
+                    .map(|i| [32767, 256, 255, 254, 1, 0, -1, -32768][(i + round) % 8])
+                    .collect();
+                for sign in [-1, 1] {
+                    let weights = vec![sign * bound; 2 * n];
+                    let (us, them) = (&a[1..n + 1], &b[1..n + 1]);
+                    let oracle: i128 = us
+                        .iter()
+                        .chain(them)
+                        .zip(&weights)
+                        .map(|(&x, &w)| {
+                            let y = i128::from(x.clamp(0, 255));
+                            y * y * i128::from(w)
+                        })
+                        .sum();
+                    for backend in [Backend::scalar(), Backend::detect()] {
+                        assert_eq!(
+                            i128::from(backend.dot_pair(us, them, &weights, bound == 127)),
+                            oracle
+                        );
+                        assert_eq!(
+                            i128::from(backend.dot_pair(us, them, &weights, false)),
+                            oracle
+                        );
+                    }
+                }
+                let weights: Vec<_> = (0..2 * n)
+                    .map(|i| if i % 3 == 0 { bound } else { -bound })
+                    .collect();
+                assert_eq!(
+                    Backend::detect().dot_pair(&a[1..n + 1], &b[1..n + 1], &weights, bound == 127),
+                    Backend::scalar().dot_pair(&a[1..n + 1], &b[1..n + 1], &weights, bound == 127)
+                );
+            }
+        }
+    }
+    // Every lane at its maximum, beyond a full i32 block in both paths.
+    for bound in [127i16, 4096] {
+        let a = vec![32767; 4096];
+        let w = vec![bound; 8192];
+        assert_eq!(
+            Backend::detect().dot_pair(&a, &a, &w, bound == 127),
+            8192 * 255 * 255 * i64::from(bound)
+        );
+    }
+}
+
+#[test]
 fn release_weight_validation_accepts_boundary_values() {
     Backend::assert_weight_bounds(&[-4096, 4096], false);
     Backend::assert_weight_bounds(&[-127, 127], true);

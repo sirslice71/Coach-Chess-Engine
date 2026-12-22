@@ -3,6 +3,48 @@
 Base: `878c44b6622a3f80d613e663a85ae867334aa40c` on coach4/nnue.
 No search, evaluation weights, clock policy, training or match changes.
 
+## Forward and SEE speed follow-up
+
+Baseline: 06ee4c7cc4b91e3ac2a0052c3c17d15024f27090.
+
+The feature transform stores [768,H] i16 weights plus [H] bias and keeps two
+[H] accumulators. Backend::dot previously computed one perspective at a time:
+clip each activation to 0..255, square, multiply by its output weight, sum i64.
+The output layer has [2,H] weights and one scalar bias. The frozen v4.0.0 net
+has H=1536 (3072 output terms), QA=255 and QB=128. This is SCReLU, not an
+ordinary linear dot on the raw accumulator; final division/truncation is unchanged.
+
+dot_pair now streams both halves in one AVX2 loop, clipping in registers,
+using mullo_epi16(y,w) then madd_epi16(yw,y) for validated |w|<=127. It creates
+no activation buffers. Blocks of 1024 hidden lanes put at most 256 terms in
+an i32 lane: 256*255^2*127=2,114,092,800, below i32::MAX. Larger weights up
+to 4096 use a fused i32 multiply path and 32-hidden-lane blocks, also safely
+bounded before widening to i64. Horizontal reduction stays in registers.
+Unaligned access, tails, both STM orientations and scalar fallback are tested.
+
+SEE now holds native piece bitboards, a shrinking occupancy, and incremental
+target attackers. Removing an attacker reveals only its affected diagonal or
+straight x-ray. Equal-valued attackers retain the exact Coach2 pawn/knight/ray
+order; the original pin and king-recapture semantics are deliberately unchanged.
+No king-legality or later-pawn-promotion correction is bundled into this work.
+Exact swap-list scores remain mandatory for ordering. Threshold-only callers
+can exit once the alternating stop/capture Boolean minimax is decided; an early
+threshold witness is never used as an exact ordering score.
+
+Frozen see_reference.rs is the independent per-call oracle. Diagnostic build
+coach4-see-verify compares every exact score and threshold predicate against it;
+seecheck reports compared-call counts. The Windows/Linux oracle jobs run search37
+and RC57 with HCE/NNUE and NNUELazy OFF/ON and compare full search outputs too.
+Release unit tests also compare deterministic legal position walks, including
+promotion, en passant, castling, pins, equal attackers and threshold boundaries.
+
+Diagnostic coach4-see-reference selects the old SEE for forward-only timings;
+coach4-dot-reference retains the old per-perspective dot as an arithmetic rollback.
+Neither feature is default. verify.py and profile.py measure three stages on
+the same host/net/flags: baseline, new forward plus reference SEE, and both new.
+Every stage has eager/lazy rows. Speed builds have no counters; the separate
+profile build reports actual evals, sampled ns and ns/eval at all three stages.
+
 ## Selection and defaults
 
 - `coach4-nnue`: runtime AVX2 detection once per loaded net. Non-x86 and

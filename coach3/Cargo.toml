@@ -68,6 +68,10 @@ coach4-nnue = ["coach2-search", "dep:coach-nnue-kernels"]
 coach4-nnue-scalar = ["coach4-nnue"]
 # Diagnostic counters only; never enabled in production or speed builds.
 coach4-nnue-profile = ["coach4-nnue"]
+# Diagnostic isolation of the two bit-identical speed changes.
+coach4-dot-reference = ["coach4-nnue"]
+coach4-see-reference = ["coach2-search"]
+coach4-see-verify = ["coach2-search"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
 # executable as the default EvalFile.
 coach4-nnue-embed = ["coach4-nnue"]

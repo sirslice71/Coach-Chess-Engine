@@ -237,11 +237,16 @@ impl Network {
             (black, white)
         };
         let sum = if self.kernels.is_avx2() {
-            self.kernels
-                .dot(us, &self.output_weights[..h], self.small_output_weights)
-                + self
-                    .kernels
-                    .dot(them, &self.output_weights[h..], self.small_output_weights)
+            if cfg!(feature = "coach4-dot-reference") {
+                self.kernels
+                    .dot(us, &self.output_weights[..h], self.small_output_weights)
+                    + self
+                        .kernels
+                        .dot(them, &self.output_weights[h..], self.small_output_weights)
+            } else {
+                self.kernels
+                    .dot_pair(us, them, &self.output_weights, self.small_output_weights)
+            }
         } else {
             let dot = if self.small_output_weights {
                 screlu_dot_small

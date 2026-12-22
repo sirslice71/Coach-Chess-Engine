@@ -238,6 +238,14 @@ impl UciSession {
                 "info string nnueprofile evals {}",
                 crate::nnue::profile_evals(tokens.get(1) == Some(&"reset"))
             )],
+            #[cfg(feature = "coach4-see-verify")]
+            "seecheck" => {
+                let (exact, threshold) =
+                    super::see::verified_counts(tokens.get(1) == Some(&"reset"));
+                vec![format!(
+                    "info string seecheck exact {exact} threshold {threshold}"
+                )]
+            }
             "isready" => vec!["readyok".to_string()],
             "ucinewgame" => {
                 #[cfg(feature = "coach3-corrhist")]
