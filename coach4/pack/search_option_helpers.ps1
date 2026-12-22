@@ -82,7 +82,7 @@ function Read-HistoryResult([string]$Text,$Plan) {
 }
 
 function Get-SearchPlan([string]$Option,[bool]$Slow,[bool]$HasThreads=$false) {
-    $names=@('ImprovingLMR','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')
+    $names=@('ImprovingLMR','ImprovingLMRBoth','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')
     if($Option -notin $names){throw 'Unknown search option'}
     $off=@($names|ForEach-Object {"$_=false"})
     $on=@($names|ForEach-Object {if($_ -eq $Option){"$_=true"}else{"$_=false"}})
@@ -99,3 +99,4 @@ function Test-SearchAdvance($Result) {
     if(-not $m.Success){throw 'Cannot parse fast-stage LLR; refusing 60s run'}
     [double]::Parse($m.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture) -ge 0
 }
+

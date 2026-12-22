@@ -249,6 +249,8 @@ pub struct Search {
     audit_evals: EvalHistory,
     audit_probe_nesting: u32,
     pub audit_stats: AuditStats,
+    #[cfg(test)]
+    audit_probe_trace: Vec<(i32, bool, i32)>,
     tt: Table,
     qtt: Table,
     history: Box<History>,
@@ -377,6 +379,8 @@ impl Search {
             audit_evals: EvalHistory::default(),
             audit_probe_nesting: 0,
             audit_stats: AuditStats::default(),
+            #[cfg(test)]
+            audit_probe_trace: Vec::new(),
             tt,
             qtt,
             history: Box::new([[0; 64]; 64]),
@@ -606,6 +610,8 @@ impl Search {
         let mut lead_changed_depth = 0;
         self.root_nodes.clear();
         self.audit_stats = AuditStats::default();
+        #[cfg(test)]
+        self.audit_probe_trace.clear();
         self.audit_probe_nesting = 0;
         if self.audit_options.tracks_evaluation() {
             self.audit_evals.clear();
@@ -1587,48 +1593,6 @@ impl Search {
                 return Ok(razor);
             }
         }
-        if (self.audit_options.probcut || self.audit_options.multi_cut)
-            && !guarded_pv
-            && (audit::PruneGate {
-                root: is_root,
-                in_check,
-                repetition: repetition_history,
-                excluded: se_excluded_key >= 0,
-                null_allowed,
-                alpha,
-                beta,
-                non_pawn: self.total_non_pawn(),
-                promotion_ready: self.has_promotion_ready_pawn(),
-                probing: self.audit_probe_nesting > 0,
-            })
-            .allows()
-        {
-            if self.audit_options.probcut
-                && depth >= audit::PROBCUT_MIN_DEPTH
-                && beta + audit::PROBCUT_MARGIN < MATE_THRESHOLD
-                && !tt_entry.is_some_and(|e| {
-                    e.flag == Flag::Upper
-                        && e.depth >= depth - 3
-                        && score_from_tt(e.score, ply) < beta
-                })
-            {
-                if let Some(score) = self.audit_probe(depth, beta, ply, extensions_left, true)? {
-                    return Ok(score);
-                }
-            }
-            if self.audit_options.multi_cut
-                && depth >= audit::MULTICUT_MIN_DEPTH
-                && !tt_entry.is_some_and(|e| {
-                    e.flag == Flag::Upper
-                        && e.depth >= depth - 3
-                        && score_from_tt(e.score, ply) < beta
-                })
-            {
-                if let Some(score) = self.audit_probe(depth, beta, ply, extensions_left, false)? {
-                    return Ok(score);
-                }
-            }
-        }
         if !is_root
             && null_allowed
             && !guarded_pv
@@ -1657,6 +1621,52 @@ impl Search {
                 if null_score >= beta {
                     self.stats.null_cutoffs += 1;
                     return Ok(beta);
+                }
+            }
+        }
+        if (self.audit_options.probcut || self.audit_options.multi_cut)
+            && !guarded_pv
+            && (audit::PruneGate {
+                root: is_root,
+                in_check,
+                repetition: repetition_history,
+                excluded: se_excluded_key >= 0,
+                null_allowed,
+                alpha,
+                beta,
+                non_pawn: self.total_non_pawn(),
+                promotion_ready: self.has_promotion_ready_pawn(),
+                probing: self.audit_probe_nesting > 0,
+            })
+            .allows()
+        {
+            if self.audit_options.probcut
+                && depth >= audit::PROBCUT_MIN_DEPTH
+                && beta + audit::PROBCUT_MARGIN < MATE_THRESHOLD
+                && !tt_entry.is_some_and(|e| {
+                    e.flag == Flag::Upper
+                        && e.depth >= depth - 3
+                        && score_from_tt(e.score, ply) < beta
+                })
+            {
+                if let Some(score) =
+                    self.audit_probe(depth, beta, ply, extensions_left, true, tt_move)?
+                {
+                    return Ok(score);
+                }
+            }
+            if self.audit_options.multi_cut
+                && depth >= audit::MULTICUT_MIN_DEPTH
+                && !tt_entry.is_some_and(|e| {
+                    e.flag == Flag::Upper
+                        && e.depth >= depth - 3
+                        && score_from_tt(e.score, ply) < beta
+                })
+            {
+                if let Some(score) =
+                    self.audit_probe(depth, beta, ply, extensions_left, false, tt_move)?
+                {
+                    return Ok(score);
                 }
             }
         }
@@ -1785,7 +1795,9 @@ impl Search {
                     lmr_reduction(depth, move_index, pv_node)
                 };
                 let base_r = r;
-                let r = if self.audit_options.improving_lmr {
+                let r = if self.audit_options.improving_lmr_both && !pv_node {
+                    audit::improving_lmr_both(r, improving, pv_node)
+                } else if self.audit_options.improving_lmr {
                     audit::improving_lmr(r, improving)
                 } else {
                     r
@@ -1812,7 +1824,7 @@ impl Search {
                     && !gives_check
                     && audit::pv_lmr_allowed(pv_node, self.audit_options.pv_reduction_guard)
                     && !guarded_pv;
-                if self.audit_options.improving_lmr
+                if (self.audit_options.improving_lmr || self.audit_options.improving_lmr_both)
                     && !guarded_pv
                     && r != base_r
                     && depth >= min_depth
@@ -1974,11 +1986,12 @@ impl Search {
         ply: i32,
         extensions: i32,
         captures_only: bool,
+        tt_move: Option<JsMove>,
     ) -> Result<Option<i32>, Timeout> {
         let saved_evals = self.audit_evals.clone();
         let saved_excluded = self.se_excluded;
         self.audit_probe_nesting += 1;
-        let result = self.audit_probe_moves(depth, beta, ply, extensions, captures_only);
+        let result = self.audit_probe_moves(depth, beta, ply, extensions, captures_only, tt_move);
         self.audit_probe_nesting -= 1;
         self.audit_evals = saved_evals;
         self.se_excluded = saved_excluded;
@@ -1992,6 +2005,7 @@ impl Search {
         ply: i32,
         extensions: i32,
         captures_only: bool,
+        tt_move: Option<JsMove>,
     ) -> Result<Option<i32>, Timeout> {
         if captures_only {
             self.audit_stats.probcut_attempts += 1;
@@ -2011,13 +2025,22 @@ impl Search {
         order(
             &self.pos,
             &mut moves,
-            [-1, -1],
-            None,
+            self.killers_at(ply),
+            tt_move.map(|m| m.key()),
             Some(&self.history),
             false,
         );
         if captures_only {
-            moves.retain(|mv| !mv.is_promotion() && mv.see.is_some_and(|s| s >= 0));
+            moves.retain_mut(|mv| {
+                if mv.is_promotion() {
+                    return false;
+                }
+                // TT priority bypasses normal capture scoring, so its SEE can
+                // still be missing. It must pass the same non-losing gate.
+                let see = mv.see.unwrap_or_else(|| evaluate_capture(&self.pos, mv));
+                mv.see = Some(see);
+                see >= 0
+            });
         }
         let limit = if captures_only {
             audit::PROBCUT_MAX_CAPTURES
@@ -2025,7 +2048,11 @@ impl Search {
             audit::MULTICUT_MOVES
         };
         let mut fail_highs = 0;
-        for mv in moves.iter().take(limit) {
+        let mut searched = 0;
+        for mv in &moves {
+            if searched >= limit {
+                break;
+            }
             if mv.is_promotion() {
                 continue;
             }
@@ -2034,6 +2061,9 @@ impl Search {
                 self.pos.undo();
                 continue;
             }
+            searched += 1;
+            #[cfg(test)]
+            self.audit_probe_trace.push((ply, captures_only, mv.key()));
             let outcome = if captures_only {
                 self.quiescence(-threshold, -threshold + 1, ply + 1, 0)
                     .map(|s| -s)
@@ -2588,10 +2618,7 @@ mod search_audit_tests {
             ..AuditOptions::default()
         });
         let hash = s.pos.hash();
-        assert_eq!(
-            s.negamax(6, -1001, -1000, 1, false, 1, true).unwrap(),
-            -1000
-        );
+        assert_eq!(s.negamax(6, -1, 0, 1, false, 1, true).unwrap(), 0);
         assert!(s.audit_stats.probcut_attempts > 0 && s.audit_stats.probcut_cutoffs > 0);
         assert_eq!(s.pos.hash(), hash);
         // A speculative fail high must not be promoted to a full-depth TT bound.
@@ -2606,8 +2633,8 @@ mod search_audit_tests {
         });
         let hash = s.pos.hash();
         assert_eq!(
-            s.negamax(7, -2001, -2000, 1, false, 1, true).unwrap(),
-            -2000
+            s.audit_probe(7, -2000, 1, 1, false, None).unwrap(),
+            Some(-2000)
         );
         assert!(s.audit_stats.multicut_attempts > 0 && s.audit_stats.multicut_cutoffs > 0);
         assert_eq!(s.pos.hash(), hash);
@@ -2657,12 +2684,129 @@ mod search_audit_tests {
         });
         s.deadline = Some(0.5);
         s.time_manager_v2 = true;
-        assert!(s.negamax(6, -1001, -1000, 1, false, 1, true).is_err());
+        assert!(s.audit_probe(6, 0, 1, 1, true, None).is_err());
         assert_eq!(s.audit_probe_nesting, 0);
+        assert_eq!(s.audit_stats.probcut_attempts, 1);
+        assert!(!s.audit_probe_trace.is_empty());
         // Same recovery boundary used by interrupted root iterations.
         s.recover(&checkpoint);
         assert_eq!(s.pos.hash(), checkpoint.hash());
         assert_eq!(s.pos.halfmove(), checkpoint.halfmove());
+    }
+    #[test]
+    fn null_move_gets_first_chance_before_speculative_probes() {
+        let mut s = search(START);
+        s.set_audit_options(AuditOptions {
+            probcut: true,
+            multi_cut: true,
+            ..AuditOptions::default()
+        });
+        let hash = s.pos.hash();
+        assert_eq!(s.negamax(7, -401, -400, 1, false, 1, true).unwrap(), -400);
+        assert!(s.stats.null_cutoffs > 0);
+        assert_eq!(s.audit_stats.probcut_attempts, 0);
+        assert_eq!(s.audit_stats.multicut_attempts, 0);
+        assert!(s.tt.probe(hash).is_none());
+    }
+    fn legal(s: &Search, text: &str) -> JsMove {
+        s.pos
+            .legal_moves()
+            .into_iter()
+            .find(|m| m.uci() == text)
+            .expect("legal test move")
+    }
+    #[test]
+    fn probe_order_uses_node_tt_move_killers_and_keeps_parent_tt_sentinel() {
+        let mut s = search(START);
+        let tt = legal(&s, "a2a3");
+        let killer = legal(&s, "g1f3");
+        s.killers.resize(2, [-1, -1]);
+        s.killers[1] = [killer.key(), -1];
+        let hash = s.pos.hash();
+        s.tt.store(hash, 0, 123, Flag::Upper, Some(tt));
+        assert_eq!(
+            s.audit_probe(7, 20000, 1, 1, false, Some(tt)).unwrap(),
+            None
+        );
+        let tried: Vec<_> = s
+            .audit_probe_trace
+            .iter()
+            .filter(|x| x.0 == 1)
+            .map(|x| x.2)
+            .collect();
+        assert_eq!(tried.len(), audit::MULTICUT_MOVES);
+        assert_eq!(&tried[..2], &[tt.key(), killer.key()]);
+        let kept = s.tt.probe(hash).expect("parent TT sentinel survived");
+        assert_eq!(
+            (kept.depth, kept.score, kept.flag, kept.mv.map(|m| m.key())),
+            (0, 123, Flag::Upper, Some(tt.key()))
+        );
+
+        let mut s = search(CAPTURE);
+        let tt = legal(&s, "c3d5");
+        assert!(tt.see.is_none()); // TT scoring itself does not populate SEE.
+        assert!(evaluate_capture(&s.pos, &tt) >= 0);
+        let hash = s.pos.hash();
+        s.tt.store(hash, 0, 321, Flag::Upper, Some(tt));
+        assert_eq!(s.audit_probe(6, 20000, 1, 1, true, Some(tt)).unwrap(), None);
+        assert_eq!(s.audit_probe_trace[0].2, tt.key());
+        let kept =
+            s.tt.probe(hash)
+                .expect("capture probe kept parent TT sentinel");
+        assert_eq!(
+            (kept.depth, kept.score, kept.flag, kept.mv.map(|m| m.key())),
+            (0, 321, Flag::Upper, Some(tt.key()))
+        );
+    }
+    #[test]
+    fn a_losing_capture_tt_move_is_not_a_probcut_candidate() {
+        let mut s = search("3rk3/8/8/3p4/8/5Q2/8/4K3 w - - 0 1");
+        let tt = legal(&s, "f3d5");
+        assert!(evaluate_capture(&s.pos, &tt) < 0);
+        s.audit_probe(6, 20000, 1, 1, true, Some(tt)).unwrap();
+        assert!(s.audit_probe_trace.iter().all(|x| x.2 != tt.key()));
+    }
+    #[test]
+    fn checking_tt_moves_do_not_consume_either_probe_limit() {
+        let fen = "k7/8/qqqqqqqq/3P4/1NNNNNN1/8/6PP/7K w - - 0 1";
+        for (captures, limit, depth) in [
+            (true, audit::PROBCUT_MAX_CAPTURES, 6),
+            (false, audit::MULTICUT_MOVES, 7),
+        ] {
+            let mut s = search(fen);
+            let tt = legal(&s, "c4b6");
+            assert!(evaluate_capture(&s.pos, &tt) >= 0);
+            s.pos.make(&tt);
+            assert!(s.pos.in_check());
+            s.pos.undo();
+            let hash = s.pos.hash();
+            assert_eq!(
+                s.audit_probe(depth, 20000, 1, 1, captures, Some(tt))
+                    .unwrap(),
+                None
+            );
+            let tried: Vec<_> = s
+                .audit_probe_trace
+                .iter()
+                .filter(|x| x.0 == 1)
+                .map(|x| x.2)
+                .collect();
+            assert_eq!(tried.len(), limit);
+            assert!(!tried.contains(&tt.key()));
+            for key in tried {
+                let mv = s
+                    .pos
+                    .legal_moves()
+                    .into_iter()
+                    .find(|m| m.key() == key)
+                    .unwrap();
+                s.pos.make(&mv);
+                assert!(!s.pos.in_check());
+                s.pos.undo();
+            }
+            assert_eq!(s.pos.hash(), hash);
+            assert!(s.tt.probe(hash).is_none());
+        }
     }
     #[test]
     fn explicit_off_returns_to_default_search_observables() {
@@ -2671,6 +2815,7 @@ mod search_audit_tests {
         let mut toggled = search(START);
         toggled.set_audit_options(AuditOptions {
             improving_lmr: true,
+            improving_lmr_both: true,
             improving_margins: true,
             iir: true,
             probcut: true,

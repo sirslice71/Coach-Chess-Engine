@@ -1,7 +1,7 @@
 # Coach 4 search audit
 
 Base: `878c44b6622a3f80d613e663a85ae867334aa40c` (coach4/nnue).
-All seven added UCI check options default **false**. No NNUE, clock, training,
+All eight added UCI check options default **false**. No NNUE, clock, training,
 release, or tuning changes. No matches have been started by this task.
 
 ## Frozen-base audit
@@ -32,6 +32,7 @@ quiet SEE pruning is not the same algorithm as late move count pruning.
 | UCI option | Initial rule |
 |---|---|
 | ImprovingLMR | Same-side corrected static eval strictly exceeds two-ply ancestor; subtract 1 from LMR, floor zero. Check/null gaps and mate-band values are not trend samples. |
+| ImprovingLMRBoth | Non-PV only: subtract 1 when improving, add 1 otherwise; reduction floor zero, reduced child depth at least 1. Takes precedence over ImprovingLMR at non-PV nodes if both are enabled; the original option otherwise stays unchanged. |
 | ImprovingMargins | Improving RFP margin 250 instead of 300 cp; quiet futility margin 250 instead of 200 cp. Existing depth restrictions retained. |
 | IIR | Null-window, non-root, no TT move, depth >=6: reduce local depth by 1 and store only that actual depth. |
 | ProbCut | Depth >=6, beta+150 cp, first 8 non-losing captures; qsearch confirmation then depth-4 child search. Require finite non-mate fail-high. |
@@ -43,6 +44,11 @@ IIR/ProbCut/multi-cut additionally exclude checks, repetition, singular exclusio
 null/probe nesting, low non-pawn material and promotion-ready pawns. Probes
 restore trend/exclusion state; interrupted search uses the existing root recovery.
 ProbCut/multi-cut never install a full-depth parent TT bound.
+Both probes run after null-move pruning and before the move picker, with their
+existing guards unchanged. Probe ordering uses the node's TT move and the ply's
+killers. A capture TT move must pass the same non-negative SEE test (computed
+explicitly when TT priority bypasses ordinary capture scoring). Checking moves
+and promotions consume no slots: the limits are 8/6 actually searched moves.
 Changing an option clears evaluation-dependent search caches; an unchanged false
 setting is a no-op. Options survive position reset, ucinewgame and Hash changes.
 
@@ -52,15 +58,20 @@ CI runs full unfiltered tests plus strict Clippy in default, NNUE, plain search
 and NNUE-only configurations on Windows/Linux. Frozen base comparisons include
 37 search rows, RC57 (37+20 STS), 815 clock rows, 280 virtual-clock rows and
 327 UCI commands. Both HCE fallback and the frozen published net are checked.
-Only the seven added option advertisement lines are removed from UCI comparison.
+Only the eight added option advertisement lines are removed from UCI comparison.
 Bench: first 10 frozen positions at depth 10, four alternating repeats.
 Results, full output and compiler assembly are uploaded as CI artifacts.
 Option-on position diagnostics validate legal bestmoves/PVs; they are not games.
+The depth-11 diagnostic runs each of the eight options alone and all-off over
+all 37 frozen search jobs with the v4.0.0 release net, Hash 16 and one thread.
+It records per-row nodes, scores, PVs and completed depths in depth11.json;
+normal mate/plateau stop rules remain in force. verify.py also pins the all-off
+bench total to 3,592,857 rather than merely comparing it with the base.
 
 ## Approved-only SPRT launcher
 
 `RUN_SEARCH_OPTION_SPRT.cmd -Option ProbCut -SirApproved` tests exactly one
-of the table's options ON against all seven OFF, same embedded best net and exe.
+of the table's options ON against all eight OFF, same embedded best net and exe.
 It refuses before any build or match without approval. The best-net pointer is
 G:\coach4\coach4\pack\BEST_NET.txt, read after queueing and again at match start,
 with SHA-256 printed. Build settings: release, x86-64-v3, release features
@@ -87,3 +98,4 @@ Command Prompt, from anywhere (do not run until approved):
 ```bat
 cd /d G:\coach4 && git fetch origin && (if not exist G:\coach4-search-audit\.git git worktree add --detach G:\coach4-search-audit origin/codex/coach4-search-audit) && cd /d G:\coach4-search-audit && git switch --detach origin/codex/coach4-search-audit && coach4\pack\RUN_SEARCH_OPTION_SPRT.cmd -Option ProbCut -SirApproved
 ```
+

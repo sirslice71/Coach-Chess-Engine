@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '../pack/search_option_helpers.ps1')
 function Assert-Pack($value,[string]$message){if(-not $value){throw $message}}
-$names=@('ImprovingLMR','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')
+$names=@('ImprovingLMR','ImprovingLMRBoth','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')
 foreach($name in $names){
  foreach($slow in @($false,$true)){
   $p=Get-SearchPlan $name $slow $true
@@ -28,8 +28,10 @@ $text="Games: 20, Wins: 12, Losses: 4, Draws: 4, Points: 14.0 (70.0%)`nElo: 100 
 $r=Read-HistoryResult $text (Get-SearchPlan ProbCut $false)
 Assert-Pack ($r.Wins -eq 12 -and $r.Draws -eq 4 -and $r.Losses -eq 4 -and $r.Verdict -eq 'PASS') 'Fastchess result parser'
 $script=Join-Path $PSScriptRoot '../pack/run_search_option_sprt.ps1'
-try{& $script -Option ProbCut;throw 'Missing approval was accepted'}catch{
- Assert-Pack ($_.Exception.Message -like 'HOLD:*') 'Approval refuses before filesystem or process work'
+foreach($name in $names){
+ try{& $script -Option $name;throw 'Missing approval was accepted'}catch{
+  Assert-Pack ($_.Exception.Message -like 'HOLD:*') 'Every allowed name refuses before filesystem or process work without approval'
+ }
 }
 $files=@(Get-ChildItem (Join-Path $PSScriptRoot '../pack') -Filter *.ps1 -File)
 foreach($file in $files){
@@ -37,3 +39,4 @@ foreach($file in $files){
  Assert-Pack ($e.Count -eq 0) ("Parse "+$file.Name)
 }
 Write-Host 'Search pack PASS: plans, caps, individual toggles, 60s qualification, approval, parsing. No build or match.'
+

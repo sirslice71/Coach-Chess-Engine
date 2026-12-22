@@ -4,6 +4,7 @@ use super::tt::MATE_THRESHOLD;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AuditOptions {
     pub improving_lmr: bool,
+    pub improving_lmr_both: bool,
     pub improving_margins: bool,
     pub iir: bool,
     pub probcut: bool,
@@ -13,7 +14,7 @@ pub struct AuditOptions {
 }
 impl AuditOptions {
     pub fn tracks_evaluation(self) -> bool {
-        self.improving_lmr || self.improving_margins
+        self.improving_lmr || self.improving_lmr_both || self.improving_margins
     }
 }
 #[derive(Clone, Copy, Debug, Default)]
@@ -56,6 +57,13 @@ impl EvalHistory {
 }
 pub(crate) fn improving_lmr(reduction: i32, improving: bool) -> i32 {
     (reduction - i32::from(improving)).max(0)
+}
+pub(crate) fn improving_lmr_both(reduction: i32, improving: bool, pv_node: bool) -> i32 {
+    if pv_node {
+        reduction
+    } else {
+        (reduction + if improving { -1 } else { 1 }).max(0)
+    }
 }
 pub(crate) fn rfp_margin(base: i32, improving: bool) -> i32 {
     base - if improving { 50 } else { 0 }
@@ -124,6 +132,11 @@ mod tests {
         }
         .tracks_evaluation());
         assert!(AuditOptions {
+            improving_lmr_both: true,
+            ..off
+        }
+        .tracks_evaluation());
+        assert!(AuditOptions {
             improving_margins: true,
             ..off
         }
@@ -162,6 +175,21 @@ mod tests {
         assert_eq!(rfp_margin(300, false), 300);
         assert_eq!(futility_margin(200, true), 250);
         assert_eq!(futility_margin(200, false), 200);
+    }
+    #[test]
+    fn improving_both_adjusts_only_non_pv_and_keeps_a_positive_child_depth() {
+        assert_eq!(improving_lmr_both(3, true, false), 2);
+        assert_eq!(improving_lmr_both(3, false, false), 4);
+        assert_eq!(improving_lmr_both(0, true, false), 0);
+        assert_eq!(improving_lmr_both(0, false, false), 1);
+        for improving in [false, true] {
+            assert_eq!(improving_lmr_both(3, improving, true), 3);
+            let reduction = improving_lmr_both(8, improving, false);
+            assert_eq!((2 - reduction).max(1), 1);
+        }
+        // The existing one-sided experiment still leaves non-improving unchanged.
+        assert_eq!(improving_lmr(3, true), 2);
+        assert_eq!(improving_lmr(3, false), 3);
     }
     #[test]
     fn speculative_guards_and_quiet_floors() {

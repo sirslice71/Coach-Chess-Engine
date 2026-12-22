@@ -10,7 +10,7 @@ BASE="878c44b6622a3f80d613e663a85ae867334aa40c"
 RELEASE_URL="https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v4.0.0/Coach-4.0.0.exe"
 EXE_SHA="dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac"
 NET_SHA="a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99"
-NAMES=["ImprovingLMR","ImprovingMargins","IIR","ProbCut","MultiCut","PVReductionGuard","QuietPruningGuard"]
+NAMES=["ImprovingLMR","ImprovingLMRBoth","ImprovingMargins","IIR","ProbCut","MultiCut","PVReductionGuard","QuietPruningGuard"]
 MODES={"base":(),"off":(),**{name:(name,) for name in NAMES},"all":tuple(NAMES)}
 def published_net():
     # The public release embeds the unencrypted quantised resource. Verify the
@@ -171,6 +171,7 @@ def main():
                 for row in bench:
                     answer,elapsed=engines[mode].search(row);answers.append(answer);seconds+=elapsed
                 nodes=sum(a["nodes"] for a in answers)
+                assert nodes==3592857,(mode,"Frozen all-off bench node total changed",nodes)
                 if mode in expected:assert expected[mode]==answers,(mode,"Nondeterministic repeated search")
                 expected[mode]=answers
                 benches.append(dict(mode=mode,repeat=repeat+1,nodes=nodes,seconds=seconds,nps=nodes/seconds))
@@ -203,6 +204,18 @@ def main():
             diagnostics.append(dict(mode=mode,rows=len(answers),nodes=sum(a["nodes"] for a in answers),answers=answers))
         finally: engine.close()
     report["optionOnDiagnostics"]=diagnostics
+    depth11=[]
+    for mode in ["off",*NAMES]:
+        engine=Engine(new,mode,net)
+        try:
+            answers=[engine.search(dict(row,depth=11))[0] for row in rows]
+            result=dict(mode=mode,requestedDepth=11,rows=len(answers),nodes=sum(a["nodes"] for a in answers),answers=answers)
+            depth11.append(result)
+            print("SEARCH_AUDIT_DEPTH11 "+json.dumps({k:v for k,v in result.items() if k!="answers"}),flush=True)
+        finally: engine.close()
+    report["depth11Diagnostics"]=depth11
+    (OUT/"depth11.json").write_text(json.dumps(dict(netSHA256=NET_SHA,hashMB=16,threads=1,rows=depth11),indent=2))
     (OUT/"summary.json").write_text(json.dumps(report,indent=2))
     print("SEARCH_AUDIT_REPORT "+json.dumps(report),flush=True)
 if __name__=="__main__":main()
+

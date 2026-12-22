@@ -1,5 +1,5 @@
 param(
- [ValidateSet('ImprovingLMR','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')][string]$Option,
+ [ValidateSet('ImprovingLMR','ImprovingLMRBoth','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')][string]$Option,
  [switch]$SirApproved,[string]$SharedPack='G:\coach4\coach4\pack',
  [string]$BestNetFile='G:\coach4\coach4\pack\BEST_NET.txt',[string]$Book='',[string]$FastChess=''
 )
@@ -59,7 +59,7 @@ try {
  $payload=(@('uci','setoption name EvalFile value <embedded>','isready','quit','') -join [char]10)
  $probe=$payload|& $exe 2>&1|Out-String
  if($LASTEXITCODE -ne 0 -or $probe -notmatch 'EvalFile <embedded> loaded:'){throw 'Embedded best net failed UCI probe'}
- foreach($name in @('ImprovingLMR','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')){
+ foreach($name in @('ImprovingLMR','ImprovingLMRBoth','ImprovingMargins','IIR','ProbCut','MultiCut','PVReductionGuard','QuietPruningGuard')){
   if($probe -notmatch ("option name "+$name+" type check default false")){throw "Engine lacks default-off $name"}
  }
  [pscustomobject]@{Exe=$exe;ExeSha256=$exeSha;Probe=$probe;SourceTree=$tree}

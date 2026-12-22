@@ -219,6 +219,7 @@ impl UciSession {
                         s.plateau_gate_floor_sec
                     ),
                     "option name ImprovingLMR type check default false".to_string(),
+                    "option name ImprovingLMRBoth type check default false".to_string(),
                     "option name ImprovingMargins type check default false".to_string(),
                     "option name IIR type check default false".to_string(),
                     "option name ProbCut type check default false".to_string(),
@@ -398,8 +399,8 @@ impl UciSession {
                     None => return rejected("PlateauGateFloorSec"),
                 }
             }
-            name @ ("ImprovingLMR" | "ImprovingMargins" | "IIR" | "ProbCut" | "MultiCut"
-            | "PVReductionGuard" | "QuietPruningGuard") => {
+            name @ ("ImprovingLMR" | "ImprovingLMRBoth" | "ImprovingMargins" | "IIR"
+            | "ProbCut" | "MultiCut" | "PVReductionGuard" | "QuietPruningGuard") => {
                 let enabled = match value.to_lowercase().as_str() {
                     "true" => true,
                     "false" => false,
@@ -408,6 +409,7 @@ impl UciSession {
                 let mut options = self.search.audit_options();
                 match name {
                     "ImprovingLMR" => options.improving_lmr = enabled,
+                    "ImprovingLMRBoth" => options.improving_lmr_both = enabled,
                     "ImprovingMargins" => options.improving_margins = enabled,
                     "IIR" => options.iir = enabled,
                     "ProbCut" => options.probcut = enabled,
@@ -1275,6 +1277,7 @@ mod search_audit_option_tests {
         let mut s = UciSession::new(1);
         let names = [
             "ImprovingLMR",
+            "ImprovingLMRBoth",
             "ImprovingMargins",
             "IIR",
             "ProbCut",

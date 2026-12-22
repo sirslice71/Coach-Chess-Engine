@@ -27,13 +27,29 @@ fn main() {
                     writeln!(out, "SETUP {r}").expect("output");
                 }
             }
-            session.virtual_clock = Some(VirtualClock { base_ms: 0.0, ms_per_node: 0.1 });
+            session.virtual_clock = Some(VirtualClock {
+                base_ms: 0.0,
+                ms_per_node: 0.1,
+            });
         }
         let lines: Vec<_> = session
             .handle_line(fields[2])
             .into_iter()
-            // Only the seven new option advertisements differ; existing lines stay exact.
-            .filter(|s| !["option name ImprovingLMR ","option name ImprovingMargins ","option name IIR ","option name ProbCut ","option name MultiCut ","option name PVReductionGuard ","option name QuietPruningGuard "].iter().any(|prefix| s.starts_with(prefix)))
+            // Only the eight new option advertisements differ; existing lines stay exact.
+            .filter(|s| {
+                ![
+                    "option name ImprovingLMR ",
+                    "option name ImprovingLMRBoth ",
+                    "option name ImprovingMargins ",
+                    "option name IIR ",
+                    "option name ProbCut ",
+                    "option name MultiCut ",
+                    "option name PVReductionGuard ",
+                    "option name QuietPruningGuard ",
+                ]
+                .iter()
+                .any(|prefix| s.starts_with(prefix))
+            })
             .collect();
         writeln!(out, "ROW {} {}", fields[1], lines.len()).expect("output");
         for response in lines {
