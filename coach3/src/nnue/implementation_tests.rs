@@ -71,39 +71,73 @@ fn backend_default_respects_scalar_rollback_and_runtime_detection() {
 }
 
 #[test]
+fn runtime_toggle_materializes_pending_frames_and_keeps_ancestors() {
+    let net = Arc::new(edge_net(128, false, Backend::detect()));
+    let mut stack = NnueStack::new(Arc::clone(&net));
+    let mut board = Board::default();
+    stack.push_refresh(&board);
+    assert!(!stack.lazy());
+    stack.set_lazy(true);
+    stack.push_update(
+        &[(Color::White, Piece::Pawn, 12)],
+        &[(Color::White, Piece::Pawn, 28)],
+    );
+    board.play_unchecked("e2e4".parse().unwrap());
+    assert_eq!(stack.pending_frames(), 1);
+    stack.set_lazy(false);
+    assert_eq!(stack.pending_frames(), 0);
+    let mut fresh = vec![0; 2 * net.hidden()];
+    net.refresh(&board, &mut fresh);
+    assert_eq!(stack.top(), fresh);
+    stack.set_lazy(true);
+    stack.push_null();
+    stack.set_lazy(false);
+    stack.pop();
+    assert_eq!(stack.top(), fresh);
+    stack.pop();
+    assert_eq!(
+        stack.evaluate(Color::White),
+        net.evaluate_board(&Board::default())
+    );
+}
+
+#[test]
 fn special_moves_undo_and_net_replacement_keep_exact_accumulators() {
     let net = Arc::new(edge_net(128, false, Backend::detect()));
-    for (fen, moves) in [
-        (FENS[0], "e2e4 e7e5 g1f3 b8c6"),
-        ("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1 e8c8"),
-        ("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6"),
-        ("1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7b8n"),
-        ("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8r"),
-    ] {
-        let mut pos = Pos::from_fen(fen).unwrap();
-        pos.set_network(Some(Arc::clone(&net)));
-        for mv in moves.split_whitespace() {
-            pos.apply_uci(mv).unwrap();
-        }
-        #[cfg(all(feature = "coach4-nnue-lazy", not(debug_assertions)))]
-        assert!(pos.nnue().unwrap().pending_frames() > 0);
-        assert_eq!(pos.nnue_eval().unwrap(), net.evaluate_board(pos.board()));
-        while pos.moves_made() > 0 {
-            pos.undo();
+    for lazy in [false, true] {
+        for (fen, moves) in [
+            (FENS[0], "e2e4 e7e5 g1f3 b8c6"),
+            ("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1 e8c8"),
+            ("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6"),
+            ("1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7b8n"),
+            ("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8r"),
+        ] {
+            let mut pos = Pos::from_fen(fen).unwrap();
+            pos.set_network(Some(Arc::clone(&net)));
+            pos.set_nnue_lazy(lazy);
+            for mv in moves.split_whitespace() {
+                pos.apply_uci(mv).unwrap();
+            }
+            if lazy && !cfg!(debug_assertions) {
+                assert!(pos.nnue().unwrap().pending_frames() > 0);
+            }
             assert_eq!(pos.nnue_eval().unwrap(), net.evaluate_board(pos.board()));
+            while pos.moves_made() > 0 {
+                pos.undo();
+                assert_eq!(pos.nnue_eval().unwrap(), net.evaluate_board(pos.board()));
+            }
+            pos.make_null();
+            assert_eq!(pos.nnue_eval().unwrap(), net.evaluate_board(pos.board()));
+            pos.undo_null();
+            let other = Arc::new(edge_net(32, true, Backend::scalar()));
+            pos.set_network(Some(Arc::clone(&other)));
+            assert_eq!(pos.nnue_eval().unwrap(), other.evaluate_board(pos.board()));
+            pos.set_network(None);
+            assert!(pos.nnue_eval().is_none());
         }
-        pos.make_null();
-        assert_eq!(pos.nnue_eval().unwrap(), net.evaluate_board(pos.board()));
-        pos.undo_null();
-        let other = Arc::new(edge_net(32, true, Backend::scalar()));
-        pos.set_network(Some(Arc::clone(&other)));
-        assert_eq!(pos.nnue_eval().unwrap(), other.evaluate_board(pos.board()));
-        pos.set_network(None);
-        assert!(pos.nnue_eval().is_none());
     }
 }
 
-#[cfg(feature = "coach4-nnue-lazy")]
 #[test]
 fn lazy_walk_null_pop_reuse_clone_and_explicit_copy() {
     for backend in [Backend::scalar(), Backend::detect()] {
@@ -112,6 +146,7 @@ fn lazy_walk_null_pop_reuse_clone_and_explicit_copy() {
         let mut board = start.clone();
         let mut stack = NnueStack::new(Arc::clone(&net));
         stack.push_refresh(&board);
+        stack.set_lazy(true);
         for (text, sub, add) in [
             (
                 "e2e4",

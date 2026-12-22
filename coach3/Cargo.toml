@@ -66,8 +66,6 @@ coach3-king-safety = ["coach2-search"]
 coach4-nnue = ["coach2-search", "dep:coach-nnue-kernels"]
 # Diagnostic rollback to portable Rust arithmetic, no explicit AVX2 kernels.
 coach4-nnue-scalar = ["coach4-nnue"]
-# Queue feature deltas until an accumulator is actually requested.
-coach4-nnue-lazy = ["coach4-nnue"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
 # executable as the default EvalFile.
 coach4-nnue-embed = ["coach4-nnue"]

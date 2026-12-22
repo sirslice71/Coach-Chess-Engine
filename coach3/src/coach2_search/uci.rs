@@ -222,6 +222,8 @@ impl UciSession {
                     // just above uciok.
                     #[cfg(feature = "coach4-nnue")]
                     format!("option name EvalFile type string default {}", crate::nnue_uci::default_name()),
+                    #[cfg(feature = "coach4-nnue")]
+                    "option name NNUELazy type check default false".to_string(),
                     "option name ClockLeadExtension type check default true".to_string(),
                     #[cfg(feature = "coach3-king-safety")]
                     "option name KingSafety type check default true".to_string(),
@@ -408,6 +410,12 @@ impl UciSession {
                 _ => return rejected("KingSafety"),
             },
             "Clear Hash" => self.search.clear_hash(),
+            #[cfg(feature = "coach4-nnue")]
+            "NNUELazy" => match value.to_lowercase().as_str() {
+                "true" => self.search.set_nnue_lazy(true),
+                "false" => self.search.set_nnue_lazy(false),
+                _ => return rejected("NNUELazy"),
+            },
             #[cfg(feature = "coach4-nnue")]
             "EvalFile" => return crate::nnue_uci::set_eval_file(&mut self.search, &value),
             "Telemetry" => self.telemetry = value.to_lowercase() == "true",
@@ -615,6 +623,46 @@ impl UciSession {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "coach4-nnue")]
+    #[test]
+    fn lazy_option_is_strict_persistent_and_defaults_off() {
+        let mut s = super::UciSession::new(16);
+        assert!(!s.search.nnue_lazy());
+        assert!(s
+            .handle_line("uci")
+            .iter()
+            .any(|l| l == "option name NNUELazy type check default false"));
+        assert_eq!(
+            s.handle_line("setoption name NNUELazy value 1"),
+            vec!["info string NNUELazy rejected: 1"]
+        );
+        for command in [
+            "setoption name NNUELazy value TRUE",
+            "position startpos moves e2e4",
+            "ucinewgame",
+            "setoption name Hash value 32",
+            "setoption name Clear Hash",
+            "setoption name EvalFile value none",
+        ] {
+            s.handle_line(command);
+            assert!(s.search.nnue_lazy(), "{command}");
+        }
+        let net = std::sync::Arc::new(
+            crate::nnue::Network::from_bytes(&crate::nnue::tests::random_net_bytes(32, 7), "test")
+                .unwrap(),
+        );
+        s.search.set_network(Some(net.clone()));
+        assert!(s.search.pos.nnue().unwrap().lazy());
+        s.handle_line("position startpos moves e2e4 e7e5");
+        assert!(s.search.pos.nnue().unwrap().lazy());
+        s.handle_line("setoption name NNUELazy value false");
+        assert!(!s.search.nnue_lazy());
+        assert!(!s.search.pos.nnue().unwrap().lazy());
+        assert_eq!(
+            s.search.pos.nnue_eval().unwrap(),
+            net.evaluate_board(s.search.pos.board())
+        );
+    }
     use super::*;
 
     fn run(session: &mut UciSession, line: &str) -> Vec<String> {

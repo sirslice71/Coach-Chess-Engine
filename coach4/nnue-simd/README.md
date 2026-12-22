@@ -8,9 +8,10 @@ No search, evaluation weights, clock policy, training or match changes.
 - `coach4-nnue`: runtime AVX2 detection once per loaded net. Non-x86 and
   CPUs without AVX2 use the original portable Rust kernels.
 - `coach4-nnue-scalar`: force the original Rust path for diagnostics.
-- `coach4-nnue-lazy`: queue feature deltas until evaluation; **off by default**.
-- Combine the last two features for scalar + lazy. Neither changes UCI options
-  or output. The SIMD backend is the only intended default implementation change.
+- `setoption name NNUELazy value true`: queue feature deltas until evaluation;
+  check option **false by default**. The old lazy build feature is removed.
+- The same executable runs eager/lazy; the scalar diagnostic build also supports
+  both settings. Only the new option advertisement differs in UCI transcripts.
 - `Network::backend()` reports the selected backend to diagnostic tools.
 
 The main engine retains `forbid(unsafe_code)`. The small private MIT crate
@@ -41,6 +42,14 @@ the stack walks back to the latest computed frame, applies the deltas forward,
 and marks those frames computed. Null moves queue a zero delta. Pop discards a
 pending branch; reuse always resets its metadata. Clone owns independent buffers.
 Network replacement refreshes the entire attached board stack as before.
+The setting survives position/newgame/Hash/net changes. Switching off computes
+pending frames before discarding delta metadata. Switching on marks all existing
+eager frames computed. This exact implementation switch does not clear TT,
+correction history or evaluation caches, since their values remain valid.
+
+Quiet (one add/one sub), capture (one add/two subs) and castle (two adds/two subs)
+were already fused at 89bb4c8: one pass per perspective, with each output lane
+stored once. Eager push_update and lazy materialize call the same Network::update.
 
 `NnueStack::evaluate` and `Pos::nnue_eval` now borrow mutably so materialization
 uses normal exclusive Rust ownership, not interior mutability or unsafe pointers.
@@ -52,7 +61,7 @@ release builds realize only when evaluation requests the accumulator.
 ## Gates and measurement
 
 The Windows/Linux workflow runs full unfiltered release tests and strict Clippy
-for the unchanged default, AVX2, forced scalar, scalar+lazy, AVX2+lazy, plain
+for the unchanged default, AVX2, forced scalar, plain
 search and NNUE-only builds. The kernel crate also has independent arithmetic tests (i128
 oracle, overflow, clipping, unaligned access, tails, bad lengths, dispatch).
 
@@ -83,3 +92,15 @@ confidence intervals or a guarantee of the same gain on another CPU.
 All raw equality and timing results are CI artifacts; `summary.json` includes
 the engine commit, CPU/OS/compiler, net provenance, checks and speed table.
 No training or engine-vs-engine matches are started by this workflow.
+
+## Linux profile
+
+A separate CI job samples startpos `go movetime 10000` with lazy off and on.
+It uses perf user CPU-clock at 499 Hz and DWARF inline callchains, after engine
+setup. Top ten functions are leaf/self shares weighted by sampling period.
+Subsystem shares are exclusive: the closest recognized inline/callchain frame
+wins, so generic memcpy/allocator samples can be attributed to their caller.
+Move ordering includes SEE. Unrecognized samples remain other/unresolved.
+The raw stacks and perf report are artifacts; no estimated attribution is used.
+Profiling builds add debuginfo and frame pointers; NPS runs do not, so their
+timings are independent. Both use the frozen release net, Hash 16, one thread.

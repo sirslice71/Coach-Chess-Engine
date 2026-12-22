@@ -14,7 +14,7 @@ fn main() {
         eprintln!(
             "IMPLEMENTATION backend={} lazy={}",
             net.backend(),
-            cfg!(feature = "lazy")
+            std::env::var("COACH4_LAZY").as_deref() == Ok("true")
         );
         #[cfg(not(feature = "implementation"))]
         eprintln!("IMPLEMENTATION backend=base lazy=false");
@@ -29,6 +29,8 @@ fn main() {
                 Pos::from_fen(fields[1]).unwrap()
             };
             pos.set_network(Some(Arc::clone(&net)));
+            #[cfg(feature = "implementation")]
+            pos.set_nnue_lazy(std::env::var("COACH4_LAZY").as_deref() == Ok("true"));
             for mv in fields[2].split_whitespace() {
                 pos.apply_uci(mv).unwrap();
             }
@@ -54,6 +56,11 @@ fn main() {
             current = fields[0].to_owned();
             session = UciSession::new(DEFAULT_HASH_MB);
             session.handle_line("setoption name OpeningVariety value false");
+            #[cfg(feature = "implementation")]
+            session.handle_line(&format!(
+                "setoption name NNUELazy value {}",
+                std::env::var("COACH4_LAZY").as_deref() == Ok("true")
+            ));
             if !path.is_empty() {
                 session.handle_line(&format!("setoption name EvalFile value {path}"));
             }
@@ -62,7 +69,11 @@ fn main() {
                 ms_per_node: 0.1,
             });
         }
-        let lines = session.handle_line(fields[2]);
+        let lines: Vec<_> = session
+            .handle_line(fields[2])
+            .into_iter()
+            .filter(|l| l != "option name NNUELazy type check default false")
+            .collect();
         writeln!(out, "ROW {} {}", fields[1], lines.len()).unwrap();
         for response in lines {
             writeln!(out, "{response}").unwrap();

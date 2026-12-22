@@ -10,7 +10,7 @@ RELEASE="https://github.com/sirslice71/Coach-Chess-Engine/releases/download/v4.0
 EXE_SHA="dcbd2064dc9ef259c52e9c9963a25744b51ccebcb65af52dd8aaef306e06a0ac"
 NET_SHA="a7109845c620f5dce797ecf2dc71b2fe0d9403494efaaf23df4a9bf050e43d99"
 MODES={"base":["coach4-nnue"],"scalar":["coach4-nnue-scalar"],"avx2":["coach4-nnue"],
-       "lazy":["coach4-nnue-scalar","coach4-nnue-lazy"],"avx2-lazy":["coach4-nnue-lazy"]}
+       "lazy":["coach4-nnue-scalar"],"avx2-lazy":["coach4-nnue"]}
 ENV={**os.environ,"RUSTFLAGS":"-C target-cpu=x86-64-v3"}
 SUFFIX=".exe" if os.name=="nt" else ""
 def call(cmd,**kwargs):
@@ -56,6 +56,8 @@ def cases():
     assert len(evals)==116
     return search,rc,evals,frozen
 def build(mode):
+    if mode in ("lazy","avx2-lazy"):
+        return BUILT["scalar" if mode=="lazy" else "avx2"]
     crate=ROOT/".simd-base/coach3" if mode=="base" else ROOT/"coach3"
     target=OUT/("target-"+mode)
     call(["cargo","build","--release","--locked","--manifest-path",crate/"Cargo.toml",
@@ -74,10 +76,12 @@ def build(mode):
     b="let mut session = UciSession::new(hash_mb);"
     assert lab.count(a)==1 and lab.count(b)==1
     hook='if let Ok(path)=std::env::var("COACH4_NET") { if !path.is_empty() { search.set_network(Some(std::sync::Arc::new(coach_engine::nnue::Network::load(&path).unwrap()))); } }'
+    hook+='\n#[cfg(feature="implementation")] search.set_nnue_lazy(std::env::var("COACH4_LAZY").as_deref()==Ok("true"));'
     lab=lab.replace(a,a+"\n"+hook)
     hook='if let Ok(path)=std::env::var("COACH4_NET") { if !path.is_empty() { session.handle_line(&format!("setoption name EvalFile value {path}")); } }'
+    hook+='\n#[cfg(feature="implementation")] session.handle_line(&format!("setoption name NNUELazy value {}",std::env::var("COACH4_LAZY").as_deref()==Ok("true")));'
     (driver/"src/lab.rs").write_text(lab.replace(b,b+"\n"+hook))
-    features=[] if mode=="base" else ["implementation"]+(["lazy"] if "lazy" in mode else [])
+    features=[] if mode=="base" else ["implementation"]
     cmd=["cargo","build","--release","--manifest-path",driver/"Cargo.toml","--target-dir",target]
     if features:cmd+=["--features",",".join(features)]
     call(cmd,env=ENV,timeout=1200)
@@ -94,6 +98,8 @@ class Engine:
             self.lines.put(None)
         self.reader=threading.Thread(target=read,daemon=True);self.reader.start()
         self.send("uci");self.header=self.until("uciok")
+        self.header=[l for l in self.header if l!="option name NNUELazy type check default false"]
+        if mode!="base":self.send("setoption name NNUELazy value "+str("lazy" in mode).lower())
         self.send("setoption name Hash value 16")
         self.send("setoption name OpeningVariety value false")
         if net:
@@ -140,7 +146,7 @@ def deterministic(bins,net,search,rc,evals,frozen):
     checks=[];outputs={};implementations={}
     payload="".join("\t".join((r["id"],r["fen"],r["moves"]))+"\n" for r in evals).encode()
     for mode,exe in bins.items():
-        r=call([exe["proof"],"--evals"],input=payload,env={**ENV,"COACH4_NET":str(net)},timeout=600)
+        r=call([exe["proof"],"--evals"],input=payload,env={**ENV,"COACH4_NET":str(net),"COACH4_LAZY":str("lazy" in mode).lower()},timeout=600)
         outputs[mode]=r.stdout;(OUT/(mode+"-frozen-evals.tsv")).write_bytes(r.stdout)
         meta=r.stderr.decode().strip();implementations[mode]=meta;print(mode+" "+meta,flush=True)
         if mode in ("avx2","avx2-lazy"):assert "backend=avx2" in meta,"CI host must support AVX2"
@@ -150,7 +156,7 @@ def deterministic(bins,net,search,rc,evals,frozen):
     # Existing make/undo oracle on deterministic legal walks, not played matches.
     before=None
     for mode,exe in bins.items():
-        r=call([exe["coach4-nnue-check"],net,frozen,"--plies","40","--walks","2","--seed","12345"],env=ENV,timeout=900)
+        r=call([exe["coach4-nnue-check"],net,frozen,"--plies","40","--walks","2","--seed","12345",*(["--lazy"] if "lazy" in mode else [])],env=ENV,timeout=900)
         (OUT/(mode+"-make-undo.tsv")).write_bytes(r.stdout)
         (OUT/(mode+"-make-undo.log")).write_bytes(r.stderr)
         if before is None:before=r.stdout
@@ -178,7 +184,7 @@ def deterministic(bins,net,search,rc,evals,frozen):
         for label,loaded in (("hce",""),("nnue",str(net))):
             reference=None
             for mode,exe in bins.items():
-                r=call([exe["lab"],*args],input=payload,env={**ENV,"COACH4_NET":loaded},timeout=1800).stdout
+                r=call([exe["lab"],*args],input=payload,env={**ENV,"COACH4_NET":loaded,"COACH4_LAZY":str("lazy" in mode).lower()},timeout=1800).stdout
                 (OUT/(mode+"-"+label+"-"+file+".jsonl")).write_bytes(r)
                 if reference is None:reference=r
                 else:assert r==reference,(file,label,mode)
@@ -188,7 +194,7 @@ def deterministic(bins,net,search,rc,evals,frozen):
     for label,loaded in (("hce",""),("nnue",str(net))):
         reference=None
         for mode,exe in bins.items():
-            r=call([exe["proof"]],input=payload,env={**ENV,"COACH4_NET":loaded},timeout=1800).stdout
+            r=call([exe["proof"]],input=payload,env={**ENV,"COACH4_NET":loaded,"COACH4_LAZY":str("lazy" in mode).lower()},timeout=1800).stdout
             (OUT/(mode+"-uci327-"+label+".txt")).write_bytes(r)
             if reference is None:reference=r
             else:assert r==reference,(label,mode,"UCI replay mismatch")
@@ -210,6 +216,7 @@ def speed(bins,net,search):
                 if expected is None:expected=answers
                 else:assert answers==expected,(mode,"bench node/score/move/PV drift")
                 nodes=sum(a["nodes"] for a in answers)
+                assert nodes==3592857,(mode,nodes,"frozen bench changed")
                 rows.append(dict(kind="bench10-depth10",mode=mode,repeat=repeat+1,nodes=nodes,seconds=seconds,nps=nodes/seconds))
                 print("SIMD_BENCH "+json.dumps(rows[-1]),flush=True)
         for repeat in range(3):
@@ -235,7 +242,10 @@ def speed(bins,net,search):
 def main():
     OUT.mkdir(exist_ok=True)
     net=net_file();search,rc,evals,frozen=cases()
-    bins={mode:build(mode) for mode in MODES}
+    bins={}
+    for mode in MODES:
+        bins[mode]=build(mode);BUILT[mode]=bins[mode]
+    assert bins["avx2"]==bins["avx2-lazy"] and bins["scalar"]==bins["lazy"]
     checks,implementations=deterministic(bins,net,search,rc,evals,frozen)
     (OUT/"parity.json").write_text(json.dumps(dict(checks=checks,implementations=implementations),indent=2))
     samples,table=speed(bins,net,search)
@@ -251,4 +261,5 @@ def main():
         gamesStarted=0,trainingStarted=False,lazyDefault=False)
     (OUT/"summary.json").write_text(json.dumps(report,indent=2))
     print("SIMD_REPORT "+json.dumps(report),flush=True)
+BUILT={}
 if __name__=="__main__":main()

@@ -34,19 +34,16 @@ jobs:
           cargo test --locked --manifest-path coach3/nnue-kernels/Cargo.toml
           cargo clippy --all-targets --locked --manifest-path coach3/nnue-kernels/Cargo.toml -- -D warnings
           cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue --lib nnue::
-          cargo test --locked --manifest-path coach3/Cargo.toml --features coach4-nnue-lazy --lib nnue::
       - name: Full unfiltered suites and strict Clippy
         if: ${{ !cancelled() }}
         shell: bash
         run: |
           mkdir -p nnue-simd-results
           status=0
-          for mode in default avx2 scalar lazy both plain nnue-only; do
+          for mode in default avx2 scalar plain nnue-only; do
             args=()
             if [ "$mode" = avx2 ]; then args=(--features coach4-nnue)
             elif [ "$mode" = scalar ]; then args=(--features coach4-nnue-scalar)
-            elif [ "$mode" = lazy ]; then args=(--features coach4-nnue-scalar,coach4-nnue-lazy)
-            elif [ "$mode" = both ]; then args=(--features coach4-nnue-lazy)
             elif [ "$mode" = plain ]; then args=(--no-default-features --features coach2-search)
             elif [ "$mode" = nnue-only ]; then args=(--no-default-features --features coach4-nnue); fi
             cargo test --release --locked --manifest-path coach3/Cargo.toml "${args[@]}" > "nnue-simd-results/tests-$mode.log" 2>&1 || status=1
@@ -59,6 +56,43 @@ jobs:
         with:
           name: coach4-nnue-simd-${{ matrix.os }}
           path: nnue-simd-results/
+          retention-days: 30
+  linux-perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: Install sampling tools
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y linux-tools-common linux-tools-generic
+          sudo sysctl -w kernel.perf_event_paranoid=-1
+          PERF=$(find /usr/lib/linux-tools -type f -name perf | sort | tail -1)
+          test -x "$PERF"
+          echo "PERF=$PERF" >> "$GITHUB_ENV"
+      - name: Parser tests and 10-second startpos profiles
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps chess==1.11.2
+          python coach4/nnue-simd/test_profile.py
+          python coach4/nnue-simd/profile.py --perf "$PERF"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach4-nnue-linux-perf
+          path: |
+            nnue-perf-results/profile.json
+            nnue-perf-results/*-uci.log
+            nnue-perf-results/avx2/
+            nnue-perf-results/avx2-lazy/
           retention-days: 30
   parity-and-speed:
     strategy:

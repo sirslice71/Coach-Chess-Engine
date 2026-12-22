@@ -426,7 +426,6 @@ fn screlu_dot_small(acc: &[i16], weights: &[i16]) -> i64 {
     total
 }
 
-#[cfg(feature = "coach4-nnue-lazy")]
 #[derive(Clone, Copy, Debug)]
 struct PendingFrame {
     ready: bool,
@@ -435,7 +434,6 @@ struct PendingFrame {
     n_sub: usize,
     n_add: usize,
 }
-#[cfg(feature = "coach4-nnue-lazy")]
 impl PendingFrame {
     fn new(subs: &[Feature], adds: &[Feature]) -> Self {
         let empty = (Color::White, Piece::Pawn, 0);
@@ -446,21 +444,26 @@ impl PendingFrame {
             n_sub: subs.len().min(2),
             n_add: adds.len().min(2),
         };
-        // The existing update API uses at most the first two feature changes.
         frame.subs[..frame.n_sub].copy_from_slice(&subs[..frame.n_sub]);
         frame.adds[..frame.n_add].copy_from_slice(&adds[..frame.n_add]);
         frame
     }
+    fn computed() -> Self {
+        Self {
+            ready: true,
+            ..Self::new(&[], &[])
+        }
+    }
 }
 
-/// Accumulator pairs along the board stack. In lazy builds, make records a
-/// small delta and materialize() walks back to the most recent computed frame.
+/// Eager by default. Runtime lazy mode records deltas and materializes from
+/// the nearest computed ancestor; both modes use Network's fused update.
 #[derive(Clone, Debug)]
 pub struct NnueStack {
     pub net: Arc<Network>,
     acc: Vec<i16>,
     used: usize,
-    #[cfg(feature = "coach4-nnue-lazy")]
+    lazy: bool,
     frames: Vec<PendingFrame>,
 }
 impl NnueStack {
@@ -469,7 +472,7 @@ impl NnueStack {
             net,
             acc: Vec::new(),
             used: 0,
-            #[cfg(feature = "coach4-nnue-lazy")]
+            lazy: false,
             frames: Vec::new(),
         }
     }
@@ -482,18 +485,35 @@ impl NnueStack {
     pub fn is_empty(&self) -> bool {
         self.used == 0
     }
+    pub fn lazy(&self) -> bool {
+        self.lazy
+    }
     pub fn clear(&mut self) {
         self.used = 0;
+        self.frames.clear();
     }
 
+    pub fn set_lazy(&mut self, enabled: bool) {
+        if enabled == self.lazy {
+            return;
+        }
+        if enabled {
+            // Every eager frame already contains its exact accumulator.
+            self.frames.resize(self.used, PendingFrame::computed());
+        } else {
+            // Realize pending ancestors before discarding the delta metadata.
+            self.materialize();
+            self.frames.clear();
+        }
+        self.lazy = enabled;
+    }
     fn grow(&mut self) -> usize {
         let w = self.width();
         let start = self.used * w;
         if self.acc.len() < start + w {
             self.acc.resize(start + 64 * w, 0);
         }
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
+        if self.lazy {
             let frame = PendingFrame::new(&[], &[]);
             if self.frames.len() == self.used {
                 self.frames.push(frame);
@@ -509,44 +529,34 @@ impl NnueStack {
         let start = self.grow();
         let net = Arc::clone(&self.net);
         net.refresh(board, &mut self.acc[start..start + w]);
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
+        if self.lazy {
             self.frames[self.used - 1].ready = true;
         }
     }
     pub fn push_update(&mut self, subs: &[Feature], adds: &[Feature]) {
         let top = self.grow();
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
-            let _ = top;
+        if self.lazy {
             self.frames[self.used - 1] = PendingFrame::new(subs, adds);
-        }
-        #[cfg(not(feature = "coach4-nnue-lazy"))]
-        {
+        } else {
             let w = self.width();
             let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
             self.net.update(prev, out, subs, adds);
         }
     }
-    /// A null move changes the side to move, not the feature columns.
     pub fn push_null(&mut self) {
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
+        if self.lazy {
             self.grow();
-        }
-        #[cfg(not(feature = "coach4-nnue-lazy"))]
-        {
+        } else {
             self.push_copy();
         }
     }
-    /// Retains the original eager-copy API for callers requesting writable data.
+    /// Explicit writable copies are eager, including in lazy mode.
     pub fn push_copy(&mut self) -> (&Network, &mut [i16]) {
         self.materialize();
         let w = self.width();
         let top = self.grow();
         self.acc.copy_within(top - w..top, top);
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
+        if self.lazy {
             self.frames[self.used - 1].ready = true;
         }
         (&self.net, &mut self.acc[top..top + w])
@@ -555,52 +565,42 @@ impl NnueStack {
         self.used -= 1;
     }
 
-    /// Realize pending frames without changing any position or feature history.
-    /// With the feature off this is an inlined no-op.
     #[inline]
     pub fn materialize(&mut self) {
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
-            if self.used == 0 {
-                return;
-            }
-            let mut first = self.used - 1;
-            while !self.frames[first].ready {
-                first = first
-                    .checked_sub(1)
-                    .expect("root accumulator must be computed");
-            }
-            let w = self.width();
-            for ply in first + 1..self.used {
-                let frame = self.frames[ply];
-                let top = ply * w;
-                let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
-                self.net.update(
-                    prev,
-                    out,
-                    &frame.subs[..frame.n_sub],
-                    &frame.adds[..frame.n_add],
-                );
-                self.frames[ply].ready = true;
-            }
+        if !self.lazy || self.used == 0 {
+            return;
+        }
+        let mut first = self.used - 1;
+        while !self.frames[first].ready {
+            first = first
+                .checked_sub(1)
+                .expect("root accumulator must be computed");
+        }
+        let w = self.width();
+        for ply in first + 1..self.used {
+            let frame = self.frames[ply];
+            let top = ply * w;
+            let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+            self.net.update(
+                prev,
+                out,
+                &frame.subs[..frame.n_sub],
+                &frame.adds[..frame.n_add],
+            );
+            self.frames[ply].ready = true;
         }
     }
     pub fn pending_frames(&self) -> usize {
-        #[cfg(feature = "coach4-nnue-lazy")]
-        {
+        if self.lazy {
             self.frames[..self.used].iter().filter(|f| !f.ready).count()
-        }
-        #[cfg(not(feature = "coach4-nnue-lazy"))]
-        {
+        } else {
             0
         }
     }
-    /// Computed top frame; call materialize() first in lazy builds. evaluate()
-    /// does this automatically. Kept separate for accumulator equality checks.
+    /// Computed top frame; materialize() or evaluate() first in lazy mode.
     pub fn top(&self) -> &[i16] {
-        #[cfg(feature = "coach4-nnue-lazy")]
         assert!(
-            self.frames[self.used - 1].ready,
+            !self.lazy || self.frames[self.used - 1].ready,
             "materialize the lazy accumulator before top()"
         );
         let w = self.width();

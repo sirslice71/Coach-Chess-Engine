@@ -274,6 +274,8 @@ pub struct Search {
     /// Coach 4.0 network, attached to every position this search is given.
     #[cfg(feature = "coach4-nnue")]
     nnue: Option<std::sync::Arc<crate::nnue::Network>>,
+    #[cfg(feature = "coach4-nnue")]
+    nnue_lazy: bool,
 }
 
 impl Search {
@@ -299,13 +301,18 @@ impl Search {
         let king_safety = self.king_safety;
         #[cfg(feature = "coach4-nnue")]
         let nnue = self.nnue.take();
+        #[cfg(feature = "coach4-nnue")]
+        let nnue_lazy = self.nnue_lazy;
         *self = Self::with_tables(pos, tt, qtt);
         #[cfg(feature = "coach3-king-safety")]
         {
             self.king_safety = king_safety;
         }
         #[cfg(feature = "coach4-nnue")]
-        self.set_network(nnue);
+        {
+            self.nnue_lazy = nnue_lazy;
+            self.set_network(nnue);
+        }
         // Correction history learns across the moves of one game; only
         // `ucinewgame` clears it.
         #[cfg(feature = "coach3-corrhist")]
@@ -319,6 +326,7 @@ impl Search {
     #[cfg(feature = "coach4-nnue")]
     pub fn set_network(&mut self, net: Option<std::sync::Arc<crate::nnue::Network>>) {
         self.pos.set_network(net.clone());
+        self.pos.set_nnue_lazy(self.nnue_lazy);
         self.nnue = net;
         self.eval_cache.iter_mut().for_each(|e| *e = None);
     }
@@ -326,6 +334,19 @@ impl Search {
     #[cfg(feature = "coach4-nnue")]
     pub fn network(&self) -> Option<&std::sync::Arc<crate::nnue::Network>> {
         self.nnue.as_ref()
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    pub fn nnue_lazy(&self) -> bool {
+        self.nnue_lazy
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    pub fn set_nnue_lazy(&mut self, enabled: bool) {
+        if enabled != self.nnue_lazy {
+            self.pos.set_nnue_lazy(enabled);
+            self.nnue_lazy = enabled;
+        }
     }
 
     /// `ucinewgame`: forget what correction history learned last game.
@@ -378,6 +399,8 @@ impl Search {
             corrhist: super::corrhist::CorrectionHistory::new(),
             #[cfg(feature = "coach4-nnue")]
             nnue: None,
+            #[cfg(feature = "coach4-nnue")]
+            nnue_lazy: false,
             #[cfg(feature = "coach3-king-safety")]
             king_safety: true,
         }

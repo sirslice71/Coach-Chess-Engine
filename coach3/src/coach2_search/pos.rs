@@ -726,6 +726,13 @@ impl Pos {
         self.nnue.as_ref()
     }
 
+    #[cfg(feature = "coach4-nnue")]
+    pub fn set_nnue_lazy(&mut self, enabled: bool) {
+        if let Some(stack) = self.nnue.as_mut() {
+            stack.set_lazy(enabled);
+        }
+    }
+
     /// Side-to-move NNUE score of the current position, if a net is attached.
     #[cfg(feature = "coach4-nnue")]
     pub fn nnue_eval(&mut self) -> Option<i32> {
