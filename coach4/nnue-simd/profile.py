@@ -33,7 +33,7 @@ def category(symbol):
     return None
 
 
-def summarize(text):
+def summarize_stacks(text):
     # perf script's first line contains period/event; subsequent indented
     # lines are leaf-to-root frames, including DWARF inline expansions.
     leaf, groups = Counter(), Counter()
@@ -64,6 +64,33 @@ def summarize(text):
     return dict(samples=samples, sampledNanoseconds=total,
                 top10=[row(k, v) for k, v in leaf.most_common(10)],
                 categories=[row(k, groups[k]) for k in (
+                    "NNUE accumulator", "NNUE forward", "move generation", "TT",
+                    "move ordering (including SEE)", "other/unresolved")])
+
+
+def summarize(text):
+    # perf report accounts for every sampled IP, even when a DWARF callchain
+    # cannot be unwound. Exact periods avoid rounding percentage totals.
+    leaf, groups = Counter(), Counter()
+    total = samples = 0
+    for line in text.splitlines():
+        fields = line.strip().split(";")
+        if len(fields)!=4 or not re.fullmatch(r"[0-9.]+%?",fields[0].strip()):
+            continue
+        period, count = int(fields[1]), int(fields[2])
+        symbol = re.sub(r"^\[.\]\s*", "", fields[3].strip())
+        leaf[symbol] += period
+        groups[category(symbol) or "other/unresolved"] += period
+        total += period
+        samples += count
+    if not total:
+        raise RuntimeError("No CPU-clock samples parsed; inspect perf-self.csv")
+    row = lambda k, v: dict(name=k, percent=100*v/total, sampledNanoseconds=v)
+    return dict(samples=samples, sampledNanoseconds=total,
+                unresolvedPercent=100*sum(v for k,v in leaf.items()
+                                         if "[unknown]" in k or k=="[unresolved]")/total,
+                top10=[row(k,v) for k,v in leaf.most_common(10)],
+                categories=[row(k,groups[k]) for k in (
                     "NNUE accumulator", "NNUE forward", "move generation", "TT",
                     "move ordering (including SEE)", "other/unresolved")])
 
@@ -118,11 +145,15 @@ def main():
             report = verify.call([args.perf, "report", "--stdio", "--no-children", "--inline",
                                   "-i", folder/"perf.data", "--percent-limit", "0.1"], text=True).stdout
             (folder/"perf-report.txt").write_text(report)
-            parsed = summarize(script)
+            self_report = verify.call([args.perf, "report", "--stdio", "--no-children", "--inline",
+                                       "-i", folder/"perf.data", "--percent-limit", "0",
+                                       "--sort", "symbol", "--call-graph", "none",
+                                       "-t", ";", "-F", "overhead,period,sample,symbol"], text=True)
+            (folder/"perf-self.csv").write_text(self_report.stdout)
+            (folder/"perf-self.log").write_text(self_report.stderr)
+            parsed = summarize(self_report.stdout)
             assert parsed["samples"]>=1000, "Too few samples; incomplete perf decoding"
-            unresolved = sum(row["sampledNanoseconds"] for row in parsed["top10"]
-                             if row["name"] in ("[unresolved]", "[unknown]"))
-            assert unresolved/parsed["sampledNanoseconds"]<0.1, "Unresolved leaf symbols"
+            assert parsed["unresolvedPercent"]<10, "Unresolved leaf symbols"
             measured = dict(mode=mode, seconds=elapsed, uci=response,
                             recordCommand=cmd, **parsed)
             reports.append(measured)
@@ -136,7 +167,7 @@ def main():
                   flags=env["RUSTFLAGS"], netSHA256=verify.NET_SHA,
                   perfVersion=verify.call([args.perf, "--version"], text=True).stdout.strip(),
                   cpu=verify.call(["lscpu"], text=True).stdout, profiles=reports,
-                  method="499Hz user CPU-clock, period-weighted leaf/self top10; categories use nearest recognized inline/callchain frame, exclusive, no double counting. Setup/quit excluded; attach delay can contribute idle samples. Profiling flags differ from uninstrumented speed runs.")
+                  method="499Hz user CPU-clock; perf report exact sampled periods, self/leaf top10; categories classify leaf symbols only, exclusive, no double counting. Inlined TT/order work charged to search remains other: category shares are directly attributed self-time, not inclusive costs. Setup/quit excluded. DWARF stacks saved separately; partially unwindable chains do not drop IP samples. Profiling flags differ from uninstrumented speed runs.")
     (out/"profile.json").write_text(json.dumps(result, indent=2))
 
 

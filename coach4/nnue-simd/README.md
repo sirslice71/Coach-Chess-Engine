@@ -98,9 +98,11 @@ No training or engine-vs-engine matches are started by this workflow.
 A separate CI job samples startpos `go movetime 10000` with lazy off and on.
 It uses perf user CPU-clock at 499 Hz and DWARF inline callchains, after engine
 setup. Top ten functions are leaf/self shares weighted by sampling period.
-Subsystem shares are exclusive: the closest recognized inline/callchain frame
-wins, so generic memcpy/allocator samples can be attributed to their caller.
-Move ordering includes SEE. Unrecognized samples remain other/unresolved.
+Subsystem shares classify leaf symbols and are exclusive. Move ordering includes
+SEE. Generic helpers and search-inlined TT/order work remain other/unresolved,
+so these are directly attributed self-time shares, not inclusive subsystem cost.
+The report uses perf report's exact period/sample columns for every sampled IP;
+it does not drop samples whose DWARF callchain cannot be completely unwound.
 The raw stacks and perf report are artifacts; no estimated attribution is used.
 Profiling builds add debuginfo and frame pointers; NPS runs do not, so their
 timings are independent. Both use the frozen release net, Hash 16, one thread.
