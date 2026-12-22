@@ -37,6 +37,25 @@ function Find-LatestDatagenDataset([string]$Data,[switch]$CompleteOnly) {
     Write-Host ("Selected dataset: {0}; games={1} positions={2}" -f $selected.Path,$selected.Games,$selected.Positions)
     return $selected.Path
 }
+# Every finished self-play night (schema 3, COMPLETE, no INCOMPLETE, at least
+# one game), oldest first by folder name. Used to relabel all nights at once.
+function Get-CompleteDatagenDatasets([string]$Data) {
+    $root=Join-Path $Data 'selfplay'
+    if(-not(Test-Path -LiteralPath $root)){throw "No dataset directory: $root"}
+    @(foreach($dir in (Get-ChildItem -LiteralPath $root -Directory | Sort-Object Name)){
+        if(-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'metadata.json'))){continue}
+        try{$metadata=Get-Content -LiteralPath (Join-Path $dir.FullName 'metadata.json') -Raw | ConvertFrom-Json}catch{continue}
+        if($metadata.relabelled_training_only){continue}
+        if($metadata.schema -ne 3 -or $metadata.score_units -ne 'wdl-logit-400-cap-1000-v1'){continue}
+        if(-not(Test-Path -LiteralPath (Join-Path $dir.FullName 'COMPLETE')) -or (Test-Path -LiteralPath (Join-Path $dir.FullName 'INCOMPLETE'))){continue}
+        $checkpoint=Join-Path $dir.FullName 'checkpoint.json'
+        if(-not(Test-Path -LiteralPath $checkpoint)){continue}
+        try{$counts=(Get-Content -LiteralPath $checkpoint -Raw | ConvertFrom-Json).counts}catch{continue}
+        $games=0L
+        if(-not [long]::TryParse([string]$counts.games,[ref]$games) -or $games -le 0){continue}
+        $dir.FullName
+    })
+}
 function Get-DatagenFingerprint([string]$Run) {
     $parts=@(foreach($name in @('metadata.json','checkpoint.json','stats.json')){
         $path=Join-Path $Run $name

@@ -1,6 +1,7 @@
 param([switch]$Train,[switch]$Match,[switch]$SirApproved,[double]$SelfplayShare=0.10)
 $ErrorActionPreference='Stop'
 if($Train -eq $Match){throw 'Choose -Train or -Match'}
+if($Match -and -not $SirApproved){throw 'HOLD MATCHES: Sir must approve; pass -SirApproved only after that'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $data='G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack'
 $selfplay='G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1\positions-00.txt'

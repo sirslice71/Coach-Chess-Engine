@@ -38,7 +38,7 @@ try {
     Remove-Item -LiteralPath $q
     $refused=$false;try{Assert-FinetuneCheckpointBest $cp $pointer}catch{$refused=$true}
     if(-not $refused){throw 'Missing checkpoint quantised.bin accepted'}
-    $ids=@('ft-q1536-2m-self0-v1','ft-q1536-2m-self3-v1')
+    $ids=@('ft-q1536-2m-self0-v2','ft-q1536-2m-self3-v2')
     foreach($name in @('run_finetune_test.ps1','run_finetune_matches.ps1')){
         $tokens=$null;$errors=$null
         $ast=[Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot "../pack/$name"),[ref]$tokens,[ref]$errors)
@@ -55,11 +55,13 @@ try {
         }
     }
     $folders=@()
-    foreach($index in 1,2) {
+    foreach($index in 1,2,3) {
         $folder=Join-Path $base "run-$index";New-Item -ItemType Directory $folder | Out-Null
         $folders+=$folder
         New-Item -ItemType File (Join-Path $folder 'positions-00.txt'),(Join-Path $folder 'COMPLETE') | Out-Null
-        $lines=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'maps/leela-raw-cp-v1.tsv') | Where-Object {$_ -and -not $_.StartsWith('#')})
+        # Runs 1 and 2 are V2 pools; run 3 is an old V1 pool that must be refused.
+        $mapName=if($index -eq 3){'leela-raw-cp-v1.tsv'}else{'leela-raw-cp-v2.tsv'}
+        $lines=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot "maps/$mapName") | Where-Object {$_ -and -not $_.StartsWith('#')})
         $knots=@($lines | ConvertFrom-Csv -Delimiter "`t" | ForEach-Object {
             @{input_cp=[double]::Parse($_.raw_cp,[Globalization.CultureInfo]::InvariantCulture);leela_cp=[double]::Parse($_.label,[Globalization.CultureInfo]::InvariantCulture)}
         })
@@ -68,8 +70,12 @@ try {
             ConvertTo-Json -Depth 10 | Set-Content (Join-Path $folder 'metadata.json')
         @{positions=20;weighted_rows=20}|ConvertTo-Json|Set-Content (Join-Path $folder 'stats.json')
     }
+    $v1Pool=Join-Path $folders[2] 'positions-00.txt'
+    $folders=@($folders[0],$folders[1])
     $paths=@(Get-FinetuneSources '' $base)
-    if($paths.Count -ne 2){throw 'Multiple-source discovery failed'}
+    if($paths.Count -ne 2){throw 'Multiple-source discovery failed (the V1 pool must be skipped)'}
+    $message='';try{Get-FinetuneSources $v1Pool $base|Out-Null}catch{$message=$_.Exception.Message}
+    if($message -notmatch 'V1 map' -or $message -notmatch 'RELABEL_FINETUNE_ALL'){throw 'V1 pool not refused with a relabel message'}
     $explicit=@(Get-FinetuneSources ($paths -join '+') $base)
     if($explicit.Count -ne 2){throw 'Explicit + pool failed'}
     New-Item -ItemType File (Join-Path $folders[1] 'INCOMPLETE') | Out-Null
@@ -94,19 +100,20 @@ try {
     }
     $history=@(Import-Csv -LiteralPath (Join-Path $pack 'history/ELO-HISTORY.csv'))
     if($history.Count -ne 2 -or @($history|Where-Object {$_.Kind -ne 'fine-tune test'}).Count){throw 'History kind/row count incorrect'}
-    foreach($name in @('run_finetune_test.ps1','run_finetune_matches.ps1')) {
+    foreach($probe in @(@('run_finetune_test.ps1',''),@('run_finetune_matches.ps1',''),@('run_mix_test.ps1',' -Match'),@('run_mix_test.ps1',' -Train'))) {
         # A fresh process without approval must fail immediately, before builds,
         # filesystem writes, busy waits or real data lookup.
+        $name=$probe[0]
         $ps=if($PSVersionTable.PSEdition -eq 'Core'){(Get-Command pwsh).Source}else{(Get-Command powershell.exe).Source}
         $info=New-Object Diagnostics.ProcessStartInfo
-        $info.FileName=$ps;$info.Arguments='-NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $PSScriptRoot "../pack/$name")+'"'
+        $info.FileName=$ps;$info.Arguments='-NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $PSScriptRoot "../pack/$name")+'"'+$probe[1]
         $info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
         $proc=[Diagnostics.Process]::Start($info)
         $null=$proc.StandardOutput.ReadToEnd();$errorText=$proc.StandardError.ReadToEnd();$proc.WaitForExit()
-        if($proc.ExitCode -eq 0 -or $errorText -notmatch 'HOLD'){throw "Approval gate missing: $name"}
+        if($proc.ExitCode -eq 0 -or $errorText -notmatch 'HOLD'){throw "Approval gate missing: $name$($probe[1])"}
         $proc.Dispose()
     }
-    Write-Host 'Fine-tune helpers PASS: busy wait, two sources, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
+    Write-Host 'Fine-tune helpers PASS: busy wait, two V2 sources, V1 refusal, mix-test HOLD, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
 } finally {
     $resolved=[IO.Path]::GetFullPath($base)
     if(-not $resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))){throw 'Unsafe test cleanup'}

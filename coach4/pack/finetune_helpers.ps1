@@ -25,18 +25,22 @@ function Assert-FinetuneCheckpointBest([string]$Checkpoint,[string]$BestNetFile)
     if($checkpointSha -ne $bestSha){throw 'Checkpoint quantised.bin is not the current BEST_NET; refusing fine tuning'}
 }
 
-function Test-FinetuneV1Map($Transform) {
+function Test-FinetuneMapKnots($Transform,[string]$MapName) {
     if($Transform.mode -ne 'monotone'){return $false}
-    $lines=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../datagen/maps/leela-raw-cp-v1.tsv') | Where-Object {$_ -and -not $_.StartsWith('#')})
+    $lines=@(Get-Content -LiteralPath (Join-Path $PSScriptRoot "../datagen/maps/$MapName") | Where-Object {$_ -and -not $_.StartsWith('#')})
     $expected=@($lines | ConvertFrom-Csv -Delimiter "`t")
-    if($Transform.knots.Count -ne $expected.Count){return $false}
+    if(@($Transform.knots).Count -ne $expected.Count){return $false}
+    $inv=[Globalization.CultureInfo]::InvariantCulture
     for($i=0;$i -lt $expected.Count;$i++) {
-        $inv=[Globalization.CultureInfo]::InvariantCulture
         if([math]::Abs($Transform.knots[$i].input_cp-[double]::Parse($expected[$i].raw_cp,$inv)) -gt 1e-9 -or
            [math]::Abs($Transform.knots[$i].leela_cp-[double]::Parse($expected[$i].label,$inv)) -gt 1e-9){return $false}
     }
     return $true
 }
+# Sir chose the V2 win-chance map for the fine-tune (Dec 22). V1 is kept only
+# to recognise old pools and refuse them with a clear message.
+function Test-FinetuneV2Map($Transform) {Test-FinetuneMapKnots $Transform 'leela-raw-cp-v2.tsv'}
+function Test-FinetuneV1Map($Transform) {Test-FinetuneMapKnots $Transform 'leela-raw-cp-v1.tsv'}
 # Shared preflight/math only: dot-sourcing never builds or starts a process.
 function Get-FinetuneBusyProcesses {
     @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
@@ -64,12 +68,12 @@ function Get-FinetuneSources([string]$Given,[string]$Root) {
         try {
             $meta=Get-Content -Raw -LiteralPath (Join-Path $dir 'metadata.json') | ConvertFrom-Json
             $counts=(Get-Content -Raw -LiteralPath (Join-Path $dir 'stats.json') | ConvertFrom-Json)
-            $valid=(Test-Path -LiteralPath (Join-Path $dir 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $dir 'INCOMPLETE')) -and
+            $common=(Test-Path -LiteralPath (Join-Path $dir 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $dir 'INCOMPLETE')) -and
                 $meta.schema -eq 3 -and $meta.score_units -eq 'raw-sf-calibrated-to-leela-cap-v1' -and $meta.label_transform.cap -eq 2500 -and $meta.relabelled_training_only -eq $true -and $meta.uniform_weight -eq $true -and
                 $meta.row_filter.max_abs_raw -eq 400 -and $meta.row_filter.mates_excluded -eq $true -and
-                (Test-FinetuneV1Map $meta.label_transform) -and
                 $counts.positions -gt 0 -and $counts.positions -eq $counts.weighted_rows
-            if(-not $valid){throw "Not a COMPLETE uniform V1 raw400 pool: $file"}
+            if($common -and (Test-FinetuneV1Map $meta.label_transform)){throw "Relabelled with the V1 map; the fine-tune takes V2 only. Run RELABEL_FINETUNE_ALL.cmd to make a V2 pool: $file"}
+            if(-not ($common -and (Test-FinetuneV2Map $meta.label_transform))){throw "Not a COMPLETE uniform V2 raw400 pool: $file"}
             $key=[string]$meta.dataset_id
             if(-not $key){throw "Dataset id missing: $file"}
             if($seen.ContainsKey($key)){throw "Duplicate underlying dataset $key in fine-tune pool"}
@@ -78,9 +82,10 @@ function Get-FinetuneSources([string]$Given,[string]$Root) {
             Write-Host "Fine-tune source: $file ($($counts.positions) rows)"
         } catch {
             if($explicit -or $_.Exception.Message -like 'Duplicate underlying*'){throw}
+            Write-Host "Skipped: $($_.Exception.Message)"
         }
     }
-    if(-not $selected.Count){throw 'No eligible selfplay files. Run RELABEL_FINETUNE_LATEST.cmd after each completed night first.'}
+    if(-not $selected.Count){throw 'No eligible V2 selfplay pools. Run RELABEL_FINETUNE_ALL.cmd after the self-play nights first.'}
     return $selected
 }
 function Read-FinetuneResult([string]$Folder) {

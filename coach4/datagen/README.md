@@ -396,16 +396,30 @@ share * superbatches * 100,007,936 / pool_rows. One million filtered rows
 at 3%, SB8 means about 24.00 passes, not 1300. Do not confuse weighted
 training records with new unique positions.
 
-After EACH finished night, this command selects the newest COMPLETE schema-3
-run, relabels into a NEW named folder under selfplay-relabel with V1,
-uniform weights and raw400, and refuses an existing destination:
+### V2 For The Fine-Tune (Sir, Dec 22)
+
+The fine-tune uses the V2 win-chance map only. V1 files stay for reference,
+but TRAIN_FINETUNE_TEST refuses a V1-relabelled pool with a message to
+relabel it. Pools are named <run>-leela-v2-raw400.
+
+Relabel EVERY finished self-play night under G:\nnue-data\selfplay with V2,
+uniform weights, |raw| <= 400 and mates excluded. A night that already has a
+finished V2 pool is reported, not redone; an unfinished pool in the way is
+refused, never overwritten. Prints rows kept, dropped and mates per pool and
+the total. No Stockfish, training or matches:
+
+```cmd
+cd /d G:\coach4-datagen && git pull --ff-only origin codex/coach4-datagen && coach4\pack\RELABEL_FINETUNE_ALL.cmd
+```
+
+After a single new night, RELABEL_FINETUNE_LATEST.cmd does the same for the
+newest finished run only (-Source picks another run):
 
 ```cmd
 cd /d G:\coach4-datagen && git pull --ff-only origin codex/coach4-datagen && coach4\pack\RELABEL_FINETUNE_LATEST.cmd
 ```
 
-Explicit first-run equivalent (NEW destination; the old unfiltered V1 output
-and generation source stay untouched):
+Earlier V1 example (reference only; the fine-tune now refuses V1 pools):
 
 ```cmd
 cd /d G:\coach4-datagen && coach4\pack\RELABEL_LATEST.cmd -Source G:\nnue-data\selfplay\run-20261220-003515-438 -Out G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1-raw400 -RawCpMap G:\coach4-datagen\coach4\datagen\maps\leela-raw-cp-v1.tsv -UniformWeight -MaxAbsRaw 400
@@ -416,15 +430,15 @@ for this change. The original unfiltered COMPLETE copy is still valid.
 Python check_run.py --latest now also requires COMPLETE and no INCOMPLETE;
 a newer unfinished folder cannot displace a finished run.
 
-### Optional V2 Curve
+### V2 Curve (selected for the fine-tune Dec 22)
 
 maps/leela-raw-cp-v2.tsv uses the same frozen 1587 fit / 412 held-out rows.
 V1's 17 distinct-raw-cp bins keep tied values together. V2 averages
 sigmoid(Leela_cp/400) per bin, weighted isotonic-pools adjacent violations,
 takes 400*logit with p clipped to [0.0005,0.9995], then applies V1's odd
 symmetrization. End interpolation/extrapolation stays linear, cap last.
-No holdout row is fitted. V2 is exported under ODbL with provenance, not
-automatically selected. These numbers compare the rounded/capped2500 maps:
+No holdout row is fitted. V2 is exported under ODbL with provenance; Sir
+selected it for the fine-tune on Dec 22. These numbers compare the rounded/capped2500 maps:
 
 | Metric, 412 held-out rows | V1 | V2 |
 | --- | ---: | ---: |
@@ -445,13 +459,14 @@ cd /d G:\coach4-datagen && python coach4\datagen\fit_win_curve_v2.py --csv G:\nn
 ### Approved Runs Only, Not Yet Authorized
 
 TRAIN_FINETUNE_TEST.cmd discovers ALL eligible COMPLETE, uniform-weight,
-V1 raw400 relabelled runs under G:\nnue-data\selfplay-relabel, sorted by
-name. It refuses duplicate dataset ids; unfiltered runs, other maps,
-unfinished/empty runs are not included. Explicit -SelfplayFiles takes a
+V2 raw400 relabelled runs under G:\nnue-data\selfplay-relabel, sorted by
+name. It refuses duplicate dataset ids; unfiltered runs, V1 pools, other maps,
+unfinished/empty runs are skipped with a printed reason (an explicit
+-SelfplayFiles member that is not V2 refuses the run). Explicit -SelfplayFiles takes a
 '+'-joined pool and refuses any invalid member rather than silently dropping it.
 The console prints each source; the trainer manifest preserves hashes/counts.
 
-Both test ft-q1536-2m-self3-v1 and control ft-q1536-2m-self0-v1 initialize from
+Both test ft-q1536-2m-self3-v2 and control ft-q1536-2m-self0-v2 initialize from
 G:\nnue-data\checkpoints-night\q1536-2m-sb160-160 (the Dec 21 promoted best,
 coach4/nnue 878c44b). The default -LeelaData is the same two-month pool:
 G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack+
@@ -490,7 +505,7 @@ cd /d G:\coach4-datagen && coach4\pack\TRAIN_FINETUNE_TEST.cmd -SirApproved
 Explicit single-source training example, also approval-only:
 
 ```cmd
-cd /d G:\coach4-datagen && coach4\pack\TRAIN_FINETUNE_TEST.cmd -SirApproved -SelfplayFiles G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1-raw400\positions-00.txt
+cd /d G:\coach4-datagen && coach4\pack\TRAIN_FINETUNE_TEST.cmd -SirApproved -SelfplayFiles G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v2-raw400\positions-00.txt
 ```
 
 ONLY after both nets exist AND Sir separately approves matches:

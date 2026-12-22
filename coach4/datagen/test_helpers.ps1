@@ -27,9 +27,12 @@ try{
     Check ($selection[-1] -eq $run) 'Latest complete dataset'
     Check (($selection | Out-String) -match 'games=3 positions=12') 'Selected counts printed'
     Check ((Find-LatestDatagenDataset $root) -eq $run) 'Skip newest zero-game skeleton'
+    $all=@(Get-CompleteDatagenDatasets $root)
+    Check ($all.Count -eq 1 -and $all[0] -eq $run) 'All complete datasets: one night, skeleton skipped'
     Set-Content -LiteralPath (Join-Path $run 'INCOMPLETE') -Value ''
     Reject {Find-LatestDatagenDataset $root -CompleteOnly}
     Check ((Find-LatestDatagenDataset $root) -eq $run) 'Incomplete checkpoint can resume'
+    Check (@(Get-CompleteDatagenDatasets $root).Count -eq 0) 'Incomplete night left out of relabel-all'
     $before=Get-DatagenFingerprint $run
     Check ((Get-DatagenFailureMessage $run $true $before $before $true $false) -match 'Resume was refused; dataset is unchanged') 'Refused complete resume diagnostic'
     Check ((Get-DatagenFailureMessage $run $true $before 'changed' $true $false) -notmatch 'unchanged') 'Changed complete data not called unchanged'
