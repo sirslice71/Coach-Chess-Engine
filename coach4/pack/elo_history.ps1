@@ -20,7 +20,11 @@ Run by hand:
                             on this PC (pack\matches, pack\calibration,
                             trainer\overnight\matches) that the log lacks
   -Promote -Net <file>      make a net the best by hand: writes
-                            pack\BEST_NET.txt and logs it as kept by hand
+                            pack\BEST_NET.txt and logs it as kept by hand;
+                            add -TC -Games -EloText -Score -Verdict to record the
+                            match that justified it (else the newest logged test)
+  -Amend -Net <file>        correct the newest hand promotion of that net with
+                            -TC -Games -EloText -Score -Verdict -Note
   -Kept -Id <id> [-Note x]  mark a logged test as kept (merged, promoted)
   -Kept -SoftPass -Id <id>  kept as a soft pass: undecided at the game cap
                             with LLR 1 or more (Sir's rule, Dec 21)
@@ -36,6 +40,7 @@ param(
     [switch]$Scan,
     [switch]$Show,
     [switch]$Promote,
+    [switch]$Amend,
     [string]$Net = "",
     [switch]$Kept,
     [switch]$Dropped,
@@ -355,6 +360,33 @@ if ($Kept -or $Dropped) {
     return
 }
 
+# A readable name for a net file: a checkpoint's quantised.bin is named by its
+# folder (the run id), always with its short SHA.
+function Get-NetLabel([string]$path, [string]$sha) {
+    $leaf = Split-Path -Leaf $path
+    if ($leaf -eq "quantised.bin") { $leaf = Split-Path -Leaf (Split-Path -Parent $path) }
+    return "$leaf (net-$($sha.Substring(0, 12)))"
+}
+
+if ($Amend) {
+    if (-not $Net -or -not (Test-Path $Net -PathType Leaf)) { throw "Give -Net with the promoted net file." }
+    $Net = (Resolve-Path $Net).Path
+    $sha = (Get-FileHash -Algorithm SHA256 $Net).Hash.ToLower()
+    $hit = $rows | Where-Object { $_.Id -like "promote-$($sha.Substring(0, 12))-*" } | Sort-Object Date -Descending | Select-Object -First 1
+    if (-not $hit) { throw "No hand promotion of net-$($sha.Substring(0, 12)) in $csv." }
+    $hit.What = "net " + (Get-NetLabel $Net $sha)
+    if ($TC) { $hit.TC = $TC }
+    if ($Games) { $hit.Games = $Games }
+    if ($Score) { $hit.Score = $Score }
+    if ($EloText) { $hit.Elo = $EloText }
+    if ($Verdict) { $hit.Verdict = $Verdict }
+    if ($Note) { $hit.Note = $Note }
+    Save-Log $rows
+    Write-Host "Corrected $($hit.Id)." -ForegroundColor Green
+    if (-not $Quiet) { Show-Summary }
+    return
+}
+
 if ($Promote) {
     if (-not $Net -or -not (Test-Path $Net -PathType Leaf)) { throw "Give -Net with the net file to make the best." }
     $Net = (Resolve-Path $Net).Path
@@ -368,11 +400,11 @@ if ($Promote) {
     $date = Get-Date
     $row = [pscustomobject]@{
         Id = "promote-" + $sha.Substring(0, 12) + "-" + $date.ToString("yyyyMMdd-HHmm"); Date = $date.ToString("yyyy-MM-dd HH:mm")
-        Kind = "net (promoted by hand)"; What = "net $leaf"
+        Kind = "net (promoted by hand)"; What = "net " + (Get-NetLabel $Net $sha)
         Baseline = $(if ($previous) { "net " + (Split-Path -Leaf $previous) } else { "" })
-        TC = $(if ($last) { $last.TC } else { "" }); Games = $(if ($last) { $last.Games } else { "" })
-        Score = $(if ($last) { $last.Score } else { "" }); Elo = $(if ($last) { $last.Elo } else { "" })
-        Verdict = $(if ($last) { $last.Verdict } else { "" }); Status = "kept (by hand)"
+        TC = $(if ($TC) { $TC } elseif ($last) { $last.TC } else { "" }); Games = $(if ($Games) { $Games } elseif ($last) { $last.Games } else { "" })
+        Score = $(if ($Score) { $Score } elseif ($last) { $last.Score } else { "" }); Elo = $(if ($EloText) { $EloText } elseif ($last) { $last.Elo } else { "" })
+        Verdict = $(if ($Verdict) { $Verdict } elseif ($last) { $last.Verdict } else { "" }); Status = "kept (by hand)"
         Note = $(if ($Note) { $Note } elseif ($last) { "result from $($last.Id)" } else { "no logged test found for this net" })
     }
     $rows = Set-Row $rows $row; Save-Log $rows
