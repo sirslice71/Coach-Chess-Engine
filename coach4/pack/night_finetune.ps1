@@ -19,10 +19,13 @@ Nothing is overwritten: a run id that exists is refused.
 
 Run:
   powershell -NoProfile -ExecutionPolicy Bypass -File .\night_finetune.ps1
-Options: -Share 0.06  -Superbatches 8  -Lr 0.00001  -Seed 20261223  -TC 8+0.1
+Options: -Checkpoint <folder>  (fine-tune this checkpoint instead of the best
+           net's, for example a new width; the match is still against the best)
+         -Share 0.06  -Superbatches 8  -Lr 0.00001  -Seed 20261223  -TC 8+0.1
          -Data G:\nnue-data  -Datagen G:\coach4-datagen  -MinFreeGB 3
 #>
 param(
+    [string]$Checkpoint = "",
     [string]$Data = "G:\nnue-data",
     [string]$Datagen = "G:\coach4-datagen",
     [double]$Share = 0.06,
@@ -61,21 +64,28 @@ $freeGB = [math]::Round($drive.Free / 1GB, 1)
 if ($freeGB -lt $MinFreeGB) { throw "Only $freeGB GB free on $($drive.Name): (need $MinFreeGB GB); nothing trained." }
 Write-Host "Free on $($drive.Name): $freeGB GB"
 
-# The best net and its checkpoint folder.
-$best = (Get-Content -LiteralPath (Join-Path $here "BEST_NET.txt") -TotalCount 1).Trim().Trim('"')
-if (-not [IO.Path]::IsPathRooted($best)) { $best = Join-Path $here $best }
-$bestSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $best).Hash.ToLower()
-Write-Host "Best net: $best (SHA-256 $bestSha)"
-$checkpoint = $null
-foreach ($root in @((Join-Path $Data "finetune-tests"), (Join-Path $Data "checkpoints-night"))) {
-    if (-not (Test-Path -LiteralPath $root)) { continue }
-    $size = (Get-Item -LiteralPath $best).Length
-    foreach ($q in Get-ChildItem -LiteralPath $root -Filter quantised.bin -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq $size }) {
-        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $q.FullName).Hash.ToLower() -eq $bestSha) { $checkpoint = $q.DirectoryName; break }
+# The checkpoint to fine-tune: -FromCheckpoint, or the best net's, found by SHA-256.
+if ($FromCheckpoint) {
+    $checkpoint = (Resolve-Path -LiteralPath $FromCheckpoint).Path
+    $startSha = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $checkpoint "quantised.bin")).Hash.ToLower()
+    Write-Host "Fine-tuning the given checkpoint $checkpoint (SHA-256 $startSha); the match is against the best net."
+} else {
+    $best = (Get-Content -LiteralPath (Join-Path $here "BEST_NET.txt") -TotalCount 1).Trim().Trim('"')
+    if (-not [IO.Path]::IsPathRooted($best)) { $best = Join-Path $here $best }
+    $bestSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $best).Hash.ToLower()
+    Write-Host "Best net: $best (SHA-256 $bestSha)"
+    $checkpoint = $null
+    foreach ($root in @((Join-Path $Data "finetune-tests"), (Join-Path $Data "checkpoints-night"))) {
+        if (-not (Test-Path -LiteralPath $root)) { continue }
+        $size = (Get-Item -LiteralPath $best).Length
+        foreach ($q in Get-ChildItem -LiteralPath $root -Filter quantised.bin -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -eq $size }) {
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath $q.FullName).Hash.ToLower() -eq $bestSha) { $checkpoint = $q.DirectoryName; break }
+        }
+        if ($checkpoint) { break }
     }
-    if ($checkpoint) { break }
+    if (-not $checkpoint) { throw "No checkpoint folder holds the best net (SHA-256 $bestSha); nothing trained." }
+    $startSha = $bestSha
 }
-if (-not $checkpoint) { throw "No checkpoint folder holds the best net (SHA-256 $bestSha); nothing trained." }
 $rawLength = (Get-Item -LiteralPath (Join-Path $checkpoint "raw.bin")).Length
 $width = [int](($rawLength / 4 - 1) / 771)
 if ((771 * [long]$width + 1) * 4 -ne $rawLength) { throw "raw.bin in $checkpoint does not fit a (768 -> H)x2 -> 1 net" }
@@ -86,7 +96,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $checkpoint "shape.json"))) {
     if (-not (Test-Path -LiteralPath (Join-Path $checkpoint "shape.json"))) { throw "shape.json was not written; nothing trained." }
 }
 
-$id = "ft-" + $bestSha.Substring(0, 8) + "-self" + [int][math]::Round($Share * 100) + "-v2-lr1e5"
+$id = "ft-" + $startSha.Substring(0, 8) + "-self" + [int][math]::Round($Share * 100) + "-v2-lr1e5"
 $out = Join-Path $Data "finetune-tests"
 if ((Test-Path -LiteralPath (Join-Path $out "$id-training.json")) -or (Test-Path -LiteralPath (Join-Path $out "$id-$Superbatches"))) {
     throw "Run $id already exists; refusing to overwrite."
