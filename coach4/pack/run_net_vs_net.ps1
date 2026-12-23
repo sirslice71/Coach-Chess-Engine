@@ -24,7 +24,9 @@ or RUN_NET_VS_BEST_60s.cmd (60+0.6), or from PowerShell
 Options: -Old <net>  -Concurrency 18  -Pairs 2000  -Sprt "elo0=0 elo1=10 alpha=0.05 beta=0.05"
          -NoSprt  -FastChess <path>  -Book <path>  -SkipCheck  -SkipBuild
          -AutoPromote  (a net that passes, or soft-passes, becomes the best net
-                        with no question; Sir's rule for the automated loop, Dec 21)
+                        with no question; Sir's rule for the automated loop, Dec 21.
+                        Also asks nothing before the match: the clock check is
+                        played and the match starts by itself if it is right)
          -SoftPassLlr 1  (LLR needed at the cap for a soft pass)
 #>
 param(
@@ -132,11 +134,17 @@ foreach ($net in @($newCopy, $oldCopy)) {
 
 $tag = "net_$($newTag)_vs_$($oldTag)"
 $sprtArg = if ($NoSprt) { "" } else { $Sprt }
+# -AutoPromote is for runs nobody watches (the overnight loop), so the pack
+# asks nothing: it still plays the 2-game clock check, but starts the match by
+# itself when the check is right and stops with an error when it is not, and
+# it resumes a stopped run with the same settings.
+$unattendedArgs = @{}
+if ($AutoPromote) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "new-$newTag" -CandidateOption "EvalFile=$newCopy" `
     -BaselineExe "coach4-nnue.exe" -BaselineName "best-$oldTag" -BaselineOption "EvalFile=$oldCopy" `
     -Tag $tag -Concurrency $Concurrency -Pairs $Pairs -Sprt $sprtArg `
-    -FastChess $FastChess -Book $Book -SkipCheck:$SkipCheck
+    -FastChess $FastChess -Book $Book -SkipCheck:$SkipCheck @unattendedArgs
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
 $summary = Join-Path $here "matches\$($tag)_$tcTag\SUMMARY.txt"
