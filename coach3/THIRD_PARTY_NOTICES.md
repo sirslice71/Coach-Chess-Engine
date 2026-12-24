@@ -70,5 +70,6 @@ stored in this repository. Data files used so far:
 | `test80-2024-01-jan-2tb7p.min-v2.v6.binpack` | `8278a51bfb9de55d64b59b025fae99f75cc4aa311fe7e1fd17a6c5bf66c1d7d3` |
 | `test80-2024-02-feb-2tb7p.min-v2.v6.binpack` | `34170e4af1f66c0302888a9d1b45774c842a574d2cda88b660aa96674fd022a7` |
 
-A release names the files its own net was trained on (the release net so
-far, q1536-w30-sb80, used the January file only).
+A release names the files its own net was trained on: 4.0.0's net,
+q1536-w30-sb80, used the January file only; 4.0.1's net, q2048-2m-sb320,
+used both files.

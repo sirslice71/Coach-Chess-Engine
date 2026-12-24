@@ -369,6 +369,24 @@ Nothing is tagged or published without Sir's OK.
 7. **Tag and publish** `v4.0.0` on coach4/nnue, with the exe and licences,
    as for 3.1.0, only with Sir's OK.
 
+## Coach 4.0.1 (a newer net, same code)
+
+Sir's rule (Dec 22-23): a 4.0.x release goes out when the best net beats the
+last release's net by 30 Elo or more in one direct match, and his OK covers
+the tag and release when it does.
+
+1. **Release check**, every game played, nothing promoted:
+   `cd /d G:\coach4 && powershell -NoProfile -ExecutionPolicy Bypass -File coach4\pack\run_net_vs_net.ps1 -Measure -New G:\coach4\coach4\pack\nets\net-686199f23f5d.bin -Old G:\coach4\coach4\pack\nets\net-a7109845c620.bin -TC 8+0.1`
+2. **Build**, once no match or training runs (make_release.py refuses
+   otherwise, and below the bar): the same PGO build and UCI checks as 4.0.0,
+   with `--hidden 2048` and the check's SUMMARY.txt, which fills the measured
+   result, the net's SHA-256 and the exe's SHA-256 into
+   `release/Coach-4.0.1-release-notes.md`.
+3. **Tag and publish** v4.0.1 on the commit in RELEASE-RECORD.json.
+
+The 2048-wide net makes the exe about 0.8 MB larger (3.16 MB of net instead
+of 2.37 MB); the checks are the same.
+
 ## After the first net
 
 1. Retune the search margins (futility, razoring, aspiration) for the net's

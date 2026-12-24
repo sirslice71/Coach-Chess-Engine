@@ -1,9 +1,15 @@
-"""Build and check the Coach 4.0.0 release files. Never tags or publishes.
+"""Build and check a Coach 4.x release. Never tags or publishes.
 
-What it does, from the repository root:
+The version is the one in coach3/Cargo.toml. What it does, from the
+repository root:
 
-1. Checks that coach3/Cargo.toml says 4.0.0 and that coach3/ has no
-   uncommitted changes (the exe must come from a commit).
+0. Refuses to start while a match or training runs (fastchess,
+   coach4-trainer, coach4-datagen), since a build would disturb their clocks.
+   With --check-summary, also refuses unless the release check (the new net
+   against the last release's net, run_net_vs_net.ps1 -Measure) measured at
+   least --bar Elo, 30 by default (Sir's release rule, Dec 22-23).
+1. Checks that coach3/ has no uncommitted changes (the exe must come from a
+   commit).
 2. Builds the PGO match engine with the release net built in:
    coach3/scripts/build_pgo.py --cpu x86-64-v3 --nnue NET (needs
    llvm-profdata: `rustup component add llvm-tools-preview`).
@@ -14,11 +20,14 @@ What it does, from the repository root:
    search jobs give byte-identical answers twice in a row, the same answers
    as the control engine with the same net loaded from the file, and a timed
    search answers with a move.
-5. Writes the release folder: Coach-4.0.0.exe, its .sha256, LICENSE,
-   THIRD_PARTY_NOTICES.md, the release notes and RELEASE-RECORD.json.
+5. Writes the release folder: Coach-<version>.exe, its .sha256, LICENSE,
+   THIRD_PARTY_NOTICES.md, the release notes (with {{NET_SHA}}, {{EXE_SHA}},
+   {{COMMIT}} and the release check's {{CHECK_ELO}}, {{CHECK_GAMES}} and
+   {{CHECK_SCORE}} filled in) and RELEASE-RECORD.json.
 
 Usage:
-  python coach4/release/make_release.py --net PATH --out DIR [--no-pgo]
+  python coach4/release/make_release.py --net PATH --out DIR [--hidden N]
+         [--check-summary SUMMARY.txt] [--bar 30] [--prev-net-sha8 a7109845] [--no-pgo]
 """
 import argparse
 import hashlib
@@ -30,10 +39,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "4.0.0"
-NAME = f"Coach {VERSION}"
 ROOT = Path(__file__).resolve().parents[2]
 CRATE = ROOT / "coach3"
+_found = re.search(r'^version = "([^"]+)"', (CRATE / "Cargo.toml").read_text(), re.M)
+if not _found:
+    raise SystemExit("coach3/Cargo.toml has no version line")
+VERSION = _found.group(1)
+NAME = f"Coach {VERSION}"
+BUSY = ("fastchess", "coach4-trainer", "coach4-datagen")
 EXE = ".exe" if os.name == "nt" else ""
 FEATURES = "coach3-corrhist,coach3-king-safety,coach4-nnue"
 
@@ -130,6 +143,42 @@ def check(exe: Path, control: Path, net: Path, hidden_expected) -> dict:
     return report
 
 
+def busy_processes():
+    if os.name != "nt":
+        return []
+    out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True).stdout
+    names = {line.split('","')[0].strip('"').lower() for line in out.splitlines() if line.strip()}
+    return sorted(n for n in names if any(n == b + ".exe" for b in BUSY))
+
+
+def read_check(path: Path, net_sha: str, prev_sha8: str, bar: float) -> dict:
+    """The release check's SUMMARY.txt: new net vs the last release's net, every game played."""
+    text = path.read_text(errors="replace")
+    head = re.search(r"Coach pack: new-([0-9a-f]{8}) .* vs best-([0-9a-f]{8}) .* at (\S+)", text)
+    games = re.search(r"^Games: (\d+), new-[0-9a-f]{8} score ([\d.]+)%", text, re.M)
+    elo = re.search(r"^\s*Elo: (-?[\d.]+) \+/- ([\d.]+)", text, re.M)
+    if not (head and games and elo):
+        raise SystemExit(f"{path}: not a finished release-check summary")
+    if head.group(1) != net_sha[:8]:
+        raise SystemExit(f"{path}: the check played net {head.group(1)}, not this release's net {net_sha[:8]}")
+    if head.group(2) != prev_sha8:
+        raise SystemExit(f"{path}: the check was against {head.group(2)}, not the last release's net {prev_sha8}")
+    if re.search(r"^Not finished:", text, re.M):
+        raise SystemExit(f"{path}: the release check has not played all its games yet")
+    if re.search(r"^(PASS: SPRT|REJECT: SPRT|UNDECIDED: the SPRT)", text, re.M):
+        raise SystemExit(f"{path}: an SPRT match; the release check plays every game (run_net_vs_net.ps1 -Measure)")
+    point = float(elo.group(1))
+    check = {"summary": str(path), "tc": head.group(3), "games": int(games.group(1)),
+             "score_percent": float(games.group(2)), "elo": point, "elo_error95": float(elo.group(2)),
+             "against": prev_sha8, "bar": bar}
+    if point < bar:
+        raise SystemExit(f"Release check: {point:+.2f} +/- {check['elo_error95']:.2f} Elo against {prev_sha8} "
+                         f"is below the {bar:g} Elo bar, so no release. Nothing was built.")
+    print(f"Release check: {point:+.2f} +/- {check['elo_error95']:.2f} Elo against {prev_sha8} over "
+          f"{check['games']} games: at or above the {bar:g} Elo bar.", flush=True)
+    return check
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--net", required=True, help="the release net (quantised .bin)")
@@ -137,11 +186,14 @@ def main() -> int:
     ap.add_argument("--no-pgo", action="store_true", help="build without PGO (no llvm-profdata needed)")
     ap.add_argument("--hidden", type=int, default=1536, help="expected hidden width of the net (0: any)")
     ap.add_argument("--allow-dirty", action="store_true", help="for testing only")
+    ap.add_argument("--check-summary", help="SUMMARY.txt of the release check (run_net_vs_net.ps1 -Measure)")
+    ap.add_argument("--bar", type=float, default=30.0, help="Elo the release check must reach (Sir: 30)")
+    ap.add_argument("--prev-net-sha8", default="a7109845", help="first 8 hex digits of the last release's net")
     a = ap.parse_args()
 
-    found = re.search(r'^version = "([^"]+)"', (CRATE / "Cargo.toml").read_text(), re.M)
-    if not found or found.group(1) != VERSION:
-        raise SystemExit(f"coach3/Cargo.toml does not say version {VERSION}")
+    busy = busy_processes()
+    if busy:
+        raise SystemExit("A match or training is running (" + ", ".join(busy) + "); build the release when it is done.")
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True, capture_output=True,
                           text=True).stdout.strip()
     dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", "coach3"], check=True,
@@ -153,6 +205,7 @@ def main() -> int:
     if not net.is_file():
         raise SystemExit(f"net not found: {net}")
     net_sha = sha(net)
+    release_check = read_check(Path(a.check_summary), net_sha, a.prev_net_sha8, a.bar) if a.check_summary else None
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     build_root = ROOT / ".release40-build"
@@ -182,10 +235,21 @@ def main() -> int:
     shutil.copy2(CRATE / "THIRD_PARTY_NOTICES.md", out / "THIRD_PARTY_NOTICES.md")
     notes = ROOT / "coach4" / "release" / f"Coach-{VERSION}-release-notes.md"
     if notes.exists():
-        shutil.copy2(notes, out / notes.name)
+        text = notes.read_text()
+        fill = {"NET_SHA": net_sha, "NET_FILE": net.name, "EXE_SHA": exe_sha, "COMMIT": head}
+        if release_check:
+            fill.update({"CHECK_ELO": f"{release_check['elo']:+.2f} ± {release_check['elo_error95']:.2f}",
+                         "CHECK_GAMES": f"{release_check['games']:,}",
+                         "CHECK_SCORE": f"{release_check['score_percent']:.2f}%"})
+        for key, value in fill.items():
+            text = text.replace("{{" + key + "}}", value)
+        left = sorted(set(re.findall(r"\{\{([A-Z_]+)\}\}", text)))
+        if left:
+            raise SystemExit("release notes still have blanks: " + ", ".join(left))
+        (out / notes.name).write_text(text)
     record = {"version": VERSION, "source_commit": head, "net": {"file": net.name, "sha256": net_sha},
               "exe": {"file": name, "sha256": exe_sha}, "build": build_record, "checks": report,
-              "tagged": False, "published": False}
+              "release_check": release_check, "tagged": False, "published": False}
     (out / "RELEASE-RECORD.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(report, indent=2))
     print(f"READY: {final}\nSHA-256: {exe_sha}\nNothing was tagged or published.", flush=True)
