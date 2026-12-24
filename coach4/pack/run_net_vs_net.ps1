@@ -28,6 +28,11 @@ Options: -Old <net>  -Concurrency 18  -Pairs 2000  -Sprt "elo0=0 elo1=10 alpha=0
                         Also asks nothing before the match: the clock check is
                         played and the match starts by itself if it is right)
          -SoftPassLlr 1  (LLR needed at the cap for a soft pass)
+         -Measure -Old <net>  (release check: play every game with no SPRT,
+                        ask nothing, never touch BEST_NET.txt, and print the
+                        gap against -ReleaseBar, 30 Elo by default; Sir's
+                        release rule, Dec 22: a 4.0.x release needs the best
+                        net to beat the last release's net by 30 Elo)
 #>
 param(
     [string]$New = "",
@@ -42,11 +47,18 @@ param(
     [switch]$SkipCheck,
     [switch]$SkipBuild,
     [switch]$AutoPromote,
-    [double]$SoftPassLlr = 1.0
+    [double]$SoftPassLlr = 1.0,
+    [switch]$Measure,
+    [double]$ReleaseBar = 30
 )
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ($Measure) {
+    if (-not $Old) { throw "-Measure needs -Old: the net to measure against (for example the release net)." }
+    if ($AutoPromote) { throw "-Measure never promotes; leave out -AutoPromote." }
+    $NoSprt = $true
+}
 # Game cap (Sir, Dec 19): 4,000 games at fast time controls (base under 30 s,
 # such as 8+0.1), 1,500 at 60+0.6 and slower, unless -Pairs is given.
 if ($Pairs -le 0) {
@@ -139,7 +151,7 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 # itself when the check is right and stops with an error when it is not, and
 # it resumes a stopped run with the same settings.
 $unattendedArgs = @{}
-if ($AutoPromote) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
+if ($AutoPromote -or $Measure) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "new-$newTag" -CandidateOption "EvalFile=$newCopy" `
     -BaselineExe "coach4-nnue.exe" -BaselineName "best-$oldTag" -BaselineOption "EvalFile=$oldCopy" `
@@ -166,7 +178,24 @@ $eloText = if ($eloLine) { ($eloLine -replace '^\s*Elo:\s*', '').Trim() } else {
 if ($softPass) {
     Write-Host "Undecided at the cap with LLR $softLlr (at least $SoftPassLlr): a soft pass." -ForegroundColor Green
 }
-if ($passed -or $softPass) {
+if ($Measure) {
+    # Release check: report the gap; BEST_NET.txt and the history's kept rows stay as they are.
+    $m = [regex]::Match($eloText, '^(-?[\d.]+)\s*\+/-\s*([\d.]+)')
+    if ($m.Success) {
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $gap = [double]::Parse($m.Groups[1].Value, $inv)
+        $err = [double]::Parse($m.Groups[2].Value, $inv)
+        $low = $gap - $err
+        $high = $gap + $err
+        Write-Host ("Gap against {0}: {1:0.0} +/- {2:0.0} Elo (95% range {3:0.0} to {4:0.0}); release bar {5:0} Elo." -f $oldTag, $gap, $err, $low, $high, $ReleaseBar) -ForegroundColor Cyan
+        if ($low -ge $ReleaseBar) { Write-Host "The whole range is above the bar: a 4.0.x release is due (tag and release still need Sir's OK)." -ForegroundColor Green }
+        elseif ($high -lt $ReleaseBar) { Write-Host "The whole range is below the bar: no release yet." -ForegroundColor Yellow }
+        else { Write-Host "The bar is inside the range: not settled; more games or a stronger net will tell." -ForegroundColor Yellow }
+    } else {
+        Write-Host "No Elo figure in $summary, so the gap could not be read." -ForegroundColor Red
+    }
+    Write-Host "Release check only: BEST_NET.txt was not changed." -ForegroundColor Cyan
+} elseif ($passed -or $softPass) {
     $currentBest = $oldSha
     if (Test-Path $bestFile) {
         $bestLine = Get-Content $bestFile | Where-Object { $_ -match '^SHA-256: ([0-9a-f]{64})' } | Select-Object -First 1
