@@ -188,9 +188,9 @@ if ($Measure) {
         $low = $gap - $err
         $high = $gap + $err
         Write-Host ("Gap against {0}: {1:0.0} +/- {2:0.0} Elo (95% range {3:0.0} to {4:0.0}); release bar {5:0} Elo." -f $oldTag, $gap, $err, $low, $high, $ReleaseBar) -ForegroundColor Cyan
-        if ($low -ge $ReleaseBar) { Write-Host "The whole range is above the bar: a 4.0.x release is due (tag and release still need Sir's OK)." -ForegroundColor Green }
-        elseif ($high -lt $ReleaseBar) { Write-Host "The whole range is below the bar: no release yet." -ForegroundColor Yellow }
-        else { Write-Host "The bar is inside the range: not settled; more games or a stronger net will tell." -ForegroundColor Yellow }
+        # Sir's rule (Dec 23): the measured figure decides; 30 or more releases.
+        if ($gap -ge $ReleaseBar) { Write-Host ("{0:0.0} Elo is at or above the {1:0} Elo bar: a 4.0.x release is due (coach4\release\make_release.py --check-summary)." -f $gap, $ReleaseBar) -ForegroundColor Green }
+        else { Write-Host ("{0:0.0} Elo is below the {1:0} Elo bar: no release yet." -f $gap, $ReleaseBar) -ForegroundColor Yellow }
     } else {
         Write-Host "No Elo figure in $summary, so the gap could not be read." -ForegroundColor Red
     }
