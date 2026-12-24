@@ -235,7 +235,7 @@ def main() -> int:
     shutil.copy2(CRATE / "THIRD_PARTY_NOTICES.md", out / "THIRD_PARTY_NOTICES.md")
     notes = ROOT / "coach4" / "release" / f"Coach-{VERSION}-release-notes.md"
     if notes.exists():
-        text = notes.read_text()
+        text = notes.read_text(encoding="utf-8")
         fill = {"NET_SHA": net_sha, "NET_FILE": net.name, "EXE_SHA": exe_sha, "COMMIT": head}
         if release_check:
             fill.update({"CHECK_ELO": f"{release_check['elo']:+.2f} ± {release_check['elo_error95']:.2f}",
@@ -246,7 +246,7 @@ def main() -> int:
         left = sorted(set(re.findall(r"\{\{([A-Z_]+)\}\}", text)))
         if left:
             raise SystemExit("release notes still have blanks: " + ", ".join(left))
-        (out / notes.name).write_text(text)
+        (out / notes.name).write_text(text, encoding="utf-8")
     record = {"version": VERSION, "source_commit": head, "net": {"file": net.name, "sha256": net_sha},
               "exe": {"file": name, "sha256": exe_sha}, "build": build_record, "checks": report,
               "release_check": release_check, "tagged": False, "published": False}
