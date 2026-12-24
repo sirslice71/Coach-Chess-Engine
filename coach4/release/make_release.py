@@ -15,7 +15,7 @@ repository root:
    llvm-profdata: `rustup component add llvm-tools-preview`).
    With --no-pgo it builds the same engine without PGO instead.
 3. Builds a plain engine (no net built in) the same way, as a control.
-4. Checks the release exe over UCI: id name "Coach 4.0.0", the built-in net
+4. Checks the release exe over UCI: id name "Coach <version>", the built-in net
    is the default and loads, ClockLeadExtension is on by default, the 37
    search jobs give byte-identical answers twice in a row, the same answers
    as the control engine with the same net loaded from the file, and a timed
