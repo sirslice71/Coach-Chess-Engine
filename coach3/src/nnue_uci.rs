@@ -50,8 +50,14 @@ pub fn set_eval_file(search: &mut Search, value: &str) -> Vec<String> {
     };
     match loaded {
         Ok(net) => {
+            // Scripts read "(768 -> H)x2 -> 1, QB n"; a bucket net adds its count after.
+            let buckets = if net.buckets() > 1 {
+                format!(", {} output buckets", net.buckets())
+            } else {
+                String::new()
+            };
             let line = format!(
-                "info string EvalFile {} loaded: (768 -> {})x2 -> 1, QB {}",
+                "info string EvalFile {} loaded: (768 -> {})x2 -> 1, QB {}{buckets}",
                 net.label,
                 net.hidden(),
                 net.qb()

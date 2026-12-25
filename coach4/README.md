@@ -387,6 +387,35 @@ the tag and release when it does.
 The 2048-wide net makes the exe about 0.8 MB larger (3.16 MB of net instead
 of 2.37 MB); the checks are the same.
 
+## Output buckets (the 5.0 net format, branch coach4/output-buckets)
+
+A bucketed net keeps the same first layer but has 8 output rows instead of 1.
+Coach picks the row by how many pieces are on the board, kings and pawns
+included: bucket = (pieces - 2) / 4, so 2-5 pieces use row 0 and 30-32 use row 7.
+This is bullet's own `MaterialCount<8>` rule, so trainer and engine agree by
+construction. It lets the net value the same features differently in the
+opening, the middlegame and the endgame, which is where Coach's nets are least
+accurate (best net 17.7 off on Coach's own positions against 9.3 on Leela's).
+
+File layout (little-endian i16): l0w[768][H] at QA 255, l0b[H], l1w[8][2H]
+(bucket-major, side to move's half first) at QB, l1b[8] at QA*QB, then
+`CoachOB=` + u16 QB + u16 buckets, zero-padded to 64 bytes. Today's single-output
+files (`CoachQB=`) load and play exactly as before.
+
+Train one with `--output-buckets 8` (trainer `train`, `eval`, `init`), or with
+`night_train.ps1 -OutputBuckets 8`. A bucketed net is a new format, so it is a
+5.0 net: `run_net_vs_net.ps1` measures and logs it against the best net but never
+writes it into BEST_NET.txt (`-NoPromote`), because the 4.0.x engine, the codex
+branches and the 4.0.x release check cannot load it.
+
+Checked on Linux (Dec 25): all engine tests pass; single-output nets give the
+same moves and node counts as coach4/nnue on 37 search jobs; for an 8-bucket net
+the trainer's float output and Coach's eval agree within quantisation on 10
+positions in 5 buckets (a wrong layout or bucket would be 70-90 cp off); the
+extra cost is under 2% (net output 0.92-0.94 us per call against 0.98 us,
+make+undo+net 574-591 ns against 563-570 ns, 2048 wide). Not checked here:
+CUDA training and Windows.
+
 ## After the first net
 
 1. Retune the search margins (futility, razoring, aspiration) for the net's

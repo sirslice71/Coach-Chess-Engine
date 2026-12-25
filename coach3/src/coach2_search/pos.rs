@@ -731,7 +731,7 @@ impl Pos {
     pub fn nnue_eval(&self) -> Option<i32> {
         self.nnue
             .as_ref()
-            .map(|n| n.evaluate(self.board().side_to_move()))
+            .map(|n| n.evaluate(self.board().side_to_move(), self.board().occupied().len()))
     }
 
     /// Incremental accumulator update for `mv`, already played on the top

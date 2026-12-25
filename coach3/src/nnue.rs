@@ -4,6 +4,14 @@
 //! `simple` example (see `coach4/trainer`). The width H is read from the
 //! file size, so any width that is a multiple of 16 loads without a rebuild.
 //!
+//! Output buckets (Coach 5.0 net format, opt-in): `(768 -> H)x2 -> N`, where
+//! the output row used is picked by how many pieces are on the board, as
+//! bullet's `MaterialCount<N>`: `(pieces - 2) / ceil(32 / N)`, kings and
+//! pawns included. Such a file ends its weights with the tag `CoachOB=`, QB
+//! as a u16 and N as a u16; its `l1w` is bucket-major (`[N][2H]`, saved
+//! with bullet's `.transpose()`) and `l1b` holds N values. A file without
+//! that tag is a single-output net and plays exactly as before.
+//!
 //! File layout (bullet `quantised.bin`, little-endian i16, column-major):
 //! 1. `l0w`: 768 columns of H values (feature-major), quantised at QA.
 //! 2. `l0b`: H values at QA.
@@ -31,6 +39,10 @@ pub const QA: i32 = 255;
 pub const DEFAULT_QB: i32 = 64;
 /// Marks the optional QB tag after the weights.
 pub const QB_TAG: &[u8; 8] = b"CoachQB=";
+/// Marks an output-bucket net: the tag, QB as a u16, then N as a u16.
+pub const BUCKET_TAG: &[u8; 8] = b"CoachOB=";
+/// Bucket counts accepted (divisors that keep every bucket non-empty).
+pub const MAX_BUCKETS: usize = 16;
 pub const SCALE: i64 = 400;
 
 /// Largest width accepted (keeps a bad file from allocating gigabytes).
@@ -48,9 +60,14 @@ pub struct Network {
     /// `[INPUTS][hidden]`, feature-major.
     feature_weights: Vec<i16>,
     feature_bias: Vec<i16>,
-    /// `[2 * hidden]`: side to move's half first.
+    /// `[buckets][2 * hidden]`: per bucket, side to move's half first.
     output_weights: Vec<i16>,
-    output_bias: i16,
+    /// One per bucket.
+    output_bias: Vec<i16>,
+    /// Output buckets (1 for a single-output net).
+    buckets: usize,
+    /// Pieces per bucket: `ceil(32 / buckets)`.
+    bucket_divisor: u32,
     /// Output-layer scale (64 unless the file's tag says otherwise).
     qb: i32,
     /// Every output weight fits `|w| <= 127` (always true for bullet's
@@ -62,13 +79,22 @@ pub struct Network {
 
 impl std::fmt::Debug for Network {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Network(768x{} {})", self.hidden, self.label)
+        write!(
+            f,
+            "Network(768x{}x{} {})",
+            self.hidden, self.buckets, self.label
+        )
     }
 }
 
 /// Bytes a net of width `hidden` takes before padding.
 pub const fn unpadded_len(hidden: usize) -> usize {
     2 * (INPUTS * hidden + hidden + 2 * hidden + 1)
+}
+
+/// Bytes of an output-bucket net's weights (before its tag and padding).
+pub const fn bucketed_len(hidden: usize, buckets: usize) -> usize {
+    2 * (INPUTS * hidden + hidden + buckets * 2 * hidden + buckets)
 }
 
 impl Network {
@@ -81,8 +107,26 @@ impl Network {
         self.qb
     }
 
+    /// Output buckets (1 for a single-output net).
+    pub fn buckets(&self) -> usize {
+        self.buckets
+    }
+
+    /// The output bucket for a board with `pieces` pieces (kings included),
+    /// as bullet's `MaterialCount<N>`.
+    #[inline]
+    pub fn bucket(&self, pieces: u32) -> usize {
+        if self.buckets == 1 {
+            return 0;
+        }
+        ((pieces.saturating_sub(2) / self.bucket_divisor) as usize).min(self.buckets - 1)
+    }
+
     /// Parses a bullet `quantised.bin` (padded or not).
     pub fn from_bytes(bytes: &[u8], label: &str) -> Result<Self, NetError> {
+        if let Some(net) = Self::from_bucketed_bytes(bytes, label)? {
+            return Ok(net);
+        }
         // 2 * (771 H + 1) <= len < 2 * (771 H + 1) + 64, and 1542 > 64, so H is unique.
         if bytes.len() < unpadded_len(16) {
             return Err(NetError(format!("file too small ({} bytes)", bytes.len())));
@@ -108,7 +152,7 @@ impl Network {
         let feature_weights = take(INPUTS * hidden);
         let feature_bias = take(hidden);
         let output_weights = take(2 * hidden);
-        let output_bias = take(1)[0];
+        let output_bias = take(1);
         if output_weights
             .iter()
             .any(|&w| i32::from(w).abs() > MAX_OUTPUT_WEIGHT)
@@ -134,10 +178,87 @@ impl Network {
             feature_bias,
             output_weights,
             output_bias,
+            buckets: 1,
+            bucket_divisor: 32,
             qb,
             small_output_weights,
             label: label.to_string(),
         })
+    }
+
+    /// An output-bucket net, if the file carries the `CoachOB=` tag in its
+    /// last 64 + 12 bytes at the place the weights end. `Ok(None)` when it
+    /// does not (a single-output net).
+    fn from_bucketed_bytes(bytes: &[u8], label: &str) -> Result<Option<Self>, NetError> {
+        let start = bytes.len().saturating_sub(64 + 12);
+        let Some(offset) = bytes[start..]
+            .windows(BUCKET_TAG.len())
+            .position(|w| w == BUCKET_TAG)
+        else {
+            return Ok(None);
+        };
+        let used = start + offset;
+        let tail = &bytes[used..];
+        if tail.len() < 12 {
+            return Err(NetError("output-bucket tag is cut short".to_string()));
+        }
+        let qb = i32::from(u16::from_le_bytes([tail[8], tail[9]]));
+        let buckets = usize::from(u16::from_le_bytes([tail[10], tail[11]]));
+        if !(16..=1024).contains(&qb) {
+            return Err(NetError(format!("QB {qb} in the file is not supported")));
+        }
+        if !(2..=MAX_BUCKETS).contains(&buckets) {
+            return Err(NetError(format!(
+                "{buckets} output buckets are not supported"
+            )));
+        }
+        // used = 2 * ((769 + 2N) H + N)
+        let per_hidden = 2 * (INPUTS + 1 + 2 * buckets);
+        let hidden = used.saturating_sub(2 * buckets) / per_hidden;
+        if hidden == 0
+            || hidden > MAX_HIDDEN
+            || hidden % 16 != 0
+            || bucketed_len(hidden, buckets) != used
+        {
+            return Err(NetError(format!(
+                "{used} bytes of weights is not a (768 -> H)x2 -> {buckets} net (H a multiple of 16)"
+            )));
+        }
+        if bytes.len() % 64 != 0 && bytes.len() != used + 12 {
+            return Err(NetError(format!(
+                "{} bytes: padding does not end on a 64-byte boundary",
+                bytes.len()
+            )));
+        }
+        let mut words = bytes[..used]
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]));
+        let mut take = |n: usize| -> Vec<i16> { words.by_ref().take(n).collect() };
+        let feature_weights = take(INPUTS * hidden);
+        let feature_bias = take(hidden);
+        let output_weights = take(buckets * 2 * hidden);
+        let output_bias = take(buckets);
+        if output_weights
+            .iter()
+            .any(|&w| i32::from(w).abs() > MAX_OUTPUT_WEIGHT)
+        {
+            return Err(NetError(format!(
+                "output weights above {MAX_OUTPUT_WEIGHT} are not supported"
+            )));
+        }
+        let small_output_weights = output_weights.iter().all(|&w| (-127..=127).contains(&w));
+        Ok(Some(Self {
+            hidden,
+            feature_weights,
+            feature_bias,
+            output_weights,
+            output_bias,
+            buckets,
+            bucket_divisor: 32u32.div_ceil(buckets as u32),
+            qb,
+            small_output_weights,
+            label: label.to_string(),
+        }))
     }
 
     pub fn load(path: &str) -> Result<Self, NetError> {
@@ -195,9 +316,12 @@ impl Network {
     }
 
     /// Side-to-move score in centipawns from a `refresh`/incrementally kept
-    /// accumulator pair.
-    pub fn evaluate(&self, acc: &[i16], stm: Color) -> i32 {
+    /// accumulator pair, for a board with `pieces` pieces on it (kings
+    /// included; only output-bucket nets use it).
+    pub fn evaluate(&self, acc: &[i16], stm: Color, pieces: u32) -> i32 {
         let h = self.hidden;
+        let bucket = self.bucket(pieces);
+        let weights = &self.output_weights[bucket * 2 * h..(bucket + 1) * 2 * h];
         let (white, black) = acc.split_at(h);
         let (us, them) = if stm == Color::White {
             (white, black)
@@ -209,9 +333,9 @@ impl Network {
         } else {
             screlu_dot
         };
-        let sum = dot(us, &self.output_weights[..h]) + dot(them, &self.output_weights[h..]);
+        let sum = dot(us, &weights[..h]) + dot(them, &weights[h..]);
         let mut output = sum / i64::from(QA);
-        output += i64::from(self.output_bias);
+        output += i64::from(self.output_bias[bucket]);
         output *= SCALE;
         output /= i64::from(QA) * i64::from(self.qb);
         output as i32
@@ -221,7 +345,7 @@ impl Network {
     pub fn evaluate_board(&self, board: &Board) -> i32 {
         let mut acc = vec![0i16; 2 * self.hidden];
         self.refresh(board, &mut acc);
-        self.evaluate(&acc, board.side_to_move())
+        self.evaluate(&acc, board.side_to_move(), board.occupied().len())
     }
 }
 
@@ -441,8 +565,8 @@ impl NnueStack {
         &self.acc[(self.used - 1) * w..self.used * w]
     }
 
-    pub fn evaluate(&self, stm: Color) -> i32 {
-        self.net.evaluate(self.top(), stm)
+    pub fn evaluate(&self, stm: Color, pieces: u32) -> i32 {
+        self.net.evaluate(self.top(), stm, pieces)
     }
 }
 
@@ -475,6 +599,58 @@ pub(crate) mod tests {
             i += 1;
         }
         bytes
+    }
+
+    /// An output-bucket net built from the single net `random_net_bytes`
+    /// gives: the shared layers copied, bucket `b` = the single output row
+    /// with every weight shifted by `b` (and bias by `100 b`), tagged and
+    /// padded as Coach's trainer writes it.
+    pub(crate) fn bucketed_net_bytes(hidden: usize, seed: u64, buckets: usize, qb: u16) -> Vec<u8> {
+        let single = random_net_bytes(hidden, seed);
+        let words: Vec<i16> = single[..unpadded_len(hidden)]
+            .chunks_exact(2)
+            .map(|b| i16::from_le_bytes([b[0], b[1]]))
+            .collect();
+        let shared = INPUTS * hidden + hidden;
+        let row = &words[shared..shared + 2 * hidden];
+        let bias = words[shared + 2 * hidden];
+        let mut values = words[..shared].to_vec();
+        for b in 0..buckets {
+            values.extend(row.iter().map(|&w| (w + b as i16).clamp(-127, 127)));
+        }
+        for b in 0..buckets {
+            values.push(bias + 100 * b as i16);
+        }
+        let mut bytes: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+        assert_eq!(bytes.len(), bucketed_len(hidden, buckets));
+        bytes.extend_from_slice(BUCKET_TAG);
+        bytes.extend_from_slice(&qb.to_le_bytes());
+        bytes.extend_from_slice(&(buckets as u16).to_le_bytes());
+        while bytes.len() % 64 != 0 {
+            bytes.push(b'x');
+        }
+        bytes
+    }
+
+    /// The single-output net equal to bucket `b` of `bucketed_net_bytes`.
+    fn bucket_as_single(hidden: usize, seed: u64, b: usize, qb: u16) -> Network {
+        let single = random_net_bytes(hidden, seed);
+        let mut words: Vec<i16> = single[..unpadded_len(hidden)]
+            .chunks_exact(2)
+            .map(|x| i16::from_le_bytes([x[0], x[1]]))
+            .collect();
+        let shared = INPUTS * hidden + hidden;
+        for w in &mut words[shared..shared + 2 * hidden] {
+            *w = (*w + b as i16).clamp(-127, 127);
+        }
+        words[shared + 2 * hidden] += 100 * b as i16;
+        let mut bytes: Vec<u8> = words.iter().flat_map(|v| v.to_le_bytes()).collect();
+        bytes.extend_from_slice(QB_TAG);
+        bytes.extend_from_slice(&qb.to_le_bytes());
+        while bytes.len() % 64 != 0 {
+            bytes.push(b'x');
+        }
+        Network::from_bytes(&bytes, "single").unwrap()
     }
 
     fn random_net(hidden: usize, seed: u64) -> Arc<Network> {
@@ -570,6 +746,82 @@ pub(crate) mod tests {
         }
         assert!(Network::from_bytes(&tagged(0), "t").is_err());
         assert!(Network::from_bytes(&tagged(4096), "t").is_err());
+    }
+
+    #[test]
+    fn output_bucket_nets_load_and_pick_the_material_bucket() {
+        const FENS_BY_COUNT: &[&str] = &[
+            "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/8/4KQ2 b - - 0 1",
+            "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+            "n1n5/PPPk4/8/8/8/8/4Kppp/5N1N b - - 0 1",
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        ];
+        for (buckets, divisor) in [(8usize, 4u32), (4, 8)] {
+            let bytes = bucketed_net_bytes(64, 11, buckets, 128);
+            assert_eq!(bytes.len() % 64, 0);
+            let net = Network::from_bytes(&bytes, "t").unwrap();
+            assert_eq!((net.hidden(), net.buckets(), net.qb()), (64, buckets, 128));
+            for pieces in 2..=32u32 {
+                assert_eq!(net.bucket(pieces), ((pieces - 2) / divisor) as usize);
+            }
+            for fen in FENS_BY_COUNT {
+                let board = Board::from_fen(fen, false).unwrap();
+                let b = net.bucket(board.occupied().len());
+                let single = bucket_as_single(64, 11, b, 128);
+                assert_eq!(
+                    net.evaluate_board(&board),
+                    single.evaluate_board(&board),
+                    "{fen}: bucket {b} of {buckets}"
+                );
+            }
+        }
+        // Unpadded (tag right after the weights) loads too; a cut tag does not.
+        let bytes = bucketed_net_bytes(32, 5, 8, 128);
+        let used = bucketed_len(32, 8);
+        assert_eq!(
+            Network::from_bytes(&bytes[..used + 12], "t")
+                .unwrap()
+                .buckets(),
+            8
+        );
+        assert!(Network::from_bytes(&bytes[..used + 10], "t").is_err());
+        let mut bad = bytes.clone();
+        bad[used + 10] = 1; // 1 bucket
+        assert!(Network::from_bytes(&bad, "t").is_err());
+    }
+
+    #[test]
+    fn output_bucket_nets_update_incrementally_like_a_refresh() {
+        let net = Arc::new(Network::from_bytes(&bucketed_net_bytes(64, 13, 8, 128), "t").unwrap());
+        let mut pos = Pos::from_fen(FENS[1]).unwrap();
+        pos.set_network(Some(Arc::clone(&net)));
+        let mut seen = std::collections::BTreeSet::new();
+        let mut state = 0x5DEE_CE66_D1CE_4E5Bu64;
+        for _ in 0..400 {
+            let moves = pos.legal_moves();
+            if moves.is_empty() || pos.moves_made() > 120 {
+                while pos.moves_made() > 0 {
+                    pos.undo();
+                }
+                continue;
+            }
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let captures: Vec<_> = moves.iter().filter(|m| m.is_capture()).collect();
+            let mv = if !captures.is_empty() && state % 3 != 0 {
+                *captures[(state % captures.len() as u64) as usize]
+            } else {
+                moves[(state % moves.len() as u64) as usize]
+            };
+            pos.make(&mv);
+            seen.insert(net.bucket(pos.board().occupied().len()));
+            assert_eq!(pos.nnue_eval().unwrap(), net.evaluate_board(pos.board()));
+        }
+        assert!(seen.len() >= 3, "buckets reached: {seen:?}");
     }
 
     #[test]

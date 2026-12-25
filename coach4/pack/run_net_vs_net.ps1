@@ -28,6 +28,9 @@ Options: -Old <net>  -Concurrency 18  -Pairs 2000  -Sprt "elo0=0 elo1=10 alpha=0
                         Also asks nothing before the match: the clock check is
                         played and the match starts by itself if it is right)
          -SoftPassLlr 1  (LLR needed at the cap for a soft pass)
+         -NoPromote  (play and log as usual, asking nothing, but never change the
+                      best net; a 5.0-format net with output buckets always runs
+                      this way, because the 4.0.x engine and scripts cannot load it)
          -Measure -Old <net>  (release check: play every game with no SPRT,
                         ask nothing, never touch BEST_NET.txt, and print the
                         gap against -ReleaseBar, 30 Elo by default; Sir's
@@ -49,11 +52,24 @@ param(
     [switch]$AutoPromote,
     [double]$SoftPassLlr = 1.0,
     [switch]$Measure,
+    [switch]$NoPromote,
     [double]$ReleaseBar = 30
 )
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# A net with output buckets (5.0 format) ends with the tag "CoachOB=".
+function Test-BucketNet([string]$path) {
+    $bytes = [IO.File]::ReadAllBytes($path)
+    $start = [Math]::Max(0, $bytes.Length - 76)
+    $tail = [Text.Encoding]::ASCII.GetString($bytes, $start, $bytes.Length - $start)
+    return $tail.Contains("CoachOB=")
+}
+if ($New -and (Test-Path -LiteralPath $New -PathType Leaf) -and (Test-BucketNet $New) -and -not $Measure) {
+    if ($AutoPromote) { Write-Host "The new net has output buckets (5.0 format): it is measured but not promoted." -ForegroundColor Yellow }
+    $AutoPromote = $false
+    $NoPromote = $true
+}
 if ($Measure) {
     if (-not $Old) { throw "-Measure needs -Old: the net to measure against (for example the release net)." }
     if ($AutoPromote) { throw "-Measure never promotes; leave out -AutoPromote." }
@@ -112,7 +128,7 @@ $oldSha = Get-Sha $Old
 if ($newSha -eq $oldSha) { throw "The new net and the best net are the same file (SHA-256 $newSha)." }
 $newCopy = Keep-Net $New $newSha
 $oldCopy = Keep-Net $Old $oldSha
-if ($firstBest -or -not (Test-Path $bestFile)) { Set-Best $oldCopy $oldSha "First best: $Old" }
+if (($firstBest -or -not (Test-Path $bestFile)) -and -not $NoPromote -and -not $Measure) { Set-Best $oldCopy $oldSha "First best: $Old" }
 $newTag = $newSha.Substring(0, 8)
 $oldTag = $oldSha.Substring(0, 8)
 Write-Host "New:  $New (SHA-256 $newSha)" -ForegroundColor Cyan
@@ -151,7 +167,7 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 # itself when the check is right and stops with an error when it is not, and
 # it resumes a stopped run with the same settings.
 $unattendedArgs = @{}
-if ($AutoPromote -or $Measure) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
+if ($AutoPromote -or $Measure -or $NoPromote) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "new-$newTag" -CandidateOption "EvalFile=$newCopy" `
     -BaselineExe "coach4-nnue.exe" -BaselineName "best-$oldTag" -BaselineOption "EvalFile=$oldCopy" `
@@ -195,6 +211,9 @@ if ($Measure) {
         Write-Host "No Elo figure in $summary, so the gap could not be read." -ForegroundColor Red
     }
     Write-Host "Release check only: BEST_NET.txt was not changed." -ForegroundColor Cyan
+} elseif ($NoPromote) {
+    $how = if ($passed) { "passed" } elseif ($softPass) { "soft-passed (LLR $softLlr at the cap)" } else { "did not pass" }
+    Write-Host "The new net $how. -NoPromote: BEST_NET.txt was not changed; the match is logged in the Elo history." -ForegroundColor Cyan
 } elseif ($passed -or $softPass) {
     $currentBest = $oldSha
     if (Test-Path $bestFile) {

@@ -13,11 +13,19 @@
 //! Usage (from this folder, after `cargo build --release --features cuda`):
 //!   coach4-trainer train  <binpack[+binpack...]> [--id NAME] [--superbatches N] [--wdl X]
 //!                         [--lr X] [--threads N] [--out DIR] [--resume DIR --start N]
-//!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
-//!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
+//!                         [--hidden 256] [--qb 64] [--l1-clip 1.98] [--output-buckets 8]
+//!   coach4-trainer eval   <checkpoint dir> <fens.txt> [--output-buckets 8]
+//!                         (width read from raw.bin)
+//!
+//! Output buckets (the 5.0 net format): `--output-buckets 8` gives the
+//! output layer 8 rows, picked by bullet's `MaterialCount<8>`: pieces on the
+//! board (kings included) minus 2, divided by 4. `l1w` is saved bucket-major
+//! (`.transpose()`, so `[8][2H]`), `l1b` as 8 values, and the tag is
+//! `CoachOB=` + QB (u16) + the bucket count (u16), which Coach's nnue.rs
+//! reads. Without the flag the net and its file are exactly as before.
 //!   coach4-trainer count  <binpack> [--limit N]
 use bullet::{
-    game::inputs::Chess768,
+    game::{inputs::Chess768, outputs::MaterialCount},
     nn::optimiser::{AdamW, AdamWParams},
     trainer::{
         save::SavedFormat,
@@ -40,7 +48,14 @@ struct Shape {
     qb: i16,
     /// Clip for the output weights and bias (bullet's default is 1.98).
     l1_clip: f32,
+    /// Output buckets: 1 (single output) or `OUTPUT_BUCKETS`.
+    buckets: usize,
 }
+
+/// The one bucket count the trainer builds (bullet's bucket type is fixed at
+/// compile time). 8 by piece count is the usual choice: each bucket covers 4
+/// piece counts, and even the emptiest bucket gets enough positions.
+const OUTPUT_BUCKETS: usize = 8;
 
 impl Shape {
     fn from_args(args: &Args) -> Self {
@@ -48,7 +63,12 @@ impl Shape {
             hidden: args.num("--hidden", 256),
             qb: args.num("--qb", 64),
             l1_clip: args.num("--l1-clip", 1.98),
+            buckets: args.num("--output-buckets", 1),
         };
+        assert!(
+            shape.buckets == 1 || shape.buckets == OUTPUT_BUCKETS,
+            "--output-buckets must be 1 or {OUTPUT_BUCKETS}"
+        );
         assert!(
             shape.hidden.is_multiple_of(16) && (16..=4096).contains(&shape.hidden),
             "--hidden must be a multiple of 16 from 16 to 4096"
@@ -74,11 +94,24 @@ impl Shape {
         shape
     }
 
-    /// `CoachQB=` then QB as a little-endian u16 (see Coach's nnue.rs).
+    /// `CoachQB=` then QB as a little-endian u16; for an output-bucket net
+    /// `CoachOB=`, QB and the bucket count (see Coach's nnue.rs).
     fn tag(self) -> Vec<u8> {
-        let mut tag = b"CoachQB=".to_vec();
+        let mut tag = if self.buckets > 1 {
+            b"CoachOB=".to_vec()
+        } else {
+            b"CoachQB=".to_vec()
+        };
         tag.extend_from_slice(&(self.qb as u16).to_le_bytes());
+        if self.buckets > 1 {
+            tag.extend_from_slice(&(self.buckets as u16).to_le_bytes());
+        }
         tag
+    }
+
+    /// Floats in raw.bin: 768 H + H + B * 2 H + B.
+    fn raw_floats(hidden: usize, buckets: usize) -> usize {
+        768 * hidden + hidden + buckets * 2 * hidden + buckets
     }
 }
 
@@ -154,6 +187,49 @@ macro_rules! build_trainer {
     }};
 }
 
+/// The same network with `OUTPUT_BUCKETS` output rows chosen by material.
+macro_rules! build_bucketed_trainer {
+    ($shape:expr) => {{
+        let shape: Shape = $shape;
+        let hidden = shape.hidden;
+        let mut trainer = ValueTrainerBuilder::default()
+            .dual_perspective()
+            .optimiser(AdamW)
+            .inputs(Chess768)
+            .output_buckets(MaterialCount::<OUTPUT_BUCKETS>)
+            .save_format(&[
+                SavedFormat::id("l0w").round().quantise::<i16>(QA),
+                SavedFormat::id("l0b").round().quantise::<i16>(QA),
+                // Bucket-major ([B][2H]) so each bucket's row is contiguous.
+                SavedFormat::id("l1w")
+                    .round()
+                    .quantise::<i16>(shape.qb)
+                    .transpose(),
+                SavedFormat::id("l1b")
+                    .round()
+                    .quantise::<i16>(QA * shape.qb),
+                SavedFormat::custom(shape.tag()),
+            ])
+            .loss_fn(|output, target| output.sigmoid().squared_error(target))
+            .build(move |builder, stm_inputs, ntm_inputs, output_buckets| {
+                let l0 = builder.new_affine("l0", 768, hidden);
+                let l1 = builder.new_affine("l1", 2 * hidden, OUTPUT_BUCKETS);
+                let stm_hidden = l0.forward(stm_inputs).screlu();
+                let ntm_hidden = l0.forward(ntm_inputs).screlu();
+                l1.forward(stm_hidden.concat(ntm_hidden))
+                    .select(output_buckets)
+            });
+        let l1_params = AdamWParams {
+            min_weight: -shape.l1_clip,
+            max_weight: shape.l1_clip,
+            ..AdamWParams::default()
+        };
+        trainer.optimiser.set_params_for_weight("l1w", l1_params);
+        trainer.optimiser.set_params_for_weight("l1b", l1_params);
+        trainer
+    }};
+}
+
 fn train(args: &Args) {
     let data = args
         .rest
@@ -174,13 +250,17 @@ fn train(args: &Args) {
 
     let shape = Shape::from_args(args);
     println!(
-        "net: (768 -> {})x2 -> 1, QB {}, output clip {}",
-        shape.hidden, shape.qb, shape.l1_clip
+        "net: (768 -> {})x2 -> {}, QB {}, output clip {}{}",
+        shape.hidden,
+        shape.buckets,
+        shape.qb,
+        shape.l1_clip,
+        if shape.buckets > 1 {
+            " (output buckets by material)"
+        } else {
+            ""
+        }
     );
-    let mut trainer = build_trainer!(shape);
-    if let Some(dir) = args.value("--resume") {
-        trainer.load_from_checkpoint(&dir);
-    }
 
     let schedule = TrainingSchedule {
         net_id,
@@ -222,7 +302,20 @@ fn train(args: &Args) {
         );
     }
     let loader = loader::SfBinpackLoader::new_concat_multiple(&files, 4096, threads, filter);
-    trainer.run(&schedule, &settings, &loader);
+    let resume = args.value("--resume");
+    if shape.buckets > 1 {
+        let mut trainer = build_bucketed_trainer!(shape);
+        if let Some(dir) = &resume {
+            trainer.load_from_checkpoint(dir);
+        }
+        trainer.run(&schedule, &settings, &loader);
+    } else {
+        let mut trainer = build_trainer!(shape);
+        if let Some(dir) = &resume {
+            trainer.load_from_checkpoint(dir);
+        }
+        trainer.run(&schedule, &settings, &loader);
+    }
 }
 
 /// Prints bullet's own float evaluation (side to move, centipawns) for each
@@ -231,32 +324,64 @@ fn eval(args: &Args) {
     let checkpoint = args.rest.first().expect("give a checkpoint folder");
     let fens = args.rest.get(1).expect("give a file with one FEN per line");
     // The float score needs only the width, read from raw.bin:
-    // (768 H + H + 2 H + 1) floats.
+    // (768 H + H + B * 2 H + B) floats.
+    let buckets: usize = args.num("--output-buckets", 1);
     let raw = std::fs::metadata(format!("{checkpoint}/raw.bin"))
         .expect("the checkpoint folder has no raw.bin")
         .len() as usize;
+    let per_hidden = 769 + 2 * buckets;
     assert!(
-        raw.is_multiple_of(4) && (raw / 4 - 1).is_multiple_of(771),
-        "raw.bin has an unexpected size"
+        raw.is_multiple_of(4) && (raw / 4).saturating_sub(buckets).is_multiple_of(per_hidden),
+        "raw.bin has an unexpected size for {buckets} output bucket(s)"
     );
     let shape = Shape {
-        hidden: (raw / 4 - 1) / 771,
+        hidden: (raw / 4 - buckets) / per_hidden,
         qb: 64,
         l1_clip: 1.98,
+        buckets,
     };
-    let mut trainer = build_trainer!(shape);
-    trainer.load_from_checkpoint(checkpoint);
-    for fen in std::fs::read_to_string(fens)
+    assert_eq!(Shape::raw_floats(shape.hidden, buckets) * 4, raw);
+    let fens: Vec<String> = std::fs::read_to_string(fens)
         .expect("read FEN file")
         .lines()
-    {
-        let fen = fen.trim();
-        if fen.is_empty() || fen.starts_with('#') {
-            continue;
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    let mut scores = Vec::new();
+    if buckets > 1 {
+        assert_eq!(
+            buckets, OUTPUT_BUCKETS,
+            "--output-buckets must be 1 or {OUTPUT_BUCKETS}"
+        );
+        let mut trainer = build_bucketed_trainer!(shape);
+        trainer.load_from_checkpoint(checkpoint);
+        for fen in &fens {
+            scores.push(SCALE * trainer.eval(fen));
         }
-        let cp = SCALE * trainer.eval(fen);
+    } else {
+        let mut trainer = build_trainer!(shape);
+        trainer.load_from_checkpoint(checkpoint);
+        for fen in &fens {
+            scores.push(SCALE * trainer.eval(fen));
+        }
+    }
+    for (cp, fen) in scores.iter().zip(&fens) {
         println!("{cp:.2}\t{fen}");
     }
+}
+
+/// Writes a checkpoint of an untrained net (random starting weights), for
+/// checking the save format against Coach without a training run:
+///   coach4-trainer init <dir> [--hidden H] [--qb Q] [--l1-clip C] [--output-buckets 8]
+fn init(args: &Args) {
+    let dir = args.rest.first().expect("give a folder for the checkpoint");
+    let shape = Shape::from_args(args);
+    if shape.buckets > 1 {
+        build_bucketed_trainer!(shape).save_to_checkpoint(dir);
+    } else {
+        build_trainer!(shape).save_to_checkpoint(dir);
+    }
+    println!("wrote {dir}");
 }
 
 /// Counts positions in a binpack, how many the filter keeps, and estimates
@@ -404,7 +529,7 @@ fn estimate(registers: &[u8]) -> f64 {
 fn main() {
     let mut all: Vec<String> = std::env::args().skip(1).collect();
     if all.is_empty() {
-        eprintln!("usage: coach4-trainer train|eval|count ...");
+        eprintln!("usage: coach4-trainer train|eval|init|count ...");
         std::process::exit(2);
     }
     let cmd = all.remove(0);
@@ -412,6 +537,7 @@ fn main() {
     match cmd.as_str() {
         "train" => train(&args),
         "eval" => eval(&args),
+        "init" => init(&args),
         "count" => count(&args),
         other => {
             eprintln!("unknown command {other}");

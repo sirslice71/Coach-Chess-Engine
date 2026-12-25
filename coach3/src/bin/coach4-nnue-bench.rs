@@ -68,23 +68,23 @@ fn main() {
     for _ in 0..rounds {
         for (board, _) in &states {
             net.refresh(black_box(board), &mut acc);
-            sum += i64::from(net.evaluate(&acc, board.side_to_move()));
+            sum += i64::from(net.evaluate(&acc, board.side_to_move(), board.occupied().len()));
         }
     }
     let scratch = per(t, n);
 
-    let accs: Vec<(Vec<i16>, cozy_chess::Color)> = states
+    let accs: Vec<(Vec<i16>, cozy_chess::Color, u32)> = states
         .iter()
         .map(|(b, _)| {
             let mut a = vec![0i16; 2 * net.hidden()];
             net.refresh(b, &mut a);
-            (a, b.side_to_move())
+            (a, b.side_to_move(), b.occupied().len())
         })
         .collect();
     let t = Instant::now();
     for _ in 0..rounds {
-        for (a, stm) in &accs {
-            sum += i64::from(net.evaluate(black_box(a), *stm));
+        for (a, stm, pieces) in &accs {
+            sum += i64::from(net.evaluate(black_box(a), *stm, *pieces));
         }
     }
     let output = per(t, n);
@@ -127,7 +127,11 @@ fn main() {
     let update = per(t, calls);
 
     println!("positions         {}", states.len());
-    println!("net               (768 -> {})x2 -> 1", net.hidden());
+    println!(
+        "net               (768 -> {})x2 -> {}",
+        net.hidden(),
+        net.buckets()
+    );
     println!("hand-written eval {hand:8.1} ns per call");
     println!("net from scratch  {scratch:8.1} ns per call");
     println!("net output only   {output:8.1} ns per call (accumulator kept)");
