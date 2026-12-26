@@ -104,6 +104,7 @@ dependencies = [
  "bullet_lib",
  "bulletformat",
  "serde_json",
+ "sfbinpack",
  "sha2",
 ]
 

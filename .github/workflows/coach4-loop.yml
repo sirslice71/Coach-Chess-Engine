@@ -1,0 +1,15 @@
+name: Coach loop offline checks
+on:
+  push:
+    branches: [codex/coach4-loop]
+permissions:
+  contents: read
+jobs:
+  readers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - run: cargo check --locked --manifest-path coach3/Cargo.toml --features coach4-datagen --bin coach4-datagen
+      - run: cargo test --locked --manifest-path coach4/trainer/Cargo.toml

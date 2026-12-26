@@ -18,6 +18,7 @@
 //!   coach4-trainer count  <binpack> [--limit N]
 mod checkpoint;
 mod mix_reader;
+mod mixed;
 mod progress;
 mod shape_metadata;
 mod text_data;
@@ -249,6 +250,11 @@ fn train(args: &Args) {
             );
         }
     }
+    let score_only = args.rest.iter().any(|x| x == "--selfplay-score-only");
+    assert!(
+        !score_only || !selfplay.is_empty(),
+        "score-only needs selfplay"
+    );
     let selfplay_share: f64 = args.num("--selfplay-share", 0.1);
     if !selfplay.is_empty() {
         assert!(
@@ -259,10 +265,7 @@ fn train(args: &Args) {
             selfplay_share.is_finite() && selfplay_share > 0.0 && selfplay_share < 1.0,
             "Invalid selfplay share"
         );
-        assert!(
-            args.value("--resume").is_none(),
-            "Mixed test resume is not supported; do not silently change a saved mix"
-        );
+
         assert!(
             !args.rest.iter().any(|x| x == "--text"),
             "Base data must be Leela binpack when --selfplay is supplied"
@@ -315,7 +318,7 @@ fn train(args: &Args) {
             final_lr: initial_lr * 0.3f32.powi(5),
             final_superbatch: superbatches,
         },
-        save_rate: 10,
+        save_rate: args.num("--save-rate", 10),
     };
 
     let settings = LocalSettings {
@@ -326,7 +329,7 @@ fn train(args: &Args) {
     };
 
     // 4096 MB shuffle buffer: about 128 million positions mixed at a time.
-    // Several files joined with '+' are read one after the other each pass.
+    // Leela files are interleaved by relative byte progress each pass.
     let files: Vec<&str> = data
         .split('+')
         .map(str::trim)
@@ -371,15 +374,18 @@ fn train(args: &Args) {
         }
         let prepared = text_data::PreparedText::with_seed(&source_paths, seed);
         let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
-        let leela = loader::SfBinpackLoader::new_concat_multiple(&files, 256, threads, filter);
+        let leela = mixed::MixedBinpackLoader::new(&files, 256, threads, filter);
         let own = loader::DirectSequentialDataLoader::new(&paths);
-        let mixed = mix_reader::MixedReader::new(leela, own, selfplay_share).with_seed(
-            if args.value("--seed").is_some() {
-                seed
-            } else {
-                0x436f616368
-            },
-        );
+        let mixed = mix_reader::MixedReader::new(
+            training::Rows(leela, false),
+            training::Rows(own, score_only),
+            selfplay_share,
+        )
+        .with_seed(if args.value("--seed").is_some() {
+            seed
+        } else {
+            0x436f616368
+        });
         let rows: u64 = prepared
             .sources
             .iter()
@@ -393,7 +399,8 @@ fn train(args: &Args) {
             "Mixed test: selfplay share {selfplay_share:.6}, {rows} selfplay records; dataset repeats cyclically"
         );
         std::fs::create_dir_all(&out).expect("create mixed output directory");
-        std::fs::write(format!("{out}/{net_id}-mix.json"),serde_json::to_vec_pretty(&serde_json::json!({
+        let manifest = serde_json::json!({
+            "selfplay_score_only":score_only, "lr":initial_lr,
             "base_binpacks":files,"selfplay":selfplay,"selfplay_sources":prepared.sources,"selfplay_share":selfplay_share,"seed":seed,
             "selfplay_records":rows,"hidden":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
             "superbatches":superbatches,"wdl":wdl_share,"eval_scale":SCALE,
@@ -401,7 +408,16 @@ fn train(args: &Args) {
             "selfplay_presentations_approx":selfplay_share*(superbatches*BATCHES_PER_SUPERBATCH*BATCH_SIZE) as f64,
             "selfplay_epochs_approx":selfplay_share*(superbatches*BATCHES_PER_SUPERBATCH*BATCH_SIZE) as f64/rows as f64,
             "training":"explicitly approved at invocation"
-        })).unwrap()).expect("write mix manifest");
+        });
+        let path = format!("{out}/{net_id}-mix.json");
+        if args.value("--resume").is_some() {
+            let saved: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).expect("missing saved mix")).unwrap();
+            assert_eq!(saved, manifest, "resume would change the saved mix");
+        } else {
+            std::fs::write(path, serde_json::to_vec_pretty(&manifest).unwrap())
+                .expect("write mix manifest");
+        }
         training::run(
             &mut trainer,
             shape,
@@ -422,12 +438,16 @@ fn train(args: &Args) {
             &settings,
             args.value("--resume").is_some(),
             &metadata,
-            &loader,
+            &training::Rows(loader, false),
         );
     } else {
-        let loader = loader::SfBinpackLoader::new_concat_multiple(
+        let loader = mixed::MixedBinpackLoader::new(
             &files,
-            if init_from.is_some() { 256 } else { 4096 },
+            if init_from.is_some() || args.value("--resume").is_some() && initial_lr < 0.001 {
+                256
+            } else {
+                4096
+            },
             threads,
             filter,
         );
@@ -438,7 +458,7 @@ fn train(args: &Args) {
             &settings,
             args.value("--resume").is_some(),
             &metadata,
-            &loader,
+            &training::Rows(loader, false),
         );
     }
 }

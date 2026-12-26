@@ -22,7 +22,27 @@ use bulletformat::ChessBoard;
 
 use crate::{Shape, progress::Progress, saved_format};
 
-fn mapper(scale: f32, wdl: impl WdlScheduler) -> ModelInputsMapper<ChessBoard> {
+// The tag travels with its row through the quota mixer and shuffle.
+#[derive(Clone)]
+pub struct Rows<R>(pub R, pub bool);
+type Row = (ChessBoard, bool);
+impl<R: DataReader<ChessBoard>> DataReader<Row> for Rows<R> {
+    fn read_chunks<F: FnMut(&[Row]) -> bool>(&self, skip: usize, mut consume: F) {
+        let mut tagged = Vec::new();
+        self.0.read_chunks(skip, |rows| {
+            for chunk in rows.chunks(4096) {
+                tagged.clear();
+                tagged.extend(chunk.iter().map(|&board| (board, self.1)));
+                if consume(&tagged) {
+                    return true;
+                }
+            }
+            false
+        });
+    }
+}
+
+fn mapper(scale: f32, wdl: impl WdlScheduler) -> ModelInputsMapper<Row> {
     let inp = Chess768;
     let nnz = inp.max_active();
     let num = inp.num_inputs();
@@ -35,7 +55,7 @@ fn mapper(scale: f32, wdl: impl WdlScheduler) -> ModelInputsMapper<ChessBoard> {
         .add_dense("entry_weights", (1, 1));
     ModelInputsMapper::build(
         &inputs,
-        move |pos: &ChessBoard, step, ((((stm, ntm), buckets), targets), weights)| {
+        move |(pos, score_only): &Row, step, ((((stm, ntm), buckets), targets), weights)| {
             let mut cnt = 0;
             inp.map_features(pos, |our, opp| {
                 assert!(
@@ -58,7 +78,11 @@ fn mapper(scale: f32, wdl: impl WdlScheduler) -> ModelInputsMapper<ChessBoard> {
             weights[0] = 1.0;
             let score = 1.0 / (1.0 + (-rscale * f32::from(pos.score())).exp());
             let result = f32::from(pos.result() as u8) / 2.0;
-            let blend = wdl.blend(step.batch(), step.superbatch(), step.final_superbatch());
+            let blend = if *score_only {
+                0.0
+            } else {
+                wdl.blend(step.batch(), step.superbatch(), step.final_superbatch())
+            };
             assert!(
                 (0.0..=1.0).contains(&blend),
                 "WDL proportion must be in [0, 1]"
@@ -101,7 +125,7 @@ pub fn run<O: OptimiserState<ExecutionContext>>(
     settings: &LocalSettings,
     resume: bool,
     metadata: &crate::shape_metadata::TrainingMetadata,
-    dataloader: &impl DataReader<ChessBoard>,
+    dataloader: &impl DataReader<Row>,
 ) {
     let mut progress = Progress::start(
         Path::new(settings.output_directory),
@@ -166,9 +190,39 @@ pub fn run<O: OptimiserState<ExecutionContext>>(
             {
                 let name = format!("{}-{superbatch}", schedule.net_id);
                 let path = format!("{}/{name}", settings.output_directory);
-                std::fs::create_dir(path.as_str()).unwrap_or(());
-                save_checkpoint(trainer, &saved_format, &path, shape, metadata);
-                save::write_losses(&format!("{path}/log.txt"), &error_record.borrow());
+                let temp = format!("{path}.partial");
+                std::fs::create_dir(&temp).expect("new checkpoint staging folder");
+                save_checkpoint(trainer, &saved_format, &temp, shape, metadata);
+                save::write_losses(&format!("{temp}/log.txt"), &error_record.borrow());
+                let root = Path::new(&temp);
+                let mut hashes = std::collections::BTreeMap::new();
+                for dir in [root.to_owned(), root.join("optimiser_state")] {
+                    for entry in std::fs::read_dir(dir).unwrap() {
+                        let file = entry.unwrap().path();
+                        if file.is_file() {
+                            hashes.insert(
+                                file.strip_prefix(root).unwrap().to_owned(),
+                                crate::text_data::sha256(&file),
+                            );
+                            std::fs::OpenOptions::new()
+                                .write(true)
+                                .open(file)
+                                .unwrap()
+                                .sync_all()
+                                .unwrap();
+                        }
+                    }
+                }
+                let seal = root.join("complete.json");
+                std::fs::write(&seal, serde_json::to_vec(&hashes).unwrap()).unwrap();
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .open(seal)
+                    .unwrap()
+                    .sync_all()
+                    .unwrap();
+                assert!(!Path::new(&path).exists(), "checkpoint already exists");
+                std::fs::rename(temp, path).expect("commit complete checkpoint");
                 println!("Saved [{}]", logger::ansi(name, 31));
             }
         },
@@ -192,13 +246,13 @@ mod tests {
         };
         let pool = crate::progress_test_pool(shape);
         let step = run::Step::new(3, 10, 8, 6104);
-        let positions: Vec<ChessBoard> = [
+        let positions: Vec<Row> = [
             "4k3/8/8/8/8/8/8/4K3 w - - 0 1 | -800 | 0.0",
             "4k3/8/8/8/8/8/8/4K3 b - - 0 1 | 0 | 0.5",
             "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 | 800 | 1.0",
         ]
         .iter()
-        .map(|s| s.parse().unwrap())
+        .flat_map(|s| [(s.parse().unwrap(), false), (s.parse().unwrap(), true)])
         .collect();
         let mapped = mapper(
             400.0,
@@ -211,11 +265,15 @@ mod tests {
         let stm = mapped.inputs["stm"].as_slice::<i32>().unwrap();
         let ntm = mapped.inputs["nstm"].as_slice::<i32>().unwrap();
         let buckets = mapped.inputs["buckets"].as_slice::<i32>().unwrap();
-        for (i, pos) in positions.iter().enumerate() {
+        for (i, (pos, score_only)) in positions.iter().enumerate() {
             let score = (1.0 / 400.0) * f32::from(pos.score());
             let sigmoid = 1.0 / (1.0 + (-score).exp());
             let result = f32::from(pos.result() as u8) / 2.0;
-            let expected = 0.3 * result + (1.0 - 0.3) * sigmoid;
+            let expected = if *score_only {
+                sigmoid
+            } else {
+                0.3 * result + (1.0 - 0.3) * sigmoid
+            };
             assert_eq!(targets[i].to_bits(), expected.to_bits());
             assert_eq!(weights[i], 1.0);
             assert_eq!(buckets[i], 0);

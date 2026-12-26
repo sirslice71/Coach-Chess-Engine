@@ -159,6 +159,20 @@ mod tests {
         assert_eq!(selected, ((123 + n) * 33 / 100) - (123 * 33 / 100));
     }
     #[test]
+    fn three_percent_after_interleaving_is_exact_across_resume() {
+        for skip in [0, 6104 * 16384] {
+            let reader = MixedReader::new(Cycle(0), Cycle(1), 0.03);
+            let (mut n, mut own) = (0, 0);
+            reader.read_chunks(skip, |chunk| {
+                n += chunk.len();
+                own += chunk.iter().filter(|&&x| x == 1).count();
+                assert_eq!(own, (skip + n) * 3 / 100 - skip * 3 / 100);
+                n == 25 * CHUNK
+            });
+            assert_eq!(own, 3072);
+        }
+    }
+    #[test]
     fn invalid_share_is_refused() {
         for share in [f64::NAN, f64::INFINITY, 0.0, 1.0, -0.1] {
             assert!(
