@@ -41,6 +41,7 @@ fn main() {
         for _ in 0..walks {
             let mut pos = Pos::from_fen(fen).expect("FEN");
             pos.set_network(Some(Arc::clone(&net)));
+            pos.set_nnue_lazy(args.iter().any(|a| a == "--lazy"));
             let mut line = 0;
             loop {
                 let incremental = pos.nnue_eval().expect("net attached");

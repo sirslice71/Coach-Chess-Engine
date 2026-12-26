@@ -432,85 +432,198 @@ fn screlu_dot_small(acc: &[i16], weights: &[i16]) -> i64 {
     total
 }
 
-/// The accumulator pairs kept along a game/search line, one per position on
-/// the board's state stack.
+#[derive(Clone, Copy, Debug)]
+struct PendingFrame {
+    ready: bool,
+    subs: [Feature; 2],
+    adds: [Feature; 2],
+    n_sub: usize,
+    n_add: usize,
+}
+impl PendingFrame {
+    fn new(subs: &[Feature], adds: &[Feature]) -> Self {
+        assert!(subs.len() <= 2, "NNUE frame supports at most 2 subs");
+        assert!(adds.len() <= 2, "NNUE frame supports at most 2 adds");
+        let empty = (Color::White, Piece::Pawn, 0);
+        let mut frame = Self {
+            ready: false,
+            subs: [empty; 2],
+            adds: [empty; 2],
+            n_sub: subs.len(),
+            n_add: adds.len(),
+        };
+        frame.subs[..frame.n_sub].copy_from_slice(&subs[..frame.n_sub]);
+        frame.adds[..frame.n_add].copy_from_slice(&adds[..frame.n_add]);
+        frame
+    }
+    fn computed() -> Self {
+        Self {
+            ready: true,
+            ..Self::new(&[], &[])
+        }
+    }
+}
+
+/// Eager by default. Runtime lazy mode records deltas and materializes from
+/// the nearest computed ancestor; both modes use Network's fused update.
 #[derive(Clone, Debug)]
 pub struct NnueStack {
     pub net: Arc<Network>,
-    /// Pairs `0..used` are live. The buffer only grows, so a push writes
-    /// into memory that is already there instead of clearing it first.
     acc: Vec<i16>,
     used: usize,
+    lazy: bool,
+    frames: Vec<PendingFrame>,
 }
-
 impl NnueStack {
     pub fn new(net: Arc<Network>) -> Self {
         Self {
             net,
             acc: Vec::new(),
             used: 0,
+            lazy: false,
+            frames: Vec::new(),
         }
     }
-
     fn width(&self) -> usize {
         2 * self.net.hidden
     }
-
     pub fn len(&self) -> usize {
         self.used
     }
-
     pub fn is_empty(&self) -> bool {
         self.used == 0
     }
-
+    pub fn lazy(&self) -> bool {
+        self.lazy
+    }
     pub fn clear(&mut self) {
         self.used = 0;
+        self.frames.clear();
     }
 
-    /// Makes room for one more pair and returns its start.
+    pub fn set_lazy(&mut self, enabled: bool) {
+        if enabled == self.lazy {
+            return;
+        }
+        if enabled {
+            // Every eager frame already contains its exact accumulator.
+            self.frames.resize(self.used, PendingFrame::computed());
+        } else {
+            // Realize pending ancestors before discarding the delta metadata.
+            for ply in 1..self.used {
+                if !self.frames[ply].ready {
+                    self.apply_frame(ply);
+                }
+            }
+            self.frames.clear();
+        }
+        self.lazy = enabled;
+    }
     fn grow(&mut self) -> usize {
         let w = self.width();
         let start = self.used * w;
         if self.acc.len() < start + w {
-            // Room for 64 more plies at a time.
             self.acc.resize(start + 64 * w, 0);
+        }
+        if self.lazy {
+            let frame = PendingFrame::new(&[], &[]);
+            if self.frames.len() == self.used {
+                self.frames.push(frame);
+            } else {
+                self.frames[self.used] = frame;
+            }
         }
         self.used += 1;
         start
     }
-
     pub fn push_refresh(&mut self, board: &Board) {
         let w = self.width();
         let start = self.grow();
         let net = Arc::clone(&self.net);
         net.refresh(board, &mut self.acc[start..start + w]);
+        if self.lazy {
+            self.frames[self.used - 1].ready = true;
+        }
     }
-
     pub fn push_update(&mut self, subs: &[Feature], adds: &[Feature]) {
-        let w = self.width();
         let top = self.grow();
-        let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
-        self.net.update(prev, out, subs, adds);
+        if self.lazy {
+            self.frames[self.used - 1] = PendingFrame::new(subs, adds);
+        } else {
+            let w = self.width();
+            let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+            self.net.update(prev, out, subs, adds);
+        }
     }
-
+    pub fn push_null(&mut self) {
+        if self.lazy {
+            self.grow();
+        } else {
+            self.push_copy();
+        }
+    }
+    /// Explicit writable copies are eager, including in lazy mode.
     pub fn push_copy(&mut self) -> (&Network, &mut [i16]) {
+        self.materialize();
         let w = self.width();
         let top = self.grow();
         self.acc.copy_within(top - w..top, top);
+        if self.lazy {
+            self.frames[self.used - 1].ready = true;
+        }
         (&self.net, &mut self.acc[top..top + w])
     }
-
     pub fn pop(&mut self) {
         self.used -= 1;
     }
 
+    #[inline]
+    pub fn materialize(&mut self) {
+        if !self.lazy || self.used == 0 {
+            return;
+        }
+        let mut first = self.used - 1;
+        while !self.frames[first].ready {
+            first = first
+                .checked_sub(1)
+                .expect("root accumulator must be computed");
+        }
+        for ply in first + 1..self.used {
+            self.apply_frame(ply);
+        }
+    }
+    #[inline]
+    fn apply_frame(&mut self, ply: usize) {
+        let w = self.width();
+        let frame = self.frames[ply];
+        let top = ply * w;
+        let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
+        self.net.update(
+            prev,
+            out,
+            &frame.subs[..frame.n_sub],
+            &frame.adds[..frame.n_add],
+        );
+        self.frames[ply].ready = true;
+    }
+    pub fn pending_frames(&self) -> usize {
+        if self.lazy {
+            self.frames[..self.used].iter().filter(|f| !f.ready).count()
+        } else {
+            0
+        }
+    }
+    /// Computed top frame; materialize() or evaluate() first in lazy mode.
     pub fn top(&self) -> &[i16] {
+        assert!(
+            !self.lazy || self.frames[self.used - 1].ready,
+            "materialize the lazy accumulator before top()"
+        );
         let w = self.width();
         &self.acc[(self.used - 1) * w..self.used * w]
     }
-
-    pub fn evaluate(&self, stm: Color) -> i32 {
+    pub fn evaluate(&mut self, stm: Color) -> i32 {
+        self.materialize();
         self.net.evaluate(self.top(), stm)
     }
 }
@@ -589,7 +702,7 @@ pub(crate) mod tests {
         )
     }
 
-    const FENS: &[&str] = &[
+    pub(super) const FENS: &[&str] = &[
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
         "r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1",
@@ -687,6 +800,7 @@ pub(crate) mod tests {
                         moves[(next() % moves.len() as u64) as usize]
                     };
                     pos.make(&mv);
+                    pos.nnue_eval().expect("net attached");
                     let mut fresh = vec![0i16; 2 * net.hidden()];
                     net.refresh(pos.board(), &mut fresh);
                     assert_eq!(pos.nnue().unwrap().top(), &fresh[..], "{}", pos.board());
@@ -694,6 +808,7 @@ pub(crate) mod tests {
                 }
                 while pos.moves_made() > 0 {
                     pos.undo();
+                    pos.nnue_eval().expect("net attached");
                     let mut fresh = vec![0i16; 2 * net.hidden()];
                     net.refresh(pos.board(), &mut fresh);
                     assert_eq!(
@@ -756,8 +871,12 @@ pub(crate) mod tests {
         pos.set_network(Some(Arc::clone(&net)));
         let before = pos.nnue().unwrap().top().to_vec();
         pos.make_null();
+        pos.nnue_eval().expect("net attached");
         assert_eq!(pos.nnue().unwrap().top(), &before[..]);
         pos.undo_null();
         assert_eq!(pos.nnue().unwrap().top(), &before[..]);
     }
 }
+
+#[cfg(test)]
+mod implementation_tests;
