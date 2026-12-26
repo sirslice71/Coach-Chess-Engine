@@ -1,0 +1,31 @@
+name: Coach4 V2 pool regression checks
+on:
+  push:
+    branches: [codex/coach4-datagen]
+    paths:
+      - .github/workflows/coach4-pool-checks.yml
+      - coach4/pack/relabel_finetune_all.ps1
+      - coach4/pack/run_mix_test.ps1
+      - coach4/pack/finetune_helpers.ps1
+      - coach4/datagen/test_finetune_helpers.ps1
+      - coach4/datagen/maps/**
+permissions:
+  contents: read
+jobs:
+  pools:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - name: Check pool reuse and mix IDs with synthetic fixtures
+        shell: pwsh
+        run: |
+          & ./coach4/datagen/test_finetune_helpers.ps1
+          if ($IsWindows) {
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File coach4/datagen/test_finetune_helpers.ps1
+            if ($LASTEXITCODE) { throw 'Windows PowerShell regression failed' }
+          }
