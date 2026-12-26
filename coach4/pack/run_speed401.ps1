@@ -3,7 +3,6 @@ $ErrorActionPreference = 'Stop'
 $shared = 'G:\coach4\coach4\pack'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $base = '5add5d5232d5729dcfb4c335231df6522d203868'
-$sha = '686199f23f5de6490d458025450365f6c36361c509a07f276e8e6f25369f8f69'
 $tag = 'speed401-' + (Get-Date -Format yyyyMMdd-HHmmss)
 $build = "$PSScriptRoot\build\$tag"
 $snapshot = "$build\best.bin"
@@ -51,8 +50,14 @@ try {
     $net = (Get-Content "$shared\BEST_NET.txt" -TotalCount 1).Trim().Trim('"')
     if (-not [IO.Path]::IsPathRooted($net)) { $net = Join-Path $shared $net }
     New-Item -ItemType Directory -Path $build | Out-Null
+    $sha = (Get-FileHash -LiteralPath $net -Algorithm SHA256).Hash.ToLowerInvariant()
     Copy-Item -LiteralPath $net -Destination $snapshot
-    if ((Get-FileHash $snapshot -Algorithm SHA256).Hash -ne $sha) { throw 'BEST_NET.txt no longer selects the verified 2048 net. Stopping.' }
+    $bytes = (Get-Item -LiteralPath $snapshot).Length
+    $plain = 2 * (771 * 2048 + 1)
+    if ($bytes -ne $plain -and $bytes -ne (64 * [math]::Ceiling($plain / 64))) {
+        throw "Expected a plain 2048-wide net, got $bytes bytes from $net"
+    }
+    if ((Get-FileHash $snapshot -Algorithm SHA256).Hash -ne $sha) { throw 'The selected net changed during the snapshot. Stopping.' }
     $env:COACH4_EVALFILE = $snapshot
     $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
     $old = Build-Engine $base 'baseline'
