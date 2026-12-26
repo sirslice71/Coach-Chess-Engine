@@ -4,10 +4,10 @@ if($Train -eq $Match){throw 'Choose -Train or -Match'}
 if($Match -and -not $SirApproved){throw 'HOLD MATCHES: Sir must approve; pass -SirApproved only after that'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $data='G:\nnue-data\test80-2024-01-jan-2tb7p.min-v2.v6.binpack'
-$selfplay='G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v1\positions-00.txt'
+$selfplay='G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v2-raw400\positions-00.txt'
 $out='G:\nnue-data\mix-test-checkpoints'
-$id='coach4-q1536-leela90-self10-v1'
-if($SelfplayShare -ne 0.10){$id='coach4-q1536-self'+$SelfplayShare.ToString('0.######',[Globalization.CultureInfo]::InvariantCulture)+'-v1'}
+$id='coach4-q1536-leela90-self10-v2'
+if($SelfplayShare -ne 0.10){$id='coach4-q1536-self'+$SelfplayShare.ToString('0.######',[Globalization.CultureInfo]::InvariantCulture)+'-v2'}
 if(-not [double]::IsNaN($SelfplayShare) -and $SelfplayShare -gt 0 -and $SelfplayShare -lt 1){}else{throw 'SelfplayShare must be between 0 and 1'}
 Push-Location $repo
 try{

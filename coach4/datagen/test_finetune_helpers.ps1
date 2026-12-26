@@ -86,6 +86,19 @@ try {
     $reported=& $relabel -Data $base 6>&1 | Out-String
     if($reported -notmatch 'Already relabelled with V2: run-test'){throw 'Correct V2 pool was not reused'}
 
+    # Inspect the actual assignments without invoking an approved launcher.
+    $mixPath=Join-Path $PSScriptRoot '../pack/run_mix_test.ps1'
+    $mixAst=[Management.Automation.Language.Parser]::ParseFile($mixPath,[ref]$null,[ref]$null)
+    $assignments=$mixAst.FindAll({param($node) $node -is [Management.Automation.Language.AssignmentStatementAst]},$true)
+    $poolPath=@($assignments | Where-Object {$_.Left.Extent.Text -eq '$selfplay'})
+    $ids=@($assignments | Where-Object {$_.Left.Extent.Text -eq '$id'})
+    if($poolPath.Count -ne 1 -or $poolPath[0].Right.Expression.Value -ne 'G:\nnue-data\selfplay-relabel\run-20261220-003515-438-leela-v2-raw400\positions-00.txt'){
+        throw 'Mix test must use the V2 raw400 pool'
+    }
+    if($ids.Count -ne 2 -or $ids[0].Right.Expression.Value -ne 'coach4-q1536-leela90-self10-v2' -or
+       -not $ids[1].Right.Expression.Right.Value.Equals('-v2')){
+        throw 'Default and custom-share mix ids must both end in -v2'
+    }
     $v1Pool=Join-Path $folders[2] 'positions-00.txt'
     $folders=@($folders[0],$folders[1])
     $paths=@(Get-FinetuneSources '' $base)
@@ -129,7 +142,7 @@ try {
         if($proc.ExitCode -eq 0 -or $errorText -notmatch 'HOLD'){throw "Approval gate missing: $name$($probe[1])"}
         $proc.Dispose()
     }
-    Write-Host 'Fine-tune helpers PASS: busy wait, V2 relabel reuse, two V2 sources, V1 refusal, mix-test HOLD, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
+    Write-Host 'Fine-tune helpers PASS: busy wait, V2 relabel reuse, V2 mix pool and ids, two V2 sources, V1 refusal, mix-test HOLD, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
 } finally {
     $resolved=[IO.Path]::GetFullPath($base)
     if(-not $resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))){throw 'Unsafe test cleanup'}
