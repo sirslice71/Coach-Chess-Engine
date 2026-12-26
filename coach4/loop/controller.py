@@ -94,7 +94,8 @@ def lock(path):
 
 def verify_checkpoint(folder):
     seal = read(folder / "complete.json")
-    required = {"shape.json", "raw.bin", "quantised.bin", "optimiser_state/weights.bin"}
+    required = {"shape.json", "raw.bin", "quantised.bin", "optimiser_state/weights.bin",
+                "optimiser_state/momentum.bin", "optimiser_state/velocity.bin"}
     files = {f.relative_to(folder).as_posix(): f for f in folder.rglob("*")
              if f.is_file() and f.name != "complete.json"}
     expected = {Path(k).as_posix(): v for k, v in seal.items()}
@@ -182,7 +183,7 @@ class Loop:
                     preserve(p)
                 else:
                     print("Would quarantine", p)
-        if found and not records:
+        if not records and (found or any(self.root.glob("loop-state*.aside-*"))):
             raise ValueError("No intact loop journal. Restore the saved state before continuing.")
         if records:
             self.s = max(records, key=lambda s: s["sequence"])
@@ -211,7 +212,9 @@ class Loop:
                       promoted=False, checkpoint=0)
         self.paths()
         if not self.dry:
-            if self.run.exists() or self.pool.exists() or self.candidate.exists():
+            if (self.run.exists() or self.pool.exists() or self.candidate.exists()
+                    or any(self.out.glob(self.tag + "-*"))
+                    or any(self.folder(k).exists() for k in ("match","measure"))):
                 raise ValueError("Existing cycle files without a matching journal. Restore the journal.")
             self.save()
 
@@ -252,16 +255,19 @@ class Loop:
             return True
         return False
 
+    def busy(self):
+        probe = subprocess.run([self.args.shell, "-NoProfile", "-ExecutionPolicy", "Bypass",
+                                "-File", str(Path(__file__).with_name("busy.ps1"))], timeout=25)
+        if probe.returncode not in (0, 1):
+            raise RuntimeError("Idle probe failed")
+        return probe.returncode == 1
+
     def idle(self):
         print("Waiting for three idle minutes")
         since = None
         while not self.stopping():
             self.report("waiting")
-            busy = subprocess.run([self.args.shell, "-NoProfile", "-ExecutionPolicy", "Bypass",
-                    "-File", str(Path(__file__).with_name("busy.ps1"))]).returncode
-            if busy not in (0, 1):
-                raise RuntimeError("Idle probe failed")
-            if busy:
+            if self.busy():
                 since = None
             elif since is None:
                 since = time.monotonic()
@@ -287,11 +293,20 @@ class Loop:
             path = self.out / (self.tag + suffix)
             if path.exists():
                 try:
-                    read(path)
+                    doc = read(path)
+                    if suffix == ".progress.json" and (doc.get("id") != self.tag or not doc.get("started_utc")):
+                        raise ValueError("Damaged progress")
                     if not latest:
                         preserve(path)
                 except ValueError:
                     preserve(path)
+        if latest:
+            for suffix in ("-mix.json", "-training.json"):
+                copy = self.checkpoint(latest) / (self.tag + suffix)
+                original = self.out / copy.name
+                if copy.exists() and (not original.exists() or digest(original) != digest(copy)):
+                    preserve(original)
+                    shutil.copyfile(copy, original)
         self.s["checkpoint"] = latest
         self.save()
         return latest
@@ -304,6 +319,7 @@ class Loop:
             cp = read(self.run / "checkpoint.json")
             if (meta["net_sha256"] != self.s["bestSha"] or meta["policy"]["sf_nodes"] != 50000
                     or not meta["stockfish_name"].startswith("Stockfish 19")
+                    or digest(self.run / "book.snapshot.uci") != meta["book_sha256"]
                     or digest(self.run / "net.snapshot.bin") != self.s["bestSha"]):
                 raise ValueError("Wrong net or teacher")
             for name, size in zip(("positions-00.txt", "scores-00.tsv", "games-00.tsv", "zobrist.bin"),
@@ -317,7 +333,8 @@ class Loop:
         except (ValueError, KeyError, FileNotFoundError, TypeError) as e:
             print("Cannot resume self-play:", e)
             preserve(self.run)
-            preserve(self.run.with_suffix(".pgn"))
+            for suffix in (".pgn", ".pgn.pending.json", ".pgn.state.json"):
+                preserve(self.run.with_suffix(suffix))
             return []
 
     @staticmethod
@@ -340,6 +357,20 @@ class Loop:
                 if (len(cfg["engines"]) != 2 or cfg["games"] != 2 or cfg["rounds"] != 2000
                         or not isinstance(cfg["stats"], (list, dict))):
                     raise ValueError("Invalid fastchess autosave")
+                sprt = cfg["sprt"]
+                if sprt["enabled"] != (stage == "match") or (stage == "match" and
+                        [sprt[k] for k in ("elo0","elo1","alpha","beta","model")] != [0,10,.05,.05,"normalized"]):
+                    raise ValueError("SPRT settings differ")
+                old = self.s["bestSha"] if stage == "match" else self.cfg["releaseSha256"]
+                for engine, side, sha in zip(cfg["engines"], ("new","best"), (self.s["candidateSha"], old)):
+                    options = dict(engine["options"])
+                    tc = engine["limit"]["tc"]
+                    if (engine["name"] != side + "-" + sha[:8] or
+                            Path(engine["cmd"]) != self.pack / "coach4-nnue.exe" or engine.get("args") or
+                            tc["time"] != 8000 or tc["increment"] != 100 or
+                            str(options.get("Hash")) != "16" or options.get("OpeningVariety") != "false" or
+                            Path(options["EvalFile"]) != self.shared / "nets" / ("net-" + sha[:12] + ".bin")):
+                        raise ValueError("Saved engines, options or clock differ")
                 print("Resuming from", saved)
             except (KeyError, ValueError, TypeError) as e:
                 print("Cannot resume match:", e)
@@ -365,6 +396,9 @@ class Loop:
                                              "loss", "positions", "stats") if k in obj}
                         except (ValueError, OSError):
                             pass  # A worker may still be writing its own report.
+                    if stage == "selfplay" and self.free() < self.cfg["minFreeGB"] and self.run.is_dir():
+                        # Datagen drains active workers and commits an append checkpoint.
+                        (self.run / "STOP").touch(exist_ok=True)
                     if stage == "train":
                         rate = self.r["saveRate"]
                         for i in range(self.s["checkpoint"] + rate, self.r["superbatches"] + 1, rate):
@@ -380,7 +414,7 @@ class Loop:
     def execute(self, stage):
         c, r, s = self.cfg, self.r, self.s
         if not self.dry:
-            active, sha = self.best_net()
+            _, sha = self.best_net()
             allowed = [s["bestSha"]]
             if stage in ("match", "history", "measure"):
                 if digest(self.candidate) != s["candidateSha"]:
@@ -402,8 +436,15 @@ class Loop:
         elif stage == "check":
             self.command(stage, "check_datagen_run", "-Run", self.run, "-Data", self.data)
         elif stage == "label":
-            if not self.dry and self.pool.exists() and not self.complete(self.pool):
-                preserve(self.pool)
+            if not self.dry and self.pool.exists():
+                try:
+                    if not self.complete(self.pool) or not (self.pool / "positions-00.txt").stat().st_size:
+                        raise ValueError("Unfinished pool")
+                    read(self.pool / "metadata.json")
+                    read(self.pool / "stats.json")
+                except (ValueError, FileNotFoundError) as error:
+                    print(error)
+                    preserve(self.pool)
             print("V2", self.repo / "coach4/datagen/maps/leela-raw-cp-v2.tsv", "|raw| <= 400 ->", self.pool)
             self.command(stage, "relabel_finetune_all", "-Data", self.data, "-OnlyRun", self.run.name)
             if not self.dry:
@@ -451,6 +492,8 @@ class Loop:
                 result = summary(self.folder(stage), measure)
                 if not result:
                     raise RuntimeError("Pending fastchess match")
+                if not measure and result["verdict"].startswith("PASS:") and self.best_net()[1] != s["candidateSha"]:
+                    raise RuntimeError("SPRT passed but promotion did not commit")
                 s["lastResults"][stage] = result
                 if measure:
                     if result["elo"] >= 30:
@@ -470,15 +513,38 @@ class Loop:
 
     def run(self):
         self.load()
+        if not self.dry and self.status.exists():
+            try:
+                read(self.status)
+            except ValueError:
+                preserve(self.status)
         if self.dry:
             print("DRY RUN. No writes or launches. Three idle minutes. State and status:", self.root)
+            print("Config", self.args.config, "minimum free GB", self.cfg["minFreeGB"])
             print("Pointer", self.best, "release", self.release, "stop file", self.stop)
             if not self.s or self.s["stage"] == "done":
                 self.new_cycle(self.s.get("cycle", 0) + 1)
             print("Best", self.s["best"], "resume at", self.s["stage"], "rotation", self.cfg["recipes"])
+            print("Checkpoint destination", self.candidate.parent, "history", self.history)
+            print("Leela sources", self.data / "test80-2024-01-jan-2tb7p.min-v2.v6.binpack",
+                  self.data / "test80-2024-02-feb-2tb7p.min-v2.v6.binpack")
             for stage in STAGES[:-1]:
                 self.execute(stage)
             return
+        if self.s and self.s["stage"] == "match" and self.s["failures"] < 2 and self.best_net()[1] == self.s["bestSha"]:
+            try:
+                verify_checkpoint(self.candidate.parent)
+                if digest(self.candidate) != self.s["candidateSha"]:
+                    raise ValueError("Candidate hash mismatch")
+            except (FileNotFoundError, KeyError, ValueError) as e:
+                print("Returning to training checkpoint:", e)
+                preserve(self.candidate.parent)
+                preserve(self.folder("match"))
+                self.s.update(stage="train", checkpoint=0)
+                self.save()
+        if self.s and self.args.retry_failed and self.s["failures"] >= 2:
+            self.s["failures"] = 0
+            self.save()
         if self.s and self.s["failures"] >= 2:
             raise RuntimeError(f"Stopped after two failures: {self.s['errors'][-1]}")
         while True:
@@ -486,9 +552,11 @@ class Loop:
                 return
             if not self.s or self.s["stage"] == "done":
                 self.new_cycle(self.s.get("cycle", 0) + 1)
+            first = True
             while self.s["stage"] != "done":
-                if self.stopping():
+                if self.stopping() or (not first and self.busy() and not self.idle()):
                     return
+                first = False
                 stage = self.s["stage"]
                 self.progress = {}
                 self.report("running")
@@ -497,6 +565,9 @@ class Loop:
                 except Exception as e:
                     msg = f"{stage}: {e}"
                     print(msg, file=sys.stderr)
+                    if self.free() < self.cfg["minFreeGB"]:
+                        self.report("Low free space")
+                        return
                     self.s["failures"] += 1
                     self.s["errors"].append(msg)
                     self.save()
@@ -509,6 +580,7 @@ class Loop:
                 self.s.update(stage=STAGES[STAGES.index(stage) + 1], failures=0, progress={})
                 self.save()
                 self.report("saved")
+            self.report("complete")
             print("Cycle completed", self.s["cycle"])
             if self.args.once:
                 return
@@ -519,6 +591,7 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--shell", required=True)
     parser.add_argument("--parent", type=int, required=True)
+    parser.add_argument("--retry-failed", action="store_true")
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--approved", action="store_true")
     args = parser.parse_args()

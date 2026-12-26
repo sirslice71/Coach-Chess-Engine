@@ -48,7 +48,8 @@ def stub():
         assert str(get("-SfNodes")) == "50000"
         selected = Path(get("-BestNet").read_text().splitlines()[0])
         run = get("-OutputRun")
-        write(run / "metadata.json", dict(policy={"sf_nodes":50000}, net_sha256=sha(selected),
+        write(run / "book.snapshot.uci", "opening")
+        write(run / "metadata.json", dict(book_sha256=sha(run/"book.snapshot.uci"),policy={"sf_nodes":50000}, net_sha256=sha(selected),
               stockfish_name="Stockfish 19"))
         shutil.copy(selected, run / "net.snapshot.bin")
         for key in ("positions-00.txt","scores-00.tsv","games-00.tsv","zobrist.bin"):
@@ -74,7 +75,7 @@ def stub():
         for n in range(int(str(get("-StartBatch"))) if "-StartBatch" in args else 1, 3):
             cp = out / f"{tag}-{n}"
             assert not cp.exists()
-            for f in ("raw.bin","optimiser_state/weights.bin","quantised.bin"):
+            for f in ("raw.bin","optimiser_state/weights.bin","optimiser_state/momentum.bin","optimiser_state/velocity.bin","quantised.bin"):
                 write(cp/f, "candidate"+tag+str(n))
             write(cp/"shape.json",dict(quantised_sha256=sha(cp/"quantised.bin")))
             write(cp/"complete.json",{str(f.relative_to(cp)):sha(f) for f in cp.rglob("*") if f.is_file()})
@@ -86,7 +87,15 @@ def stub():
         if (folder/"config.json").exists():
             assert json.loads((folder/"config.json").read_text())["rounds"] == 2000
             write(root/"resumed","ok")
-        write(folder/"config.json",dict(rounds=2000, games=2, engines=[1,2], stats={}))
+        engines=[]
+        for side, key in (("new","-New"), ("best","-Old")):
+            net=sha(get(key))
+            opts={"EvalFile":str(get("-SharedPack")/"nets"/("net-"+net[:12]+".bin")),
+                  "Hash":"16","OpeningVariety":"false"}
+            engines.append(dict(name=side+"-"+net[:8],cmd=str(root/"coach4/pack/coach4-nnue.exe"),
+                                limit=dict(tc=dict(time=8000,increment=100)), options=list(opts.items())))
+        sprt=dict(enabled=stage=="match",elo0=0,elo1=10,alpha=.05,beta=.05,model="normalized")
+        write(folder/"config.json",dict(rounds=2000, games=2, engines=engines, stats={},sprt=sprt))
         pause()
         verdict = "PASS: SPRT accepted H1" if stage == "match" else "PASS: measured"
         write(folder/"SUMMARY.txt",f"Coach pack: test\nGames: 4000, new score 55%\nElo: 30 +/- 5\n{verdict}\n")
@@ -181,6 +190,15 @@ class Fixture:
             self.kill("match")
             write(self.loop/"loop-state.json","")
             write(next(self.root.rglob("config.json")),"{broken")
+        elif case=="damaged-candidate":
+            self.kill("match")
+            write(next(self.root.rglob("*-2/quantised.bin")), "")
+        elif case=="wrong-clock":
+            self.kill("match")
+            path=next(self.root.rglob("config.json"))
+            cfg=json.loads(path.read_text())
+            cfg["engines"][1]["limit"]["tc"]["time"]=60000
+            write(path,cfg)
         elif case=="damaged-checkpoint":
             self.kill("train")
             write(next(self.root.rglob("raw.bin")),"")
@@ -195,9 +213,11 @@ class Fixture:
             assert "-Resume " in "\n".join(calls)
         if case in ("match","measure"):
             assert (self.root/"resumed").exists()
+        if case=="wrong-clock":
+            assert not (self.root/"resumed").exists() and list(self.root.rglob("*.aside-*"))
         if case=="damage":
             assert len(list(self.root.rglob("*.aside-*")))>=2
-        if case=="damaged-checkpoint":
+        if case in ("damaged-checkpoint", "damaged-candidate"):
             assert list(self.root.rglob("*.aside-*"))
         if case=="full":
             for _ in range(3):
@@ -210,7 +230,7 @@ if __name__=="__main__":
     if Path(__file__).name=="stub.py":
         stub()
     else:
-        cases = {"early":["dry","low","stop","fail","selfplay","check","label"],
+        cases = {"early":["dry","low","damaged-candidate","wrong-clock","stop","fail","selfplay","check","label"],
                  "late":["train","match","history","measure","damage","damaged-checkpoint","full"]}
         for case in cases[sys.argv[2]]:
             with tempfile.TemporaryDirectory(prefix="loop space ") as tmp:

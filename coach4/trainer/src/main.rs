@@ -411,9 +411,11 @@ fn train(args: &Args) {
         });
         let path = format!("{out}/{net_id}-mix.json");
         if args.value("--resume").is_some() {
-            let saved: serde_json::Value =
-                serde_json::from_slice(&std::fs::read(&path).expect("missing saved mix")).unwrap();
-            assert_eq!(saved, manifest, "resume would change the saved mix");
+            let saved = std::fs::read(&path).expect("missing saved mix");
+            assert!(
+                saved == serde_json::to_vec_pretty(&manifest).unwrap(),
+                "resume would change the saved mix"
+            );
         } else {
             std::fs::write(path, serde_json::to_vec_pretty(&manifest).unwrap())
                 .expect("write mix manifest");
@@ -443,7 +445,11 @@ fn train(args: &Args) {
     } else {
         let loader = mixed::MixedBinpackLoader::new(
             &files,
-            if init_from.is_some() || args.value("--resume").is_some() && initial_lr < 0.001 {
+            if init_from.is_some()
+                || std::path::Path::new(&out)
+                    .join(format!("{net_id}-training.json"))
+                    .is_file()
+            {
                 256
             } else {
                 4096

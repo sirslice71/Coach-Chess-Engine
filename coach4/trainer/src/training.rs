@@ -195,6 +195,14 @@ pub fn run<O: OptimiserState<ExecutionContext>>(
                 save_checkpoint(trainer, &saved_format, &temp, shape, metadata);
                 save::write_losses(&format!("{temp}/log.txt"), &error_record.borrow());
                 let root = Path::new(&temp);
+                for suffix in ["-mix.json", "-training.json"] {
+                    let file = format!("{}{suffix}", schedule.net_id);
+                    let original = Path::new(settings.output_directory).join(&file);
+                    if original.is_file() {
+                        std::fs::copy(original, root.join(file))
+                            .expect("snapshot training parameters");
+                    }
+                }
                 let mut hashes = std::collections::BTreeMap::new();
                 for dir in [root.to_owned(), root.join("optimiser_state")] {
                     for entry in std::fs::read_dir(dir).unwrap() {

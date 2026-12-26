@@ -519,6 +519,39 @@ mod tests {
         }
     }
 
+    #[test]
+    fn interleaving_leela_files_does_not_dilute_three_percent_selfplay() {
+        use crate::{mix_reader::MixedReader, training::Rows};
+        let (dir, paths) = test_files("quota");
+        let refs: Vec<&str> = paths.iter().map(|s| s.as_str()).collect();
+        let leela =
+            MixedBinpackLoader::with_buffer_positions(&refs, 8000, 2, |_: &TrainingDataEntry| true);
+        let own = MixedBinpackLoader::with_buffer_positions(
+            &refs[..1],
+            8000,
+            1,
+            |_: &TrainingDataEntry| true,
+        );
+        let loader = MixedReader::new(Rows(leela, false), Rows(own, true), 0.03);
+        let (mut total, mut count) = (0, 0);
+        let mut sources = [false; 3];
+        loader.read_chunks(0, |chunk| {
+            for (board, personal) in chunk {
+                if *personal {
+                    count += 1;
+                } else {
+                    sources[(board.score() / 100 - 1) as usize] = true;
+                }
+            }
+            total += chunk.len();
+            assert_eq!(count, total * 3 / 100);
+            total >= 4096 * 100
+        });
+        assert_eq!(sources, [true; 3]);
+        assert_eq!(count, 12288);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     /// Not a check: prints how fast both loaders deliver positions.
     /// cargo test --release mixed::tests::speed -- --ignored --nocapture
     #[test]
