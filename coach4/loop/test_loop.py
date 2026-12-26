@@ -46,10 +46,11 @@ def stub():
 
     if stage == "selfplay":
         assert str(get("-SfNodes")) == "50000"
+        selected = Path(get("-BestNet").read_text().splitlines()[0])
         run = get("-OutputRun")
-        write(run / "metadata.json", dict(policy={"sf_nodes":50000}, net_sha256=sha(root/"best"),
+        write(run / "metadata.json", dict(policy={"sf_nodes":50000}, net_sha256=sha(selected),
               stockfish_name="Stockfish 19"))
-        shutil.copy(root / "best", run / "net.snapshot.bin")
+        shutil.copy(selected, run / "net.snapshot.bin")
         for key in ("positions-00.txt","scores-00.tsv","games-00.tsv","zobrist.bin"):
             write(run / key, "rows")
         write(run / "checkpoint.json", dict(counts={"positions":100}, lengths=[4]*4))

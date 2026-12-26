@@ -2,9 +2,10 @@
 param(
     [switch]$SirApproved,
     [switch]$Once,
-    [string]$Config = (Join-Path $PSScriptRoot 'loop-config.json')
+    [string]$Config
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Config) { $Config = Join-Path $PSScriptRoot 'loop-config.json' }
 $options = @('--config', $Config, '--shell', (Get-Process -Id $PID).Path, '--parent', "$PID")
 if ($Once) { $options += '--once' }
 if ($SirApproved) { $options += '--approved' }

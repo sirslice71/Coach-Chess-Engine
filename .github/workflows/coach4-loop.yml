@@ -27,3 +27,6 @@ jobs:
         with: {python-version: '3.12'}
       - name: Isolated stage fixtures
         run: python -B coach4/loop/test_loop.py ${{ matrix.shell }} ${{ matrix.group }}
+      - name: Saved match decisions and real history writer
+        if: matrix.group == 'early'
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/loop/test_pack.ps1

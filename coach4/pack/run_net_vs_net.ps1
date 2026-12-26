@@ -186,10 +186,11 @@ if ($LoopTag) {
         ($lines[3] -match '^UNDECIDED:' -and $played -lt 4000)) { throw "Unfinished match $summary" }
     & (Join-Path $here 'elo_history.ps1') -FromMatch (Split-Path $summary) -HistoryDir (Join-Path $SharedPack 'history') -Quiet
 }
-$passed = [bool]($lines -match "^PASS")
+$passed = if ($LoopTag) { $lines[3] -match '^PASS: SPRT accepted H1' } else { [bool]($lines -match "^PASS") }
 $softPass = $false
 $softLlr = ""
 $undecided = $lines | Where-Object { $_ -match '^UNDECIDED:.*\(LLR (-?[\d.]+) of' } | Select-Object -First 1
+if ($LoopTag -and $lines[3] -notmatch '^UNDECIDED:') { $undecided = $null }
 if (-not $passed -and -not $NoSprt -and $undecided) {
     $null = $undecided -match '\(LLR (-?[\d.]+) of'
     $softLlr = $Matches[1]
@@ -229,6 +230,10 @@ if ($Measure) {
         $currentBest = Get-Sha $active
         if ($currentBest -ne $oldSha -and $currentBest -ne $newSha) { throw 'Best changed during match' }
     }
+    if ($LoopTag -and $currentBest -eq $newSha) {
+        & (Join-Path $here "elo_history.ps1") -HistoryDir (Join-Path $SharedPack "history") -Kept -SoftPass:$softPass -Id "$($tag)_$tcTag" -Quiet
+        return
+    }
     if ($currentBest -ne $oldSha) {
         Write-Host "The new net passed against $Old, which is not the best net in BEST_NET.txt," -ForegroundColor Yellow
         Write-Host "so it was not offered as the new best. Play it against the best net to promote it." -ForegroundColor Yellow
@@ -245,7 +250,7 @@ if ($Measure) {
             Set-Best $newCopy $newSha $bestNote
             $histNote = if ($softPass) { "soft pass: undecided at the cap, LLR $softLlr, Elo $eloText; promoted after this net-vs-net pack" } else { "promoted after this net-vs-net pack" }
             try { & (Join-Path $here "elo_history.ps1") -HistoryDir (Join-Path $SharedPack "history") -Kept -SoftPass:$softPass -Id "$($tag)_$tcTag" -Note $histNote }
-            catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
+            catch { if ($LoopTag) { throw }; Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
         }
     }
 }

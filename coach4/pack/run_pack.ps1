@@ -441,7 +441,10 @@ $summary = @(
     $problems
 )
 if ($timeFlag) { $summary += $timeFlag }
-$summary | Set-Content (Join-Path $out "SUMMARY.txt")
+$summaryFile = Join-Path $out "SUMMARY.txt"
+$summary | Set-Content "$summaryFile.tmp"
+if (Test-Path $summaryFile) { [IO.File]::Replace("$summaryFile.tmp",$summaryFile,"$summaryFile.bak") }
+else { [IO.File]::Move("$summaryFile.tmp",$summaryFile) }
 Write-Host ""
 $summary | ForEach-Object { Write-Host $_ -ForegroundColor $(if ($_ -like "TIME FORFEIT FLAG*") { "Red" } else { "Yellow" }) }
 # A finished match goes into the Elo history (history\ELO-HISTORY.txt here).
