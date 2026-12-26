@@ -6,12 +6,13 @@ has a finished V2 pool is reported, not redone; an unfinished one is refused,
 never overwritten. Prints rows kept per pool and the total.
 No Stockfish, no training, no matches.
 #>
-param([string]$Data='G:\nnue-data')
+param([string]$Data='G:\nnue-data',[string]$OnlyRun='')
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'datagen_helpers.ps1')
 . (Join-Path $PSScriptRoot 'finetune_helpers.ps1')
 $map=Join-Path $PSScriptRoot '../datagen/maps/leela-raw-cp-v2.tsv'
 $sources=@(Get-CompleteDatagenDatasets $Data)
+if($OnlyRun){$sources=@($sources | Where-Object {(Split-Path -Leaf $_) -eq $OnlyRun})}
 if(-not $sources.Count){throw "No finished self-play nights under $(Join-Path $Data 'selfplay')"}
 $rows=@()
 foreach($source in $sources){

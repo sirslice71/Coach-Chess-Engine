@@ -35,6 +35,8 @@ Options: -Old <net>  -Concurrency 18  -Pairs 2000  -Sprt "elo0=0 elo1=10 alpha=0
                         net to beat the last release's net by 30 Elo)
 #>
 param(
+    [string]$SharedPack = "",
+    [string]$LoopTag = "",
     [string]$New = "",
     [string]$Old = "",
     [string]$TC = "8+0.1",
@@ -68,13 +70,16 @@ if ($Pairs -le 0) {
 }
 $repo = (Resolve-Path (Join-Path $here "..\..")).Path
 $build = Join-Path $here "build"
-$nets = Join-Path $here "nets"
-$bestFile = Join-Path $here "BEST_NET.txt"
+if (-not $SharedPack) { $SharedPack = $here }
+$nets = Join-Path $SharedPack "nets"
+$bestFile = Join-Path $SharedPack "BEST_NET.txt"
+if ($LoopTag -and (-not (Test-Path $bestFile) -or -not $Old -or -not $New)) { throw 'Missing loop net inputs' }
 New-Item -ItemType Directory -Force -Path $build, $nets | Out-Null
 
 function Ask-Net([string]$given, [string]$question) {
     $path = $given
     while (-not $path -or -not (Test-Path $path -PathType Leaf)) {
+        if ($LoopTag) { throw "Missing net $path" }
         if ($path) { Write-Host "Not found: $path" -ForegroundColor Red }
         $path = (Read-Host $question).Trim().Trim('"')
     }
@@ -89,11 +94,14 @@ function Get-Sha([string]$path) {
 function Keep-Net([string]$path, [string]$sha) {
     $copy = Join-Path $nets ("net-" + $sha.Substring(0, 12) + ".bin")
     if (-not (Test-Path $copy)) { Copy-Item $path $copy }
+    if ((Get-Sha $copy) -ne $sha) { throw "Damaged net copy: $copy" }
     return $copy
 }
 
 function Set-Best([string]$path, [string]$sha, [string]$note) {
-    Set-Content -Path $bestFile -Value @($path, "SHA-256: $sha", $note)
+    Set-Content -Path "$bestFile.tmp" -Value @($path, "SHA-256: $sha", $note)
+    if (Test-Path $bestFile) { [IO.File]::Replace("$bestFile.tmp",$bestFile,"$bestFile.bak") }
+    else { [IO.File]::Move("$bestFile.tmp",$bestFile) }
     Write-Host "Best net is now $path" -ForegroundColor Green
 }
 
@@ -112,7 +120,7 @@ $oldSha = Get-Sha $Old
 if ($newSha -eq $oldSha) { throw "The new net and the best net are the same file (SHA-256 $newSha)." }
 $newCopy = Keep-Net $New $newSha
 $oldCopy = Keep-Net $Old $oldSha
-if ($firstBest -or -not (Test-Path $bestFile)) { Set-Best $oldCopy $oldSha "First best: $Old" }
+if (-not $Measure -and ($firstBest -or -not (Test-Path $bestFile))) { Set-Best $oldCopy $oldSha "First best: $Old" }
 $newTag = $newSha.Substring(0, 8)
 $oldTag = $oldSha.Substring(0, 8)
 Write-Host "New:  $New (SHA-256 $newSha)" -ForegroundColor Cyan
@@ -145,6 +153,7 @@ foreach ($net in @($newCopy, $oldCopy)) {
 }
 
 $tag = "net_$($newTag)_vs_$($oldTag)"
+if ($LoopTag) { $tag = $LoopTag }
 $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 # -AutoPromote is for runs nobody watches (the overnight loop), so the pack
 # asks nothing: it still plays the 2-game clock check, but starts the match by
@@ -152,11 +161,15 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 # it resumes a stopped run with the same settings.
 $unattendedArgs = @{}
 if ($AutoPromote -or $Measure) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
+$summary = Join-Path $here "matches\$($tag)_8p01\SUMMARY.txt"
+$finished = $LoopTag -and (Test-Path $summary) -and (Select-String -Path $summary -Pattern '^(PASS|REJECT|NEAR MISS|UNDECIDED):')
+if (-not $finished) {
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "new-$newTag" -CandidateOption "EvalFile=$newCopy" `
     -BaselineExe "coach4-nnue.exe" -BaselineName "best-$oldTag" -BaselineOption "EvalFile=$oldCopy" `
     -Tag $tag -Concurrency $Concurrency -Pairs $Pairs -Sprt $sprtArg `
     -FastChess $FastChess -Book $Book -SkipCheck:$SkipCheck @unattendedArgs
+}
 
 $tcTag = $TC.Replace("+", "p").Replace(".", "")
 $summary = Join-Path $here "matches\$($tag)_$tcTag\SUMMARY.txt"
@@ -164,6 +177,15 @@ $summary = Join-Path $here "matches\$($tag)_$tcTag\SUMMARY.txt"
 # LLR of at least $SoftPassLlr. Only at the cap: run_pack writes UNDECIDED
 # only once every game is played.
 $lines = if (Test-Path $summary) { @(Get-Content $summary) } else { @() }
+if ($LoopTag) {
+    if ($lines.Count -lt 4 -or -not $lines[0].StartsWith("Coach pack: new-$newTag (EvalFile=$newCopy) vs best-$oldTag (EvalFile=$oldCopy) at 8+0.1") -or
+        $lines[1] -notmatch '^Games: (\d+),' ) { throw "Invalid match summary $summary" }
+    $played = [int]$Matches[1]
+    if ($played -lt 1 -or ($Measure -and $played -lt 4000) -or
+        (-not $Measure -and $lines[3] -notmatch '^(PASS: SPRT accepted H1|REJECT: SPRT accepted H0|UNDECIDED:)' ) -or
+        ($lines[3] -match '^UNDECIDED:' -and $played -lt 4000)) { throw "Unfinished match $summary" }
+    & (Join-Path $here 'elo_history.ps1') -FromMatch (Split-Path $summary) -HistoryDir (Join-Path $SharedPack 'history') -Quiet
+}
 $passed = [bool]($lines -match "^PASS")
 $softPass = $false
 $softLlr = ""
@@ -201,6 +223,12 @@ if ($Measure) {
         $bestLine = Get-Content $bestFile | Where-Object { $_ -match '^SHA-256: ([0-9a-f]{64})' } | Select-Object -First 1
         if ($bestLine) { $currentBest = ($bestLine -replace '^SHA-256: ', '').Trim() }
     }
+    if ($LoopTag) {
+        $active = (Get-Content -LiteralPath $bestFile -TotalCount 1).Trim().Trim('"')
+        if (-not [IO.Path]::IsPathRooted($active)) { $active = Join-Path $SharedPack $active }
+        $currentBest = Get-Sha $active
+        if ($currentBest -ne $oldSha -and $currentBest -ne $newSha) { throw 'Best changed during match' }
+    }
     if ($currentBest -ne $oldSha) {
         Write-Host "The new net passed against $Old, which is not the best net in BEST_NET.txt," -ForegroundColor Yellow
         Write-Host "so it was not offered as the new best. Play it against the best net to promote it." -ForegroundColor Yellow
@@ -216,7 +244,7 @@ if ($Measure) {
             $bestNote = if ($softPass) { "Soft pass $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd'): LLR $softLlr at the cap, Elo $eloText" } else { "Passed $tag at $TC on $(Get-Date -Format 'yyyy-MM-dd')" }
             Set-Best $newCopy $newSha $bestNote
             $histNote = if ($softPass) { "soft pass: undecided at the cap, LLR $softLlr, Elo $eloText; promoted after this net-vs-net pack" } else { "promoted after this net-vs-net pack" }
-            try { & (Join-Path $here "elo_history.ps1") -Kept -SoftPass:$softPass -Id "$($tag)_$tcTag" -Note $histNote }
+            try { & (Join-Path $here "elo_history.ps1") -HistoryDir (Join-Path $SharedPack "history") -Kept -SoftPass:$softPass -Id "$($tag)_$tcTag" -Note $histNote }
             catch { Write-Host "The Elo history was not updated: $($_.Exception.Message)" -ForegroundColor Yellow }
         }
     }

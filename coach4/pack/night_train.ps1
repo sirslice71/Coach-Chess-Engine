@@ -25,6 +25,10 @@ Unknown options stop the script before it does anything.
 #>
 [CmdletBinding()]
 param(
+    [switch]$TrainOnly,
+    [string]$ResumeDir,
+    [int]$StartBatch = 1,
+    [int]$SaveRate = 10,
     [Parameter(Mandatory = $true)][string]$Id,
     [Parameter(Mandatory = $true)][int]$Width,
     [Parameter(Mandatory = $true)][int]$Superbatches,
@@ -61,10 +65,10 @@ $trainer = Join-Path $repo "coach4\trainer\target\release\coach4-trainer.exe"
 if (-not $BuildTrainer -and -not (Test-Path -LiteralPath $trainer)) { throw "Trainer not built: $trainer (add -BuildTrainer)" }
 if (-not (Test-Path -LiteralPath $Out)) { New-Item -ItemType Directory -Path $Out | Out-Null }
 $existing = @(Get-ChildItem -LiteralPath $Out -Directory -Filter "$Id-*" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^' + [regex]::Escape($Id) + '-\d+$') })
-if ($existing.Count) { throw "Run $Id already has checkpoints in $Out ($($existing[0].Name)); refusing to overwrite." }
+if ($existing.Count -and -not $ResumeDir) { throw "Run $Id already has checkpoints in $Out ($($existing[0].Name)); refusing to overwrite." }
 
 Write-Host "Waiting until nothing else has run for 3 minutes in a row ..." -ForegroundColor Cyan
-Wait-Idle
+if (-not $TrainOnly) { Wait-Idle }
 Write-Host ("Starting at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan
 
 if ($BuildTrainer) {
@@ -78,7 +82,7 @@ if ($BuildTrainer) {
 }
 
 $rawBytes = (771 * [long]$Width + 1) * 4
-$checkpoints = [math]::Ceiling($Superbatches / 10)
+$checkpoints = [math]::Ceiling(($Superbatches - $StartBatch + 1) / $SaveRate)
 $needGB = [math]::Round($checkpoints * 4.5 * $rawBytes / 1GB, 1)
 $drive = (Get-Item -LiteralPath $Out).PSDrive
 $freeGB = [math]::Round($drive.Free / 1GB, 1)
@@ -88,13 +92,16 @@ if ($freeGB -lt $needGB + $MinFreeGB) { throw "Not enough free space on $($drive
 Write-Host "Training $Id : width $Width, $Superbatches superbatches, WDL $Wdl, data $Data" -ForegroundColor Cyan
 Push-Location (Join-Path $repo "coach4\trainer")
 try {
-    & $trainer train $Data --id $Id --superbatches "$Superbatches" --threads "$Threads" --hidden "$Width" --qb 128 --l1-clip 0.99 --wdl $Wdl --out $Out
+    $extra = @('--save-rate', "$SaveRate")
+    if ($ResumeDir) { $extra += @('--resume',$ResumeDir,'--start',"$StartBatch") }
+    & $trainer train $Data --id $Id --superbatches "$Superbatches" --threads "$Threads" --hidden "$Width" --qb 128 --l1-clip 0.99 --wdl $Wdl --out $Out @extra
     if ($LASTEXITCODE -ne 0) { throw "Training failed: $Id" }
 } finally { Pop-Location }
 $new = Join-Path $Out "$Id-$Superbatches\quantised.bin"
 if (-not (Test-Path -LiteralPath $new)) { throw "Trained net missing: $new" }
 Write-Host ("Training done at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan
 
+if ($TrainOnly) { return }
 Write-Host "Playing $Id against the best net at $TC (a pass or soft pass becomes the best net) ..." -ForegroundColor Cyan
 & (Join-Path $here "run_net_vs_net.ps1") -New $new -TC $TC -AutoPromote
 Write-Host ("Finished at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan

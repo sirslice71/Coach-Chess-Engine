@@ -1,4 +1,5 @@
 param(
+    [string]$OutputRun = "",
     [string]$Repo = "",
     [string]$BestNet = "G:\coach4\coach4\pack\BEST_NET.txt",
     [string]$Data = "G:\nnue-data",
@@ -67,7 +68,7 @@ Write-Host ('Stockfish EXE SHA-256: '+(Get-FileHash -LiteralPath $Stockfish -Alg
 if($Resume){
     $out=(Resolve-Path -LiteralPath $Resume).Path
     if(-not $Book){$Book=Join-Path $out 'book.snapshot.uci'}
-}else{$out=Join-Path $Data ('selfplay\run-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}
+}elseif($OutputRun){$out=$OutputRun}else{$out=Join-Path $Data ('selfplay\run-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}
 $Book=Find-DatagenBook $Book $Data $Repo $BestNet
 if(-not $Pgn){$Pgn=Join-Path $Data 'selfplay\coach-selfplay.pgn'}
 Push-Location $Repo

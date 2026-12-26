@@ -164,7 +164,9 @@ function Save-Log($rows) {
     $rows = Merge-Calibrations @($rows)
     $rows = Mark-HandPromotion @($rows)
     $rows = @($rows | Select-Object $columns | Sort-Object Date, Id)
-    $rows | Export-Csv -NoTypeInformation -Path $csv
+    $rows | Export-Csv -NoTypeInformation -Path "$csv.tmp"
+    if (Test-Path $csv) { [IO.File]::Replace("$csv.tmp",$csv,"$csv.bak") }
+    else { [IO.File]::Move("$csv.tmp",$csv) }
     Write-Summary $rows
 }
 
@@ -299,7 +301,9 @@ function Write-Summary($rows) {
     $lines += "Every test (newest first):"
     $lines += ($rows | Sort-Object Date -Descending | Format-Table -AutoSize Date, Kind, What, Baseline, TC, Games, Score, Elo, Status |
         Out-String -Width 260).TrimEnd()
-    Set-Content -Path $txt -Value $lines
+    Set-Content -Path "$txt.tmp" -Value $lines
+    if (Test-Path $txt) { [IO.File]::Replace("$txt.tmp",$txt,"$txt.bak") }
+    else { [IO.File]::Move("$txt.tmp",$txt) }
 }
 
 # Prints the summary up to the full list of tests (that list stays in the file).

@@ -30,6 +30,15 @@ so -FromCheckpoint was silently ignored and the best net was fine-tuned).
 #>
 [CmdletBinding()]
 param(
+    [switch]$TrainOnly,
+    [string]$ResumeDir,
+    [int]$StartBatch = 1,
+    [int]$SaveRate = 10,
+    [string]$RunId,
+    [string]$BestNetFile,
+    [string]$Pool,
+    [switch]$ScoreOnly,
+    [switch]$BuildTrainer,
     [Alias("Checkpoint")][string]$FromCheckpoint = "",
     [string]$Data = "G:\nnue-data",
     [string]$Datagen = "G:\coach4-datagen",
@@ -61,7 +70,7 @@ function Wait-Idle {
 }
 
 Write-Host "Waiting until nothing else has run for 3 minutes in a row ..." -ForegroundColor Cyan
-Wait-Idle
+if (-not $TrainOnly) { Wait-Idle }
 Write-Host ("Starting at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan
 
 $drive = (Get-Item -LiteralPath $Data).PSDrive
@@ -75,8 +84,9 @@ if ($FromCheckpoint) {
     $startSha = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $checkpoint "quantised.bin")).Hash.ToLower()
     Write-Host "Fine-tuning the given checkpoint $checkpoint (SHA-256 $startSha); the match is against the best net."
 } else {
-    $best = (Get-Content -LiteralPath (Join-Path $here "BEST_NET.txt") -TotalCount 1).Trim().Trim('"')
-    if (-not [IO.Path]::IsPathRooted($best)) { $best = Join-Path $here $best }
+    if (-not $BestNetFile) { $BestNetFile = Join-Path $here "BEST_NET.txt" }
+    $best = (Get-Content -LiteralPath $BestNetFile -TotalCount 1).Trim().Trim('"')
+    if (-not [IO.Path]::IsPathRooted($best)) { $best = Join-Path (Split-Path $BestNetFile) $best }
     $bestSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $best).Hash.ToLower()
     Write-Host "Best net: $best (SHA-256 $bestSha)"
     $checkpoint = $null
@@ -102,12 +112,18 @@ if (-not (Test-Path -LiteralPath (Join-Path $checkpoint "shape.json"))) {
 }
 
 $id = "ft-" + $startSha.Substring(0, 8) + "-self" + [int][math]::Round($Share * 100) + "-v2-lr1e5"
+if ($RunId) { $id = $RunId }
 $out = Join-Path $Data "finetune-tests"
-if ((Test-Path -LiteralPath (Join-Path $out "$id-training.json")) -or (Test-Path -LiteralPath (Join-Path $out "$id-$Superbatches"))) {
+if ((-not $ResumeDir -and (Test-Path -LiteralPath (Join-Path $out "$id-training.json"))) -or (Test-Path -LiteralPath (Join-Path $out "$id-$Superbatches"))) {
     throw "Run $id already exists; refusing to overwrite."
 }
 $leela = Get-FinetuneLeelaData ((Join-Path $Data "test80-2024-01-jan-2tb7p.min-v2.v6.binpack") + "+" + (Join-Path $Data "test80-2024-02-feb-2tb7p.min-v2.v6.binpack"))
-$pools = @(Get-FinetuneSources '' (Join-Path $Data "selfplay-relabel"))
+$pools = @()
+if ($Share -gt 0) { $pools = @(Get-FinetuneSources $Pool (Join-Path $Data "selfplay-relabel")) }
+if ($BuildTrainer) {
+    & cargo build --release --locked --features cuda --manifest-path (Join-Path $Datagen 'coach4/trainer/Cargo.toml')
+    if ($LASTEXITCODE) { throw 'CUDA trainer build failed' }
+}
 $trainer = Join-Path $Datagen "coach4\trainer\target\release\coach4-trainer.exe"
 if (-not (Test-Path -LiteralPath $trainer)) { throw "CUDA trainer not built: $trainer" }
 
@@ -120,15 +136,20 @@ try {
     $env:COACH_DATAGEN_COMMIT = (& git rev-parse HEAD).Trim()
     $shareText = $Share.ToString($inv)
     Write-Host "Training $id : width $width, LR $Lr, $Superbatches superbatches, self-play share $Share" -ForegroundColor Cyan
-    & $trainer train $leela --init-from $checkpoint --sir-approved --id $id --hidden "$width" --qb 128 --l1-clip 0.99 `
-        --superbatches "$Superbatches" --lr $Lr --wdl 0.3 --threads 6 --seed "$Seed" --out $out `
-        --selfplay ($pools -join "+") --selfplay-share $shareText
+    $extra = @('--save-rate',"$SaveRate")
+    if ($ResumeDir) { $extra += @('--resume',$ResumeDir,'--start',"$StartBatch") }
+    else { $extra += @('--init-from',$checkpoint) }
+    if ($Share -gt 0) { $extra += @('--selfplay',($pools -join '+'),'--selfplay-share',$shareText) }
+    if ($ScoreOnly) { $extra += '--selfplay-score-only' }
+    & $trainer train $leela @extra --sir-approved --id $id --hidden "$width" --qb 128 --l1-clip 0.99 `
+        --superbatches "$Superbatches" --lr $Lr --wdl 0.3 --threads 6 --seed "$Seed" --out $out
     if ($LASTEXITCODE -ne 0) { throw "Training failed: $id" }
 } finally { Pop-Location }
 $new = Join-Path $out "$id-$Superbatches\quantised.bin"
 if (-not (Test-Path -LiteralPath $new)) { throw "Trained net missing: $new" }
 Write-Host ("Training done at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan
 
+if ($TrainOnly) { return }
 Write-Host "Playing $id against the best net at $TC (a pass or soft pass becomes the best net) ..." -ForegroundColor Cyan
 & (Join-Path $here "run_net_vs_net.ps1") -New $new -TC $TC -AutoPromote
 Write-Host ("Finished at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan
