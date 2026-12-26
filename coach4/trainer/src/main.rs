@@ -16,6 +16,8 @@
 //!                         [--hidden 256] [--qb 64] [--l1-clip 1.98]
 //!   coach4-trainer eval   <checkpoint dir> <fens.txt>   (width read from raw.bin)
 //!   coach4-trainer count  <binpack> [--limit N]
+mod mixed;
+
 use bullet::{
     game::inputs::Chess768,
     nn::optimiser::{AdamW, AdamWParams},
@@ -208,8 +210,11 @@ fn train(args: &Args) {
         batch_queue_size: 64,
     };
 
-    // 4096 MB shuffle buffer: about 128 million positions mixed at a time.
-    // Several files joined with '+' are read one after the other each pass.
+    // 4096 MB shuffle buffer: bullet keeps about 67 million positions in it
+    // and shuffles them together. One file is read as bullet always read it.
+    // Several files joined with '+' are mixed all through each pass, each in
+    // proportion to its size (src/mixed.rs); bullet's own loader would read
+    // them one after the other, a month at a time.
     let files: Vec<&str> = data
         .split('+')
         .map(str::trim)
@@ -221,8 +226,14 @@ fn train(args: &Args) {
             "data file not found: {file}"
         );
     }
-    let loader = loader::SfBinpackLoader::new_concat_multiple(&files, 4096, threads, filter);
-    trainer.run(&schedule, &settings, &loader);
+    if files.len() == 1 {
+        let loader = loader::SfBinpackLoader::new(files[0], 4096, threads, filter);
+        trainer.run(&schedule, &settings, &loader);
+    } else {
+        println!("data: {} files, mixed through each pass", files.len());
+        let loader = mixed::MixedBinpackLoader::new(&files, 4096, threads, filter);
+        trainer.run(&schedule, &settings, &loader);
+    }
 }
 
 /// Prints bullet's own float evaluation (side to move, centipawns) for each

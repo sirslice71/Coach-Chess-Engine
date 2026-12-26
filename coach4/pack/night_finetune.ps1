@@ -19,13 +19,18 @@ Nothing is overwritten: a run id that exists is refused.
 
 Run:
   powershell -NoProfile -ExecutionPolicy Bypass -File .\night_finetune.ps1
-Options: -Checkpoint <folder>  (fine-tune this checkpoint instead of the best
-           net's, for example a new width; the match is still against the best)
+Options: -FromCheckpoint <folder>  (fine-tune this checkpoint instead of the
+           best net's, for example a new width; the match is still against the
+           best; -Checkpoint is accepted as another name for it)
          -Share 0.06  -Superbatches 8  -Lr 0.00001  -Seed 20261223  -TC 8+0.1
          -Data G:\nnue-data  -Datagen G:\coach4-datagen  -MinFreeGB 3
+Unknown options stop the script before it does anything (until Dec 26 the
+parameter was declared as -Checkpoint while the script read -FromCheckpoint,
+so -FromCheckpoint was silently ignored and the best net was fine-tuned).
 #>
+[CmdletBinding()]
 param(
-    [string]$Checkpoint = "",
+    [Alias("Checkpoint")][string]$FromCheckpoint = "",
     [string]$Data = "G:\nnue-data",
     [string]$Datagen = "G:\coach4-datagen",
     [double]$Share = 0.06,

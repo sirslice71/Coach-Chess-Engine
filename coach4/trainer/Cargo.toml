@@ -14,6 +14,9 @@ bullet = { git = "https://github.com/jw1912/bullet", rev = "d8a6bee2654fa47c2ac8
 # The binpack reader bullet already uses, named directly so `count` can key
 # positions (castling rights). Same locked version as bullet's.
 sfbinpack = "=0.6.5"
+# bullet's own trainer crate (same commit), for its DataReader trait: the
+# mixed loader in src/mixed.rs plugs into bullet through it.
+bullet_trainer = { git = "https://github.com/jw1912/bullet", rev = "d8a6bee2654fa47c2ac826a5562d72287d703016", package = "bullet-trainer" }
 
 [features]
 cuda = ["bullet/cuda"]

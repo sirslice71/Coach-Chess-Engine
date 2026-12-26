@@ -9,6 +9,9 @@ Overnight: train one net from scratch, then play it against the best net.
    -MinFreeGB is free on the data drive.
 3. Trains with this branch's trainer (Jan+Feb Leela data by default), the
    same settings as the earlier q2048 runs: QB 128, clip 0.99, WDL 0.3.
+   Several data files are mixed all through each pass (since Dec 26).
+   -BuildTrainer first rebuilds this branch's CUDA trainer, after the wait, so
+   the build never slows a match that is still running.
 4. Plays the last checkpoint against the net in BEST_NET.txt at 8+0.1 with
    -AutoPromote: no questions, a pass or a soft pass becomes the best net, and
    run_pack logs the match with its Elo figures.
@@ -17,8 +20,10 @@ A run id with checkpoints already on disk is refused (nothing is overwritten).
 Run:
   powershell -NoProfile -ExecutionPolicy Bypass -File .\night_train.ps1 -Id q2048-2m-sb640 -Width 2048 -Superbatches 640
 Options: -Data "<file>+<file>"  -Out G:\nnue-data\checkpoints-night  -Threads 6
-         -Wdl 0.3  -TC 8+0.1  -MinFreeGB 3
+         -Wdl 0.3  -TC 8+0.1  -MinFreeGB 3  -BuildTrainer
+Unknown options stop the script before it does anything.
 #>
+[CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Id,
     [Parameter(Mandatory = $true)][int]$Width,
@@ -28,7 +33,8 @@ param(
     [int]$Threads = 6,
     [string]$Wdl = "0.3",
     [string]$TC = "8+0.1",
-    [double]$MinFreeGB = 3
+    [double]$MinFreeGB = 3,
+    [switch]$BuildTrainer
 )
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -52,7 +58,7 @@ function Wait-Idle {
 if ($Width -lt 16 -or $Width -gt 4096 -or $Width % 16 -ne 0) { throw "Width must be a multiple of 16 from 16 to 4096." }
 foreach ($part in ($Data -split '\+')) { if (-not (Test-Path -LiteralPath $part -PathType Leaf)) { throw "Training data missing: $part" } }
 $trainer = Join-Path $repo "coach4\trainer\target\release\coach4-trainer.exe"
-if (-not (Test-Path -LiteralPath $trainer)) { throw "Trainer not built: $trainer" }
+if (-not $BuildTrainer -and -not (Test-Path -LiteralPath $trainer)) { throw "Trainer not built: $trainer (add -BuildTrainer)" }
 if (-not (Test-Path -LiteralPath $Out)) { New-Item -ItemType Directory -Path $Out | Out-Null }
 $existing = @(Get-ChildItem -LiteralPath $Out -Directory -Filter "$Id-*" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^' + [regex]::Escape($Id) + '-\d+$') })
 if ($existing.Count) { throw "Run $Id already has checkpoints in $Out ($($existing[0].Name)); refusing to overwrite." }
@@ -60,6 +66,16 @@ if ($existing.Count) { throw "Run $Id already has checkpoints in $Out ($($existi
 Write-Host "Waiting until nothing else has run for 3 minutes in a row ..." -ForegroundColor Cyan
 Wait-Idle
 Write-Host ("Starting at " + (Get-Date -Format "HH:mm")) -ForegroundColor Cyan
+
+if ($BuildTrainer) {
+    Write-Host "Building the CUDA trainer in $(Join-Path $repo 'coach4\trainer') ..." -ForegroundColor Cyan
+    Push-Location (Join-Path $repo "coach4\trainer")
+    try {
+        & cargo build --release --locked --features cuda
+        if ($LASTEXITCODE -ne 0) { throw "Trainer build failed; nothing trained." }
+    } finally { Pop-Location }
+    if (-not (Test-Path -LiteralPath $trainer)) { throw "Trainer not built: $trainer" }
+}
 
 $rawBytes = (771 * [long]$Width + 1) * 4
 $checkpoints = [math]::Ceiling($Superbatches / 10)

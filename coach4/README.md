@@ -232,8 +232,10 @@ month helps more.
 
 **A second Leela month.** Unpack it next to the first in `G:\nnue-data`,
 then add a net line whose data is both files joined with `+` (an example is
-in `queue.txt`). The trainer reads them one after the other each pass and
-mixes positions within a 4 GB buffer; no separate mixing step is needed.
+in `queue.txt`). Since Dec 26 the trainer mixes the files all through each
+pass, each in proportion to its size, and shuffles about 67 million positions
+at a time (src/mixed.rs); no separate mixing step or merged copy is needed.
+Before Dec 26 it read them one after the other, a month at a time.
 Add the new file's name and SHA-256 to the release credits.
 
 ### Net against net
