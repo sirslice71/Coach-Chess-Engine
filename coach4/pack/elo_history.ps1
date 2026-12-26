@@ -20,18 +20,31 @@ Run by hand:
                             on this PC (pack\matches, pack\calibration,
                             trainer\overnight\matches) that the log lacks
   -Promote -Net <file>      make a net the best by hand: writes
-                            pack\BEST_NET.txt and logs it as kept by hand
+                            pack\BEST_NET.txt and logs it as kept by hand;
+                            add -TC -Games -EloText -Score -Verdict to record the
+                            match that justified it (else the newest logged test)
+  -Amend -Net <file>        correct the newest hand promotion of that net with
+                            -TC -Games -EloText -Score -Verdict -Note
   -Kept -Id <id> [-Note x]  mark a logged test as kept (merged, promoted)
+  -Kept -SoftPass -Id <id>  kept as a soft pass: undecided at the game cap
+                            with LLR 1 or more (Sir's rule, Dec 21)
   -Dropped -Id <id> [-Note x]  mark a logged test as dropped
+
+A decision (kept, kept by hand, dropped, parked, merged) always beats a
+re-read verdict such as "undecided". A net named in pack\BEST_NET.txt by
+hand counts as kept by hand. A calibration found more than once (seed,
+-Scan, the calibration script) is one row, at the results file's real time.
 #>
 param(
     [string]$FromMatch = "",
     [switch]$Scan,
     [switch]$Show,
     [switch]$Promote,
+    [switch]$Amend,
     [string]$Net = "",
     [switch]$Kept,
     [switch]$Dropped,
+    [switch]$SoftPass,
     [string]$Id = "",
     [string]$Note = "",
     [switch]$Calibration,
@@ -39,31 +52,117 @@ param(
     [string]$ErrorMargin = "",
     [string]$Games = "",
     [string]$TC = "",
+    [switch]$AddRow,
+    [string]$HistoryDir = "",
+    [string]$Kind = "",
+    [string]$What = "",
+    [string]$Baseline = "",
+    [string]$Score = "",
+    [string]$EloText = "",
+    [string]$Verdict = "",
+    [string]$Status = "",
     [switch]$Quiet
 )
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# The seed that ships with this script, even when the log is another checkout's.
+$seed = Join-Path $here "elo-history-seed.csv"
+# -HistoryDir <pack>\history: work on that checkout's log (its BEST_NET.txt and
+# match folders too), e.g. from a separate worktree.
+if ($HistoryDir) {
+    New-Item -ItemType Directory -Force -Path $HistoryDir | Out-Null
+    $here = Split-Path -Parent (Resolve-Path $HistoryDir).Path
+}
 $repo = (Resolve-Path (Join-Path $here "..\..")).Path
 $historyDir = Join-Path $here "history"
 New-Item -ItemType Directory -Force -Path $historyDir | Out-Null
 $csv = Join-Path $historyDir "ELO-HISTORY.csv"
 $txt = Join-Path $historyDir "ELO-HISTORY.txt"
-$seed = Join-Path $here "elo-history-seed.csv"
 $columns = @("Id", "Date", "Kind", "What", "Baseline", "TC", "Games", "Score", "Elo", "Verdict", "Status", "Note")
+
+$decided = '^(kept|dropped|merged|parked)'
 
 function Load-Log {
     $rows = @()
     if (Test-Path $csv) { $rows = @(Import-Csv $csv) }
     if (Test-Path $seed) {
-        $have = @{}
-        foreach ($r in $rows) { $have[$r.Id] = $true }
-        foreach ($s in Import-Csv $seed) { if (-not $have.ContainsKey($s.Id)) { $rows += $s } }
+        $byId = @{}
+        foreach ($r in $rows) { $byId[$r.Id] = $r }
+        foreach ($s in Import-Csv $seed) {
+            if (-not $byId.ContainsKey($s.Id)) { $rows += $s; continue }
+            # The same match already in the log, e.g. found by -Scan as "undecided":
+            # a decision in the seed (kept by hand, dropped, parked) wins.
+            $r = $byId[$s.Id]
+            if ($s.Status -match $decided -and $r.Status -notmatch $decided) {
+                $r.Status = $s.Status
+                if ($s.Note) { $r.Note = $s.Note }
+            }
+        }
+    }
+    return $rows
+}
+
+# Digits of a calibration's rating and margin ("CCRL 3179 +/- 26" -> "3179/26").
+function Calibration-Key($row) {
+    if ($row.Elo -match '(\d{3,4})\s*\+/-\s*(\d+)') { return "$($Matches[1])/$($Matches[2])|$($row.TC)" }
+    return "id:" + $row.Id
+}
+
+# One row per calibration: the seed's copy, a -Scan of the results file and the
+# calibration script's own entry are the same measurement. The row with the
+# real time (not the seed's) stays; a fuller description or note is kept.
+function Merge-Calibrations($rows) {
+    $groups = [ordered]@{}
+    $others = @()
+    foreach ($r in $rows) {
+        if ($r.Kind -ne "calibration") { $others += $r; continue }
+        $k = Calibration-Key $r
+        if (-not $groups.Contains($k)) { $groups[$k] = @() }
+        $groups[$k] += $r
+    }
+    foreach ($k in $groups.Keys) {
+        $g = @($groups[$k])
+        if ($g.Count -eq 1) { $others += $g[0]; continue }
+        $real = @($g | Where-Object { $_.Id -notlike "seed-*" -and $_.Note -notmatch 'date approximate' } | Sort-Object Date)
+        $base = if ($real) { $real[0] } else { $g[0] }
+        foreach ($x in $g) {
+            if ($x -eq $base) { continue }
+            if ($x.What.Length -gt $base.What.Length) { $base.What = $x.What }
+            if ($x.Games -and -not $base.Games) { $base.Games = $x.Games }
+            if ($x.Note -and ($x.Note -ne "found by -Scan") -and ($base.Note -eq "found by -Scan" -or -not $base.Note)) { $base.Note = $x.Note }
+        }
+        $others += $base
+    }
+    return $others
+}
+
+# A net made the best by hand (pack\BEST_NET.txt, newer than the overnight
+# queue's choice) counts as kept: its newest match as the new net is marked
+# "kept (by hand)" unless that match already has a decision.
+function Mark-HandPromotion($rows) {
+    $hand = Join-Path $here "BEST_NET.txt"
+    if (-not (Test-Path $hand)) { return $rows }
+    $queue = Join-Path $repo "coach4\trainer\overnight\BEST_NET.txt"
+    if ((Test-Path $queue) -and ((Get-Item $queue).LastWriteTime -gt (Get-Item $hand).LastWriteTime)) { return $rows }
+    $p = (Get-Content $hand | Select-Object -First 1)
+    if (-not $p) { return $rows }
+    $leaf = Split-Path -Leaf $p.Trim()
+    if (-not $leaf) { return $rows }
+    $mine = @($rows | Where-Object { $_.Kind -like "net*" -and $_.What -like "*net $leaf*" } | Sort-Object Date -Descending)
+    if (-not $mine) { return $rows }
+    if ($mine | Where-Object { $_.Status -match '^(kept|merged)' }) { return $rows }
+    $top = $mine[0]
+    if ($top.Status -notmatch $decided) {
+        $top.Status = "kept (by hand)"
+        $top.Note = "promoted by hand (pack\BEST_NET.txt)" + $(if ($top.Note) { "; " + $top.Note } else { "" })
     }
     return $rows
 }
 
 function Save-Log($rows) {
+    $rows = Merge-Calibrations @($rows)
+    $rows = Mark-HandPromotion @($rows)
     $rows = @($rows | Select-Object $columns | Sort-Object Date, Id)
     $rows | Export-Csv -NoTypeInformation -Path $csv
     Write-Summary $rows
@@ -75,7 +174,7 @@ function Set-Row($rows, $row) {
     foreach ($r in $rows) {
         if ($r.Id -eq $row.Id) {
             # A re-read of the same match keeps a decision already made.
-            if ($r.Status -match '^(kept|dropped|merged)' -and $row.Status -notmatch '^(kept|dropped|merged)') { $row.Status = $r.Status }
+            if ($r.Status -match $decided -and $row.Status -notmatch $decided) { $row.Status = $r.Status }
             if ($r.Note -and -not $row.Note) { $row.Note = $r.Note }
             $out += $row; $found = $true
         } else { $out += $r }
@@ -99,9 +198,9 @@ function Short-Options([string]$options) {
 }
 
 function Get-Kind([string]$id, [string]$folder) {
-    if ($id -like "finetune_*") { return "fine-tune test" }
     if ($id -like "tune_*") { return "search tune" }
     if ($id -like "clocklead_*") { return "option: clock-lead" }
+    if ($id -like "gauntlet_*") { return "gauntlet match" }
     if ($id -like "calib_*") { return "calibration match" }
     if ($id -like "net_*_vs_*") { return "net vs net" }
     if ($folder -match '[\\/]overnight[\\/]matches') { return "net (overnight)" }
@@ -109,11 +208,16 @@ function Get-Kind([string]$id, [string]$folder) {
     return "pack"
 }
 
-function Get-Status([string]$verdict, [string]$kind) {
+function Get-Status([string]$verdict, [string]$kind, [string]$games = "") {
     if ($kind -eq "calibration match") { return "calibration match" }
+    if ($kind -eq "gauntlet match") { return "part of a gauntlet" }
     if ($verdict -match '^PASS') { return "passed (not yet kept)" }
     if ($verdict -match '^REJECT') { return "dropped" }
-    if ($verdict -match '^UNDECIDED') { return "undecided" }
+    if ($verdict -match '^UNDECIDED') {
+        # The cap reached with no SPRT decision: not a pass, not a reject.
+        if ($games -match '^\d+$') { return "undecided at the cap (" + ([int]$games).ToString("N0", [Globalization.CultureInfo]::InvariantCulture) + " games)" }
+        return "undecided at the cap"
+    }
     if ($verdict -match '^NEAR MISS') { return "near miss" }
     return ""
 }
@@ -137,10 +241,13 @@ function Read-Match([string]$folder) {
         $elo = [string]::Format([Globalization.CultureInfo]::InvariantCulture, "{0}{1:0.0} +/- {2}", $(if ($e -ge 0) { "+" } else { "" }), $e, $Matches[2])
     }
     $kind = Get-Kind $rowId $folder
+    $note = ""
+    $flag = $s | Where-Object { $_ -match '^TIME FORFEIT FLAG: Coach lost (\d+)' } | Select-Object -First 1
+    if ($flag -and $flag -match '^TIME FORFEIT FLAG: Coach lost (\d+)') { $note = "flagged: Coach lost $($Matches[1]) game(s) on time" }
     return [pscustomobject]@{
         Id = $rowId; Date = (Get-Item $sum).LastWriteTime.ToString("yyyy-MM-dd HH:mm"); Kind = $kind
         What = $what; Baseline = $base; TC = $tcText; Games = $g; Score = $score; Elo = $elo
-        Verdict = $s[3]; Status = (Get-Status $s[3] $kind); Note = ""
+        Verdict = $s[3]; Status = (Get-Status $s[3] $kind $g); Note = $note
     }
 }
 
@@ -210,7 +317,19 @@ $rows = Load-Log
 
 if ($FromMatch) {
     $row = Read-Match $FromMatch
-    if ($row) { if($Note){$row.Note=$Note}; $rows = Set-Row $rows $row; Save-Log $rows; if (-not $Quiet) { Show-Summary } }
+    if ($row) { $rows = Set-Row $rows $row; Save-Log $rows; if (-not $Quiet) { Show-Summary } }
+    return
+}
+
+# One row given in full (a gauntlet's combined result, for example).
+if ($AddRow) {
+    if (-not $Id) { throw "Give -Id for the row." }
+    $row = [pscustomobject]@{
+        Id = $Id; Date = (Get-Date).ToString("yyyy-MM-dd HH:mm"); Kind = $Kind; What = $What; Baseline = $Baseline; TC = $TC
+        Games = $Games; Score = $Score; Elo = $EloText; Verdict = $Verdict; Status = $Status; Note = $Note
+    }
+    $rows = Set-Row $rows $row; Save-Log $rows
+    if (-not $Quiet) { Show-Summary }
     return
 }
 
@@ -232,11 +351,38 @@ if ($Kept -or $Dropped) {
     if (-not $hit) { throw "No entry $Id in $csv. Run with -Scan first." }
     foreach ($r in $rows) {
         if ($r.Id -eq $Id) {
-            $r.Status = if ($Kept) { "kept" } else { "dropped" }
+            $r.Status = if ($Kept -and $SoftPass) { "kept (soft pass)" } elseif ($Kept) { "kept" } else { "dropped" }
             if ($Note) { $r.Note = $Note }
         }
     }
     Save-Log $rows
+    if (-not $Quiet) { Show-Summary }
+    return
+}
+
+# A readable name for a net file: a checkpoint's quantised.bin is named by its
+# folder (the run id), always with its short SHA.
+function Get-NetLabel([string]$path, [string]$sha) {
+    $leaf = Split-Path -Leaf $path
+    if ($leaf -eq "quantised.bin") { $leaf = Split-Path -Leaf (Split-Path -Parent $path) }
+    return "$leaf (net-$($sha.Substring(0, 12)))"
+}
+
+if ($Amend) {
+    if (-not $Net -or -not (Test-Path $Net -PathType Leaf)) { throw "Give -Net with the promoted net file." }
+    $Net = (Resolve-Path $Net).Path
+    $sha = (Get-FileHash -Algorithm SHA256 $Net).Hash.ToLower()
+    $hit = $rows | Where-Object { $_.Id -like "promote-$($sha.Substring(0, 12))-*" } | Sort-Object Date -Descending | Select-Object -First 1
+    if (-not $hit) { throw "No hand promotion of net-$($sha.Substring(0, 12)) in $csv." }
+    $hit.What = "net " + (Get-NetLabel $Net $sha)
+    if ($TC) { $hit.TC = $TC }
+    if ($Games) { $hit.Games = $Games }
+    if ($Score) { $hit.Score = $Score }
+    if ($EloText) { $hit.Elo = $EloText }
+    if ($Verdict) { $hit.Verdict = $Verdict }
+    if ($Note) { $hit.Note = $Note }
+    Save-Log $rows
+    Write-Host "Corrected $($hit.Id)." -ForegroundColor Green
     if (-not $Quiet) { Show-Summary }
     return
 }
@@ -254,11 +400,11 @@ if ($Promote) {
     $date = Get-Date
     $row = [pscustomobject]@{
         Id = "promote-" + $sha.Substring(0, 12) + "-" + $date.ToString("yyyyMMdd-HHmm"); Date = $date.ToString("yyyy-MM-dd HH:mm")
-        Kind = "net (promoted by hand)"; What = "net $leaf"
+        Kind = "net (promoted by hand)"; What = "net " + (Get-NetLabel $Net $sha)
         Baseline = $(if ($previous) { "net " + (Split-Path -Leaf $previous) } else { "" })
-        TC = $(if ($last) { $last.TC } else { "" }); Games = $(if ($last) { $last.Games } else { "" })
-        Score = $(if ($last) { $last.Score } else { "" }); Elo = $(if ($last) { $last.Elo } else { "" })
-        Verdict = $(if ($last) { $last.Verdict } else { "" }); Status = "kept (by hand)"
+        TC = $(if ($TC) { $TC } elseif ($last) { $last.TC } else { "" }); Games = $(if ($Games) { $Games } elseif ($last) { $last.Games } else { "" })
+        Score = $(if ($Score) { $Score } elseif ($last) { $last.Score } else { "" }); Elo = $(if ($EloText) { $EloText } elseif ($last) { $last.Elo } else { "" })
+        Verdict = $(if ($Verdict) { $Verdict } elseif ($last) { $last.Verdict } else { "" }); Status = "kept (by hand)"
         Note = $(if ($Note) { $Note } elseif ($last) { "result from $($last.Id)" } else { "no logged test found for this net" })
     }
     $rows = Set-Row $rows $row; Save-Log $rows
@@ -281,7 +427,12 @@ if ($Scan) {
     }
     foreach ($c in Get-ChildItem -Path (Join-Path $here "calibration") -Filter "CALIBRATION-RESULTS-*.txt" -ErrorAction SilentlyContinue) {
         $row = Read-Calibration $c.FullName
-        if ($row -and -not ($rows | Where-Object { $_.Kind -eq "calibration" -and ($_.Date -eq $row.Date -or $_.Elo -eq $row.Elo) })) { $rows = Set-Row $rows $row; $added++ }
+        if (-not $row) { continue }
+        # The same rating already logged (seed or the calibration script) is merged
+        # into one row by Save-Log, which keeps this file's real time.
+        $key = Calibration-Key $row
+        if (-not ($rows | Where-Object { $_.Kind -eq "calibration" -and (Calibration-Key $_) -eq $key })) { $added++ }
+        $rows = Set-Row $rows $row
     }
     # The overnight queue's promotions: its results.csv marks the nets it kept.
     $results = Join-Path $repo "coach4\trainer\overnight\results.csv"
@@ -289,7 +440,7 @@ if ($Scan) {
         foreach ($r in Import-Csv $results) {
             if ($r.Best -ne "yes") { continue }
             foreach ($x in $rows) {
-                if ($x.Id -like "$($r.Net)_vs_*" -and $x.Status -notmatch '^(kept|merged|dropped)') { $x.Status = "kept"; $x.Note = "promoted by the overnight queue" }
+                if ($x.Id -like "$($r.Net)_vs_*" -and $x.Status -notmatch $decided) { $x.Status = "kept"; $x.Note = "promoted by the overnight queue" }
             }
         }
     }
