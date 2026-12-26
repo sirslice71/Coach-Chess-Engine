@@ -9,6 +9,7 @@ No Stockfish, no training, no matches.
 param([string]$Data='G:\nnue-data')
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'datagen_helpers.ps1')
+. (Join-Path $PSScriptRoot 'finetune_helpers.ps1')
 $map=Join-Path $PSScriptRoot '../datagen/maps/leela-raw-cp-v2.tsv'
 $sources=@(Get-CompleteDatagenDatasets $Data)
 if(-not $sources.Count){throw "No finished self-play nights under $(Join-Path $Data 'selfplay')"}
@@ -19,6 +20,11 @@ foreach($source in $sources){
     $done=(Test-Path -LiteralPath (Join-Path $out 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $out 'INCOMPLETE'))
     if(Test-Path -LiteralPath $out){
         if(-not $done){throw "An unfinished V2 pool is in the way; it is never overwritten. Move it aside, then run again: $out"}
+        $transform=(Get-Content -Raw -LiteralPath (Join-Path $out 'metadata.json') | ConvertFrom-Json).label_transform
+        if(-not (Test-FinetuneV2Map $transform)){
+            if(Test-FinetuneV1Map $transform){throw "Found a V1 map in a V2 pool. Move it aside and relabel with V2: $out"}
+            throw "The existing pool does not match the V2 map. Check its metadata: $out"
+        }
         Write-Host "Already relabelled with V2: $name"
     }else{
         Write-Host "Relabelling with V2: $name"

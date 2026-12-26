@@ -70,6 +70,22 @@ try {
             ConvertTo-Json -Depth 10 | Set-Content (Join-Path $folder 'metadata.json')
         @{positions=20;weighted_rows=20}|ConvertTo-Json|Set-Content (Join-Path $folder 'stats.json')
     }
+    # A COMPLETE folder with the right name must still prove its map.
+    $night=Join-Path $base 'selfplay/run-test'
+    $pool=Join-Path $base 'selfplay-relabel/run-test-leela-v2-raw400'
+    New-Item -ItemType Directory -Force $night,$pool | Out-Null
+    New-Item -ItemType File (Join-Path $night 'COMPLETE'),(Join-Path $pool 'COMPLETE') | Out-Null
+    @{schema=3;score_units='wdl-logit-400-cap-1000-v1'} | ConvertTo-Json | Set-Content (Join-Path $night 'metadata.json')
+    @{counts=@{games=1}} | ConvertTo-Json | Set-Content (Join-Path $night 'checkpoint.json')
+    $relabel=Join-Path $PSScriptRoot '../pack/relabel_finetune_all.ps1'
+    Copy-Item (Join-Path $folders[2] 'metadata.json') $pool
+    $message='';$reported=@()
+    try{& $relabel -Data $base 6>&1 | ForEach-Object {$reported+=[string]$_}}catch{$message=$_.Exception.Message}
+    if($message -notmatch 'V1 map' -or $reported -match 'Already relabelled'){throw "Misnamed V1 pool accepted or misreported: $message"}
+    Copy-Item (Join-Path $folders[0] 'metadata.json') $pool -Force
+    $reported=& $relabel -Data $base 6>&1 | Out-String
+    if($reported -notmatch 'Already relabelled with V2: run-test'){throw 'Correct V2 pool was not reused'}
+
     $v1Pool=Join-Path $folders[2] 'positions-00.txt'
     $folders=@($folders[0],$folders[1])
     $paths=@(Get-FinetuneSources '' $base)
@@ -113,7 +129,7 @@ try {
         if($proc.ExitCode -eq 0 -or $errorText -notmatch 'HOLD'){throw "Approval gate missing: $name$($probe[1])"}
         $proc.Dispose()
     }
-    Write-Host 'Fine-tune helpers PASS: busy wait, two V2 sources, V1 refusal, mix-test HOLD, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
+    Write-Host 'Fine-tune helpers PASS: busy wait, V2 relabel reuse, two V2 sources, V1 refusal, mix-test HOLD, COMPLETE gate, explicit refusal, comparison, approval gates, two-month defaults, ids and checkpoint/best SHA refusal. No training or matches.'
 } finally {
     $resolved=[IO.Path]::GetFullPath($base)
     if(-not $resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()))){throw 'Unsafe test cleanup'}
