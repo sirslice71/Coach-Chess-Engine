@@ -39,7 +39,11 @@ function Test-Decision([string]$decision,[int]$games,[bool]$keep,[bool]$measure=
     $current=Get-Content $pointer -TotalCount 1
     if (((Get-FileHash $current).Hash -eq $newSha) -ne $keep) { throw "Wrong promotion: $decision" }
     if (-not $invalid) {
+        foreach ($attempt in 1,2) {
+            & (Join-Path $pack 'elo_history.ps1') -HistoryDir (Join-Path $shared 'history') -FromMatch $dir -Note 'Self-play share 0.009999' -Quiet
+        }
         $rows=@(Import-Csv (Join-Path $shared 'history/ELO-HISTORY.csv') | Where-Object Id -eq "$($tag)_8p01")
+        if ([regex]::Matches($rows[0].Note,'Self-play share 0\.009999').Count -ne 1) { throw 'Lost or duplicate share' }
         if ($rows.Count -ne 1 -or (($rows[0].Status -like 'kept*') -ne $keep)) { throw "Wrong history: $decision" }
     }
 }

@@ -19,9 +19,19 @@ repeats until stopped. Approved runs can change the shared BEST_NET.txt.
 Edit `loop-config.json` between cycles. Defaults are one million unique positions
 per cycle, 18 workers, a 20 GiB free-space floor and the four recipes in file
 order. Fine-tunes start at the best checkpoint and use January and February
-2024. The two 3% recipes use the current cycle's verified V2 rows. The second
-sets WDL to zero for those rows only. The control omits self-play training
-rows. Scratch training mixes January through June, width 2048, 640 superbatches.
+2024. Both mixed recipes collect new rows, then use all eligible COMPLETE V2
+raw400 pools under dataRoot/selfplay-relabel. The second sets WDL to zero for
+self-play rows only. Control and scratch6 skip self-play, checking and labelling.
+Scratch training mixes January through June, width 2048, 640 superbatches.
+
+At training start the journal freezes the ordered paths, dataset IDs, row counts
+and SHA-256 of the positions files. Restore changed files before resuming. New
+pools wait for the next mixed cycle. The requested 3% is capped at
+maxPassesPerRow (default 8) times poolRows divided by (100,007,936 times
+superbatches), rounded down to whole parts per million. Below 1 ppm training
+stops. The dry run shows pending values until the list is frozen. Status reports
+actualShare as a fraction, poolRows, passesPerRow and skippedStages. The match
+note in ELO-HISTORY includes the effective share.
 The release reference is pinned to the 4.0.1 net by filename and SHA-256.
 Update both fields when the reference changes.
 

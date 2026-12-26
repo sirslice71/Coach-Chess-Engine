@@ -6,12 +6,13 @@
   "releaseSha256": "686199f23f5de6490d458025450365f6c36361c509a07f276e8e6f25369f8f69",
   "positionsPerCycle": 1000000,
   "minFreeGB": 20,
+  "maxPassesPerRow": 8,
   "threads": 18,
   "recipes": [
     {"name":"ft3", "type":"finetune", "share":0.03, "lr":"0.00001", "superbatches":8, "saveRate":1},
     {"name":"ft3-score", "type":"finetune", "share":0.03, "scoreOnly":true, "lr":"0.00001", "superbatches":8, "saveRate":1},
-    {"name":"control", "type":"finetune", "share":0, "lr":"0.00001", "superbatches":8, "saveRate":1},
-    {"name":"scratch6", "type":"scratch", "width":2048, "superbatches":640, "saveRate":10,
+    {"name":"control", "selfplay":false, "type":"finetune", "share":0, "lr":"0.00001", "superbatches":8, "saveRate":1},
+    {"name":"scratch6", "selfplay":false, "type":"scratch", "width":2048, "superbatches":640, "saveRate":10,
      "months":["01-jan","02-feb","03-mar","04-apr","05-may","06-jun"]}
   ]
 }

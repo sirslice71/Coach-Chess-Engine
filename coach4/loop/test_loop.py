@@ -1,4 +1,5 @@
 """Hosted Windows only. The disposable repo contains no engine or training binaries."""
+import csv
 import hashlib
 import json
 import os
@@ -21,6 +22,20 @@ def sha(path):
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(text) if isinstance(text, dict) else text)
+
+
+def pool_fixture(root, folder, dataset, version=2):
+    table = root / f"coach4/datagen/maps/leela-raw-cp-v{version}.tsv"
+    lines = [line for line in table.read_text().splitlines() if not line.startswith("#")]
+    knots = [dict(input_cp=float(r["raw_cp"]), leela_cp=float(r["label"]))
+             for r in csv.DictReader(lines, delimiter="\t")]
+    write(folder/"metadata.json",dict(schema=3,dataset_id=dataset,uniform_weight=True,
+          score_units="raw-sf-calibrated-to-leela-cap-v1",relabelled_training_only=True,
+          label_transform=dict(mode="monotone",cap=2500,knots=knots),
+          row_filter=dict(max_abs_raw=400,mates_excluded=True)))
+    write(folder/"positions-00.txt",(dataset+"\n")*99)
+    write(folder/"stats.json",dict(positions=99,weighted_rows=99))
+    write(folder/"COMPLETE","ok")
 
 
 def stub():
@@ -64,9 +79,7 @@ def stub():
         pool = data/"selfplay-relabel"/(str(get("-OnlyRun"))+"-leela-v2-raw400")
         write(pool/"metadata.json",dict(schema=3))
         pause()
-        write(pool/"positions-00.txt","data")
-        write(pool/"stats.json",dict(positions=99))
-        write(pool/"COMPLETE","ok")
+        pool_fixture(root, pool, pool.name, 1 if (root/"legacy").exists() else 2)
     elif stage == "train":
         assert "-TrainOnly" in args
         scratch = name == "night_train"
@@ -102,7 +115,10 @@ def stub():
         if stage=="match":
             write(get("-SharedPack")/"BEST_NET.txt", str(get("-New")))
     elif stage == "history":
-        write(get("-HistoryDir")/"ELO-HISTORY.csv", "Id\n"+get("-FromMatch").name+"\n")
+        path = get("-HistoryDir")/"ELO-HISTORY.csv"
+        path.parent.mkdir(exist_ok=True)
+        with path.open("w", newline="") as f:
+            csv.writer(f).writerows([["Id","Note"],[get("-FromMatch").name,args[args.index("-Note")+1]]])
         pause()
     else:
         pause()
@@ -125,6 +141,13 @@ class Fixture:
         write(root/"best","best")
         write(root/"shared/coach4/pack/BEST_NET.txt",str(root/"best"))
         (root/"data").mkdir()
+        shutil.copy(HERE/"pools.ps1",self.script.parent)
+        shutil.copy(HERE.parent/"pack/finetune_helpers.ps1",root/"coach4/pack")
+        shutil.copytree(HERE.parent/"datagen/maps",root/"coach4/datagen/maps")
+        self.pools = root/"data/selfplay-relabel"
+        for name in ["older-a","older-b","old-v1","unfinished"]:
+            pool_fixture(root,self.pools/name,name,1 if name=="old-v1" else 2)
+        write(self.pools/"unfinished/INCOMPLETE","yes")
         cfg=json.loads((HERE/"loop-config.json").read_text())
         cfg.update(worktree=str(root),bestWorktree=str(root/"shared"),dataRoot=str(root/"data"),
                    positionsPerCycle=100,releaseNet=str(root/"best"),releaseSha256=sha(root/"best"),minFreeGB=0)
@@ -167,9 +190,39 @@ class Fixture:
         print("TEST",case,flush=True)
         if case=="dry":
             snapshot=lambda:{p:(p.stat().st_mtime_ns,sha(p) if p.is_file() else "") for p in self.root.rglob("*")}
-            before=snapshot()
-            output=self.launch(dry=True)
-            assert before==snapshot() and all(x in output for x in STAGES)
+            from controller import capped_mix
+            assert capped_mix(1000000,.03,8,8)[0] == .009999
+            assert capped_mix(3590000,.03,8,8)[0] == .03
+            config=self.script.parent/"loop-config.json"
+            cfg=json.loads(config.read_text())
+            defaults=json.loads((HERE/"loop-config.json").read_text())
+            cfg.update(positionsPerCycle=defaults["positionsPerCycle"],minFreeGB=20)
+            for recipe in defaults["recipes"]:
+                cfg["recipes"]=[recipe]
+                write(config,cfg)
+                before=snapshot()
+                output=self.launch(dry=True)
+                assert before==snapshot()
+                for line in output.splitlines():
+                    print("DRY_LOG", recipe["name"], line)
+                assert all(stage+" " in output for stage in STAGES[3:])
+                assert ("run_datagen.ps1" in output)==recipe.get("selfplay",True)
+                assert ("-ScoreOnly" in output)==recipe.get("scoreOnly",False)
+            return
+        if case in ("duplicate","legacy","mutated"):
+            if case=="duplicate":
+                pool_fixture(self.root,self.pools/"duplicate","older-a")
+                expected="Duplicate underlying"
+            elif case=="legacy":
+                write(self.root/"legacy","yes")
+                expected="failed COMPLETE V2"
+            else:
+                self.kill("train")
+                write(self.pools/"older-a/positions-00.txt","changed\n"*99)
+                expected="Frozen training pools changed"
+            output=self.launch(fail=True)
+            assert expected in output, output
+            assert (self.root/"calls").read_text().count("train ") == int(case=="mutated")
             return
         if case=="low":
             assert "Low free space" in self.launch() and not (self.root/"calls").exists()
@@ -186,6 +239,9 @@ class Fixture:
             (self.loop/"STOP_LOOP").unlink()
         elif case in STAGES:
             self.kill(case)
+            if case=="train":
+                frozen=json.loads((self.loop/"loop-state.json").read_text())["pools"]
+                pool_fixture(self.root,self.pools/"new-night","new-night")
         elif case=="damage":
             self.kill("match")
             write(self.loop/"loop-state.json","")
@@ -208,6 +264,8 @@ class Fixture:
         calls=(self.root/"calls").read_text().splitlines()
         assert list(dict.fromkeys(x.split()[0] for x in calls)) == STAGES
         if case=="train":
+            state=json.loads((self.loop/"loop-state.json").read_text())
+            assert state["pools"]==frozen and "new-night" not in " ".join(calls)
             assert "-StartBatch 2" in "\n".join(calls)
         if case=="selfplay":
             assert "-Resume " in "\n".join(calls)
@@ -220,8 +278,30 @@ class Fixture:
         if case in ("damaged-checkpoint", "damaged-candidate"):
             assert list(self.root.rglob("*.aside-*"))
         if case=="full":
-            for _ in range(3):
-                self.launch()
+            state=json.loads((self.loop/"loop-state.json").read_text())
+            status=json.loads((self.loop/"loop-status.json").read_text())
+            assert len(state["pools"])==3
+            assert all(sha(Path(p["path"]))==p["sha256"] for p in state["pools"])
+            assert state["poolRows"]==status["poolRows"]==297
+            assert state["actualShare"]==status["actualShare"]==.000011
+            assert 7 < state["passesPerRow"]==status["passesPerRow"] <= 8
+            assert "-Pool "+"+".join(p["path"] for p in state["pools"]) in " ".join(calls)
+            assert "Self-play share 0.000011" in " ".join(calls)
+            assert "old-v1" not in " ".join(calls)
+            for name in ("ft3-score","control","scratch6"):
+                start=len((self.root/"calls").read_text().splitlines())
+                result=self.launch()
+                status=json.loads((self.loop/"loop-status.json").read_text())
+                assert status["recipe"]["name"]==name
+                if name=="ft3-score":
+                    assert status["poolRows"]==396
+                else:
+                    assert "skipping selfplay, check and label" in result
+                    assert status["skippedStages"]==STAGES[:3]
+                    assert status["actualShare"]==status["poolRows"]==status["passesPerRow"]==0
+                    cmds=(self.root/"calls").read_text().splitlines()[start:]
+                    assert [line.split()[0] for line in cmds]==STAGES[3:]
+                    assert "-Pool" not in cmds[0]
             calls=(self.root/"calls").read_text()
             assert calls.count("-ScoreOnly")==1 and "scratch6" in calls and "-Share 0 " in calls
 
@@ -230,7 +310,7 @@ if __name__=="__main__":
     if Path(__file__).name=="stub.py":
         stub()
     else:
-        cases = {"early":["dry","low","damaged-candidate","wrong-clock","stop","fail","selfplay","check","label"],
+        cases = {"early":["dry","duplicate","legacy","mutated","low","damaged-candidate","wrong-clock","stop","fail","selfplay","check","label"],
                  "late":["train","match","history","measure","damage","damaged-checkpoint","full"]}
         for case in cases[sys.argv[2]]:
             with tempfile.TemporaryDirectory(prefix="loop space ") as tmp:

@@ -321,7 +321,14 @@ $rows = Load-Log
 
 if ($FromMatch) {
     $row = Read-Match $FromMatch
-    if ($row) { $rows = Set-Row $rows $row; Save-Log $rows; if (-not $Quiet) { Show-Summary } }
+    if ($row) {
+        $rows = Set-Row $rows $row
+        if ($Note -and -not ([string]$row.Note).Contains($Note)) {
+            $row.Note = $(if ($row.Note) { "$($row.Note); " } else { "" }) + $Note
+        }
+        Save-Log $rows
+        if (-not $Quiet) { Show-Summary }
+    }
     return
 }
 

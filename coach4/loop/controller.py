@@ -2,6 +2,7 @@
 import argparse
 import csv
 import ctypes
+from fractions import Fraction
 import hashlib
 import json
 import msvcrt
@@ -18,6 +19,16 @@ import uuid
 STAGES = ("selfplay", "check", "label", "train", "match", "history", "measure", "done")
 IDLE_SECONDS = 180
 POLL = 5
+
+
+def capped_mix(rows, requested, superbatches, limit):
+    # MixedReader uses integer parts per million. Never round the ceiling up.
+    total = superbatches * 6104 * 16384
+    ppm = min(int(Fraction(str(requested)) * 10**6),
+              Fraction(str(limit)) * rows * 10**6 // total)
+    if ppm < 1:
+        raise ValueError("Too few pool rows for even one part per million within maxPassesPerRow")
+    return ppm / 10**6, total * ppm / (rows * 10**6)
 
 
 def supervise(parent):
@@ -149,7 +160,12 @@ class Loop:
         self.signature = digest(args.config)
         if c["positionsPerCycle"] <= 0 or c["minFreeGB"] < 0 or not c["recipes"]:
             raise ValueError("Invalid capacity or recipe settings")
+        if Fraction(str(c.get("maxPassesPerRow", 8))) <= 0:
+            raise ValueError("maxPassesPerRow must be positive")
         for r in c["recipes"]:
+            mixed = r.get("share", 0) > 0
+            if r.get("selfplay", mixed) is not mixed or (mixed and r["type"] != "finetune"):
+                raise ValueError(f"Inconsistent selfplay settings {r}")
             if (r["type"] not in ("scratch", "finetune") or r["superbatches"] < 1
                     or r["saveRate"] < 1 or not re.fullmatch("[a-zA-Z0-9_-]+", r["name"])
                     or not 0 <= r.get("share", 0) < 1):
@@ -206,13 +222,16 @@ class Loop:
         net, sha = self.best_net()
         if digest(self.release) != self.cfg["releaseSha256"]:
             raise ValueError("Last release SHA mismatch")
-        self.s = dict(cycle=number, stage="selfplay", recipe=recipe, config=self.signature,
+        mixed = recipe.get("share", 0) > 0
+        self.s = dict(cycle=number, stage="selfplay" if mixed else "train",
+                      skippedStages=[] if mixed else list(STAGES[:3]),
+                      poolRows=0, passesPerRow=0, actualShare=None if mixed else 0, recipe=recipe, config=self.signature,
                       sequence=self.s.get("sequence", 0), best=str(net), bestSha=sha,
                       errors=[], failures=0, lastResults=self.s.get("lastResults", {}),
                       promoted=False, checkpoint=0)
         self.paths()
         if not self.dry:
-            if (self.run.exists() or self.pool.exists() or self.candidate.exists()
+            if ((mixed and (self.run.exists() or self.pool.exists())) or self.candidate.exists()
                     or any(self.out.glob(self.tag + "-*"))
                     or any(self.folder(k).exists() for k in ("match","measure"))):
                 raise ValueError("Existing cycle files without a matching journal. Restore the journal.")
@@ -245,6 +264,9 @@ class Loop:
                phase=phase, updatedUtc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                progress=self.progress, bestNet=self.s.get("currentBest", self.s.get("best")),
                lastResults=self.s.get("lastResults", {}), freeGB=round(self.free(), 2),
+               skippedStages=self.s.get("skippedStages", []),
+               poolRows=self.s.get("poolRows", 0), passesPerRow=self.s.get("passesPerRow", 0),
+               actualShare=self.s.get("actualShare"),
                errors=self.s.get("errors", []), recipe=self.s.get("recipe")))
 
     def stopping(self):
@@ -411,6 +433,69 @@ class Loop:
             if code:
                 raise RuntimeError(f"{script} exited {code}")
 
+    def freeze_pools(self):
+        frozen = self.s.get("pools")
+        cmd = [self.args.shell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+               "-File", str(Path(__file__).with_name("pools.ps1")), "-Pack", str(self.pack),
+               "-Root", str(self.pool.parent)]
+        if frozen:
+            cmd += ["-Given", "+".join(p["path"] for p in frozen)]
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        print(result.stdout, end="")
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or "Pool selection failed")
+        paths = [Path(line[10:]) for line in result.stdout.splitlines() if line.startswith("POOL_PATH ")]
+        if self.pool / "positions-00.txt" not in paths:
+            raise ValueError(f"Current cycle pool failed COMPLETE V2 raw400 checks: {self.pool}")
+        pools = []
+        tick = time.monotonic()
+        for path in paths:
+            if "+" in str(path):
+                raise ValueError(f"Pool path contains the trainer delimiter: {path}")
+            h = hashlib.sha256()
+            count = 0
+            last = b""
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    h.update(chunk)
+                    count += chunk.count(b"\n")
+                    last = chunk[-1:]
+                    if time.monotonic() - tick >= 30:
+                        self.report("checking pool hashes")
+                        tick = time.monotonic()
+            count += int(bool(last) and last != b"\n")
+            if not count or count != read(path.parent / "stats.json")["positions"]:
+                raise ValueError(f"Pool row count mismatch: {path}")
+            pools.append(dict(path=str(path), sha256=h.hexdigest(), rows=count,
+                              datasetId=read(path.parent / "metadata.json")["dataset_id"]))
+        if frozen is not None:
+            if pools != frozen:
+                raise ValueError("Frozen training pools changed. Restore the original files to resume.")
+            return
+        rows = sum(p["rows"] for p in pools)
+        share, passes = capped_mix(rows, self.r["share"], self.r["superbatches"],
+                                   self.cfg.get("maxPassesPerRow", 8))
+        self.s.update(pools=pools, poolRows=rows, actualShare=share, passesPerRow=passes)
+        self.save()
+        self.report("pools frozen")
+
+    def prepare_mix(self):
+        s, r = self.s, self.r
+        if s.get("skippedStages"):
+            print(r["name"], "skipping selfplay, check and label (selfplay=false)")
+        elif not self.dry:
+            self.freeze_pools()
+        if s.get("actualShare") is None:
+            print("Freeze every COMPLETE V2 raw400 pool in", self.pool.parent,
+                  "after label. Rows pending, share up to", r["share"],
+                  "superbatches", r["superbatches"], "max passes per row", self.cfg.get("maxPassesPerRow", 8))
+            return "pending-share", ["-Pool", "pending-frozen-pools"]
+        share = format(s["actualShare"], ".6f").rstrip("0").rstrip(".")
+        print(f"Pool rows {s['poolRows']}, share {share} (requested {r.get('share', 0)}), "
+              f"superbatches {r['superbatches']}, passes per row {s['passesPerRow']:.6f}")
+        pools = "+".join(p["path"] for p in s.get("pools", []))
+        return share, ["-Pool", pools] if pools else []
+
     def execute(self, stage):
         c, r, s = self.cfg, self.r, self.s
         if not self.dry:
@@ -453,6 +538,7 @@ class Loop:
                 read(self.pool / "metadata.json")
                 read(self.pool / "stats.json")
         elif stage == "train":
+            share, sources = self.prepare_mix()
             n = 0 if self.dry else self.recover_train()
             opts = ["-TrainOnly", "-BuildTrainer", "-Superbatches", r["superbatches"],
                     "-SaveRate", r["saveRate"], "-MinFreeGB", c["minFreeGB"]]
@@ -463,8 +549,8 @@ class Loop:
                     if r.get("scoreOnly"):
                         opts.append("-ScoreOnly")
                     self.command(stage, "night_finetune", "-RunId", self.tag, "-Data", self.data,
-                                 "-Datagen", self.repo, "-BestNetFile", self.best, "-Share", r["share"],
-                                 "-Lr", r["lr"], "-Pool", self.pool / "positions-00.txt", *opts)
+                                 "-Datagen", self.repo, "-BestNetFile", self.best, "-Share", share,
+                                 "-Lr", r["lr"], *sources, *opts)
                 else:
                     files = "+".join(str(self.data / f"test80-2024-{month}-2tb7p.min-v2.v6.binpack")
                                      for month in r["months"])
@@ -504,11 +590,15 @@ class Loop:
                         raise ValueError("Unexpected best net after match")
                     s.update(promoted=sha == s["candidateSha"], currentBest=str(best))
         elif stage == "history":
+            note = ("Self-play share pending" if s.get("actualShare") is None else
+                    f"Self-play share {s['actualShare']:.6f}, {s['poolRows']} rows, "
+                    f"{s['passesPerRow']:.6f} passes per row")
             self.command(stage, "elo_history", "-HistoryDir", self.history,
-                         "-FromMatch", self.folder("match"), "-Quiet")
+                         "-FromMatch", self.folder("match"), "-Note", note, "-Quiet")
             if not self.dry:
                 with (self.history / "ELO-HISTORY.csv").open(encoding="utf-8-sig", errors="replace") as f:
-                    if not any(row["Id"] == self.folder("match").name for row in csv.DictReader(f)):
+                    if not any(row["Id"] == self.folder("match").name and note in row["Note"]
+                               for row in csv.DictReader(f)):
                         raise ValueError("ELO-HISTORY missing completed match")
 
     def run(self):
@@ -528,7 +618,7 @@ class Loop:
             print("Checkpoint destination", self.candidate.parent, "history", self.history)
             print("Leela sources", self.data / "test80-2024-01-jan-2tb7p.min-v2.v6.binpack",
                   self.data / "test80-2024-02-feb-2tb7p.min-v2.v6.binpack")
-            for stage in STAGES[:-1]:
+            for stage in STAGES[STAGES.index(self.s["stage"]):-1]:
                 self.execute(stage)
             return
         if self.s and self.s["stage"] == "match" and self.s["failures"] < 2 and self.best_net()[1] == self.s["bestSha"]:
