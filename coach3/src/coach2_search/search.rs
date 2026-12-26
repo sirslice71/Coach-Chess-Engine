@@ -7,7 +7,7 @@
 use super::clock::{time_v2_factors, time_v2_soft_deadline, TIME_V2_MIN_DEPTH};
 use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
-use super::see::{evaluate_capture, evaluate_move, gives_check, piece_value};
+use super::see::{evaluate_move, gives_check, meets_threshold, piece_value};
 use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
 use crate::coach2_eval;
 use cozy_chess::Piece;
@@ -1845,8 +1845,11 @@ impl Search {
             if depth > SEE_PRUNE_CAPTURE_MAX_DEPTH {
                 return false;
             }
-            let see = mv.see.unwrap_or_else(|| evaluate_capture(&self.pos, mv));
-            return see < -SEE_PRUNE_CAPTURE_MARGIN * depth;
+            let threshold = -SEE_PRUNE_CAPTURE_MARGIN * depth;
+            return mv.see.map_or_else(
+                || !meets_threshold(&self.pos, mv, threshold),
+                |see| see < threshold,
+            );
         }
         if depth > SEE_PRUNE_QUIET_MAX_DEPTH
             || mv.key() == killers[0]
@@ -1864,7 +1867,7 @@ impl Search {
             debug_assert!(evaluate_move(&self.pos, mv) >= threshold);
             return false;
         }
-        evaluate_move(&self.pos, mv) < threshold
+        !meets_threshold(&self.pos, mv, threshold)
     }
 
     fn quiescence(&mut self, alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {
