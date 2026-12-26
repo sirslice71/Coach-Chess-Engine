@@ -225,10 +225,7 @@ impl Network {
         };
         let sum = if self.kernels.is_avx2() {
             self.kernels
-                .dot(us, &self.output_weights[..h], self.small_output_weights)
-                + self
-                    .kernels
-                    .dot(them, &self.output_weights[h..], self.small_output_weights)
+                .dot_pair(us, them, &self.output_weights, self.small_output_weights)
         } else {
             let dot = if self.small_output_weights {
                 screlu_dot_small
