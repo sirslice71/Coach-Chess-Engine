@@ -1,4 +1,5 @@
 /target/
+/nnue-kernels/target/
 /artifacts/
 /.tooling/
 *.pdb

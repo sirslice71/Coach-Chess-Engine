@@ -40,6 +40,7 @@ name = "coach-engine"
 version = "3.0.0"
 dependencies = [
  "bulletformat",
+ "coach-nnue-kernels",
  "cozy-chess",
  "ctrlc",
  "fs2",
@@ -48,6 +49,10 @@ dependencies = [
  "sha2",
  "sysinfo",
 ]
+
+[[package]]
+name = "coach-nnue-kernels"
+version = "0.1.0"
 
 [[package]]
 name = "core-foundation-sys"

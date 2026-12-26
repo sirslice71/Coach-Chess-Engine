@@ -52,6 +52,7 @@ path = "src/bin/coach4-datagen.rs"
 required-features = ["coach4-datagen"]
 
 [dependencies]
+coach-nnue-kernels = { path = "nnue-kernels", optional = true }
 cozy-chess = "=0.3.4"
 ctrlc = { version = "=3.4.7", optional = true, features = ["termination"] }
 fs2 = { version = "=0.4.3", optional = true }
@@ -76,7 +77,8 @@ coach3-corrhist = ["coach2-search"]
 coach3-king-safety = ["coach2-search"]
 # Coach 4.0 NNUE evaluation: off by default and never in the parity or 3.0
 # release builds. With no EvalFile set, the hand-written evaluation is used.
-coach4-nnue = ["coach2-search"]
+coach4-nnue = ["coach2-search", "dep:coach-nnue-kernels"]
+coach4-nnue-scalar = ["coach4-nnue"]
 # Self-play tooling only; node budget is absent from normal engine builds.
 coach4-datagen = ["coach4-nnue", "dep:ctrlc", "dep:fs2", "dep:serde", "dep:serde_json", "dep:sha2", "dep:sysinfo"]
 # Builds the net named by the COACH4_EVALFILE environment variable into the
