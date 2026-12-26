@@ -44,6 +44,7 @@ pub struct NetError(pub String);
 
 /// A loaded network. Weights stay as bullet wrote them.
 pub struct Network {
+    kernels: coach_nnue_kernels::Backend,
     hidden: usize,
     /// `[INPUTS][hidden]`, feature-major.
     feature_weights: Vec<i16>,
@@ -118,6 +119,7 @@ impl Network {
             )));
         }
         let small_output_weights = output_weights.iter().all(|&w| (-127..=127).contains(&w));
+        coach_nnue_kernels::Backend::assert_weight_bounds(&output_weights, small_output_weights);
         let tail = &bytes[used..];
         let qb = if tail.len() >= 10 && &tail[..8] == QB_TAG {
             let qb = i32::from(u16::from_le_bytes([tail[8], tail[9]]));
@@ -129,6 +131,11 @@ impl Network {
             DEFAULT_QB
         };
         Ok(Self {
+            kernels: if cfg!(feature = "coach4-nnue-scalar") {
+                coach_nnue_kernels::Backend::scalar()
+            } else {
+                coach_nnue_kernels::Backend::detect()
+            },
             hidden,
             feature_weights,
             feature_bias,
@@ -147,6 +154,11 @@ impl Network {
             .file_name()
             .map_or(path.to_string(), |n| n.to_string_lossy().into_owned());
         Self::from_bytes(&bytes, &name)
+    }
+
+    /// Backend selected once at load; scalar is available on every architecture.
+    pub fn backend(&self) -> &'static str {
+        self.kernels.name()
     }
 
     #[inline]
@@ -171,8 +183,8 @@ impl Network {
     pub fn add(&self, acc: &mut [i16], color: Color, piece: Piece, square: usize) {
         let [w, b] = features(color, piece, square);
         let (white, black) = acc.split_at_mut(self.hidden);
-        add_into(white, self.column(w));
-        add_into(black, self.column(b));
+        self.add_column(white, self.column(w));
+        self.add_column(black, self.column(b));
     }
 
     /// Removes one piece from both views.
@@ -180,8 +192,8 @@ impl Network {
     pub fn sub(&self, acc: &mut [i16], color: Color, piece: Piece, square: usize) {
         let [w, b] = features(color, piece, square);
         let (white, black) = acc.split_at_mut(self.hidden);
-        sub_into(white, self.column(w));
-        sub_into(black, self.column(b));
+        self.sub_column(white, self.column(w));
+        self.sub_column(black, self.column(b));
     }
 
     /// Moves one piece (remove from `from`, add on `to`) in a single pass.
@@ -190,8 +202,15 @@ impl Network {
         let [wf, bf] = features(color, piece, from);
         let [wt, bt] = features(color, piece, to);
         let (white, black) = acc.split_at_mut(self.hidden);
-        sub_add_into(white, self.column(wf), self.column(wt));
-        sub_add_into(black, self.column(bf), self.column(bt));
+        if self.kernels.is_avx2() {
+            self.kernels
+                .inplace(white, [self.column(wf)], [self.column(wt)]);
+            self.kernels
+                .inplace(black, [self.column(bf)], [self.column(bt)]);
+        } else {
+            sub_add_into(white, self.column(wf), self.column(wt));
+            sub_add_into(black, self.column(bf), self.column(bt));
+        }
     }
 
     /// Side-to-move score in centipawns from a `refresh`/incrementally kept
@@ -204,12 +223,20 @@ impl Network {
         } else {
             (black, white)
         };
-        let dot = if self.small_output_weights {
-            screlu_dot_small
+        let sum = if self.kernels.is_avx2() {
+            self.kernels
+                .dot(us, &self.output_weights[..h], self.small_output_weights)
+                + self
+                    .kernels
+                    .dot(them, &self.output_weights[h..], self.small_output_weights)
         } else {
-            screlu_dot
+            let dot = if self.small_output_weights {
+                screlu_dot_small
+            } else {
+                screlu_dot
+            };
+            dot(us, &self.output_weights[..h]) + dot(them, &self.output_weights[h..])
         };
-        let sum = dot(us, &self.output_weights[..h]) + dot(them, &self.output_weights[h..]);
         let mut output = sum / i64::from(QA);
         output += i64::from(self.output_bias);
         output *= SCALE;
@@ -222,6 +249,68 @@ impl Network {
         let mut acc = vec![0i16; 2 * self.hidden];
         self.refresh(board, &mut acc);
         self.evaluate(&acc, board.side_to_move())
+    }
+
+    #[inline]
+    fn add_column(&self, acc: &mut [i16], column: &[i16]) {
+        if self.kernels.is_avx2() {
+            self.kernels.inplace(acc, [], [column]);
+        } else {
+            add_into(acc, column);
+        }
+    }
+
+    #[inline]
+    fn sub_column(&self, acc: &mut [i16], column: &[i16]) {
+        if self.kernels.is_avx2() {
+            self.kernels.inplace(acc, [column], []);
+        } else {
+            sub_into(acc, column);
+        }
+    }
+
+    fn update(&self, prev: &[i16], out: &mut [i16], subs: &[Feature], adds: &[Feature]) {
+        let h = self.hidden;
+        for view in 0..2 {
+            let cols = |list: &[Feature]| -> [Option<&[i16]>; 2] {
+                let col = |f: &Feature| self.column(features(f.0, f.1, f.2)[view]);
+                [list.first().map(col), list.get(1).map(col)]
+            };
+            let p = &prev[view * h..(view + 1) * h];
+            let o = &mut out[view * h..(view + 1) * h];
+            match (cols(subs), cols(adds)) {
+                ([Some(s0), None], [Some(a0), None]) => {
+                    if self.kernels.is_avx2() {
+                        self.kernels.update(o, p, [s0], [a0]);
+                    } else {
+                        update_1_1(o, p, s0, a0);
+                    }
+                }
+                ([Some(s0), Some(s1)], [Some(a0), None]) => {
+                    if self.kernels.is_avx2() {
+                        self.kernels.update(o, p, [s0, s1], [a0]);
+                    } else {
+                        update_2_1(o, p, s0, s1, a0);
+                    }
+                }
+                ([Some(s0), Some(s1)], [Some(a0), Some(a1)]) => {
+                    if self.kernels.is_avx2() {
+                        self.kernels.update(o, p, [s0, s1], [a0, a1]);
+                    } else {
+                        update_2_2(o, p, [s0, s1], [a0, a1]);
+                    }
+                }
+                (sub, add) => {
+                    o.copy_from_slice(p);
+                    for c in sub.into_iter().flatten() {
+                        self.sub_column(o, c);
+                    }
+                    for c in add.into_iter().flatten() {
+                        self.add_column(o, c);
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -307,13 +396,18 @@ fn sub_add_into(acc: &mut [i16], sub: &[i16], add: &[i16]) {
 #[inline]
 fn screlu_dot(acc: &[i16], weights: &[i16]) -> i64 {
     let mut total: i64 = 0;
-    for (a, w) in acc.chunks_exact(8).zip(weights.chunks_exact(8)) {
+    let (mut a_chunks, mut w_chunks) = (acc.chunks_exact(8), weights.chunks_exact(8));
+    for (a, w) in a_chunks.by_ref().zip(w_chunks.by_ref()) {
         let mut block: i32 = 0;
         for (&x, &wt) in a.iter().zip(w) {
             let y = i32::from(x).clamp(0, QA);
             block += (y * i32::from(wt)) * y;
         }
         total += i64::from(block);
+    }
+    for (&x, &wt) in a_chunks.remainder().iter().zip(w_chunks.remainder()) {
+        let y = i64::from(x).clamp(0, i64::from(QA));
+        total += y * y * i64::from(wt);
     }
     total
 }
@@ -395,34 +489,9 @@ impl NnueStack {
 
     pub fn push_update(&mut self, subs: &[Feature], adds: &[Feature]) {
         let w = self.width();
-        let h = w / 2;
         let top = self.grow();
         let (prev, out) = self.acc[top - w..top + w].split_at_mut(w);
-        let net = &*self.net;
-        for view in 0..2 {
-            let cols = |list: &[Feature]| -> [Option<&[i16]>; 2] {
-                let col = |f: &Feature| net.column(features(f.0, f.1, f.2)[view]);
-                [list.first().map(col), list.get(1).map(col)]
-            };
-            let p = &prev[view * h..(view + 1) * h];
-            let o = &mut out[view * h..(view + 1) * h];
-            match (cols(subs), cols(adds)) {
-                ([Some(s0), None], [Some(a0), None]) => update_1_1(o, p, s0, a0),
-                ([Some(s0), Some(s1)], [Some(a0), None]) => update_2_1(o, p, s0, s1, a0),
-                ([Some(s0), Some(s1)], [Some(a0), Some(a1)]) => {
-                    update_2_2(o, p, [s0, s1], [a0, a1]);
-                }
-                (sub, add) => {
-                    o.copy_from_slice(p);
-                    for c in sub.into_iter().flatten() {
-                        sub_into(o, c);
-                    }
-                    for c in add.into_iter().flatten() {
-                        add_into(o, c);
-                    }
-                }
-            }
-        }
+        self.net.update(prev, out, subs, adds);
     }
 
     pub fn push_copy(&mut self) -> (&Network, &mut [i16]) {
