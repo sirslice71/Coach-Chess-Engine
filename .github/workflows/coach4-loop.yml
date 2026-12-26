@@ -13,3 +13,17 @@ jobs:
         with: {toolchain: "1.100.1"}
       - run: cargo check --locked --manifest-path coach3/Cargo.toml --features coach4-datagen --bin coach4-datagen
       - run: cargo test --locked --manifest-path coach4/trainer/Cargo.toml
+  recovery:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell.exe, pwsh.exe]
+        group: [early, late]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Isolated stage fixtures
+        run: python -B coach4/loop/test_loop.py ${{ matrix.shell }} ${{ matrix.group }}
