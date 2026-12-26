@@ -1,0 +1,47 @@
+name: Coach 4.0.1 speed checks
+on:
+  push:
+    branches: [codex/coach4-speed-401]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.1"
+          components: rustfmt, clippy
+      - name: Kernel and engine tests
+        working-directory: coach3
+        run: |
+          set -euo pipefail
+          cargo fmt --all -- --check
+          cargo clippy --locked --all-targets --features coach4-nnue -- -D warnings
+          cargo test --locked --release --manifest-path nnue-kernels/Cargo.toml
+          cargo test --locked --release --features coach4-nnue
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fixed-depth parity against 5add5d5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUSTFLAGS: -C target-cpu=x86-64-v3
+        run: |
+          set -euo pipefail
+          python -m pip install chess==1.11.2
+          gh release download v4.0.1 -p Coach-4.0.1.exe
+          git show 8be187e301062810d0acd5d743971f54d37ff70b:coach3/reference-inputs/coach31-sts20.json > sts.json
+          mkdir base
+          git archive 5add5d5232d5729dcfb4c335231df6522d203868 coach3 | tar -x -C base
+          for dir in base .; do
+            cargo build --manifest-path "$dir/coach3/Cargo.toml" --release --locked --features coach4-nnue --bin coach2-uci
+          done
+          cp base/coach3/target/release/coach2-uci base-uci
+          cp coach3/target/release/coach2-uci speed-uci
+          python coach4/speed401/parity.py
