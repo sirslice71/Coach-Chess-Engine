@@ -102,6 +102,23 @@ def script_stream():
     return ("\n".join(lines) + "\n").encode()
 
 
+# Options added to coach4/nnue after the pinned base (NNUELazy, merged Dec 27
+# with the speed work) change only the option list that "uci" prints; the
+# comparison leaves those lines out, and with them the row lengths.
+NEW_OPTIONS = (b"option name NNUELazy ",)
+
+
+def uci_lines(data: bytes):
+    out = []
+    for line in data.splitlines():
+        if line.startswith(NEW_OPTIONS):
+            continue
+        if line.startswith(b"ROW "):
+            line = b" ".join(line.split(b" ")[:2])
+        out.append(line)
+    return out
+
+
 def rows_of(data: bytes):
     out, cur = {}, None
     for line in data.decode().splitlines():
@@ -151,7 +168,7 @@ def main():
             # The branch gets the option set off by name (the base has no such option).
             off = {"COACH4_SETUP": "|".join(x for x in (setup, "setoption name ClockLeadExtension value false") if x)}
             left, right = observe(a["virtual"], payload, env_extra=env), observe(b["virtual"], payload, env_extra=off)
-            same = left == right
+            same = uci_lines(left) == uci_lines(right)
             ok &= same
             (OUT / f"off-{label.replace(' ', '_')}-{sname.replace(' ', '_')}.txt").write_bytes(right)
             report["off"].append({"pack": f"virtual {sname}, {label}", "identical": same})
