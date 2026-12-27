@@ -1,0 +1,58 @@
+name: Coach Lazy SMP offline checks
+on:
+  push:
+    branches: [codex/coach4-smp]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        features: [default, coach2-search, coach4-nnue, "coach4-nnue,coach3-king-safety", "coach3-corrhist,coach3-king-safety", "coach3-corrhist,coach4-nnue,coach3-king-safety"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - working-directory: coach3
+        run: |
+          features='${{ matrix.features }}'
+          if [ "$features" = default ]; then
+            cargo test --locked
+            cargo test --locked --release --manifest-path nnue-kernels/Cargo.toml
+          else
+            cargo test --locked --no-default-features --features "$features"
+          fi
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [net, hce, stress, timing]
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 0, persist-credentials: false}
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Fixed positions only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUSTFLAGS: -C target-cpu=x86-64-v3
+        run: |
+          python -m pip install chess==1.11.2
+          gh release download v4.0.1 -p Coach-4.0.1.exe
+          git show 8be187e301062810d0acd5d743971f54d37ff70b:coach3/reference-inputs/coach31-sts20.json > sts.json
+          mkdir base
+          git archive a653e49abaa15b22938c68807fb73be9fbf77945 coach3 | tar -x -C base
+          for dir in . base; do
+            cargo build --manifest-path "$dir/coach3/Cargo.toml" --release --locked --features coach4-nnue --bin coach2-uci --bin coach
+            if [ "$dir" = . ]; then prefix=speed; else prefix=base; fi
+            cp "$dir/coach3/target/release/coach2-uci" "$prefix-uci"
+            cp "$dir/coach3/target/release/coach" "$prefix-coach"
+            if [ '${{ matrix.mode }}' = stress ]; then break; fi
+          done
+          timeout 35m python -u coach4/smp/check.py ${{ matrix.mode }}

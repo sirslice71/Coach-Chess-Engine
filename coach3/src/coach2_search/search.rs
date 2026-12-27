@@ -242,7 +242,15 @@ enum Picker {
     },
 }
 
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+
 pub struct Search {
+    pub(super) cancel: Arc<AtomicBool>,
+    pub(super) node_limit: u64,
+    helper_id: usize,
     pub pos: Pos,
     tt: Table,
     qtt: Table,
@@ -357,8 +365,13 @@ impl Search {
 
     /// `setoption Hash`: new main and qsearch tables of the given size.
     pub fn resize_hash(&mut self, hash_mb: usize) {
-        self.tt = Table::new(hash_mb);
-        self.qtt = Table::new(qsearch_table_size_mb(hash_mb));
+        self.allocate_hash(hash_mb, self.tt.is_shared());
+    }
+
+    pub(super) fn allocate_hash(&mut self, mb: usize, shared: bool) {
+        let make = if shared { Table::shared } else { Table::new };
+        self.tt = make(mb);
+        self.qtt = make(qsearch_table_size_mb(mb));
     }
 
     /// `setoption Clear Hash`.
@@ -373,6 +386,9 @@ impl Search {
 
     fn with_tables(pos: Pos, tt: Table, qtt: Table) -> Self {
         Self {
+            cancel: Arc::new(AtomicBool::new(false)),
+            node_limit: u64::MAX,
+            helper_id: 0,
             pos,
             tt,
             qtt,
@@ -503,6 +519,12 @@ impl Search {
     }
 
     fn check_deadline(&self) -> Result<(), Timeout> {
+        if self.stats.nodes >= self.node_limit
+            || ((self.stats.nodes + self.stats.leaf_nodes) & 127 == 0
+                && self.cancel.load(Ordering::Relaxed))
+        {
+            return Err(Timeout);
+        }
         match self.deadline {
             Some(deadline)
                 if (self.time_manager_v2
@@ -567,6 +589,58 @@ impl Search {
     }
 
     // ------------------------------------------------------------ root
+
+    // Only the main search owns the clock and publishes a result. Helpers
+    // contribute through TT writes, never by replacing a partially searched PV.
+    pub(super) fn team_search(
+        &mut self,
+        threads: usize,
+        depth: i32,
+        options: &Options,
+    ) -> SearchResult {
+        if threads == 1 {
+            return self.best_move(depth, options);
+        }
+        let start = now_ms();
+        let done = Arc::new(AtomicBool::new(false));
+        let mut workers = Vec::new();
+        for id in 1..threads {
+            if self.cancel.load(Ordering::Relaxed) {
+                break;
+            }
+            let mut helper =
+                Self::with_tables(self.pos.clone(), self.tt.helper(), self.qtt.helper());
+            helper.cancel = done.clone();
+            helper.helper_id = id;
+            #[cfg(feature = "coach3-king-safety")]
+            {
+                helper.king_safety = self.king_safety;
+            }
+            #[cfg(feature = "coach4-nnue")]
+            {
+                helper.nnue = self.nnue.clone();
+                helper.nnue_lazy = self.nnue_lazy;
+            }
+            match std::thread::Builder::new()
+                .name(format!("coach-helper-{id}"))
+                .stack_size(8 * 1024 * 1024)
+                .spawn(move || helper.best_move(depth, &Options::default()).stats.nodes)
+            {
+                Ok(worker) => workers.push(worker),
+                Err(e) => {
+                    eprintln!("Cannot start helper: {e}");
+                    break;
+                }
+            }
+        }
+        let mut main = self.best_move(depth, options);
+        done.store(true, Ordering::Relaxed);
+        for worker in workers {
+            main.stats.nodes += worker.join().expect("search helper failed");
+        }
+        main.elapsed_ms = now_ms() - start;
+        main
+    }
 
     pub fn best_move(&mut self, depth: i32, options: &Options) -> SearchResult {
         if !self.pos.has_legal_move() {
@@ -866,7 +940,12 @@ impl Search {
                 }
             }
         };
-        result = self.verify_root_tie(completed_depth, result);
+        if self.helper_id == 0
+            && !self.cancel.load(Ordering::Relaxed)
+            && self.stats.nodes < self.node_limit
+        {
+            result = self.verify_root_tie(completed_depth, result);
+        }
         let mut pv = if completed_depth > 0 && result.best.is_some() {
             self.build_pv()
         } else {
@@ -942,7 +1021,10 @@ impl Search {
         } else {
             self.tt.probe(self.pos.hash())
         };
-        let tt_key = tt_entry.and_then(|e| e.mv).map(|m| m.key());
+        let tt_key = tt_entry
+            .and_then(|e| e.mv)
+            .filter(|m| moves.iter().any(|legal| legal.cozy == m.cozy))
+            .map(|m| m.key());
         order(
             &self.pos,
             &mut moves,
@@ -978,6 +1060,10 @@ impl Search {
                 }
             }
             resort(&mut moves);
+        }
+        if self.helper_id != 0 && moves.len() > 1 {
+            let offset = (self.helper_id + depth as usize - 1) % moves.len();
+            moves.rotate_left(offset);
         }
         for (index, mv) in moves.iter().enumerate() {
             self.check_deadline()?;
@@ -1367,7 +1453,7 @@ impl Search {
             else {
                 break;
             };
-            pv.push(mv);
+            pv.push(legal);
             self.pos.make(&legal);
             // The game ends here (threefold with the game history, fifty
             // moves or dead material), so the line must not go on.
@@ -1463,7 +1549,7 @@ impl Search {
         } else {
             self.tt.probe(self.pos.hash())
         };
-        let tt_move = tt_entry.and_then(|e| e.mv);
+
         if let Some(entry) = tt_entry {
             if !is_root && entry.depth >= depth {
                 let tt_score = score_from_tt(entry.score, ply);
@@ -1550,6 +1636,9 @@ impl Search {
                 }
             }
         }
+        let tt_move = tt_entry
+            .and_then(|e| e.mv)
+            .filter(|m| self.pos.board().is_legal(m.cozy));
         let tt_is_capture = tt_move.is_some_and(|m| m.is_capture());
         let lazy = !in_check
             && self.pos.piece_count() >= LAZY_QUIET_MIN_NON_KING_PIECES

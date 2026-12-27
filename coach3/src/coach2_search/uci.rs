@@ -2,8 +2,8 @@
 //! js/uci/uciengine.js `UciSession` at efc9907, including OpeningVariety.
 //! Environment rollback switches are intentionally omitted.
 //!
-//! Synchronous like the released session: a search runs to its own
-//! deadlines and `stop` is a no-op. Scores are printed from the side to
+//! The executable owns stdin and cancellation. This session is accessed
+//! exclusively by one thread at a time. Scores are printed from the side to
 //! move, mates as `mate N`. Other commands that throw answer `info string`
 //! plus `bestmove 0000`, as the released stdin loop does. A refused
 //! `position` command (bad FEN, illegal move, unsupported form) is the one
@@ -35,6 +35,7 @@ const PLATEAU_GATE_FLOOR_SEC_MAX: f64 = 90.0;
 
 pub struct UciSession {
     search: Search,
+    threads: usize,
     opening: Opening,
     full_move_number: f64,
     clock: ClockSession,
@@ -137,6 +138,7 @@ impl UciSession {
         search.set_network(crate::nnue_uci::default_network());
         Self {
             search,
+            threads: 1,
             opening: Opening::new(),
             full_move_number: 1.0,
             clock: ClockSession::new(ClockSettings::default()),
@@ -193,6 +195,8 @@ impl UciSession {
                     format!(
                         "option name Move Overhead type spin default {MOVE_OVERHEAD_DEFAULT_MS} min {MOVE_OVERHEAD_MIN_MS} max {MOVE_OVERHEAD_MAX_MS}"
                     ),
+                    "option name Threads type spin default 1 min 1 max 64".to_string(),
+                    "option name Ponder type check default false".to_string(),
                     "option name Clear Hash type button".to_string(),
                     format!("option name OpeningVariety type check default {}",self.opening.enabled),
                     "option name OpeningCaroD5 type check default true".to_string(),
@@ -343,6 +347,15 @@ impl UciSession {
                     )];
                 }
             }
+            "Threads" => {
+                let Ok(count @ 1..=64) = value.parse::<usize>() else {
+                    return rejected("Threads");
+                };
+                if (count == 1) != (self.threads == 1) {
+                    self.search.allocate_hash(self.search.hash_mb(), count > 1);
+                }
+                self.threads = count;
+            }
             "Hash" => {
                 let mb = js_parse_int(&value).map_or(HASH_DEFAULT_MB, |v| {
                     v.clamp(HASH_MIN_MB as f64, HASH_MAX_MB as f64) as usize
@@ -424,6 +437,17 @@ impl UciSession {
         Vec::new()
     }
 
+    pub fn search_command(
+        &mut self,
+        line: &str,
+        cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> Vec<String> {
+        self.search.cancel = cancel;
+        let result = self.handle_line(line);
+        self.search.cancel = Default::default();
+        result
+    }
+
     fn go(&mut self, tokens: &[&str]) -> Result<Vec<String>, String> {
         if !self.position_valid {
             return Err("No valid position: the last position command was refused".to_string());
@@ -454,9 +478,21 @@ impl UciSession {
                 return Ok(lines);
             }
         }
-        let plan = self
-            .clock
-            .plan(&self.search.pos, self.full_move_number, tokens);
+        self.search.node_limit = u64::MAX;
+        let plan = if let Some(i) = tokens.iter().position(|&s| s == "nodes") {
+            self.search.node_limit = tokens
+                .get(i + 1)
+                .and_then(|s| s.parse().ok())
+                .ok_or_else(|| "invalid nodes".to_string())?;
+            self.clock.plan(
+                &self.search.pos,
+                self.full_move_number,
+                &["go", "depth", "96"],
+            )
+        } else {
+            self.clock
+                .plan(&self.search.pos, self.full_move_number, tokens)
+        };
         self.search.virtual_clock = self.virtual_clock;
         let start = self.search.clock_ms();
         let settings = self.clock.settings;
@@ -536,7 +572,7 @@ impl UciSession {
                         self.full_move_number,
                         tokens,
                     );
-                Some(self.search.best_move(depth, &options))
+                Some(self.search.team_search(self.threads, depth, &options))
             }
         };
         let mut lines = self.report(result.as_ref(), timing.as_ref());
@@ -609,6 +645,14 @@ impl UciSession {
             _ => {}
         }
         info.push_str(&format!(" nodes {nodes}"));
+        if self.threads > 1 {
+            let elapsed = result.map_or(0.0, |r| r.elapsed_ms).max(1.0);
+            info.push_str(&format!(
+                " time {} nps {}",
+                elapsed as u64,
+                (nodes as f64 * 1000.0 / elapsed) as u64
+            ));
+        }
         if !pv.is_empty() {
             info.push_str(&format!(" pv {pv}"));
         }

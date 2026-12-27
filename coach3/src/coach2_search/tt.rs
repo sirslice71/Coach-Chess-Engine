@@ -1,5 +1,14 @@
 //! Literal port of released Coach2 `transpositiontable.js`.
 use super::pos::JsMove;
+use std::sync::{Arc, Mutex};
+
+// One lock covers the full key, payload, age and occupied bit. No guard
+// escapes probe/store and no operation ever takes two locks.
+const SHARDS: usize = 1024;
+struct Shard {
+    slots: Vec<Slot>,
+    used: Vec<u64>,
+}
 
 pub const MATE: i32 = 100_000;
 pub const MATE_THRESHOLD: i32 = 90_000;
@@ -55,6 +64,7 @@ pub fn score_from_tt(score: i32, ply: i32) -> i32 {
 
 pub struct Table {
     pub size_mb: usize,
+    shared: Option<Arc<[Mutex<Shard>]>>,
     slots: Vec<Slot>,
     /// One bit per slot: the released `used` flag, kept apart so a reset
     /// clears a few kilobytes instead of touching every slot.
@@ -82,6 +92,7 @@ impl Table {
         };
         Self {
             size_mb,
+            shared: None,
             slots: vec![empty; entries],
             used: vec![0; entries.div_ceil(64)],
             mask: (entries - 1) as u64,
@@ -89,9 +100,54 @@ impl Table {
         }
     }
 
+    pub(super) fn shared(size_mb: usize) -> Self {
+        let mut table = Self::new(0);
+        let count = (size_mb * 1024 * 1024 / 32).next_power_of_two();
+        let count = if count > size_mb * 1024 * 1024 / 32 {
+            count / 2
+        } else {
+            count
+        };
+        table.size_mb = size_mb;
+        table.mask = (count - 1) as u64;
+        let n = count / SHARDS;
+        table.shared = Some(
+            (0..SHARDS)
+                .map(|_| {
+                    Mutex::new(Shard {
+                        slots: vec![table.slots[0]; n],
+                        used: vec![0; n.div_ceil(64)],
+                    })
+                })
+                .collect(),
+        );
+        table
+    }
+
+    pub(super) fn is_shared(&self) -> bool {
+        self.shared.is_some()
+    }
+
+    pub(super) fn helper(&self) -> Self {
+        assert!(self.is_shared());
+        Self {
+            size_mb: self.size_mb,
+            shared: self.shared.clone(),
+            slots: Vec::new(),
+            used: Vec::new(),
+            mask: self.mask,
+            age: self.age,
+        }
+    }
+
     /// `resetTableToFresh` (fresh = true) or `clear()` (fresh = false):
     /// every slot unused and without a move; only a fresh reset zeroes the age.
     pub fn reset(&mut self, fresh: bool) {
+        if let Some(shards) = &self.shared {
+            for shard in shards.iter() {
+                shard.lock().unwrap().used.fill(0);
+            }
+        }
         self.used.fill(0);
         if fresh {
             self.age = 0;
@@ -99,7 +155,7 @@ impl Table {
     }
 
     pub fn entries(&self) -> usize {
-        self.slots.len()
+        self.mask as usize + 1
     }
 
     pub fn next_age(&mut self) {
@@ -117,6 +173,13 @@ impl Table {
 
     pub fn probe(&self, key: u64) -> Option<Entry> {
         let index = self.index(key);
+        if let Some(shards) = &self.shared {
+            let shard = shards[index % SHARDS].lock().unwrap();
+            let i = index / SHARDS;
+            let slot = &shard.slots[i];
+            return (shard.used[i / 64] >> (i % 64) & 1 != 0 && slot.key == key)
+                .then_some(slot.entry);
+        }
         let slot = &self.slots[index];
         (self.is_used(index) && slot.key == key).then_some(slot.entry)
     }
@@ -124,6 +187,27 @@ impl Table {
     pub fn store(&mut self, key: u64, depth: i32, score: i32, flag: Flag, mv: Option<JsMove>) {
         let age = self.age;
         let index = self.index(key);
+        if let Some(shards) = &self.shared {
+            let mut shard = shards[index % SHARDS].lock().unwrap();
+            let i = index / SHARDS;
+            let used = shard.used[i / 64] >> (i % 64) & 1 != 0;
+            let slot = &shard.slots[i];
+            if used && slot.key != key && depth <= slot.entry.depth && slot.age == age {
+                return;
+            }
+            shard.used[i / 64] |= 1 << (i % 64);
+            shard.slots[i] = Slot {
+                key,
+                age,
+                entry: Entry {
+                    depth,
+                    score,
+                    flag,
+                    mv,
+                },
+            };
+            return;
+        }
         let used = self.is_used(index);
         let slot = &mut self.slots[index];
         if used && slot.key != key && depth <= slot.entry.depth && slot.age == age {
