@@ -36,6 +36,12 @@ with sync_playwright() as driver:
     page.evaluate("""() => {
       const D=window.COACH_DASH, s=D.cycleLoop.status, box=document.querySelector('#cycle');
       function check(ok){if(!ok) throw Error(box.innerText)}
+      const measured=s.lastResults.measure;
+      measured.elo=30; measured.releaseSha256="a".repeat(64);
+      renderAll(); check(box.innerText.includes("RELEASE DUE"));
+      s.releaseSha256="A".repeat(64); renderAll(); check(box.innerText.includes("RELEASE DUE"));
+      s.releaseSha256="b".repeat(64); renderAll(); check(!box.innerText.includes("RELEASE DUE"));
+      delete measured.releaseSha256; renderAll(); check(box.innerText.includes("RELEASE DUE"));
       for (const [i,key] of Object.keys(cycleStages).entries()) {
         s.stage=key; renderAll();
         check(box.querySelectorAll('.done').length===i);

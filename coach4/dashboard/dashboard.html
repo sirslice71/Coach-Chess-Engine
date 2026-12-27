@@ -533,7 +533,8 @@ function renderCycle(D) {
   const stale = current >= 0 && ["running","checking pool hashes","pools frozen","saved"].includes(s.phase)
                 && Date.now() - updated.getTime() >= 300000;
   const {match,measure} = s.lastResults;
-  const due = measure && measure.elo >= 30;
+  const due = measure && measure.elo >= 30 && (!measure.releaseSha256 || !s.releaseSha256 ||
+    measure.releaseSha256.toLowerCase() === s.releaseSha256.toLowerCase());
   const label = cycleStages[s.stage] || (s.stage === "done" ? "Complete" : "Idle");
   const head = body[0];
   head.append(h("strong",null,"Cycle " + s.cycle + "  /  " + (s.recipe?.name || "Waiting for recipe")),

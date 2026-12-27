@@ -11,7 +11,8 @@ launching or pass `-LoopStatus` to the updater to override the file. Reads
 allow concurrent writes and atomic replacement. Missing or damaged updates
 retain the last valid snapshot until the updater exits. A running stage turns
 stale after five minutes. RELEASE DUE uses the last release check at or above
-30 Elo. Dashboard controls never start or stop this loop.
+30 Elo against the current release net. Older snapshots without both hashes
+use Elo alone. Dashboard controls never start or stop this loop.
 
 Other panels include
 
