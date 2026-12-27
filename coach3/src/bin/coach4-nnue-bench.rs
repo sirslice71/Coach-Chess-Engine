@@ -121,6 +121,7 @@ fn main() {
     let t = Instant::now();
     for _ in 0..calls {
         stack.push_update(black_box(&quiet), black_box(&to));
+        stack.materialize();
         black_box(stack.top());
         stack.pop();
     }

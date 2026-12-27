@@ -7,7 +7,7 @@
 use super::clock::{time_v2_factors, time_v2_soft_deadline, TIME_V2_MIN_DEPTH};
 use super::ordering::{order, recycle_moves, resort, History, StagedPicker};
 use super::pos::{JsMove, Pos, KING, PAWN, QUEEN};
-use super::see::{evaluate_capture, evaluate_move, gives_check, piece_value};
+use super::see::{evaluate_move, gives_check, meets_threshold, piece_value};
 use super::tt::{score_from_tt, score_to_tt, Flag, Table, INFINITY, MATE, MATE_THRESHOLD};
 use crate::coach2_eval;
 use cozy_chess::Piece;
@@ -274,6 +274,8 @@ pub struct Search {
     /// Coach 4.0 network, attached to every position this search is given.
     #[cfg(feature = "coach4-nnue")]
     nnue: Option<std::sync::Arc<crate::nnue::Network>>,
+    #[cfg(feature = "coach4-nnue")]
+    nnue_lazy: bool,
 }
 
 impl Search {
@@ -299,13 +301,18 @@ impl Search {
         let king_safety = self.king_safety;
         #[cfg(feature = "coach4-nnue")]
         let nnue = self.nnue.take();
+        #[cfg(feature = "coach4-nnue")]
+        let nnue_lazy = self.nnue_lazy;
         *self = Self::with_tables(pos, tt, qtt);
         #[cfg(feature = "coach3-king-safety")]
         {
             self.king_safety = king_safety;
         }
         #[cfg(feature = "coach4-nnue")]
-        self.set_network(nnue);
+        {
+            self.nnue_lazy = nnue_lazy;
+            self.set_network(nnue);
+        }
         // Correction history learns across the moves of one game; only
         // `ucinewgame` clears it.
         #[cfg(feature = "coach3-corrhist")]
@@ -319,6 +326,7 @@ impl Search {
     #[cfg(feature = "coach4-nnue")]
     pub fn set_network(&mut self, net: Option<std::sync::Arc<crate::nnue::Network>>) {
         self.pos.set_network(net.clone());
+        self.pos.set_nnue_lazy(self.nnue_lazy);
         self.nnue = net;
         self.eval_cache.iter_mut().for_each(|e| *e = None);
     }
@@ -326,6 +334,19 @@ impl Search {
     #[cfg(feature = "coach4-nnue")]
     pub fn network(&self) -> Option<&std::sync::Arc<crate::nnue::Network>> {
         self.nnue.as_ref()
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    pub fn nnue_lazy(&self) -> bool {
+        self.nnue_lazy
+    }
+
+    #[cfg(feature = "coach4-nnue")]
+    pub fn set_nnue_lazy(&mut self, enabled: bool) {
+        if enabled != self.nnue_lazy {
+            self.pos.set_nnue_lazy(enabled);
+            self.nnue_lazy = enabled;
+        }
     }
 
     /// `ucinewgame`: forget what correction history learned last game.
@@ -378,6 +399,8 @@ impl Search {
             corrhist: super::corrhist::CorrectionHistory::new(),
             #[cfg(feature = "coach4-nnue")]
             nnue: None,
+            #[cfg(feature = "coach4-nnue")]
+            nnue_lazy: true,
             #[cfg(feature = "coach3-king-safety")]
             king_safety: true,
         }
@@ -1822,8 +1845,11 @@ impl Search {
             if depth > SEE_PRUNE_CAPTURE_MAX_DEPTH {
                 return false;
             }
-            let see = mv.see.unwrap_or_else(|| evaluate_capture(&self.pos, mv));
-            return see < -SEE_PRUNE_CAPTURE_MARGIN * depth;
+            let threshold = -SEE_PRUNE_CAPTURE_MARGIN * depth;
+            return mv.see.map_or_else(
+                || !meets_threshold(&self.pos, mv, threshold),
+                |see| see < threshold,
+            );
         }
         if depth > SEE_PRUNE_QUIET_MAX_DEPTH
             || mv.key() == killers[0]
@@ -1841,7 +1867,7 @@ impl Search {
             debug_assert!(evaluate_move(&self.pos, mv) >= threshold);
             return false;
         }
-        evaluate_move(&self.pos, mv) < threshold
+        !meets_threshold(&self.pos, mv, threshold)
     }
 
     fn quiescence(&mut self, alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {

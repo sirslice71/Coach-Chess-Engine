@@ -105,7 +105,7 @@ fn handshake_options_and_ready_are_standard_uci() {
     engine.send("uci");
     let lines = engine.until("uciok");
     let name = format!("id name Coach {}", env!("CARGO_PKG_VERSION"));
-    assert!(lines.iter().any(|l| *l == name));
+    assert!(lines.contains(&name));
     assert!(lines.iter().any(|l| l == "id author Sir Slice"));
     assert!(lines
         .iter()
