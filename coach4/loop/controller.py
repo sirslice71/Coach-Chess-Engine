@@ -263,6 +263,7 @@ class Loop:
         atomic(self.status, dict(cycle=self.s.get("cycle", 1), stage=self.s.get("stage", "idle"),
                phase=phase, updatedUtc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                progress=self.progress, bestNet=self.s.get("currentBest", self.s.get("best")),
+               releaseSha256=self.cfg["releaseSha256"],
                lastResults=self.s.get("lastResults", {}), freeGB=round(self.free(), 2),
                skippedStages=self.s.get("skippedStages", []),
                poolRows=self.s.get("poolRows", 0), passesPerRow=self.s.get("passesPerRow", 0),
@@ -580,6 +581,8 @@ class Loop:
                     raise RuntimeError("Pending fastchess match")
                 if not measure and result["verdict"].startswith("PASS:") and self.best_net()[1] != s["candidateSha"]:
                     raise RuntimeError("SPRT passed but promotion did not commit")
+                if measure:
+                    result["releaseSha256"] = c["releaseSha256"]
                 s["lastResults"][stage] = result
                 if measure:
                     if result["elo"] >= 30:

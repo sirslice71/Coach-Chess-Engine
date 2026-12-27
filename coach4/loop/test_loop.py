@@ -280,6 +280,8 @@ class Fixture:
         if case=="full":
             state=json.loads((self.loop/"loop-state.json").read_text())
             status=json.loads((self.loop/"loop-status.json").read_text())
+            assert state["lastResults"]["measure"]["releaseSha256"] == status["releaseSha256"] == sha(self.root/"best")
+            assert status["lastResults"]["measure"]["releaseSha256"] == status["releaseSha256"]
             assert len(state["pools"])==3
             assert all(sha(Path(p["path"]))==p["sha256"] for p in state["pools"])
             assert state["poolRows"]==status["poolRows"]==297

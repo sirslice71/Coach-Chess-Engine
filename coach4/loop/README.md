@@ -33,7 +33,11 @@ stops. The dry run shows pending values until the list is frozen. Status reports
 actualShare as a fraction, poolRows, passesPerRow and skippedStages. The match
 note in ELO-HISTORY includes the effective share.
 The release reference is pinned to the 4.0.1 net by filename and SHA-256.
-Update both fields when the reference changes.
+After a release, finish the current cycle and exit before editing releaseNet
+and releaseSha256 together in loop-config.json. Use the published net file
+and its full lowercase SHA-256. The next launch reads both settings. Changing
+the config mid-cycle would invalidate its journal signature. Each measurement
+retains its own releaseSha256 while status reports the configured reference.
 
 The supervisor waits for the shared history lock and three minutes of idle
 time before a cycle or retry. It checks again between stages. Datagen records
