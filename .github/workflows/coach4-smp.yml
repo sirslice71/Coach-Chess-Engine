@@ -56,3 +56,25 @@ jobs:
             if [ '${{ matrix.mode }}' = stress ]; then break; fi
           done
           timeout 35m python -u coach4/smp/check.py ${{ matrix.mode }}
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: "1.100.1"}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Parse only the match script and stress the UCI executable on fixed positions
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $errors = $null
+          [Management.Automation.Language.Parser]::ParseFile((Resolve-Path coach4/pack/run_smp.ps1).Path,[ref]$null,[ref]$errors) | Out-Null
+          if ($errors) { throw ($errors | Out-String) }
+          python -m pip install chess==1.11.2
+          gh release download v4.0.1 -p Coach-4.0.1.exe
+          cargo build --manifest-path coach3/Cargo.toml --locked --release --features coach4-nnue --bin coach2-uci
+          Copy-Item coach3/target/release/coach2-uci.exe speed-uci.exe
+          python -u coach4/smp/check.py stress

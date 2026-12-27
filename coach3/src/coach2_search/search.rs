@@ -258,7 +258,7 @@ pub struct Search {
     killers: Vec<[i32; 2]>,
     se_excluded: [i32; SE_SLOTS],
     se_root_depth: i32,
-    eval_cache: Vec<Option<(u64, i32)>>,
+    eval_cache: Vec<(u64, Option<i32>)>,
     deadline: Option<f64>,
     soft_deadline: Option<f64>,
     time_manager_v2: bool,
@@ -336,7 +336,7 @@ impl Search {
         self.pos.set_network(net.clone());
         self.pos.set_nnue_lazy(self.nnue_lazy);
         self.nnue = net;
-        self.eval_cache.iter_mut().for_each(|e| *e = None);
+        self.eval_cache.fill((0, None));
     }
 
     #[cfg(feature = "coach4-nnue")]
@@ -396,7 +396,7 @@ impl Search {
             killers: Vec::new(),
             se_excluded: [-1; SE_SLOTS],
             se_root_depth: 0,
-            eval_cache: vec![None; STATIC_EVAL_CACHE_ENTRIES],
+            eval_cache: vec![(0, None); STATIC_EVAL_CACHE_ENTRIES],
             deadline: None,
             soft_deadline: None,
             time_manager_v2: false,
@@ -437,7 +437,7 @@ impl Search {
     /// evaluation (KingSafety or EvalFile) between searches.
     pub fn forget_evaluation(&mut self) {
         self.clear_hash();
-        self.eval_cache.fill(None);
+        self.eval_cache.fill((0, None));
         #[cfg(feature = "coach3-corrhist")]
         self.corrhist.clear();
     }
@@ -458,7 +458,7 @@ impl Search {
     fn white_relative_eval(&mut self) -> i32 {
         let hash = self.pos.hash();
         let index = (hash as usize) & (STATIC_EVAL_CACHE_ENTRIES - 1);
-        if let Some((key, score)) = self.eval_cache[index] {
+        if let (key, Some(score)) = self.eval_cache[index] {
             if key == hash {
                 return score;
             }
@@ -467,7 +467,7 @@ impl Search {
         if let Some(stm) = self.pos.nnue_eval() {
             let stm = stm.clamp(-NNUE_SCORE_LIMIT, NNUE_SCORE_LIMIT);
             let score = if self.pos.white_to_move() { stm } else { -stm };
-            self.eval_cache[index] = Some((hash, score));
+            self.eval_cache[index] = (hash, Some(score));
             return score;
         }
         let state = self.pos.state();
@@ -478,7 +478,7 @@ impl Search {
         if self.king_safety {
             score += super::king_safety::white_relative(&state.board);
         }
-        self.eval_cache[index] = Some((hash, score));
+        self.eval_cache[index] = (hash, Some(score));
         score
     }
 
@@ -518,6 +518,7 @@ impl Search {
         self.killers[ply]
     }
 
+    #[inline(always)]
     fn check_deadline(&self) -> Result<(), Timeout> {
         if self.stats.nodes >= self.node_limit
             || ((self.stats.nodes + self.stats.leaf_nodes) & 127 == 0
@@ -605,7 +606,9 @@ impl Search {
         let done = Arc::new(AtomicBool::new(false));
         let mut workers = Vec::new();
         for id in 1..threads {
-            if self.cancel.load(Ordering::Relaxed) {
+            if self.cancel.load(Ordering::Relaxed)
+                || options.deadline_ms.is_some_and(|end| now_ms() >= end)
+            {
                 break;
             }
             let mut helper =
@@ -687,7 +690,7 @@ impl Search {
         let mut stability_best_key: Option<i32> = None;
         let mut stability_count = 0;
         let mut stability_prev_score: Option<i32> = None;
-        self.eval_cache.fill(None);
+        self.eval_cache.fill((0, None));
         self.killers.clear();
         *self.history = [[0; 64]; 64];
         self.stats = Stats::default();
@@ -1529,7 +1532,13 @@ impl Search {
     ) -> Score {
         self.check_deadline()?;
         self.stats.nodes += 1;
-        if self.pos.is_rule_draw() {
+        // A single walk covers both the threefold draw and twofold TT gate.
+        let repetitions = if self.pos.halfmove() < 2 {
+            1
+        } else {
+            self.pos.repetition_count()
+        };
+        if repetitions >= 3 || self.pos.halfmove() >= 100 || self.pos.insufficient_material() {
             // A mating move ends the game before a draw can be claimed.
             return Ok(if self.pos.in_check() && !self.pos.has_legal_move() {
                 -MATE + ply
@@ -1538,7 +1547,7 @@ impl Search {
             });
         }
         let alpha_original = alpha;
-        let repetition_history = self.has_repetition_history();
+        let repetition_history = repetitions >= 2;
         let se_excluded_key = if (ply as usize) < SE_SLOTS {
             self.se_excluded[ply as usize]
         } else {
@@ -1564,7 +1573,7 @@ impl Search {
             }
         }
         if depth == 0 {
-            return self.quiescence(alpha, beta, ply, 0);
+            return self.horizon(alpha, beta, ply, repetition_history);
         }
         let in_check = self.pos.in_check();
         let mut static_eval: Option<i32> = None;
@@ -1600,7 +1609,7 @@ impl Search {
             && beta.abs() < MATE_THRESHOLD
             && static_eval!() + RAZOR_MARGIN_BASE + RAZOR_MARGIN_PER_DEPTH * depth < alpha
         {
-            let razor = self.quiescence(alpha, alpha + 1, ply, 0)?;
+            let razor = self.horizon(alpha, alpha + 1, ply, repetition_history)?;
             if razor <= alpha {
                 self.stats.razor_cutoffs += 1;
                 return Ok(razor);
@@ -1962,7 +1971,13 @@ impl Search {
     fn quiescence(&mut self, alpha: i32, beta: i32, ply: i32, q_ply: i32) -> Score {
         self.check_deadline()?;
         self.stats.leaf_nodes += 1;
-        if self.pos.is_rule_draw() {
+        // A single walk covers both the threefold draw and twofold TT gate.
+        let repetitions = if self.pos.halfmove() < 2 {
+            1
+        } else {
+            self.pos.repetition_count()
+        };
+        if repetitions >= 3 || self.pos.halfmove() >= 100 || self.pos.insufficient_material() {
             // A mating move ends the game before a draw can be claimed.
             return Ok(if self.pos.in_check() && !self.pos.has_legal_move() {
                 -MATE + ply
@@ -1970,9 +1985,26 @@ impl Search {
                 DRAW
             });
         }
+        self.quiescence_checked(alpha, beta, ply, q_ply, repetitions >= 2)
+    }
+
+    // Negamax already checked the same board for draws at the horizon.
+    fn horizon(&mut self, alpha: i32, beta: i32, ply: i32, repeated: bool) -> Score {
+        self.check_deadline()?;
+        self.stats.leaf_nodes += 1;
+        self.quiescence_checked(alpha, beta, ply, 0, repeated)
+    }
+
+    fn quiescence_checked(
+        &mut self,
+        alpha: i32,
+        beta: i32,
+        ply: i32,
+        q_ply: i32,
+        repeated: bool,
+    ) -> Score {
         let alpha_original = alpha;
-        let eligible = !self.has_repetition_history()
-            && self.pos.piece_count() >= QSEARCH_TT_MIN_NON_KING_PIECES;
+        let eligible = !repeated && self.pos.piece_count() >= QSEARCH_TT_MIN_NON_KING_PIECES;
         let key = if eligible {
             let context = (q_ply as u64 + 1) | ((u64::from(self.pos.halfmove()) + 1) << 8);
             self.pos.hash() ^ context.wrapping_mul(QSEARCH_TT_HASH_MIX)

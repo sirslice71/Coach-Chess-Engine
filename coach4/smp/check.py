@@ -1,6 +1,5 @@
 """Only fixed searches, no games. Run in hosted CI with the speed401 fixtures."""
 from pathlib import Path
-import os
 import random
 import re
 import statistics
@@ -127,13 +126,23 @@ def stress(net):
     e.check(chess.Board())
     e.send("go infinite")
     e.quit()
+    # A ponder result must stay private until the GUI hits or stops.
+    e = Engine("./speed-uci",net)
+    e.send("setoption name Threads value 4\nposition startpos\ngo ponder movetime 25")
+    time.sleep(.08)
+    e.send("isready")
+    assert e.until("readyok")==["readyok"]
+    e.send("ponderhit")
+    e.check(chess.Board())
+    e.send("go ponder wtime 30000 btime 30000")
+    e.quit()
 
 
 def timing(net):
     engines=[Engine(path,net) for path in ("./base-uci","./speed-uci")]
     samples=[[],[]]
     jobs=extra()[1:6]
-    for i in range(8):
+    for i in range(12):
         for j in (i%2,1-i%2):
             e=engines[j]
             total=elapsed=0

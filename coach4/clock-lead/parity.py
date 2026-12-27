@@ -105,7 +105,7 @@ def script_stream():
 # Options added to coach4/nnue after the pinned base (NNUELazy, merged Dec 27
 # with the speed work) change only the option list that "uci" prints; the
 # comparison leaves those lines out, and with them the row lengths.
-NEW_OPTIONS = (b"option name NNUELazy ",)
+NEW_OPTIONS = (b"option name NNUELazy ", b"option name Threads ", b"option name Ponder ")
 
 
 def uci_lines(data: bytes):

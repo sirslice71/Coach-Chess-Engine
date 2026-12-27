@@ -442,9 +442,22 @@ impl UciSession {
         line: &str,
         cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> Vec<String> {
+        // The asynchronous executable supports node budgets. The frozen
+        // synchronous lab protocol still rejects unsupported go variants.
+        let mut words = line.split_whitespace();
+        let line = if words.any(|s| s == "nodes") {
+            let Some(limit) = words.next().and_then(|s| s.parse().ok()) else {
+                return vec!["info string invalid nodes".into(), "bestmove 0000".into()];
+            };
+            self.search.node_limit = limit;
+            "go depth 96"
+        } else {
+            line
+        };
         self.search.cancel = cancel;
         let result = self.handle_line(line);
         self.search.cancel = Default::default();
+        self.search.node_limit = u64::MAX;
         result
     }
 
@@ -478,21 +491,9 @@ impl UciSession {
                 return Ok(lines);
             }
         }
-        self.search.node_limit = u64::MAX;
-        let plan = if let Some(i) = tokens.iter().position(|&s| s == "nodes") {
-            self.search.node_limit = tokens
-                .get(i + 1)
-                .and_then(|s| s.parse().ok())
-                .ok_or_else(|| "invalid nodes".to_string())?;
-            self.clock.plan(
-                &self.search.pos,
-                self.full_move_number,
-                &["go", "depth", "96"],
-            )
-        } else {
-            self.clock
-                .plan(&self.search.pos, self.full_move_number, tokens)
-        };
+        let plan = self
+            .clock
+            .plan(&self.search.pos, self.full_move_number, tokens);
         self.search.virtual_clock = self.virtual_clock;
         let start = self.search.clock_ms();
         let settings = self.clock.settings;

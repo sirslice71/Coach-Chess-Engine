@@ -171,52 +171,33 @@ impl Table {
         self.used[index / 64] >> (index % 64) & 1 != 0
     }
 
+    #[inline(always)]
     pub fn probe(&self, key: u64) -> Option<Entry> {
         let index = self.index(key);
         if let Some(shards) = &self.shared {
-            let shard = shards[index % SHARDS].lock().unwrap();
-            let i = index / SHARDS;
-            let slot = &shard.slots[i];
-            return (shard.used[i / 64] >> (i % 64) & 1 != 0 && slot.key == key)
-                .then_some(slot.entry);
+            return Self::shared_probe(shards, index, key);
+        }
+        if !self.is_used(index) {
+            return None;
         }
         let slot = &self.slots[index];
-        (self.is_used(index) && slot.key == key).then_some(slot.entry)
+        (slot.key == key).then_some(slot.entry)
     }
 
+    #[inline(never)]
+    fn shared_probe(shards: &[Mutex<Shard>], index: usize, key: u64) -> Option<Entry> {
+        let shard = shards[index % SHARDS].lock().unwrap();
+        let i = index / SHARDS;
+        let slot = &shard.slots[i];
+        (shard.used[i / 64] >> (i % 64) & 1 != 0 && slot.key == key).then_some(slot.entry)
+    }
+
+    #[inline(always)]
     pub fn store(&mut self, key: u64, depth: i32, score: i32, flag: Flag, mv: Option<JsMove>) {
-        let age = self.age;
         let index = self.index(key);
-        if let Some(shards) = &self.shared {
-            let mut shard = shards[index % SHARDS].lock().unwrap();
-            let i = index / SHARDS;
-            let used = shard.used[i / 64] >> (i % 64) & 1 != 0;
-            let slot = &shard.slots[i];
-            if used && slot.key != key && depth <= slot.entry.depth && slot.age == age {
-                return;
-            }
-            shard.used[i / 64] |= 1 << (i % 64);
-            shard.slots[i] = Slot {
-                key,
-                age,
-                entry: Entry {
-                    depth,
-                    score,
-                    flag,
-                    mv,
-                },
-            };
-            return;
-        }
-        let used = self.is_used(index);
-        let slot = &mut self.slots[index];
-        if used && slot.key != key && depth <= slot.entry.depth && slot.age == age {
-            return;
-        }
-        self.used[index / 64] |= 1 << (index % 64);
-        *slot = Slot {
+        let new = Slot {
             key,
-            age,
+            age: self.age,
             entry: Entry {
                 depth,
                 score,
@@ -224,5 +205,73 @@ impl Table {
                 mv,
             },
         };
+        if let Some(shards) = &self.shared {
+            Self::shared_store(shards, index, new);
+        } else {
+            Self::replace(&mut self.slots, &mut self.used, index, new);
+        }
+    }
+
+    #[inline(never)]
+    fn shared_store(shards: &[Mutex<Shard>], index: usize, new: Slot) {
+        let mut guard = shards[index % SHARDS].lock().unwrap();
+        let Shard { slots, used } = &mut *guard;
+        Self::replace(slots, used, index / SHARDS, new);
+    }
+
+    #[inline(always)]
+    fn replace(slots: &mut [Slot], used: &mut [u64], index: usize, new: Slot) {
+        let slot = &mut slots[index];
+        let mask = 1 << (index % 64);
+        if used[index / 64] & mask != 0
+            && slot.key != new.key
+            && new.entry.depth <= slot.entry.depth
+            && slot.age == new.age
+        {
+            return;
+        }
+        used[index / 64] |= mask;
+        *slot = new;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shared_slots_publish_a_complete_record() {
+        let mut table = Table::shared(1);
+        let other = table.helper();
+        let mut writers = Vec::new();
+        for i in 0..4 {
+            let mut t = table.helper();
+            writers.push(std::thread::spawn(move || {
+                for n in 0..10000 {
+                    let score = 4 * n + i;
+                    t.store(
+                        73,
+                        score,
+                        -score,
+                        if score % 2 == 0 {
+                            Flag::Upper
+                        } else {
+                            Flag::Lower
+                        },
+                        None,
+                    );
+                    let e = t.probe(73).unwrap();
+                    assert_eq!(e.depth, -e.score);
+                    assert_eq!(e.flag == Flag::Upper, e.depth % 2 == 0);
+                    assert!(t.probe(73 + t.entries() as u64).is_none());
+                }
+            }));
+        }
+        for w in writers {
+            w.join().unwrap();
+        }
+        assert!(other.probe(73).is_some());
+        table.reset(true);
+        assert!(other.probe(73).is_none());
     }
 }
