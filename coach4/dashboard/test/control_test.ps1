@@ -98,6 +98,8 @@ try {
     Remove-Item Env:FAKE_DATAGEN_OUT
     try {
         Start-Sleep -Seconds 1
+        $r = Post "/control/stop" @{ } $good
+        Check ($r.Code -eq 409) "Cannot stop a generator outside the dashboard"
         $r = Post "/control/update" @{ } $good
         Check ($r.Code -eq 409 -and $r.Body.message -match "finishing its games") "Update is refused while a self-play Stop is draining"
     } finally { Stop-Process -Id $gen.Id -Force -ErrorAction SilentlyContinue }

@@ -1,7 +1,7 @@
 name: Coach4 dashboard
 on:
   push:
-    branches: [coach4/dashboard]
+    branches: [coach4/dashboard, codex/coach4-dashboard-loop]
     paths: [coach4/dashboard/**, coach4/pack/elo-history-seed.csv, .github/workflows/coach4-dashboard.yml]
   workflow_dispatch:
 permissions:
@@ -43,7 +43,7 @@ jobs:
         timeout-minutes: 1
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim" -Once -FetchMinutes 0 -Out "$RUNNER_TEMP/out" -Timing | tee "$RUNNER_TEMP/updater.txt"
+          ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/update_dashboard.ps1 -Repo "$RUNNER_TEMP/sim" -Once -FetchMinutes 0 -Data "$RUNNER_TEMP/sim" -Out "$RUNNER_TEMP/out" -Timing | tee "$RUNNER_TEMP/updater.txt"
           if grep -q "note:" "$RUNNER_TEMP/updater.txt"; then echo "The updater reported a problem"; exit 1; fi
       - name: The updater changed no Coach file
         shell: bash
@@ -158,3 +158,16 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           EXPECT_ELO=3267 EXPECT_ENGINE="Coach 4.0.0" NODE_PATH="$RUNNER_TEMP/jsdom/node_modules" node coach4/dashboard/test/render_check.cjs coach4/dashboard/dashboard.html "$RUNNER_TEMP/out/data.js"
           HTTP_MODE=1 EXPECT_ELO=3267 EXPECT_ENGINE="Coach 4.0.0" NODE_PATH="$RUNNER_TEMP/jsdom/node_modules" node coach4/dashboard/test/render_check.cjs coach4/dashboard/dashboard.html "$RUNNER_TEMP/out/data.js"
+      - name: Read missing and corrupt loop telemetry
+        shell: bash
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/test/loop_test.ps1 -Sample "$RUNNER_TEMP/sim/coach4-loop/loop-status.json" -Work "$RUNNER_TEMP/out"
+      - name: Check live refresh, stages and thresholds in Chrome
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install playwright
+          python coach4/dashboard/test/loop_browser.py "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux'
+        with:
+          name: dashboard-sample
+          path: dashboard-sample.png

@@ -211,3 +211,16 @@ write("coach4/trainer/overnight/logs/q1536-w30-sb80-train.log",
       "\x1b[36msuperbatch 80\x1b[0m | time 9002s | running loss 0.003317\n", 1200)
 (root / "coach4/trainer/checkpoints/q1536-w30-sb80-80").mkdir(parents=True, exist_ok=True)
 print(root)
+
+# Sample telemetry only. Never read the operator's data on CI.
+import json
+folder = root/"coach4-loop"
+folder.mkdir(exist_ok=True)
+(folder/"loop-status.json").write_text(json.dumps(dict(
+    cycle=6, recipe={"name":"ft3-score"}, stage="train", phase="running",
+    updatedUtc=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
+    progress=dict(superbatch=5,superbatches=8,loss=0.0382), skippedStages=[],
+    bestNet=r"G:\coach4\coach4\pack\nets\net-a7109845c620.bin",
+    poolRows=3590000, actualShare=.03, passesPerRow=6.685767, freeGB=172.6, errors=[],
+    lastResults=dict(match=dict(games=2840,elo=8.3,verdict="PASS: SPRT accepted H1"),
+                     measure=dict(games=4000,elo=30.0,verdict="PASS: measured")))))

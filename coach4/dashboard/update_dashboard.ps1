@@ -1,6 +1,6 @@
 <#
 Coach dashboard updater. Reads Coach's files on this PC and writes data.js
-next to dashboard.html, which the page reloads every 30 seconds.
+next to dashboard.html, which the page reads every 5 seconds.
 
 It only reads. It never starts, stops or changes a match, a tune, a
 calibration or a training run, and it never pulls or switches branches. It
@@ -27,23 +27,24 @@ What it reads (under -Repo, the folder you run Coach's packs from):
 
 Run (normally from START_DASHBOARD.cmd):
   powershell -NoProfile -ExecutionPolicy Bypass -File update_dashboard.ps1 -Repo G:\coach4
-Options: -Interval 30 (seconds between updates)  -Once (one update, then stop)
+Options: -Interval 15 (seconds between updates)  -Once (one update, then stop)
          -StopOthers (first stop any other dashboard updater, e.g. an old one
          still running; START_DASHBOARD.cmd does this)
-         -FetchMinutes 1 (how often to fetch ai-status.json and check for a
+         -FetchMinutes 0.25 (how often to fetch ai-status.json and check for a
           newer dashboard on GitHub; 0 = never)
          -StatusBranch coach4/dashboard  -Out <folder for data.js>
          -Data G:\nnue-data (where Codex's self-play writes selfplay\run-*)
 #>
 param(
     [string]$Repo = "",
-    [int]$Interval = 30,
+    [int]$Interval = 15,
     [switch]$Once,
-    [int]$FetchMinutes = 1,
+    [double]$FetchMinutes = 0.25,
     [string]$StatusBranch = "coach4/dashboard",
     [string]$Out = "",
     [switch]$Timing,
     [switch]$StopOthers,
+    [string]$LoopStatus = $env:COACH_LOOP_STATUS,
     [string]$Data = "G:\nnue-data"
 )
 
@@ -53,6 +54,8 @@ $selfRepo = [IO.Path]::GetFullPath([IO.Path]::Combine($here, "..", ".."))
 if (-not $Repo) { $Repo = $selfRepo }
 $Repo = [IO.Path]::GetFullPath($Repo)
 if (-not $Out) { $Out = $here }
+if (!$LoopStatus) { $LoopStatus = [IO.Path]::Combine($Data,"coach4-loop","loop-status.json") }
+if ($Interval -gt 15) { $Interval = 15 }
 if ($Interval -lt 10) { $Interval = 10 }
 
 # Idle priority: matches and training always come first.
@@ -67,6 +70,7 @@ function P {
 
 . (P $here "selfplay_common.ps1")
 . (P $here "pc_health.ps1")
+. (P $here "loop_status.ps1")
 $pack = P $Repo "coach4" "pack"
 $overnight = P $Repo "coach4" "trainer" "overnight"
 $trainerWin = P $Repo "coach4" "trainer" "windows"
@@ -896,11 +900,11 @@ function Get-GitInfo {
 
 # ---------- AI status ----------
 function Get-AiStatus {
-    if ($script:aiCache -and ($FetchMinutes -le 0 -or ((Get-Date) - $script:aiTime).TotalMinutes -lt $FetchMinutes)) { return $script:aiCache }
+    if ($script:aiCache -and $FetchMinutes -gt 0.25 -and ((Get-Date) - $script:aiTime).TotalMinutes -lt $FetchMinutes) { return $script:aiCache }
     $text = $null; $from = ""
     if ($FetchMinutes -gt 0) {
         try {
-            Invoke-Git $selfRepo @("fetch", "--quiet", "origin", $StatusBranch) 60000 | Out-Null
+            Invoke-Git $selfRepo @("fetch", "--quiet", "origin", $StatusBranch) 6000 | Out-Null
             $text = Invoke-Git $selfRepo @("show", "origin/$($StatusBranch):coach4/dashboard/ai-status.json")
             $from = "GitHub, branch $StatusBranch"
         } catch { Note-Error "AI status fetch" $_ }
@@ -945,6 +949,7 @@ function Update-Once {
     $page = P $here "dashboard.html"
     if (Test-Path -LiteralPath $page) { $data.pageStamp = (Get-Item -LiteralPath $page).LastWriteTimeUtc.Ticks.ToString() }
     $parts = @(
+        @("cycleLoop", "loop status", { Read-LoopStatus $LoopStatus }),
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
         @("tunes", "search tunes", { Get-Tunes }), @("gauntlets", "gauntlets", { Get-Gauntlets }), @("training", "training", { Get-Training }), @("engine", "engine version", { Get-EngineInfo }), @("trainingTotals", "training totals", { Get-TrainingTotals }), @("pc", "PC health", { Get-PcHealth }),
@@ -994,16 +999,17 @@ while ($true) {
         Write-Host "The updater script changed; restarting it." -ForegroundColor Cyan
         $exe = (Get-Process -Id $PID).Path
         $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + $PSCommandPath + '"'), "-Repo", ('"' + $Repo + '"'),
-            "-Interval", "$Interval", "-FetchMinutes", "$FetchMinutes", "-StatusBranch", $StatusBranch, "-Out", ('"' + $Out + '"'), "-Data", ('"' + $script:Data + '"'))
+            "-LoopStatus", ('"' + $LoopStatus + '"'), "-Interval", "$Interval", "-FetchMinutes", "$FetchMinutes", "-StatusBranch", $StatusBranch, "-Out", ('"' + $Out + '"'), "-Data", ('"' + $script:Data + '"'))
         $mutex.ReleaseMutex()
         Start-Process -FilePath $exe -ArgumentList $argList -WindowStyle Minimized
         return
     }
+    $timer = [Diagnostics.Stopwatch]::StartNew()
     try {
         $d = Update-Once
         $msg = "{0}  updated" -f (Get-Date -Format "HH:mm:ss")
         if ($d.errors.Count) { $msg += " (" + ($d.errors -join "; ") + ")" }
         Write-Host $msg
     } catch { Write-Host ("{0}  update failed: {1}" -f (Get-Date -Format "HH:mm:ss"), $_.Exception.Message) -ForegroundColor Yellow }
-    Start-Sleep -Seconds $Interval
+    Start-Sleep -Milliseconds ([math]::Max(1000, [int]($Interval * 1000 - $timer.ElapsedMilliseconds)))
 }

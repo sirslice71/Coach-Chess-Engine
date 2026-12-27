@@ -105,6 +105,31 @@
   pre { white-space: pre-wrap; margin: 6px 0 0; }
   .empty { color: var(--text-muted); font-size: 13px; }
   .flag { color: var(--critical); font-weight: 600; font-size: 12.5px; margin-top: 4px; }
+  #cycle { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .cycle-head { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+  .cycle-head h2 { margin:0 auto 0 0; }
+  .cycle-head strong { font-size:17px; }
+  .cycle-alert { color:#ffc362; font-weight:600; }
+  .cycle-track, .cycle-metrics, .cycle-results { display:grid; gap:10px; margin-top:14px; }
+  .cycle-track { grid-template-columns:repeat(7,minmax(0,1fr)); }
+  .cycle-step { border-top:3px solid #424242; padding:7px 0 0; color:#aaa; }
+  .cycle-step.done { border-color:#249b65; color:#69d69d; }
+  .cycle-step.active { border-color:#429dff; color:#6bb6ff; }
+  .cycle-step.skipped { border-top-style:dashed; }
+  .cycle-step.failed { border-color:#ff736c; color:#ff9088; }
+  .cycle-metrics { grid-template-columns:2fr 1fr 1fr 1fr 1fr 1.6fr; }
+  .cycle-metrics b { display:block; margin:3px 0; font-size:16px; }
+  .cycle-results { grid-template-columns:1fr 1fr; border-top:1px solid var(--border); padding-top:10px; }
+  .cycle-results b { margin:0 10px; }
+  #cycle progress { display:block; width:90%; height:6px; accent-color:var(--series-1); }
+  @media(max-width:950px) {
+    .cycle-track, .cycle-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .cycle-results { grid-template-columns:1fr; }
+  }
+  @media(max-width:550px) {
+    .cycle-track, .cycle-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .cycle-head h2 { width:100%; }
+  }
 </style>
 </head>
 <body>
@@ -118,6 +143,8 @@
   <div class="banner hidden" id="stale"></div>
   <div class="banner danger hidden" id="overlap"></div>
   <div class="banner info hidden" id="updatebar"></div>
+
+  <section id="cycle" aria-label="Self-improvement loop"></section>
 
   <div class="grid top">
     <section>
@@ -133,7 +160,7 @@
       <div id="now"></div>
     </section>
     <section>
-      <h2>Improvement loop</h2>
+      <h2>Development activity</h2>
       <div class="loop" id="loop"></div>
       <div class="sub" id="loopnote" style="margin-top:8px"></div>
     </section>
@@ -475,6 +502,71 @@ function detectStage(D) {
   if (sp && sp.running) return ["Generate data", "self-play is generating positions"];
   return null;
 }
+const cycleStages = {selfplay:"Self-play", check:"Check", label:"Label", train:"Train",
+                     match:"Match", history:"History", measure:"Release check"};
+function cycleProgress(p) {
+  const details = [];
+  function collect(obj) {
+    for (const [key, value] of Object.entries(obj)) {
+      if (value && typeof value === "object") collect(value);
+      else if (value != null && !["superbatch","superbatches"].includes(key))
+        details.push(key.replaceAll("_"," ") + " " + value.toLocaleString("en-US",{maximumFractionDigits:6}));
+    }
+  }
+  collect(p);
+  if (p.superbatch != null) details.unshift("Superbatch " + p.superbatch + " / " + (p.superbatches || "?"));
+  return [h("b",null,details.join(" \u00b7 ") || "Awaiting progress"),
+          p.superbatches && p.superbatch != null ? h("progress",{max:p.superbatches,value:p.superbatch}) : null];
+}
+function renderCycle(D) {
+  const {status:s, warning} = D.cycleLoop || {};
+  const heading = [h("h2",null,"Self-improvement loop")];
+  const body = [h("div",{cls:"cycle-head"},heading)];
+  if (warning) body.push(h("div",{cls:"cycle-alert"},warning));
+  if (!s) {
+    if (!warning) body[0].appendChild(h("span",{cls:"sub"},"not started"));
+    fill("cycle",body);
+    return;
+  }
+  const updated = parseDate(s.updatedUtc);
+  const current = Object.keys(cycleStages).indexOf(s.stage);
+  const stale = current >= 0 && ["running","checking pool hashes","pools frozen","saved"].includes(s.phase)
+                && Date.now() - updated.getTime() >= 300000;
+  const {match,measure} = s.lastResults;
+  const due = measure && measure.elo >= 30;
+  const label = cycleStages[s.stage] || (s.stage === "done" ? "Complete" : "Idle");
+  const head = body[0];
+  head.append(h("strong",null,"Cycle " + s.cycle + "  /  " + (s.recipe?.name || "Waiting for recipe")),
+              h("span",{cls:s.phase==="failed"?"cycle-alert":""},label + " \u00b7 " + s.phase),
+              h("span",{cls:"sub",title:s.updatedUtc},"Updated " + ago(updated)));
+  if (stale) head.append(h("span",{cls:"cycle-alert"},"STALE"));
+  if (due) head.append(h("span",{cls:"cycle-alert"},"RELEASE DUE"));
+  const marks = {done:"\u2713",active:"\u25cf",waiting:"\u25cb",skipped:"\u2013",failed:"!"};
+  body.push(h("div",{cls:"cycle-track"},Object.entries(cycleStages).map(([key,name],i)=>{
+    const state = s.skippedStages.includes(key) ? "skipped" :
+      i === current ? (s.phase==="failed"?"failed":"active") :
+      i < current || s.stage==="done" ? "done" : "waiting";
+    return h("div",{cls:"cycle-step "+state},[marks[state]+" "+name,h("div",{cls:"sub"},state)]);
+  })));
+  const metric = (name,value,title="") => h("div",{title},[h("span",{cls:"sub"},name),
+      ...(Array.isArray(value)?value:[h("b",null,value)])]);
+  const share = s.actualShare == null ? "Pending" : s.actualShare.toLocaleString("en-US",{style:"percent",maximumFractionDigits:4});
+  body.push(h("div",{cls:"cycle-metrics"},[
+    metric("Stage progress",current < 0 ? label : cycleProgress(s.progress)),
+    metric("Pool rows",s.poolRows.toLocaleString("en-US")),metric("Actual share",share),
+    metric("Passes / row",s.passesPerRow.toFixed(2)),metric("Disk free",s.freeGB+" GB"),
+    metric("Best net",(s.bestNet || "\u2014").split(/[\\/]/).pop(),s.bestNet || "")
+  ]));
+  function result(name,r) {
+    const elo = r?.elo == null ? "\u2014" : (r.elo>0?"+":"")+r.elo.toFixed(1)+" Elo";
+    return h("div",{title:r?.folder || ""},[h("span",{cls:"sub"},name),h("b",null,elo),
+      r ? r.games.toLocaleString("en-US")+" games \u00b7 "+r.verdict : "No result yet"]);
+  }
+  body.push(h("div",{cls:"cycle-results"},[result("Last match",match),result("Last release check",measure)]));
+  for (const error of s.errors) body.push(h("div",{cls:"cycle-alert"},error));
+  fill("cycle",body);
+}
+
 function renderLoop(D) {
   const st = D.ai && D.ai.status;
   const det = detectStage(D);
@@ -491,7 +583,7 @@ function renderLoop(D) {
   if (st && st.loop_note) notes.push(st.loop_note);
   const side = runningMatches(D).filter(m => /^option|^pack|release/.test(m.kind));
   if (side.length) notes.push("Also running outside the loop: " + side.map(m => m.kind).join(", ") + ".");
-  notes.push("Planned: a self-play loop (Coach vs Coach games, scored, mixed into training data).");
+
   fill("loopnote", notes.map(n => h("div", null, n)));
 }
 
@@ -1143,11 +1235,11 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderPc, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderCycle, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderPc, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 
-// ---------- reload data.js every 10 s (works from a file, no server) ----------
+// ---------- reload data.js every 5 s (works from a file, no server) ----------
 function loadData() {
   const old = document.getElementById("datajs");
   const sc = document.createElement("script");
@@ -1159,9 +1251,8 @@ function loadData() {
 let resizeTimer = null;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderAll, 200); });
 loadData();
-// The updater writes data.js every 30 s; reading it every 10 s keeps the page
-// at most about 40 s behind what is on disk.
-setInterval(loadData, 10000);
+setInterval(loadData, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadData(); });
 if (CONTROL_MODE) { pollStatus(); setInterval(pollStatus, 10000); }
 </script>
 </body>

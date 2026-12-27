@@ -113,7 +113,7 @@ function Get-RunnerPid {
     $st = SpReadJson $stateFile
     if (-not $st -or -not $st.runnerPid) { return 0 }
     $p = Get-Process -Id ([int]$st.runnerPid) -ErrorAction SilentlyContinue
-    if ($p -and $p.ProcessName -match '^(powershell|pwsh)$') { return [int]$st.runnerPid }
+    if ($p -and $p.ProcessName -match '^(powershell|pwsh)$' -and $st.runnerStart -eq $p.StartTime.ToUniversalTime().Ticks.ToString()) { return [int]$st.runnerPid }
     return 0
 }
 
@@ -144,7 +144,10 @@ function Start-SelfPlay($req) {
     # A STOP left in the run to resume would end it at once.
     $root = SpJoin $Data "selfplay"
     if ($resume -and (Test-Path -LiteralPath $root)) {
-        Get-ChildItem -LiteralPath $root -Directory -Filter "run-*" -ErrorAction SilentlyContinue | ForEach-Object {
+        if (Get-ChildItem -LiteralPath $root -Directory -Filter "run-loop-*" | Where-Object { Test-Path -LiteralPath (SpJoin $_.FullName "INCOMPLETE") }) {
+            return @(409, @{ ok = $false; message = "Resume loop runs only from the loop launcher." })
+        }
+        Get-ChildItem -LiteralPath $root -Directory -Filter "run-*" -ErrorAction SilentlyContinue | Where-Object Name -NotLike 'run-loop-*' | ForEach-Object {
             $s = SpJoin $_.FullName "STOP"; if (Test-Path -LiteralPath $s) { Remove-Item -LiteralPath $s -Force }
         }
     }
@@ -157,7 +160,7 @@ function Start-SelfPlay($req) {
     $proc = Start-Process -FilePath "powershell.exe" -ArgumentList $argList -WindowStyle Minimized -PassThru
     Save-State ([ordered]@{
         started = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss", $inv); mode = $(if ($resume) { "resume latest" } else { "new run" })
-        minutes = $minutes; positions = $positions; runnerPid = $proc.Id; forced = [bool]$opt.force
+        minutes = $minutes; positions = $positions; runnerPid = $proc.Id; runnerStart = $proc.StartTime.ToUniversalTime().Ticks.ToString(); forced = [bool]$opt.force
         busyAtStart = @($busy.programs | ForEach-Object { $_.what }); stopRequested = ""
     })
     $limit = @()
@@ -171,16 +174,16 @@ function Stop-SelfPlay {
     if (-not $onWindows) { return @(501, @{ ok = $false; message = "Self-play can only be stopped on Windows." }) }
     $gen = @(Get-Process -Name "coach4-datagen" -ErrorAction SilentlyContinue)
     $runner = Get-RunnerPid
-    if (-not $gen.Count -and -not $runner) { return @(409, @{ ok = $false; message = "No self-play is running." }) }
+    if (-not $runner) { return @(409, @{ ok = $false; message = "No dashboard-owned self-play is running." }) }
     # STOP in the open run: Codex's generator drains on it (once it reads it).
     $root = SpJoin $Data "selfplay"
     if (Test-Path -LiteralPath $root) {
         $open = Get-ChildItem -LiteralPath $root -Directory -Filter "run-*" -ErrorAction SilentlyContinue | Sort-Object Name -Descending |
-            Where-Object { Test-Path -LiteralPath (SpJoin $_.FullName "INCOMPLETE") } | Select-Object -First 1
+            Where-Object { $_.Name -notlike "run-loop-*" -and (Test-Path -LiteralPath (SpJoin $_.FullName "INCOMPLETE")) } | Select-Object -First 1
         if ($open) { Set-Content -LiteralPath (SpJoin $open.FullName "STOP") -Value ("Stop requested from the dashboard at " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss")) }
     }
     # And Ctrl+C in the self-play window, as if pressed there.
-    $target = if ($gen.Count) { $gen[0].Id } else { $runner }
+    $target = $runner
     $helper = Start-Process -FilePath "powershell.exe" -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + (SpJoin $here "send_ctrl_c.ps1") + '"'), "-TargetPid", "$target") -WindowStyle Hidden -Wait -PassThru
     $st = SpReadJson $stateFile
     if ($st) { $st.stopRequested = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss", $inv); Save-State $st }
