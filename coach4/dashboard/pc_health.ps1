@@ -137,7 +137,7 @@ function Get-PcHealth {
     $coachProcs = @($procs | Where-Object { $_.coach } | Sort-Object cpu -Descending)
     $gpu = Get-GpuHealth
     $cpuTemp = $(if ($win) { Get-CpuTemperature } else { [pscustomobject]@{ available = $false; reason = "Read on Windows only." } })
-    # The last 10 samples (about 5 minutes), so the page can tell a spike from
+    # The last 10 samples (about 2.5 minutes), so the page can tell a spike from
     # a PC that stays near 100%.
     $script:pcHistory = @(@($script:pcHistory) + [pscustomobject]@{
         t = $now.ToString("yyyy-MM-ddTHH:mm:ss", [Globalization.CultureInfo]::InvariantCulture)
@@ -149,6 +149,6 @@ function Get-PcHealth {
     return [pscustomobject]@{
         cpu = [pscustomobject]$cpu; cpuTemp = $cpuTemp; gpu = $gpu; ram = $ram; disks = $disks
         top = $top; coach = $coachProcs; history = $script:pcHistory
-        perProgramNote = $(if ($procs.Count) { "" } else { "CPU per program shows from the second reading (30 s)." })
+        perProgramNote = $(if ($procs.Count) { "" } else { "CPU per program shows from the second reading." })
     }
 }

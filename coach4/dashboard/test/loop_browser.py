@@ -15,7 +15,7 @@ with sync_playwright() as driver:
     page.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
     page.goto((out/"dashboard.html").as_uri())
     panel = page.locator("#cycle")
-    page.wait_for_selector("#cycle progress")
+    page.wait_for_selector("#cycle progress",state="attached")
     assert "RELEASE DUE" in panel.inner_text()
     assert "3,590,000" in panel.inner_text() and "3%" in panel.inner_text()
     page.screenshot(path="dashboard-sample.png")

@@ -1,7 +1,19 @@
 # Coach live dashboard
 
 One page, `dashboard.html`, that shows Coach as it stands on Sir's PC and
-refreshes every 30 seconds:
+refreshes automatically. Run this branch in Command Prompt with
+
+    G:\coach4-dashboard-loop\coach4\dashboard\START_DASHBOARD.cmd G:\coach4
+
+The **Self-improvement loop** panel reads only
+`G:\nnue-data\coach4-loop\loop-status.json`. Set `COACH_LOOP_STATUS` before
+launching or pass `-LoopStatus` to the updater to override the file. Reads
+allow concurrent writes and atomic replacement. Missing or damaged updates
+retain the last valid snapshot until the updater exits. A running stage turns
+stale after five minutes. RELEASE DUE uses the last release check at or above
+30 Elo. Dashboard controls never start or stop this loop.
+
+Other panels include
 
 - **Best net**: what `BEST_NET.txt` points at, where it came from, when it became best.
 - **Suggested Elo**: the latest calibration (CCRL Blitz) plus the Elo of every
@@ -10,7 +22,7 @@ refreshes every 30 seconds:
   the next calibration.
 - **Right now on the PC**: running matches, the search tune, training, and the
   fastchess, Coach, trainer and tuner programs that are open.
-- **Improvement loop**: generate data, train nets, net vs best, promote, search
+- **Development activity**: generate data, train nets, net vs best, promote, search
   tune, tune check, calibrate. The stage lights up from what is running; when
   nothing is, it comes from `ai-status.json`.
 - **Matches running**: games played of the total, score, W/L/D, Elo, LOS and the
@@ -26,8 +38,7 @@ refreshes every 30 seconds:
 ## How it stays live without a server
 
 `update_dashboard.ps1` reads Coach's files and writes `data.js` next to the
-page every 30 seconds; the page rereads `data.js` every 10 seconds, so every
-card is at most about 40 seconds behind what is on disk. Browsers allow a page opened
+page on a 15-second timer. The page rereads `data.js` every five seconds. Browsers allow a page opened
 from a file to load a script next to it, so no web server is needed.
 
 The updater only reads. It never starts, stops or changes a match, tune,
@@ -59,7 +70,7 @@ can only start and stop self-play.
 - **Busy check:** Start is refused while fastchess (a match), a Coach engine,
   the search tuner, net training or a Rust build is running, and the card says
   which. "Start anyway" asks you to confirm first.
-- **Stop** writes `STOP` in the open run folder and sends Ctrl+C to the "Coach
+- **Stop** applies only to the dashboard launcher identified by process ID and start time. It writes `STOP` in the open run folder and sends Ctrl+C to the "Coach
   self-play" window, as if pressed there: the generator finishes the games in
   progress and marks the run COMPLETE. Nothing is killed.
 - A red banner shows whenever self-play runs at the same time as a match, the
@@ -81,7 +92,7 @@ The PC health card shows CPU use (and how many threads are at 90% or more),
 GPU use, temperature, memory and power from `nvidia-smi`, system memory, free
 space on C: and G:, and which programs use the CPU (Coach's own work listed
 first). It turns amber or red, with a red bar on top, when the CPU or GPU has
-stayed at 95% or more for the last 3 readings (about 90 seconds), the GPU
+stayed at 95% or more for the last 3 readings (about 45 seconds), the GPU
 reaches 83 C, memory passes 93%, or a drive has under 5 GB free. Windows gives
 the CPU cores' own temperature only to programs run as administrator or to
 tools like LibreHardwareMonitor, so the card shows the board's ACPI thermal
@@ -91,7 +102,7 @@ It reads once per updater cycle (30 s) and installs nothing.
 
 ## Update button
 
-Every minute the updater fetches `origin coach4/dashboard` (a fetch changes
+Every 15 seconds the updater fetches `origin coach4/dashboard` (a fetch changes
 no files) and the page shows a blue bar when a newer dashboard is there, with
 what changed. **Update dashboard** (on http://127.0.0.1:8765) fetches that
 branch only, checks its newest commit out (detached) in the dashboard's own
@@ -128,10 +139,10 @@ cd /d G:\coach4-dashboard && git pull --ff-only origin coach4/dashboard
 
 ## Keeping "what each AI is working on" current
 
-`ai-status.json` on branch `coach4/dashboard` is the source. Every minute
+`ai-status.json` on branch `coach4/dashboard` is the source. Every 15 seconds
 the updater runs `git fetch origin coach4/dashboard` in the dashboard's
 worktree and reads the file from that branch, so a change shows on the PC
-within about a minute with no pull. A fetch changes no files.
+on the next refresh with no pull. A fetch changes no files.
 
 Any session updates it by editing the file on `coach4/dashboard` and pushing:
 set `updated` (UTC, ISO 8601) and `updated_by`, then change the AI's `doing`,

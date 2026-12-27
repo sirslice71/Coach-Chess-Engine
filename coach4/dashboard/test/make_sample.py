@@ -103,6 +103,10 @@ write("coach4/pack/calibration/CALIBRATION-RESULTS-10p01.txt", "\n".join([
     r"Net: G:\coach4\coach4\trainer\overnight\nets\net-a4fdb2f27676.bin",
     "Combined estimate: 3179 +/- 26 (95%), from 1200 games",
     "No games lost on time, by a crash or by an illegal move in these matches."]) + "\n", 1150)
+# Match the fixed history row, otherwise this appears to be a new calibration
+# once the runner date is outside the three-day deduplication window.
+stamp = time.mktime((2026,12,18,21,35,0,0,0,-1))
+os.utime(root/"coach4/pack/calibration/CALIBRATION-RESULTS-10p01.txt",(stamp,stamp))
 write("coach4/pack/calibration/matches/calib_a4fdb2f2_vs_Mantissa_10p01/SUMMARY.txt", "\n".join([
     "Coach pack: coach4 (EvalFile=net-a4fdb2f27676.bin) vs Mantissa () at 10+0.1",
     "Games: 200, coach4 score 46.3%", "Elo: -25.8 +/- 40.1", "REJECT: below 48%.", "Time losses and crashes (from games.pgn): none"]) + "\n", 1160)
