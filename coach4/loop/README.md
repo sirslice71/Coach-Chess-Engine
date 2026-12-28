@@ -54,6 +54,28 @@ A promoted net gets a separate fixed-length measurement against the release.
 A measured gain >= 30 Elo prints `RELEASE DUE`. No release action follows.
 Results go to `G:\coach4\coach4\pack\history\ELO-HISTORY.txt` and its CSV.
 
+## Switching to confirmation
+
+Run the following command from Command Prompt with the separate development
+checkout still present. It uses the local rotation file already in the live
+checkout. It refuses to replace that file or an existing STOP_LOOP marker.
+
+    python -B G:\coach4-confirm-dev\coach4\loop\switch_confirm.py
+
+The helper waits for a complete journal and the loop lock, then checks out
+the confirmation branch and launches the continuous loop. A stopped cycle 4
+with two self-play failures and the legacy run_datagen exit-1 message may
+retry once under the same configuration. That legacy journal lacks the
+teacher's actual text. Other incomplete cycles must finish before switching.
+
+## UCI preflight
+
+The pack calls uci_probe.py through uci_probe.ps1. Keep both beside the pack
+scripts. The existing Python interpreter sends ASCII teacher commands over
+redirected pipes. The Coach probe encodes EvalFile paths in UTF-8 without a
+preamble. All probes have a 15-second timeout. Pool paths use base64-encoded
+UTF-8 so no console code page needs changing.
+
 ## Stop and resume
 
 Create `G:\nnue-data\coach4-loop\STOP_LOOP` to finish the active stage and

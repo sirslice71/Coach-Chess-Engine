@@ -44,7 +44,8 @@ def at_boundary(root, config, switch):
             with handle:
                 state = journal(root)
                 retry = (state["stage"] == "selfplay" and state["failures"] >= 2 and
-                         "Teacher must report id name Stockfish 19" in state["errors"][-1])
+                         (state["cycle"] == 4 and state["errors"][-1] == "selfplay: run_datagen exited 1"
+                          or "Teacher must report id name Stockfish 19" in state["errors"][-1]))
                 if state["stage"] != "done" and not (retry and state["config"] == digest(config)):
                     raise RuntimeError("Loop stopped mid-cycle. Resume the original configuration before switching.")
                 if requested and stop.read_text() != token:
@@ -56,8 +57,7 @@ def at_boundary(root, config, switch):
             stop.unlink()
 
 
-def main():
-    repo = Path("G:/coach4-loop")
+def main(repo=Path("G:/coach4-loop")):
     config = repo/"coach4/loop/loop-config-rotation3.json"
     settings = read(config)
     if Path(settings["worktree"]).resolve() != repo.resolve():

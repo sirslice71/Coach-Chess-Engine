@@ -36,3 +36,23 @@ else:
                     assert "Unknown command" in row["first"]
             all_rows.extend(rows)
         assert any(not r["old"] and r["bytes"].startswith("efbbbf") for r in all_rows)
+
+    # Child fixtures exercise failure diagnostics independently of PowerShell's text decoding.
+    sys.path.insert(0,str(HERE.parent/"pack"))
+    import uci_probe
+    from unittest.mock import patch
+    start = subprocess.Popen
+    for hang in (False,True):
+        code = ("import sys,time; data=sys.stdin.buffer.read(); "
+                "assert data==b'uci\\nquit\\n'; print('Unknown command: fixture',flush=True); "
+                f"time.sleep({30 if hang else 0})")
+        def fake(cmd,**kwargs):
+            return start([sys.executable,"-c",code],**kwargs)
+        with patch("uci_probe.subprocess.Popen",fake):
+            try:
+                uci_probe.probe(stockfish,"teacher",timeout=2)
+            except RuntimeError as exc:
+                assert "Unknown command: fixture" in str(exc)
+                assert ("timed out" in str(exc)) == hang
+            else:
+                raise AssertionError("Bad teacher accepted")

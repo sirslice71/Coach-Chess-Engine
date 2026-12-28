@@ -125,7 +125,7 @@ $oldSha = Get-Sha $Old
 if ($newSha -eq $oldSha) { throw "The new net and the best net are the same file (SHA-256 $newSha)." }
 $newCopy = Keep-Net $New $newSha
 $oldCopy = Keep-Net $Old $oldSha
-if (-not $Measure -and ($firstBest -or -not (Test-Path $bestFile))) { Set-Best $oldCopy $oldSha "First best: $Old" }
+if (-not $Measure -and -not $ScreenOnly -and ($firstBest -or -not (Test-Path $bestFile))) { Set-Best $oldCopy $oldSha "First best: $Old" }
 $newTag = $newSha.Substring(0, 8)
 $oldTag = $oldSha.Substring(0, 8)
 Write-Host "New:  $New (SHA-256 $newSha)" -ForegroundColor Cyan
