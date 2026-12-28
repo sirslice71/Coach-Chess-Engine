@@ -144,7 +144,7 @@ if (-not $SkipBuild -or -not (Test-Path $exe)) {
 
 # Both nets must load before any game is played.
 foreach ($net in @($newCopy, $oldCopy)) {
-    $probe = "uci`nsetoption name EvalFile value $net`nisready`nquit`n" | & $exe 2>&1 | Out-String
+    $probe = & (Join-Path $PSScriptRoot 'uci_probe.ps1') -Engine $exe -Mode coach -Net $Net
     if ($probe -notmatch "EvalFile .* loaded") {
         Write-Host $probe
         throw "Coach did not load $net"

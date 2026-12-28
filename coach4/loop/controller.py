@@ -1,5 +1,6 @@
 """Windows supervisor. Engine, data, training and promotion policy live in the pack."""
 import argparse
+import base64
 import csv
 import ctypes
 from fractions import Fraction
@@ -445,7 +446,8 @@ class Loop:
         print(result.stdout, end="")
         if result.returncode:
             raise ValueError(result.stderr.strip() or "Pool selection failed")
-        paths = [Path(line[10:]) for line in result.stdout.splitlines() if line.startswith("POOL_PATH ")]
+        paths = [Path(base64.b64decode(line[9:], validate=True).decode("utf-8"))
+                 for line in result.stdout.splitlines() if line.startswith("POOL_B64 ")]
         if self.pool / "positions-00.txt" not in paths:
             raise ValueError(f"Current cycle pool failed COMPLETE V2 raw400 checks: {self.pool}")
         pools = []

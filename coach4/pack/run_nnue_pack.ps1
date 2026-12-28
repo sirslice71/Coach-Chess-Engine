@@ -80,7 +80,7 @@ if (-not $SkipBuild -or -not (Test-Path $cand) -or -not (Test-Path $base)) {
 }
 
 # The candidate must load the net before any game is played.
-$probe = "uci`nsetoption name EvalFile value $Net`nisready`nquit`n" | & $cand 2>&1 | Out-String
+$probe = & (Join-Path $PSScriptRoot 'uci_probe.ps1') -Engine $cand -Mode coach -Net $Net
 if ($probe -notmatch "EvalFile .* loaded") {
     Write-Host $probe
     throw "The NNUE engine did not load $Net"

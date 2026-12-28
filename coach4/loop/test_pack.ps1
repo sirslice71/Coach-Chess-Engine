@@ -11,6 +11,7 @@ $pack=Join-Path $root 'loop/coach4/pack'
 $shared=Join-Path $root 'live/coach4/pack'
 New-Item -ItemType Directory -Force $pack,$shared | Out-Null
 Copy-Item (Join-Path $source 'elo_history.ps1') $pack
+Copy-Item (Join-Path $source 'uci_probe.*') $pack
 $runner=Join-Path $pack 'run_net_vs_net.ps1'
 (Get-Content (Join-Path $source 'run_net_vs_net.ps1') -Raw).Replace('coach4-nnue.exe','fixture.cmd') | Set-Content $runner
 "@echo EvalFile fixture loaded" | Set-Content (Join-Path $pack 'fixture.cmd') -Encoding ascii

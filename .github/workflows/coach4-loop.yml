@@ -1,7 +1,7 @@
 name: Coach loop offline checks
 on:
   push:
-    branches: [codex/coach4-loop]
+    branches: [codex/coach4-loop, codex/coach4-loop-confirm]
 permissions:
   contents: read
 jobs:
@@ -30,3 +30,24 @@ jobs:
       - name: Saved match decisions and real history writer
         if: matrix.group == 'early'
         run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/loop/test_pack.ps1
+  codepage:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - name: Stockfish 19 identity only on Windows PowerShell 5.1
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = (gh api repos/official-stockfish/Stockfish/releases/tags/sf_19 | ConvertFrom-Json).assets
+          $asset = $assets | Where-Object name -eq 'stockfish-windows-x86-64-universal.zip' | Select-Object -First 1
+          if (!$asset) { throw 'Missing official Windows Stockfish 19 archive' }
+          gh release download sf_19 -R official-stockfish/Stockfish -p $asset.name
+          if ('sha256:' + (Get-FileHash $asset.name).Hash -ne $asset.digest) { throw 'Archive digest mismatch' }
+          Expand-Archive $asset.name -DestinationPath sf
+          $exe = Get-ChildItem sf -Recurse -File -Filter '*stockfish*.exe' | Select-Object -First 1
+          python -B coach4/loop/test_codepage.py $exe.FullName

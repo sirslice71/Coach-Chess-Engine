@@ -1,7 +1,7 @@
 param([string]$Pack, [string]$Root, [string]$Given)
 $ErrorActionPreference = 'Stop'
-[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 . (Join-Path $Pack 'finetune_helpers.ps1')
 foreach ($file in (Get-FinetuneSources $Given $Root)) {
-    Write-Output "POOL_PATH $file"
+    # Preserve Unicode without changing the console inherited by later stages.
+    Write-Output ('POOL_B64 ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($file)))
 }

@@ -59,10 +59,7 @@ if($ResumeLatest){$Resume=Find-LatestDatagenDataset $Data}
 $weightArgs=@(Get-DatagenWeightArgs $WeightDisagreement.IsPresent $NoWeight.IsPresent $DisagreementWdl ([bool]$Resume) ($PSBoundParameters.ContainsKey('WeightDisagreement')) ($PSBoundParameters.ContainsKey('DisagreementWdl')))
 New-Item -ItemType Directory -Force -Path $Data | Out-Null
 $Stockfish=Get-Teacher
-$identity=@('uci','quit') | & $Stockfish
-if($LASTEXITCODE -ne 0){throw 'Stockfish UCI preflight failed'}
-$name=$identity | Where-Object {$_ -match '^id name Stockfish 19(?:$| )'} | Select-Object -First 1
-if(-not $name){throw ('Teacher must report id name Stockfish 19. Got: '+(($identity | Where-Object {$_ -like 'id name *'}) -join ', '))}
+$name = & (Join-Path $PSScriptRoot 'uci_probe.ps1') -Engine $Stockfish -Mode teacher
 Write-Host $name
 Write-Host ('Stockfish EXE SHA-256: '+(Get-FileHash -LiteralPath $Stockfish -Algorithm SHA256).Hash.ToLowerInvariant())
 if($Resume){
