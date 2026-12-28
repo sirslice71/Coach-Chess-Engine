@@ -255,7 +255,18 @@ if (Get-Process coach4-trainer -ErrorAction SilentlyContinue) {
 }
 
 $ErrorActionPreference = "Continue"
-if ($resume) {
+# Power can fail between fastchess finishing and SUMMARY.txt being committed.
+# Rebuild the summary from the completed log. The controller independently
+# requires matching raw autosave counts before acting on the result.
+$finalLog = $false
+if ($resume -and $Unattended -and $Tag -like 'net_loop-*_vs_*' -and (Test-Path $log)) {
+    $tail = @(Get-Content $log -Tail 24)
+    $finalLog = ($tail -match '^Finished match') -and
+        (($tail -match "^Games: $(2*$Pairs),") -or ($Sprt -and ($tail -match 'H[01] was accepted')))
+}
+if ($finalLog) {
+    Write-Host 'Recovering the finished pack summary from match.log'
+} elseif ($resume) {
     Push-Location $out
     try {
         Write-Host "Resuming from fastchess's autosave, $Concurrency at once." -ForegroundColor Cyan

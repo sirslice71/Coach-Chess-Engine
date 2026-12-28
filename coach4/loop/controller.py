@@ -541,6 +541,11 @@ class Loop:
         if kind == "confirm" or result["verdict"].startswith("UNDECIDED:"):
             if result["games"] != 4000:
                 raise ValueError("Missing full 4000 games")
+        # The path in config.json alone cannot identify a replaced executable.
+        settings = (folder/"settings.txt").read_text(errors="replace")
+        engine_sha = digest(self.pack/"coach4-nnue.exe")
+        if re.findall(r"exe sha256 ([a-f0-9]{64})", settings) != [engine_sha, engine_sha]:
+            raise ValueError("Engine differs from the saved pack settings")
         bins = pentanomial.counts(cfg, self.s["candidateSha"], self.s["bestSha"], result["games"])
         result.update(pentanomial.evaluate(bins), srand=cfg["seed"],
                       summarySha=digest(folder/"SUMMARY.txt"), configSha=digest(folder/"config.json"))
@@ -587,6 +592,8 @@ class Loop:
             self.report("running")
             self.play_pack(kind)
             result = self.match_result(kind)
+            if self.best_net()[1] != s["bestSha"] and not s.get("legacySeed"):
+                raise ValueError("Best changed before the loop decision")
             if digest(self.shared/"8moves_v3.pgn") != s["bookSha"]:
                 raise ValueError("Opening book changed during match")
             if kind == "match":
@@ -600,6 +607,8 @@ class Loop:
                 elif result["verdict"].startswith("UNDECIDED:") and result["llr"] >= 1:
                     s.update(matchNumber=2, failures=0)
                     self.save()
+                    self.progress = {}
+                    self.report("saved")
                     return "repeat"
             else:
                 if digest(engine) != s["engineSha"]:

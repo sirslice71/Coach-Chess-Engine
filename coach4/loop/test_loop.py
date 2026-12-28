@@ -110,6 +110,8 @@ def stub():
         if (folder/"config.json").exists():
             assert json.loads((folder/"config.json").read_text())["rounds"] == 2000
             write(root/"resumed","ok")
+            if (folder/"SUMMARY.txt").exists():
+                return
         engines=[]
         for side, key in (("new","-New"), ("best","-Old")):
             net=sha(get(key))
@@ -132,11 +134,14 @@ def stub():
             verdict="NEAR MISS: below 50%"
         stats={" vs ".join(e["name"] for e in engines):dict(zip(
             ("penta_LL","penta_LD","penta_WL","penta_DD","penta_WD","penta_WW"),bins))}
+        write(folder/"settings.txt", ("exe sha256 "+sha(root/"coach4/pack/coach4-nnue.exe")+"\n")*2)
         write(folder/"config.json",dict(rounds=2000, games=2, engines=engines, stats=stats,sprt=sprt,
               concurrency=int(str(get("-Concurrency"))), opening=dict(file=str(get("-Book"))),
               seed=int(str(get("-Srand"))) if "-Srand" in args else 16924663218500583409))
         pause()
         write(folder/"SUMMARY.txt",f"Coach pack: test\nGames: 4000, new score 55%\nElo: 30 +/- 5\n{verdict}\n")
+        if stage=="match" and (root/"before-confirm").exists():
+            write(loop/"STOP_LOOP","pause")
         stage="after-"+stage
         pause()
     elif stage == "history":
@@ -277,6 +282,13 @@ class Fixture:
             self.launch()
             assert len((self.root/"calls").read_text().splitlines())==1
             (self.loop/"STOP_LOOP").unlink()
+        elif case=="before-confirm":
+            write(self.root/case,"yes")
+            self.launch()
+            saved=json.loads((self.loop/"loop-state.json").read_text())
+            assert saved["matchNumber"]==2 and "decision" not in saved
+            assert "-NoSprt" not in (self.root/"calls").read_text()
+            (self.loop/"STOP_LOOP").unlink()
         elif case in ("after-commit","after-confirm","old-finished"):
             self.kill("after-match" if case=="old-finished" else case)
             if case=="old-finished":
@@ -324,7 +336,7 @@ class Fixture:
             assert "-Resume " in "\n".join(calls)
         if case in ("confirm","match","measure"):
             assert (self.root/"resumed").exists()
-        if case in ("confirm","commit","after-commit"):
+        if case in ("before-confirm","confirm","commit","after-commit"):
             assert sum(line.startswith("match ") for line in calls)==1
         if case=="wrong-clock":
             assert not (self.root/"resumed").exists() and list(self.root.rglob("*.aside-*"))
@@ -371,7 +383,7 @@ if __name__=="__main__":
         stub()
     else:
         cases = {"early":["dry","duplicate","legacy","mutated","low","damaged-candidate","wrong-clock","stop","fail","selfplay","check","label"],
-                 "rules":["pass","reject","below","decline","old-finished","after-confirm","after-commit","commit"],
+                 "rules":["pass","reject","below","decline","old-finished","before-confirm","after-confirm","after-commit","commit"],
                  "late":["train","confirm","match","history","measure","damage","damaged-checkpoint","full"]}
         for case in cases[sys.argv[2]]:
             with tempfile.TemporaryDirectory(prefix="loop space ") as tmp:

@@ -136,32 +136,31 @@ Write-Host "Best: $Old (SHA-256 $oldSha)" -ForegroundColor Cyan
 
 $exe = Join-Path $here "coach4-nnue.exe"
 if (!$DecisionFile) {
-if ($SkipBuild -and $LoopTag -and !(Test-Path $exe)) { throw "Missing original match engine" }
-if (-not $SkipBuild -or -not (Test-Path $exe)) {
-    Write-Host "Building the NNUE engine from this branch ..." -ForegroundColor Cyan
-    $savedFlags = $env:RUSTFLAGS
-    $env:RUSTFLAGS = "-C target-cpu=x86-64-v3"
-    Push-Location (Join-Path $repo "coach3")
-    try {
-        & cargo build --release --locked --bin coach2-uci --features "coach3-corrhist,coach4-nnue" --target-dir (Join-Path $build "target-nnue")
-        if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
-    } finally {
-        Pop-Location
-        $env:RUSTFLAGS = $savedFlags
+    if ($SkipBuild -and $LoopTag -and !(Test-Path $exe)) { throw "Missing original match engine" }
+    if (-not $SkipBuild -or -not (Test-Path $exe)) {
+        Write-Host "Building the NNUE engine from this branch ..." -ForegroundColor Cyan
+        $savedFlags = $env:RUSTFLAGS
+        $env:RUSTFLAGS = "-C target-cpu=x86-64-v3"
+        Push-Location (Join-Path $repo "coach3")
+        try {
+            & cargo build --release --locked --bin coach2-uci --features "coach3-corrhist,coach4-nnue" --target-dir (Join-Path $build "target-nnue")
+            if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+        } finally {
+            Pop-Location
+            $env:RUSTFLAGS = $savedFlags
+        }
+        Copy-Item -Force (Join-Path $build "target-nnue\release\coach2-uci.exe") $exe
     }
-    Copy-Item -Force (Join-Path $build "target-nnue\release\coach2-uci.exe") $exe
-}
 
-# Both nets must load before any game is played.
-foreach ($net in @($newCopy, $oldCopy)) {
-    $probe = & (Join-Path $PSScriptRoot 'uci_probe.ps1') -Engine $exe -Mode coach -Net $Net
-    if ($probe -notmatch "EvalFile .* loaded") {
-        Write-Host $probe
-        throw "Coach did not load $net"
+    # Both nets must load before any game is played.
+    foreach ($net in @($newCopy, $oldCopy)) {
+        $probe = & (Join-Path $PSScriptRoot 'uci_probe.ps1') -Engine $exe -Mode coach -Net $Net
+        if ($probe -notmatch "EvalFile .* loaded") {
+            Write-Host $probe
+            throw "Coach did not load $net"
+        }
+        ($probe -split "`n" | Where-Object { $_ -match "EvalFile" }) | ForEach-Object { Write-Host $_.Trim() -ForegroundColor Green }
     }
-    ($probe -split "`n" | Where-Object { $_ -match "EvalFile" }) | ForEach-Object { Write-Host $_.Trim() -ForegroundColor Green }
-}
-
 }
 
 $tag = "net_$($newTag)_vs_$($oldTag)"
@@ -225,7 +224,7 @@ if ($DecisionFile) {
     }
     if (!$passed) {
         $combined = $state.lastResults.combined
-        if (!$undecided -and $lines[3] -notmatch '^UNDECIDED:') { throw 'First match rejected' }
+        if ($lines[3] -notmatch '^UNDECIDED:') { throw 'First match rejected' }
         if ($played -ne 4000 -or $first.llr -lt 1 -or $combined.games -ne 8000 -or $combined.llr -lt 1 -or
             $state.lastResults.confirm.srand -eq $first.srand) { throw 'Missing combined pass' }
         $softPass = $true

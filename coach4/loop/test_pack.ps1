@@ -69,3 +69,25 @@ Test-Decision 'UNDECIDED: at cap (LLR 1.00 of 2.94)' 4000 $true
 Test-Decision 'UNDECIDED: at cap (LLR 0.99 of 2.94)' 4000 $false
 Test-Decision 'UNDECIDED: short (LLR 1.50 of 2.94)' 3998 $false $false $true
 Test-Decision 'PASS: measured' 4000 $false $true
+
+# Power lost after fastchess finished, before SUMMARY.txt. The sentinel
+# executable must never be invoked while recovering the fixed match.
+Copy-Item (Join-Path $source 'run_pack.ps1') $pack -Force
+$tag='net_loop-000004-ft3_vs_confirm'
+$dir=Join-Path $pack "matches/$($tag)_8p01"
+New-Item -ItemType Directory -Force $dir | Out-Null
+$sentinel=Join-Path $pack 'never.cmd'
+"@echo launched > launched.txt" | Set-Content $sentinel -Encoding ascii
+$hash=(Get-FileHash $sentinel).Hash.ToLowerInvariant()
+@("candidate: new, exe sha256 $hash, options ", "candidate files: ",
+  "baseline: best, exe sha256 $hash, options ", "baseline files: ",
+  "tc: 8+0.1", "pairs: 2000", "sprt: ", "baseline not coach: False", "srand: 10") |
+    Set-Content (Join-Path $dir 'settings.txt')
+'{}' | Set-Content (Join-Path $dir 'config.json')
+@('Elo: -2.17 +/- 7.70','Games: 4000, Wins: 1071, Losses: 1096, Draws: 1833, Points: 1987.5 (49.69 %)',
+  'Finished match') | Set-Content (Join-Path $dir 'match.log')
+$options=@{TC='8+0.1';CandidateExe=$sentinel;BaselineExe=$sentinel;CandidateName='new';BaselineName='best'
+           CandidateOption='';BaselineOption='';Pairs=2000;Srand=10;Tag=$tag;FastChess=$sentinel;Unattended=$true}
+& (Join-Path $pack 'run_pack.ps1') @options
+if ((Test-Path (Join-Path $dir 'launched.txt')) -or
+    (Get-Content (Join-Path $dir 'SUMMARY.txt'))[3] -notlike 'NEAR MISS:*') { throw 'Fixed match replayed or lost' }
