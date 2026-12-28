@@ -33,6 +33,14 @@ function Test-Decision([string]$decision,[int]$games,[bool]$keep,[bool]$measure=
     @($header,"Games: $games, new score 51%",'Elo: 30 +/- 5',$decision,'Time losses and crashes: none') | Set-Content (Join-Path $dir 'SUMMARY.txt')
     @($old,"SHA-256: $oldSha") | Set-Content $pointer
     $options=@{LoopTag=$tag;SharedPack=$shared;New=$new;Old=$old;AutoPromote=(-not $measure);Measure=$measure;SkipBuild=$true}
+    if (-not $measure -and -not $invalid) {
+        $options.AutoPromote=$false
+        & $runner @options -ScreenOnly
+        if ((Get-Content $pointer -TotalCount 1) -ne $old) { throw 'First match promoted' }
+        $screen=Get-Content (Join-Path $dir 'screen.json') -Raw | ConvertFrom-Json
+        if ($screen.passed -ne $keep -or $screen.candidate -ne $newSha -or $screen.baseline -ne $oldSha) { throw 'Bad screen' }
+        $options.AutoPromote=$true
+    }
     $failed=$false
     try { & $runner @options } catch { if (-not $invalid) { throw }; $failed=$true }
     if ($failed -ne $invalid) { throw "Unexpected acceptance: $decision" }

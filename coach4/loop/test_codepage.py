@@ -27,7 +27,12 @@ else:
             rows = json.loads(result.read_text(encoding="utf-8-sig"))
             for row in rows:
                 print("PROBE",json.dumps(row),flush=True)
-                assert row["input"]==cp_in and row["output"]==cp_out
+                assert row["input"]==cp_in and row["output"]==(65001 if row["case"]=="old-pools-output-only" else cp_out)
                 assert row["new"].startswith("id name Stockfish 19")
+                expected_failure = cp_in == 65001 or row["case"] == "forced-preamble"
+                assert row["exit"] == 0 and row["old"] != expected_failure
+                assert row["bytes"].startswith("efbbbf") == expected_failure
+                if expected_failure:
+                    assert "Unknown command" in row["first"]
             all_rows.extend(rows)
         assert any(not r["old"] and r["bytes"].startswith("efbbbf") for r in all_rows)

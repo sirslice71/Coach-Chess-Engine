@@ -20,6 +20,15 @@ New-Item -ItemType Directory -Force -Path $fake | Out-Null
 'function Get-FinetuneSources { "test" }' | Set-Content (Join-Path $fake 'finetune_helpers.ps1')
 & (Join-Path $PSScriptRoot 'pools.ps1') -Pack $fake -Root $fake | Out-Null
 $rows += Test-Handshake 'after-pools'
+# The old pools.ps1 changed only output. Reproduce that exact assignment
+# in this disposable console without changing the input code page.
+$saved = [Console]::OutputEncoding
+try {
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $rows += Test-Handshake 'old-pools-output-only'
+} finally {
+    [Console]::OutputEncoding = $saved
+}
 # Positive control: a BOM-emitting native pipeline encoding.
 $OutputEncoding = [Text.Encoding]::UTF8
 $rows += Test-Handshake 'forced-preamble'

@@ -38,6 +38,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-python@v6
         with: {python-version: '3.12'}
+      - name: Cycle boundary and saved-state checks
+        run: python -B coach4/loop/test_switch.py
       - name: Stockfish 19 identity only on Windows PowerShell 5.1
         shell: pwsh
         env:

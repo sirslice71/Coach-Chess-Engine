@@ -12,7 +12,7 @@ import time
 
 HERE = Path(__file__).parent
 SHELL = sys.argv[1]
-STAGES = "selfplay check label train match history measure".split()
+STAGES = "selfplay check label train screen match history measure".split()
 
 
 def sha(path):
@@ -45,7 +45,7 @@ def stub():
     name = sys.argv[1]
     stage = {"run_datagen":"selfplay", "check_datagen_run":"check", "relabel_finetune_all":"label",
              "night_train":"train", "night_finetune":"train", "elo_history":"history",
-             "run_net_vs_net":"measure" if "-Measure" in args else "match"}[name]
+             "run_net_vs_net":"measure" if "-Measure" in args else "screen" if "-ScreenOnly" in args else "match"}[name]
     with (root / "calls").open("a") as f:
         print(stage, *args, file=f)
     if (root / "fail").exists():
@@ -94,8 +94,8 @@ def stub():
             write(cp/"complete.json",{str(f.relative_to(cp)):sha(f) for f in cp.rglob("*") if f.is_file()})
             if n == 1:
                 pause()
-    elif stage in ("match","measure"):
-        assert ("-Measure" in args) != ("-AutoPromote" in args)
+    elif stage in ("screen","match","measure"):
+        assert ("-AutoPromote" in args) == (stage=="match")
         folder = root/"coach4/pack/matches"/(str(get("-LoopTag"))+"_8p01")
         if (folder/"config.json").exists():
             assert json.loads((folder/"config.json").read_text())["rounds"] == 2000
@@ -107,12 +107,18 @@ def stub():
                   "Hash":"16","OpeningVariety":"false"}
             engines.append(dict(name=side+"-"+net[:8],cmd=str(root/"coach4/pack/coach4-nnue.exe"),
                                 limit=dict(tc=dict(time=8000,increment=100)), options=list(opts.items())))
-        sprt=dict(enabled=stage=="match",elo0=0,elo1=10,alpha=.05,beta=.05,model="normalized")
+        sprt=dict(enabled=stage!="measure",elo0=0,elo1=10,alpha=.05,beta=.05,model="normalized")
         write(folder/"config.json",dict(rounds=2000, games=2, engines=engines, stats={},sprt=sprt))
         pause()
-        verdict = "PASS: SPRT accepted H1" if stage == "match" else "PASS: measured"
+        verdict = "PASS: SPRT accepted H1" if stage != "measure" else "PASS: measured"
+        rejected = (root/("reject-"+stage)).exists()
+        if rejected:
+            verdict = "REJECT: SPRT accepted H0"
         write(folder/"SUMMARY.txt",f"Coach pack: test\nGames: 4000, new score 55%\nElo: 30 +/- 5\n{verdict}\n")
-        if stage=="match":
+        if stage=="screen":
+            write(folder/"screen.json",dict(passed=not rejected, candidate=sha(get("-New")), baseline=sha(get("-Old")),
+                                            summary=sha(folder/"SUMMARY.txt")))
+        if stage=="match" and not rejected:
             write(get("-SharedPack")/"BEST_NET.txt", str(get("-New")))
     elif stage == "history":
         path = get("-HistoryDir")/"ELO-HISTORY.csv"
@@ -224,6 +230,13 @@ class Fixture:
             assert expected in output, output
             assert (self.root/"calls").read_text().count("train ") == int(case=="mutated")
             return
+        if case in ("reject-screen","reject-match"):
+            write(self.root/case,"yes")
+            self.launch()
+            calls = (self.root/"calls").read_text()
+            assert "-Measure" not in calls and ("-AutoPromote" in calls)==(case=="reject-match")
+            assert (self.root/"shared/coach4/pack/BEST_NET.txt").read_text()==str(self.root/"best")
+            return
         if case=="low":
             assert "Low free space" in self.launch() and not (self.root/"calls").exists()
             return
@@ -245,13 +258,13 @@ class Fixture:
         elif case=="damage":
             self.kill("match")
             write(self.loop/"loop-state.json","")
-            write(next(self.root.rglob("config.json")),"{broken")
+            write(next(self.root.rglob("*_vs_match_8p01/config.json")),"{broken")
         elif case=="damaged-candidate":
             self.kill("match")
             write(next(self.root.rglob("*-2/quantised.bin")), "")
         elif case=="wrong-clock":
             self.kill("match")
-            path=next(self.root.rglob("config.json"))
+            path=next(self.root.rglob("*_vs_match_8p01/config.json"))
             cfg=json.loads(path.read_text())
             cfg["engines"][1]["limit"]["tc"]["time"]=60000
             write(path,cfg)
@@ -269,8 +282,10 @@ class Fixture:
             assert "-StartBatch 2" in "\n".join(calls)
         if case=="selfplay":
             assert "-Resume " in "\n".join(calls)
-        if case in ("match","measure"):
+        if case in ("screen","match","measure"):
             assert (self.root/"resumed").exists()
+        if case=="match":
+            assert sum(line.startswith("screen ") for line in calls)==1
         if case=="wrong-clock":
             assert not (self.root/"resumed").exists() and list(self.root.rglob("*.aside-*"))
         if case=="damage":
@@ -302,7 +317,7 @@ class Fixture:
                     assert status["skippedStages"]==STAGES[:3]
                     assert status["actualShare"]==status["poolRows"]==status["passesPerRow"]==0
                     cmds=(self.root/"calls").read_text().splitlines()[start:]
-                    assert [line.split()[0] for line in cmds]==STAGES[3:]
+                    assert list(dict.fromkeys(line.split()[0] for line in cmds))==STAGES[3:]
                     assert "-Pool" not in cmds[0]
             calls=(self.root/"calls").read_text()
             assert calls.count("-ScoreOnly")==1 and "scratch6" in calls and "-Share 0 " in calls
@@ -313,7 +328,7 @@ if __name__=="__main__":
         stub()
     else:
         cases = {"early":["dry","duplicate","legacy","mutated","low","damaged-candidate","wrong-clock","stop","fail","selfplay","check","label"],
-                 "late":["train","match","history","measure","damage","damaged-checkpoint","full"]}
+                 "late":["reject-screen","reject-match","train","screen","match","history","measure","damage","damaged-checkpoint","full"]}
         for case in cases[sys.argv[2]]:
             with tempfile.TemporaryDirectory(prefix="loop space ") as tmp:
                 Fixture(Path(tmp),minFreeGB=10**9 if case=="low" else 0).scenario(case)

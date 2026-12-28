@@ -44,7 +44,12 @@ time before a cycle or retry. It checks again between stages. Datagen records
 Stockfish 19 labels at 50,000 nodes during play. The checker validates that
 dataset before offline V2 relabelling excludes mates and rows above 400
 absolute raw cp. The nightly script trains only. The existing 8+0.1 net pack
-handles SPRT and promotion, including LLR >= 1 at the 4,000-game cap.
+runs a first match with -ScreenOnly. A pass starts a separate confirmation
+against the same best with a different opening seed. Both require SPRT H1
+or LLR >= 1 at the 4,000-game cap. Only confirmation may promote. Each
+match has its own autosave and history ID. Both use the dashboard match
+stage. The checksum-protected journal saves the first decision before the
+second starts. Existing configs and journals need no format migration.
 A promoted net gets a separate fixed-length measurement against the release.
 A measured gain >= 30 Elo prints `RELEASE DUE`. No release action follows.
 Results go to `G:\coach4\coach4\pack\history\ELO-HISTORY.txt` and its CSV.

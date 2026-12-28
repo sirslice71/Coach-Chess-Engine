@@ -234,7 +234,7 @@ class Loop:
         if not self.dry:
             if ((mixed and (self.run.exists() or self.pool.exists())) or self.candidate.exists()
                     or any(self.out.glob(self.tag + "-*"))
-                    or any(self.folder(k).exists() for k in ("match","measure"))):
+                    or any(self.folder(k).exists() for k in ("screen","match","measure"))):
                 raise ValueError("Existing cycle files without a matching journal. Restore the journal.")
             self.save()
 
@@ -248,7 +248,7 @@ class Loop:
         self.mapping = {"selfplay": self.run / "checkpoint.json",
                         "train": self.out / (self.tag + ".progress.json"),
                         "label": self.pool / "stats.json"}
-        for stage in ("match", "measure"):
+        for stage in ("screen", "match", "measure"):
             self.mapping[stage] = self.folder(stage) / "config.json"
 
     def checkpoint(self, n):
@@ -382,10 +382,10 @@ class Loop:
                         or not isinstance(cfg["stats"], (list, dict))):
                     raise ValueError("Invalid fastchess autosave")
                 sprt = cfg["sprt"]
-                if sprt["enabled"] != (stage == "match") or (stage == "match" and
+                if sprt["enabled"] != (stage != "measure") or (stage != "measure" and
                         [sprt[k] for k in ("elo0","elo1","alpha","beta","model")] != [0,10,.05,.05,"normalized"]):
                     raise ValueError("SPRT settings differ")
-                old = self.s["bestSha"] if stage == "match" else self.cfg["releaseSha256"]
+                old = self.s["bestSha"] if stage != "measure" else self.cfg["releaseSha256"]
                 for engine, side, sha in zip(cfg["engines"], ("new","best"), (self.s["candidateSha"], old)):
                     options = dict(engine["options"])
                     tc = engine["limit"]["tc"]
@@ -499,6 +499,45 @@ class Loop:
         pools = "+".join(p["path"] for p in s.get("pools", []))
         return share, ["-Pool", pools] if pools else []
 
+    def play_pack(self, kind):
+        if not self.dry:
+            self.recover_match(kind)
+        print("Match directory", self.folder(kind))
+        options = {"screen": ["-ScreenOnly", "-Srand", 2*self.s["cycle"]+1],
+                   "match": ["-AutoPromote", "-Srand", 2*self.s["cycle"]+2],
+                   "measure": ["-Measure"]}
+        self.command(kind, "run_net_vs_net", "-New", self.candidate, "-Old",
+                     self.release if kind == "measure" else self.s["best"], "-TC", "8+0.1", "-Pairs", 2000,
+                     "-SharedPack", self.shared, "-LoopTag", f"net_{self.tag}_vs_{kind}",
+                     "-FastChess", self.shared / "fastchess.exe", "-Book", self.shared / "8moves_v3.pgn",
+                     "-Concurrency", self.cfg["threads"], *options[kind])
+
+    def screen(self):
+        s = self.s
+        if "screen" not in s:
+            self.play_pack("screen")
+            if self.dry:
+                print("Only after a first pass, confirm against the same best net")
+                return True
+        folder = self.folder("screen")
+        decision = read(folder / "screen.json")
+        result = summary(folder, False)
+        if (not result or decision["summary"] != digest(folder / "SUMMARY.txt")
+                or decision["candidate"] != s["candidateSha"] or decision["baseline"] != s["bestSha"]
+                or type(decision["passed"]) is not bool):
+            raise ValueError("Invalid first-match decision")
+        if "screen" in s and s["screen"] != decision:
+            raise ValueError("First-match decision changed during confirmation")
+        if "screen" not in s:
+            if self.best_net()[1] != s["bestSha"]:
+                raise ValueError("Best changed during first match")
+            s["screen"] = decision
+            s["lastResults"]["screen"] = result
+            s["lastResults"]["match"] = result
+            self.save()
+            self.report("saved")
+        return decision["passed"]
+
     def execute(self, stage):
         c, r, s = self.cfg, self.r, self.s
         if not self.dry:
@@ -569,14 +608,14 @@ class Loop:
                 return
             if measure:
                 print("Only after promotion, print RELEASE DUE at >= 30 Elo")
-            if not self.dry:
-                self.recover_match(stage)
-            print("Match directory", self.folder(stage))
-            self.command(stage, "run_net_vs_net", "-New", self.candidate, "-Old",
-                         self.release if measure else s["best"], "-TC", "8+0.1", "-Pairs", 2000,
-                         "-SharedPack", self.shared, "-LoopTag", f"net_{self.tag}_vs_{stage}",
-                         "-FastChess", self.shared / "fastchess.exe", "-Book", self.shared / "8moves_v3.pgn",
-                         "-Concurrency", c["threads"], "-Measure" if measure else "-AutoPromote")
+            if not measure:
+                if not self.screen():
+                    print("First match did not pass. No confirmation or promotion.")
+                    return
+                if not self.dry:
+                    self.progress = {"match": "confirmation"}
+                    self.report("running")
+            self.play_pack(stage)
             if not self.dry:
                 result = summary(self.folder(stage), measure)
                 if not result:
@@ -598,6 +637,12 @@ class Loop:
             note = ("Self-play share pending" if s.get("actualShare") is None else
                     f"Self-play share {s['actualShare']:.6f}, {s['poolRows']} rows, "
                     f"{s['passesPerRow']:.6f} passes per row")
+            if "screen" in s or self.dry:
+                self.command(stage, "elo_history", "-HistoryDir", self.history,
+                             "-FromMatch", self.folder("screen"), "-Note", "First match. " + note, "-Quiet")
+                if not self.dry and not s["screen"]["passed"]:
+                    return
+                note = "Confirmation. " + note
             self.command(stage, "elo_history", "-HistoryDir", self.history,
                          "-FromMatch", self.folder("match"), "-Note", note, "-Quiet")
             if not self.dry:
@@ -635,6 +680,8 @@ class Loop:
                 print("Returning to training checkpoint:", e)
                 preserve(self.candidate.parent)
                 preserve(self.folder("match"))
+                preserve(self.folder("screen"))
+                self.s.pop("screen", None)
                 self.s.update(stage="train", checkpoint=0)
                 self.save()
         if self.s and self.args.retry_failed and self.s["failures"] >= 2:

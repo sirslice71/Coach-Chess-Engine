@@ -49,6 +49,8 @@ param(
     [switch]$SkipCheck,
     [switch]$SkipBuild,
     [switch]$AutoPromote,
+    [switch]$ScreenOnly,
+    [int]$Srand = 0,
     [double]$SoftPassLlr = 1.0,
     [switch]$Measure,
     [double]$ReleaseBar = 30
@@ -56,6 +58,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ($ScreenOnly -and (!$LoopTag -or !$Old -or !$New -or $Measure -or $NoSprt -or $AutoPromote)) {
+    throw 'ScreenOnly requires a loop SPRT with both nets and cannot promote'
+}
 if ($Measure) {
     if (-not $Old) { throw "-Measure needs -Old: the net to measure against (for example the release net)." }
     if ($AutoPromote) { throw "-Measure never promotes; leave out -AutoPromote." }
@@ -160,14 +165,14 @@ $sprtArg = if ($NoSprt) { "" } else { $Sprt }
 # itself when the check is right and stops with an error when it is not, and
 # it resumes a stopped run with the same settings.
 $unattendedArgs = @{}
-if ($AutoPromote -or $Measure) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
+if ($AutoPromote -or $Measure -or $ScreenOnly) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
 $summary = Join-Path $here "matches\$($tag)_8p01\SUMMARY.txt"
 $finished = $LoopTag -and (Test-Path $summary) -and (Select-String -Path $summary -Pattern '^(PASS|REJECT|NEAR MISS|UNDECIDED):')
 if (-not $finished) {
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "new-$newTag" -CandidateOption "EvalFile=$newCopy" `
     -BaselineExe "coach4-nnue.exe" -BaselineName "best-$oldTag" -BaselineOption "EvalFile=$oldCopy" `
-    -Tag $tag -Concurrency $Concurrency -Pairs $Pairs -Sprt $sprtArg `
+    -Srand $Srand -Tag $tag -Concurrency $Concurrency -Pairs $Pairs -Sprt $sprtArg `
     -FastChess $FastChess -Book $Book -SkipCheck:$SkipCheck @unattendedArgs
 }
 
@@ -200,6 +205,15 @@ $eloLine = ($lines | Where-Object { $_ -match '^\s*Elo:' } | Select-Object -Firs
 $eloText = if ($eloLine) { ($eloLine -replace '^\s*Elo:\s*', '').Trim() } else { "" }
 if ($softPass) {
     Write-Host "Undecided at the cap with LLR $softLlr (at least $SoftPassLlr): a soft pass." -ForegroundColor Green
+}
+if ($ScreenOnly) {
+    # The screen uses the very same pass calculation but never enters Set-Best.
+    $decision = Join-Path (Split-Path $summary) 'screen.json'
+    $record = @{ passed = [bool]($passed -or $softPass); candidate = $newSha; baseline = $oldSha; summary = (Get-Sha $summary) }
+    [IO.File]::WriteAllText("$decision.tmp", ($record | ConvertTo-Json))
+    if (Test-Path $decision) { [IO.File]::Replace("$decision.tmp",$decision,"$decision.bak") }
+    else { [IO.File]::Move("$decision.tmp",$decision) }
+    return
 }
 if ($Measure) {
     # Release check: report the gap; BEST_NET.txt and the history's kept rows stay as they are.
