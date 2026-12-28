@@ -37,10 +37,17 @@ function Test-Decision([string]$decision,[int]$games,[bool]$keep,[bool]$measure=
         $options.AutoPromote=$false
         & $runner @options -ScreenOnly
         if ((Get-Content $pointer -TotalCount 1) -ne $old) { throw 'First match promoted' }
-        $screen=Get-Content (Join-Path $dir 'screen.json') -Raw | ConvertFrom-Json
-        if ($screen.passed -ne $keep -or $screen.candidate -ne $newSha -or $screen.baseline -ne $oldSha) { throw 'Bad screen' }
-        $options.AutoPromote=$true
+        if ($keep) {
+            $file=Join-Path $dir 'decision.json'
+            @{stage='match';decision='promote';candidateSha=$newSha;bestSha=$oldSha;lastResults=@{
+                match=@{folder=$dir;summarySha=(Get-FileHash (Join-Path $dir 'SUMMARY.txt')).Hash;llr=1;srand=1}
+                confirm=@{srand=2};combined=@{games=8000;llr=1;elo=4;error=5}
+            }} | ConvertTo-Json -Depth 5 | Set-Content $file -Encoding utf8
+            $options.AutoPromote=$true
+            $options.DecisionFile=$file
+        } else { $options.ScreenOnly=$true }
     }
+    if ($invalid) { $options.AutoPromote=$false; $options.ScreenOnly=$true }
     $failed=$false
     try { & $runner @options } catch { if (-not $invalid) { throw }; $failed=$true }
     if ($failed -ne $invalid) { throw "Unexpected acceptance: $decision" }

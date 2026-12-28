@@ -12,7 +12,7 @@ import time
 
 HERE = Path(__file__).parent
 SHELL = sys.argv[1]
-STAGES = "selfplay check label train screen match history measure".split()
+STAGES = "selfplay check label train match confirm commit history measure".split()
 
 
 def sha(path):
@@ -45,7 +45,7 @@ def stub():
     name = sys.argv[1]
     stage = {"run_datagen":"selfplay", "check_datagen_run":"check", "relabel_finetune_all":"label",
              "night_train":"train", "night_finetune":"train", "elo_history":"history",
-             "run_net_vs_net":"measure" if "-Measure" in args else "screen" if "-ScreenOnly" in args else "match"}[name]
+             "run_net_vs_net":"measure" if "-Measure" in args else "commit" if "-DecisionFile" in args else "confirm" if "-NoSprt" in args else "match"}[name]
     with (root / "calls").open("a") as f:
         print(stage, *args, file=f)
     if (root / "fail").exists():
@@ -94,8 +94,18 @@ def stub():
             write(cp/"complete.json",{str(f.relative_to(cp)):sha(f) for f in cp.rglob("*") if f.is_file()})
             if n == 1:
                 pause()
-    elif stage in ("screen","match","measure"):
-        assert ("-AutoPromote" in args) == (stage=="match")
+    elif stage == "commit":
+        assert "-AutoPromote" in args
+        assert json.loads(get("-DecisionFile").read_text())["decision"]=="promote"
+        pause()
+        write(get("-SharedPack")/"BEST_NET.txt", str(get("-New")))
+        stage="after-commit"
+        pause()
+    elif stage in ("confirm","match","measure"):
+        assert "-AutoPromote" not in args
+        if stage=="confirm":
+            assert "-SkipBuild" in args and "-ScreenOnly" in args
+            assert json.loads((loop/"loop-status.json").read_text())["matchNumber"]==2
         folder = root/"coach4/pack/matches"/(str(get("-LoopTag"))+"_8p01")
         if (folder/"config.json").exists():
             assert json.loads((folder/"config.json").read_text())["rounds"] == 2000
@@ -107,19 +117,28 @@ def stub():
                   "Hash":"16","OpeningVariety":"false"}
             engines.append(dict(name=side+"-"+net[:8],cmd=str(root/"coach4/pack/coach4-nnue.exe"),
                                 limit=dict(tc=dict(time=8000,increment=100)), options=list(opts.items())))
-        sprt=dict(enabled=stage!="measure",elo0=0,elo1=10,alpha=.05,beta=.05,model="normalized")
-        write(folder/"config.json",dict(rounds=2000, games=2, engines=engines, stats={},sprt=sprt))
+        sprt=dict(enabled=stage=="match",elo0=0,elo1=10,alpha=.05,beta=.05,model="normalized")
+        bins=[114,481,348,391,517,149]
+        verdict="UNDECIDED: cap (LLR 2.61 of 2.94)" if stage=="match" else "PASS: above 50%"
+        if stage=="match":
+            if (root/"pass").exists():
+                verdict="PASS: SPRT accepted H1"
+            if (root/"reject").exists():
+                verdict="REJECT: SPRT accepted H0"
+            if (root/"below").exists():
+                bins=[155,461,363,421,436,164]
+        elif stage=="confirm" and (root/"decline").exists():
+            bins=[143,480,330,433,487,127]
+            verdict="NEAR MISS: below 50%"
+        stats={" vs ".join(e["name"] for e in engines):dict(zip(
+            ("penta_LL","penta_LD","penta_WL","penta_DD","penta_WD","penta_WW"),bins))}
+        write(folder/"config.json",dict(rounds=2000, games=2, engines=engines, stats=stats,sprt=sprt,
+              concurrency=int(str(get("-Concurrency"))), opening=dict(file=str(get("-Book"))),
+              seed=int(str(get("-Srand"))) if "-Srand" in args else 16924663218500583409))
         pause()
-        verdict = "PASS: SPRT accepted H1" if stage != "measure" else "PASS: measured"
-        rejected = (root/("reject-"+stage)).exists()
-        if rejected:
-            verdict = "REJECT: SPRT accepted H0"
         write(folder/"SUMMARY.txt",f"Coach pack: test\nGames: 4000, new score 55%\nElo: 30 +/- 5\n{verdict}\n")
-        if stage=="screen":
-            write(folder/"screen.json",dict(passed=not rejected, candidate=sha(get("-New")), baseline=sha(get("-Old")),
-                                            summary=sha(folder/"SUMMARY.txt")))
-        if stage=="match" and not rejected:
-            write(get("-SharedPack")/"BEST_NET.txt", str(get("-New")))
+        stage="after-"+stage
+        pause()
     elif stage == "history":
         path = get("-HistoryDir")/"ELO-HISTORY.csv"
         path.parent.mkdir(exist_ok=True)
@@ -136,6 +155,9 @@ class Fixture:
         self.loop = root/"data/coach4-loop"
         self.script = root/"loop/run_loop.ps1"
         self.script.parent.mkdir()
+        shutil.copy(HERE/"pentanomial.py",self.script.parent)
+        write(root/"shared/coach4/pack/8moves_v3.pgn","book")
+        write(root/"coach4/pack/coach4-nnue.exe","stub")
         shutil.copy(HERE/"run_loop.ps1", self.script)
         write(self.script.parent/"controller.py", (HERE/"controller.py").read_text().replace(
               "IDLE_SECONDS = 180", "IDLE_SECONDS = 0").replace("POLL = 5", "POLL = .1"))
@@ -230,11 +252,16 @@ class Fixture:
             assert expected in output, output
             assert (self.root/"calls").read_text().count("train ") == int(case=="mutated")
             return
-        if case in ("reject-screen","reject-match"):
+        if case in ("pass","reject","below","decline"):
             write(self.root/case,"yes")
             self.launch()
             calls = (self.root/"calls").read_text()
-            assert "-Measure" not in calls and ("-AutoPromote" in calls)==(case=="reject-match")
+            assert ("-Measure" in calls)==("-AutoPromote" in calls)==(case=="pass")
+            assert calls.count("-NoSprt")==int(case=="decline")
+            if case=="pass":
+                return
+            if case=="decline":
+                assert calls.count("Combined Elo")==2 and calls.count("decline")==2
             assert (self.root/"shared/coach4/pack/BEST_NET.txt").read_text()==str(self.root/"best")
             return
         if case=="low":
@@ -250,6 +277,19 @@ class Fixture:
             self.launch()
             assert len((self.root/"calls").read_text().splitlines())==1
             (self.loop/"STOP_LOOP").unlink()
+        elif case in ("after-commit","after-confirm","old-finished"):
+            self.kill("after-match" if case=="old-finished" else case)
+            if case=="old-finished":
+                from controller import Loop
+                for file in self.loop.glob("loop-state*.json"):
+                    state=json.loads(file.read_text())
+                    for key in ("checksum","seeds","bookSha","matchNumber"):
+                        state.pop(key,None)
+                    write(file,dict(state,checksum=Loop.checksum(state)))
+                file=next(self.root.rglob("*_vs_match_8p01/config.json"))
+                cfg=json.loads(file.read_text())
+                cfg["seed"]=16924663218500583409
+                write(file,cfg)
         elif case in STAGES:
             self.kill(case)
             if case=="train":
@@ -282,10 +322,10 @@ class Fixture:
             assert "-StartBatch 2" in "\n".join(calls)
         if case=="selfplay":
             assert "-Resume " in "\n".join(calls)
-        if case in ("screen","match","measure"):
+        if case in ("confirm","match","measure"):
             assert (self.root/"resumed").exists()
-        if case=="match":
-            assert sum(line.startswith("screen ") for line in calls)==1
+        if case in ("confirm","commit","after-commit"):
+            assert sum(line.startswith("match ") for line in calls)==1
         if case=="wrong-clock":
             assert not (self.root/"resumed").exists() and list(self.root.rglob("*.aside-*"))
         if case=="damage":
@@ -295,6 +335,9 @@ class Fixture:
         if case=="full":
             state=json.loads((self.loop/"loop-state.json").read_text())
             status=json.loads((self.loop/"loop-status.json").read_text())
+            assert state["seeds"]["match"] != state["seeds"]["confirm"]
+            assert status["lastResults"]["combined"]["decision"]=="promote"
+            assert sum("Combined Elo" in line for line in calls)==2
             assert state["lastResults"]["measure"]["releaseSha256"] == status["releaseSha256"] == sha(self.root/"best")
             assert status["lastResults"]["measure"]["releaseSha256"] == status["releaseSha256"]
             assert len(state["pools"])==3
@@ -328,7 +371,8 @@ if __name__=="__main__":
         stub()
     else:
         cases = {"early":["dry","duplicate","legacy","mutated","low","damaged-candidate","wrong-clock","stop","fail","selfplay","check","label"],
-                 "late":["reject-screen","reject-match","train","screen","match","history","measure","damage","damaged-checkpoint","full"]}
+                 "rules":["pass","reject","below","decline","old-finished","after-confirm","after-commit","commit"],
+                 "late":["train","confirm","match","history","measure","damage","damaged-checkpoint","full"]}
         for case in cases[sys.argv[2]]:
             with tempfile.TemporaryDirectory(prefix="loop space ") as tmp:
                 Fixture(Path(tmp),minFreeGB=10**9 if case=="low" else 0).scenario(case)

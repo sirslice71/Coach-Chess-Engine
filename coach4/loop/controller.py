@@ -1,4 +1,5 @@
 """Windows supervisor. Engine, data, training and promotion policy live in the pack."""
+import pentanomial
 import argparse
 import base64
 import csv
@@ -234,7 +235,7 @@ class Loop:
         if not self.dry:
             if ((mixed and (self.run.exists() or self.pool.exists())) or self.candidate.exists()
                     or any(self.out.glob(self.tag + "-*"))
-                    or any(self.folder(k).exists() for k in ("screen","match","measure"))):
+                    or any(self.folder(k).exists() for k in ("confirm","match","measure"))):
                 raise ValueError("Existing cycle files without a matching journal. Restore the journal.")
             self.save()
 
@@ -248,7 +249,7 @@ class Loop:
         self.mapping = {"selfplay": self.run / "checkpoint.json",
                         "train": self.out / (self.tag + ".progress.json"),
                         "label": self.pool / "stats.json"}
-        for stage in ("screen", "match", "measure"):
+        for stage in ("confirm", "match", "measure"):
             self.mapping[stage] = self.folder(stage) / "config.json"
 
     def checkpoint(self, n):
@@ -263,6 +264,7 @@ class Loop:
     def report(self, phase):
         atomic(self.status, dict(cycle=self.s.get("cycle", 1), stage=self.s.get("stage", "idle"),
                phase=phase, updatedUtc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               matchNumber=self.s.get("matchNumber") if self.s.get("stage") == "match" else None,
                progress=self.progress, bestNet=self.s.get("currentBest", self.s.get("best")),
                releaseSha256=self.cfg["releaseSha256"],
                lastResults=self.s.get("lastResults", {}), freeGB=round(self.free(), 2),
@@ -365,13 +367,13 @@ class Loop:
     def complete(folder):
         return (folder / "COMPLETE").is_file() and not (folder / "INCOMPLETE").exists()
 
-    def recover_match(self, stage):
+    def recover_match(self, stage, finished=False):
         folder = self.folder(stage)
         saved = folder / "config.json"
         result = folder / "SUMMARY.txt"
-        if result.exists():
+        if not finished and result.exists():
             try:
-                if summary(folder, stage == "measure"):
+                if summary(folder, stage != "match"):
                     return
             except ValueError:
                 preserve(result)
@@ -382,7 +384,7 @@ class Loop:
                         or not isinstance(cfg["stats"], (list, dict))):
                     raise ValueError("Invalid fastchess autosave")
                 sprt = cfg["sprt"]
-                if sprt["enabled"] != (stage != "measure") or (stage != "measure" and
+                if sprt["enabled"] != (stage == "match") or (stage == "match" and
                         [sprt[k] for k in ("elo0","elo1","alpha","beta","model")] != [0,10,.05,.05,"normalized"]):
                     raise ValueError("SPRT settings differ")
                 old = self.s["bestSha"] if stage != "measure" else self.cfg["releaseSha256"]
@@ -395,8 +397,17 @@ class Loop:
                             str(options.get("Hash")) != "16" or options.get("OpeningVariety") != "false" or
                             Path(options["EvalFile"]) != self.shared / "nets" / ("net-" + sha[:12] + ".bin")):
                         raise ValueError("Saved engines, options or clock differ")
+                if stage != "measure":
+                    if (cfg["concurrency"] != self.cfg["threads"] or
+                            Path(cfg["opening"]["file"]) != self.shared/"8moves_v3.pgn" or
+                            cfg["seed"] != self.s["seeds"][stage]):
+                        raise ValueError("Opening book, concurrency or seed changed")
+                if finished:
+                    return cfg
                 print("Resuming from", saved)
             except (KeyError, ValueError, TypeError) as e:
+                if finished:
+                    raise
                 print("Cannot resume match:", e)
                 preserve(folder)
 
@@ -499,44 +510,114 @@ class Loop:
         pools = "+".join(p["path"] for p in s.get("pools", []))
         return share, ["-Pool", pools] if pools else []
 
-    def play_pack(self, kind):
-        if not self.dry:
+    def play_pack(self, kind, commit=False):
+        if not self.dry and not commit:
             self.recover_match(kind)
         print("Match directory", self.folder(kind))
-        options = {"screen": ["-ScreenOnly", "-Srand", 2*self.s["cycle"]+1],
-                   "match": ["-AutoPromote", "-Srand", 2*self.s["cycle"]+2],
-                   "measure": ["-Measure"]}
-        self.command(kind, "run_net_vs_net", "-New", self.candidate, "-Old",
+        if commit:
+            options = ["-AutoPromote", "-DecisionFile", self.state]
+        elif kind == "measure":
+            options = ["-Measure"]
+        else:
+            options = ["-ScreenOnly"]
+            if kind == "confirm":
+                options += ["-NoSprt", "-SkipBuild"]
+            elif self.mapping[kind].exists():
+                options += ["-SkipBuild"]
+            if kind != "match" or not self.s.get("legacySeed"):
+                options += ["-Srand", self.s["seeds"][kind]]
+        self.command("commit" if commit else kind, "run_net_vs_net", "-New", self.candidate, "-Old",
                      self.release if kind == "measure" else self.s["best"], "-TC", "8+0.1", "-Pairs", 2000,
                      "-SharedPack", self.shared, "-LoopTag", f"net_{self.tag}_vs_{kind}",
                      "-FastChess", self.shared / "fastchess.exe", "-Book", self.shared / "8moves_v3.pgn",
-                     "-Concurrency", self.cfg["threads"], *options[kind])
+                     "-Concurrency", self.cfg["threads"], *options)
 
-    def screen(self):
+    def match_result(self, kind):
+        folder = self.folder(kind)
+        result = summary(folder, kind == "confirm")
+        cfg = self.recover_match(kind, finished=True)
+        if not result or not cfg or result["games"] > 4000:
+            raise ValueError("Missing completed match or autosave")
+        if kind == "confirm" or result["verdict"].startswith("UNDECIDED:"):
+            if result["games"] != 4000:
+                raise ValueError("Missing full 4000 games")
+        bins = pentanomial.counts(cfg, self.s["candidateSha"], self.s["bestSha"], result["games"])
+        result.update(pentanomial.evaluate(bins), srand=cfg["seed"],
+                      summarySha=digest(folder/"SUMMARY.txt"), configSha=digest(folder/"config.json"))
+        return result
+
+    def match(self):
         s = self.s
-        if "screen" not in s:
-            self.play_pack("screen")
-            if self.dry:
-                print("Only after a first pass, confirm against the same best net")
-                return True
-        folder = self.folder("screen")
-        decision = read(folder / "screen.json")
-        result = summary(folder, False)
-        if (not result or decision["summary"] != digest(folder / "SUMMARY.txt")
-                or decision["candidate"] != s["candidateSha"] or decision["baseline"] != s["bestSha"]
-                or type(decision["passed"]) is not bool):
-            raise ValueError("Invalid first-match decision")
-        if "screen" in s and s["screen"] != decision:
-            raise ValueError("First-match decision changed during confirmation")
-        if "screen" not in s:
-            if self.best_net()[1] != s["bestSha"]:
-                raise ValueError("Best changed during first match")
-            s["screen"] = decision
-            s["lastResults"]["screen"] = result
-            s["lastResults"]["match"] = result
+        results = s["lastResults"]
+        if "seeds" not in s:
+            seed = 2*s["cycle"]+1
+            if not self.dry and self.mapping["match"].exists():
+                # e959212/fa113b1 let fastchess choose its own 64-bit seed.
+                try:
+                    seed = read(self.mapping["match"])["seed"]
+                    s["legacySeed"] = True
+                except (ValueError, KeyError):
+                    if (self.folder("match")/"SUMMARY.txt").exists():
+                        raise
+                    preserve(self.folder("match"))
+            second = 2*s["cycle"]+2
+            s.update(seeds=dict(match=seed, confirm=second+int(second == seed)), matchNumber=1)
+            for key in ("match", "confirm", "combined"):
+                results.pop(key, None)
+            if not self.dry:
+                s["bookSha"] = digest(self.shared/"8moves_v3.pgn")
+                self.save()
+        if self.dry:
+            self.play_pack("match")
+            print("Only for undecided at 4000 games and LLR >= 1, fixed confirmation")
+            self.play_pack("confirm")
+            print("Only on H1 or combined LLR >= 1")
+            self.play_pack("match", commit=True)
+            return
+        engine = self.pack/"coach4-nnue.exe"
+        if digest(self.shared/"8moves_v3.pgn") != s["bookSha"]:
+            raise ValueError("Opening book changed")
+        if "engineSha" in s and digest(engine) != s["engineSha"]:
+            raise ValueError("Match engine changed")
+        for key in ("match", "confirm"):
+            if key in results and self.match_result(key) != results[key]:
+                raise ValueError("Completed match changed: " + key)
+        if "decision" not in s:
+            kind = "match" if s["matchNumber"] == 1 else "confirm"
+            self.report("running")
+            self.play_pack(kind)
+            result = self.match_result(kind)
+            if digest(self.shared/"8moves_v3.pgn") != s["bookSha"]:
+                raise ValueError("Opening book changed during match")
+            if kind == "match":
+                s["engineSha"] = digest(engine)
+                results[kind] = result
+                promote = result["verdict"].startswith("PASS:")
+                if s.get("legacySeed") and self.best_net()[1] == s["candidateSha"]:
+                    # A pre-upgrade pack already committed this promotion.
+                    s["legacyCommitted"] = True
+                    promote = True
+                elif result["verdict"].startswith("UNDECIDED:") and result["llr"] >= 1:
+                    s.update(matchNumber=2, failures=0)
+                    self.save()
+                    return "repeat"
+            else:
+                if digest(engine) != s["engineSha"]:
+                    raise ValueError("Confirmation engine changed")
+                combined = pentanomial.combine(results["match"], result)
+                results[kind] = result
+                results["combined"] = combined
+                promote = combined["llr"] >= 1
+                combined["decision"] = "promote" if promote else "decline"
+            s["decision"] = "promote" if promote else "decline"
             self.save()
             self.report("saved")
-        return decision["passed"]
+        if s["decision"] == "promote" and not s.get("legacyCommitted"):
+            self.play_pack("match", commit=True)
+        best, sha = self.best_net()
+        if sha != (s["candidateSha"] if s["decision"] == "promote" else s["bestSha"]):
+            raise ValueError("BEST_NET does not match the saved decision")
+        s.update(promoted=sha == s["candidateSha"], currentBest=str(best))
 
     def execute(self, stage):
         c, r, s = self.cfg, self.r, self.s
@@ -602,54 +683,39 @@ class Loop:
                 verify_checkpoint(self.candidate.parent)
                 s["checkpoint"] = r["superbatches"]
                 s["candidateSha"] = digest(self.candidate)
-        elif stage in ("match", "measure"):
-            measure = stage == "measure"
-            if measure and not (s["promoted"] or self.dry):
+        elif stage == "match":
+            return self.match()
+        elif stage == "measure":
+            if not (s["promoted"] or self.dry):
                 return
-            if measure:
-                print("Only after promotion, print RELEASE DUE at >= 30 Elo")
-            if not measure:
-                if not self.screen():
-                    print("First match did not pass. No confirmation or promotion.")
-                    return
-                if not self.dry:
-                    self.progress = {"match": "confirmation"}
-                    self.report("running")
+            print("Only after promotion, print RELEASE DUE at >= 30 Elo")
             self.play_pack(stage)
             if not self.dry:
-                result = summary(self.folder(stage), measure)
+                result = summary(self.folder(stage), True)
                 if not result:
                     raise RuntimeError("Pending fastchess match")
-                if not measure and result["verdict"].startswith("PASS:") and self.best_net()[1] != s["candidateSha"]:
-                    raise RuntimeError("SPRT passed but promotion did not commit")
-                if measure:
-                    result["releaseSha256"] = c["releaseSha256"]
+                result["releaseSha256"] = c["releaseSha256"]
                 s["lastResults"][stage] = result
-                if measure:
-                    if result["elo"] >= 30:
-                        print("RELEASE DUE")
-                else:
-                    best, sha = self.best_net()
-                    if sha not in allowed:
-                        raise ValueError("Unexpected best net after match")
-                    s.update(promoted=sha == s["candidateSha"], currentBest=str(best))
+                if result["elo"] >= 30:
+                    print("RELEASE DUE")
         elif stage == "history":
             note = ("Self-play share pending" if s.get("actualShare") is None else
                     f"Self-play share {s['actualShare']:.6f}, {s['poolRows']} rows, "
                     f"{s['passesPerRow']:.6f} passes per row")
-            if "screen" in s or self.dry:
+            combined = s["lastResults"].get("combined")
+            if "seeds" in s:
+                note += f". srand {s['seeds']['match']}"
+                if combined:
+                    note += (f" and {s['seeds']['confirm']}. Combined Elo {combined['elo']:+.2f} "
+                             f"+/- {combined['error']:.2f}, LLR {combined['llr']:.8f}, {combined['decision']}")
+            for kind in (("match","confirm") if combined or self.dry else ("match",)):
                 self.command(stage, "elo_history", "-HistoryDir", self.history,
-                             "-FromMatch", self.folder("screen"), "-Note", "First match. " + note, "-Quiet")
-                if not self.dry and not s["screen"]["passed"]:
-                    return
-                note = "Confirmation. " + note
-            self.command(stage, "elo_history", "-HistoryDir", self.history,
-                         "-FromMatch", self.folder("match"), "-Note", note, "-Quiet")
-            if not self.dry:
-                with (self.history / "ELO-HISTORY.csv").open(encoding="utf-8-sig", errors="replace") as f:
-                    if not any(row["Id"] == self.folder("match").name and note in row["Note"]
-                               for row in csv.DictReader(f)):
-                        raise ValueError("ELO-HISTORY missing completed match")
+                             "-FromMatch", self.folder(kind), "-Note", note, "-Quiet")
+                if not self.dry:
+                    with (self.history / "ELO-HISTORY.csv").open(encoding="utf-8-sig", errors="replace") as f:
+                        if not any(row["Id"] == self.folder(kind).name and note in row["Note"]
+                                   for row in csv.DictReader(f)):
+                            raise ValueError("ELO-HISTORY missing completed match")
 
     def run(self):
         self.load()
@@ -680,8 +746,9 @@ class Loop:
                 print("Returning to training checkpoint:", e)
                 preserve(self.candidate.parent)
                 preserve(self.folder("match"))
-                preserve(self.folder("screen"))
-                self.s.pop("screen", None)
+                preserve(self.folder("confirm"))
+                for key in ("seeds","legacySeed","engineSha","decision","matchNumber"):
+                    self.s.pop(key, None)
                 self.s.update(stage="train", checkpoint=0)
                 self.save()
         if self.s and self.args.retry_failed and self.s["failures"] >= 2:
@@ -703,7 +770,8 @@ class Loop:
                 self.progress = {}
                 self.report("running")
                 try:
-                    self.execute(stage)
+                    if self.execute(stage) == "repeat":
+                        continue
                 except Exception as e:
                     msg = f"{stage}: {e}"
                     print(msg, file=sys.stderr)

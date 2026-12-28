@@ -44,12 +44,14 @@ time before a cycle or retry. It checks again between stages. Datagen records
 Stockfish 19 labels at 50,000 nodes during play. The checker validates that
 dataset before offline V2 relabelling excludes mates and rows above 400
 absolute raw cp. The nightly script trains only. The existing 8+0.1 net pack
-runs a first match with -ScreenOnly. A pass starts a separate confirmation
-against the same best with a different opening seed. Both require SPRT H1
-or LLR >= 1 at the 4,000-game cap. Only confirmation may promote. Each
-match has its own autosave and history ID. Both use the dashboard match
-stage. The checksum-protected journal saves the first decision before the
-second starts. Existing configs and journals need no format migration.
+runs one normalized SPRT. H1 promotes immediately. H0 or a cap LLR below
+1 ends the test. Only an undecided 4,000 games at LLR >= 1 gets another
+4,000 games with SPRT disabled, a distinct seed and the same equipment.
+The loop pools the saved pair counts and promotes at combined LLR >= 1.
+Each match has a separate history ID. The journal records the seeds,
+file hashes and decision before updating BEST_NET. Status includes
+matchNumber and lastResults.combined. Already committed legacy promotions
+are retained. No config migration is needed.
 A promoted net gets a separate fixed-length measurement against the release.
 A measured gain >= 30 Elo prints `RELEASE DUE`. No release action follows.
 Results go to `G:\coach4\coach4\pack\history\ELO-HISTORY.txt` and its CSV.
@@ -60,13 +62,12 @@ Run the following command from Command Prompt with the separate development
 checkout still present. It uses the local rotation file already in the live
 checkout. It refuses to replace that file or an existing STOP_LOOP marker.
 
-    python -B G:\coach4-confirm-dev\coach4\loop\switch_confirm.py
+    python -B G:\coach4-confirm-rule\coach4\loop\switch_confirm.py
 
-The helper waits for a complete journal and the loop lock, then checks out
-the confirmation branch and launches the continuous loop. A stopped cycle 4
-with two self-play failures and the legacy run_datagen exit-1 message may
-retry once under the same configuration. That legacy journal lacks the
-teacher's actual text. Other incomplete cycles must finish before switching.
+The helper requests STOP_LOOP immediately and waits for the stage to end
+and the loop lock to be released. It checks the journal and configuration,
+switches to the remote confirmation tip detached and restarts continuously.
+It leaves any operator stop in place and refuses a twice-failed stage.
 
 ## UCI preflight
 

@@ -26,8 +26,8 @@ with TemporaryDirectory() as tmp:
         with lock(root/"loop.lock"):
             ready.set()
             time.sleep(1.2)
-            assert not stop.exists()
-            save("done")
+            assert stop.exists()
+            save("match")
             for _ in range(60):
                 if stop.exists():
                     assert not attempts
@@ -44,15 +44,15 @@ with TemporaryDirectory() as tmp:
     assert attempts==[1] and not stop.exists()
     for stage in ["train","match","history"]:
         save(stage)
-        try:
-            at_boundary(root,config,switch)
-        except RuntimeError:
-            pass
-        else:
-            raise AssertionError(stage)
-    save("selfplay",2)
-    assert at_boundary(root,config,switch)
-    assert attempts==[1,1]
+        at_boundary(root,config,switch)
+    assert len(attempts)==4
+    stop.write_text("operator")
+    try:
+        at_boundary(root,config,switch)
+        raise AssertionError("operator stop ignored")
+    except FileExistsError:
+        assert stop.read_text()=="operator"
+    stop.unlink()
 
     # Exercise the actual Git and launcher arguments with no live engine or network.
     remote = root/"remote"
@@ -62,20 +62,27 @@ with TemporaryDirectory() as tmp:
         return subprocess.check_output(["git","-C",str(where),*args],text=True).strip()
     git(remote,"init","-b","codex/coach4-loop")
     git(remote,"-c","user.name=CI","-c","user.email=ci@example.org","commit","--allow-empty","-m","base")
-    git(remote,"branch",BRANCH)
+    git(remote,"switch","-c",BRANCH)
+    git(remote,"-c","user.name=CI","-c","user.email=ci@example.org","commit","--allow-empty","-m","target")
+    git(remote,"switch","codex/coach4-loop")
     git(root,"clone",str(remote),str(repo))
+    git(repo,"switch","--detach")
+    git(repo,"worktree","add","-b",BRANCH,str(root/"other"),"origin/"+BRANCH)
     config=repo/"coach4/loop/loop-config-rotation3.json"
     config.parent.mkdir(parents=True)
     atomic(config,dict(dataRoot=str(root),worktree=str(repo)))
     root=root/"coach4-loop"
     root.mkdir()
-    save("done")
+    save("match")
+    before=config.read_bytes()
     with patch("switch_confirm.subprocess.call",return_value=0) as launcher:
         # subprocess.check_output uses run rather than call.
         try:
             main(repo)
         except SystemExit as exit_status:
             assert exit_status.code==0
-        assert git(repo,"branch","--show-current")==BRANCH
+        assert git(repo,"branch","--show-current")==""
+        assert git(repo,"rev-parse","HEAD")==git(remote,"rev-parse",BRANCH)
+        assert config.read_bytes()==before
         args=launcher.call_args.args[0]
         assert args[-3:]==["-SirApproved","-Config",str(config)] and "-Once" not in args

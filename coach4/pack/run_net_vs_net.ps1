@@ -50,6 +50,7 @@ param(
     [switch]$SkipBuild,
     [switch]$AutoPromote,
     [switch]$ScreenOnly,
+    [string]$DecisionFile = "",
     [int]$Srand = 0,
     [double]$SoftPassLlr = 1.0,
     [switch]$Measure,
@@ -58,9 +59,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-if ($ScreenOnly -and (!$LoopTag -or !$Old -or !$New -or $Measure -or $NoSprt -or $AutoPromote)) {
-    throw 'ScreenOnly requires a loop SPRT with both nets and cannot promote'
+if ($ScreenOnly -and (!$LoopTag -or !$Old -or !$New -or $Measure -or $AutoPromote)) {
+    throw 'ScreenOnly requires a loop match with both nets and cannot promote'
 }
+if ($DecisionFile -and (!$LoopTag -or !$AutoPromote -or $NoSprt)) { throw 'Invalid loop decision mode' }
+if ($LoopTag -and $AutoPromote -and !$DecisionFile) { throw 'Loop promotion requires a saved decision' }
 if ($Measure) {
     if (-not $Old) { throw "-Measure needs -Old: the net to measure against (for example the release net)." }
     if ($AutoPromote) { throw "-Measure never promotes; leave out -AutoPromote." }
@@ -132,6 +135,8 @@ Write-Host "New:  $New (SHA-256 $newSha)" -ForegroundColor Cyan
 Write-Host "Best: $Old (SHA-256 $oldSha)" -ForegroundColor Cyan
 
 $exe = Join-Path $here "coach4-nnue.exe"
+if (!$DecisionFile) {
+if ($SkipBuild -and $LoopTag -and !(Test-Path $exe)) { throw "Missing original match engine" }
 if (-not $SkipBuild -or -not (Test-Path $exe)) {
     Write-Host "Building the NNUE engine from this branch ..." -ForegroundColor Cyan
     $savedFlags = $env:RUSTFLAGS
@@ -157,6 +162,8 @@ foreach ($net in @($newCopy, $oldCopy)) {
     ($probe -split "`n" | Where-Object { $_ -match "EvalFile" }) | ForEach-Object { Write-Host $_.Trim() -ForegroundColor Green }
 }
 
+}
+
 $tag = "net_$($newTag)_vs_$($oldTag)"
 if ($LoopTag) { $tag = $LoopTag }
 $sprtArg = if ($NoSprt) { "" } else { $Sprt }
@@ -168,6 +175,7 @@ $unattendedArgs = @{}
 if ($AutoPromote -or $Measure -or $ScreenOnly) { $unattendedArgs = @{ Unattended = $true; ClockCheck = (-not $SkipCheck) } }
 $summary = Join-Path $here "matches\$($tag)_8p01\SUMMARY.txt"
 $finished = $LoopTag -and (Test-Path $summary) -and (Select-String -Path $summary -Pattern '^(PASS|REJECT|NEAR MISS|UNDECIDED):')
+if ($DecisionFile -and !$finished) { throw "Missing completed first match" }
 if (-not $finished) {
 & (Join-Path $here "run_pack.ps1") -TC $TC `
     -CandidateExe "coach4-nnue.exe" -CandidateName "new-$newTag" -CandidateOption "EvalFile=$newCopy" `
@@ -186,17 +194,18 @@ if ($LoopTag) {
     if ($lines.Count -lt 4 -or -not $lines[0].StartsWith("Coach pack: new-$newTag (EvalFile=$newCopy) vs best-$oldTag (EvalFile=$oldCopy) at 8+0.1") -or
         $lines[1] -notmatch '^Games: (\d+),' ) { throw "Invalid match summary $summary" }
     $played = [int]$Matches[1]
-    if ($played -lt 1 -or ($Measure -and $played -lt 4000) -or
-        (-not $Measure -and $lines[3] -notmatch '^(PASS: SPRT accepted H1|REJECT: SPRT accepted H0|UNDECIDED:)' ) -or
+    if ($played -lt 1 -or ($NoSprt -and $played -ne 4000) -or
+        (-not $NoSprt -and $lines[3] -notmatch '^(PASS: SPRT accepted H1|REJECT: SPRT accepted H0|UNDECIDED:)' ) -or
         ($lines[3] -match '^UNDECIDED:' -and $played -lt 4000)) { throw "Unfinished match $summary" }
     & (Join-Path $here 'elo_history.ps1') -FromMatch (Split-Path $summary) -HistoryDir (Join-Path $SharedPack 'history') -Quiet
 }
+if ($ScreenOnly) { return }
 $passed = if ($LoopTag) { $lines[3] -match '^PASS: SPRT accepted H1' } else { [bool]($lines -match "^PASS") }
 $softPass = $false
 $softLlr = ""
 $undecided = $lines | Where-Object { $_ -match '^UNDECIDED:.*\(LLR (-?[\d.]+) of' } | Select-Object -First 1
 if ($LoopTag -and $lines[3] -notmatch '^UNDECIDED:') { $undecided = $null }
-if (-not $passed -and -not $NoSprt -and $undecided) {
+if (!$LoopTag -and -not $passed -and -not $NoSprt -and $undecided) {
     $null = $undecided -match '\(LLR (-?[\d.]+) of'
     $softLlr = $Matches[1]
     $softPass = [double]::Parse($softLlr, [Globalization.CultureInfo]::InvariantCulture) -ge $SoftPassLlr
@@ -206,14 +215,23 @@ $eloText = if ($eloLine) { ($eloLine -replace '^\s*Elo:\s*', '').Trim() } else {
 if ($softPass) {
     Write-Host "Undecided at the cap with LLR $softLlr (at least $SoftPassLlr): a soft pass." -ForegroundColor Green
 }
-if ($ScreenOnly) {
-    # The screen uses the very same pass calculation but never enters Set-Best.
-    $decision = Join-Path (Split-Path $summary) 'screen.json'
-    $record = @{ passed = [bool]($passed -or $softPass); candidate = $newSha; baseline = $oldSha; summary = (Get-Sha $summary) }
-    [IO.File]::WriteAllText("$decision.tmp", ($record | ConvertTo-Json))
-    if (Test-Path $decision) { [IO.File]::Replace("$decision.tmp",$decision,"$decision.bak") }
-    else { [IO.File]::Move("$decision.tmp",$decision) }
-    return
+if ($DecisionFile) {
+    $state = Get-Content -LiteralPath $DecisionFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    $first = $state.lastResults.match
+    if ($state.stage -ne 'match' -or $state.decision -ne 'promote' -or
+        $state.candidateSha -ne $newSha -or $state.bestSha -ne $oldSha -or
+        $first.folder -ne (Split-Path $summary) -or $first.summarySha -ne (Get-Sha $summary)) {
+        throw 'Loop decision does not match completed pack'
+    }
+    if (!$passed) {
+        $combined = $state.lastResults.combined
+        if (!$undecided -and $lines[3] -notmatch '^UNDECIDED:') { throw 'First match rejected' }
+        if ($played -ne 4000 -or $first.llr -lt 1 -or $combined.games -ne 8000 -or $combined.llr -lt 1 -or
+            $state.lastResults.confirm.srand -eq $first.srand) { throw 'Missing combined pass' }
+        $softPass = $true
+        $softLlr = $combined.llr
+        $eloText = "$($combined.elo) +/- $($combined.error) combined"
+    }
 }
 if ($Measure) {
     # Release check: report the gap; BEST_NET.txt and the history's kept rows stay as they are.
