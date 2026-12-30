@@ -43,9 +43,16 @@ def prepare(folder):
         archive = tmp/"cuda.zip"
         for url,path,expected in [(ZIP,archive,ARCHIVE),(URL,stage/WEIGHTS,NET)]:
             print("Fetching approved file",url,flush=True)
-            subprocess.run(["curl.exe","-q","--fail","--location","--retry","2",
-                            "--proto","=https","--connect-timeout","30","--max-time","1800",
-                            "--output",str(path),url],check=True)
+            # Windows curl's default retry set excludes some upstream 5xx
+            # responses (including HTTP 525). Retry the same official URL only.
+            for delay in (0, 5, 15, 45):
+                time.sleep(delay)
+                fetched = subprocess.run(["curl.exe","-q","--fail","--location",
+                                          "--proto","=https","--connect-timeout","30",
+                                          "--max-time","1800","--output",str(path),url])
+                if fetched.returncode == 0:
+                    break
+            fetched.check_returncode()
             require(path,expected)
         with zipfile.ZipFile(archive) as z:
             for entry in z.infolist():
