@@ -464,7 +464,8 @@ class Loop:
         paths = [Path(base64.b64decode(line[9:], validate=True).decode("utf-8"))
                  for line in result.stdout.splitlines() if line.startswith("POOL_B64 ")]
         if self.training_pool / "positions-00.txt" not in paths:
-            raise ValueError(f"Current cycle pool failed COMPLETE checks: {self.training_pool}")
+            kind = "lc0" if self.use_lc0 else "V2 raw400"
+            raise ValueError(f"Current cycle pool failed COMPLETE {kind} checks: {self.training_pool}")
         pools = []
         tick = time.monotonic()
         for path in paths:

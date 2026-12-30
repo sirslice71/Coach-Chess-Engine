@@ -55,6 +55,12 @@ function Wait-FinetuneIdle([int]$PollSeconds=30) {
         Start-Sleep -Seconds $PollSeconds
     }
 }
+function Get-Lc0PoolSha([string]$File) {
+    $stream = [IO.File]::OpenRead($File)
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','') }
+    finally { $stream.Dispose(); $hash.Dispose() }
+}
 function Get-FinetuneSources([string]$Given,[string]$Root,[switch]$Lc0) {
     $explicit=[bool]$Given
     if($explicit) {$files=@($Given -split '\+' | ForEach-Object {$_.Trim()} | Where-Object {$_})}
@@ -78,13 +84,13 @@ function Get-FinetuneSources([string]$Given,[string]$Root,[switch]$Lc0) {
                     $meta.lc0.positions -eq $counts.positions -and
                     $meta.lc0.lc0Sha256 -eq 'e32164ceb85ab128e6fe5e02d34cf17608d638335ae7d519f82a58c372e9666b' -and
                     $meta.lc0.netSha256 -eq 'baa560022c7bd3407d56915bfdf2c9c671175688a6e16b1a14471dbe6b3cdbfd' -and
-                    $meta.outputSha256.'positions-00.txt' -eq (Get-FileHash -LiteralPath $file).Hash)){
+                    $meta.outputSha256.'positions-00.txt' -eq (Get-Lc0PoolSha $file))){
                     throw "Invalid lc0 training source: $file"
                 }
             }else{
-            $common=$common -and $meta.score_units -eq 'raw-sf-calibrated-to-leela-cap-v1'
-            if($common -and (Test-FinetuneV1Map $meta.label_transform)){throw "Relabelled with the V1 map; the fine-tune takes V2 only. Run RELABEL_FINETUNE_ALL.cmd to make a V2 pool: $file"}
-            if(-not ($common -and (Test-FinetuneV2Map $meta.label_transform))){throw "Not a COMPLETE uniform V2 raw400 pool: $file"}
+                $common=$common -and $meta.score_units -eq 'raw-sf-calibrated-to-leela-cap-v1'
+                if($common -and (Test-FinetuneV1Map $meta.label_transform)){throw "Relabelled with the V1 map; the fine-tune takes V2 only. Run RELABEL_FINETUNE_ALL.cmd to make a V2 pool: $file"}
+                if(-not ($common -and (Test-FinetuneV2Map $meta.label_transform))){throw "Not a COMPLETE uniform V2 raw400 pool: $file"}
             }
             $key=[string]$meta.dataset_id
             if(-not $key){throw "Dataset id missing: $file"}

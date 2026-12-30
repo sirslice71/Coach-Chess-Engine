@@ -13,20 +13,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - name: Inspect approved official files on hosted runner only
-        shell: pwsh
-        run: |
-          $name = 't3-512x15x16h-distill2-swa-03477500.pb.gz'
-          curl.exe --fail --location --retry 2 "https://storage.lczero.org/files/networks-contrib/big-transformers/$name" -o weights.gz
-          if ($LASTEXITCODE) { throw 'Net unavailable' }
-          Write-Host "NET $((Get-FileHash weights.gz).Hash) $((Get-Item weights.gz).Length)"
-          curl.exe --fail --location --retry 2 https://github.com/LeelaChessZero/lc0/releases/download/v0.32.1/lc0-v0.32.1-windows-gpu-nvidia-cuda12.zip -o cuda.zip
-          if ((Get-FileHash cuda.zip).Hash -ne '8d0ce17676eb15e303bea9e790742d31c94ce5d24107f6187adc58e820f6d2f7') { throw 'Archive digest mismatch' }
-          Expand-Archive cuda.zip cuda
-          $exe = Get-ChildItem cuda -Recurse -Filter lc0.exe | Select-Object -First 1
-          Write-Host "ENGINE $((Get-FileHash $exe.FullName).Hash) $($exe.Length)"
-          Get-ChildItem cuda -Recurse -File | Select-Object Name,Length
-          if ((Get-FileHash weights.gz).Hash -ne 'baa560022c7bd3407d56915bfdf2c9c671175688a6e16b1a14471dbe6b3cdbfd') { throw 'Unexpected net' }
-          python -B coach4/lc0/protocol_test.py $exe.FullName
+        run: python -B -u coach4/lc0/protocol_test.py
   fake:
     runs-on: windows-latest
     timeout-minutes: 10

@@ -52,7 +52,8 @@ def parse(lines, side, nodes):
 
 class Teacher:
     def __init__(self, command, weights, backend):
-        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.process = subprocess.Popen(command, cwd=Path(command[0]).resolve().parent,
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT)
         self.messages = queue.Queue()
         self.reader = threading.Thread(target=self.read, daemon=True)

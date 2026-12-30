@@ -12,7 +12,6 @@ import pools
 import run
 from teacher import ENGINE, NET, ROOT, label, parse, team
 from label_transforms import raw_spec
-from scale_statistics import leela_cp
 
 FEN="4k3/8/8/8/8/8/8/4K3 {} - - 0 {}"
 FAKE=[sys.executable,"-B",str(Path(__file__).with_name("fake.py").resolve())]
@@ -132,13 +131,13 @@ class Labels(unittest.TestCase):
 
     def test_small_check(self):
         self.fixture(10000)
-        sample=[dict(fen=fen,chunk_index=str(i%13),leela_white_cp=0,raw_sf_white_cp=0)
+        sample=[dict(fen=fen,chunk_index=str(i%13),leela_white_cp=56 if i<41 else 55,raw_sf_white_cp=0)
                 for i,fen in enumerate(self.fens[:412])]
         with patch.object(run,"holdout",return_value=(sample,"fake")), \
-             patch.object(run,"mapped",return_value=leela_cp(.0834)), \
              patch.object(run,"team",side_effect=lambda cmd,w,n:team(FAKE,w,n)):
             run.check(self.data,self.engine,self.net,pools.sources(self.data))
-            self.assertTrue(run.accuracy(sample,[0]*412)["clear"])
+            self.assertTrue(run.accuracy(sample,[.084]*412)["clear"])
+            self.assertEqual(round(run.accuracy(sample,[.084]*412)["referencePP"],2),4.17)
         report=pools.read(self.data/"lc0-check.json")
         self.assertFalse(report["100"]["clear"])
         self.assertEqual([x["positions"] for x in report["timings"]],[10000,10000])

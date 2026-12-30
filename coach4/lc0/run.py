@@ -15,7 +15,8 @@ import zipfile
 
 from teacher import ROOT, ENGINE, NET, WEIGHTS, OPTIONS, team, label
 from pools import read, save, sha, sources, rows, relabel
-from scale_statistics import leela_chance, mapped
+from scale_statistics import leela_chance
+from label_transforms import raw_spec, map_value, cap_value
 
 sys.path.insert(0,str(ROOT/"loop"))
 from controller import lock, Loop
@@ -69,18 +70,21 @@ def holdout(data):
                         and r["schema3_label_white"] and not r.get("sf_mate_white")]
         if len(selected)!=412 or {r["chunk_index"] for r in selected}!=set(provenance["heldChunks"]):
             raise ValueError("Wrong audit holdout")
-        print("Dec 20 holdout",file,digest)
+        baseline = accuracy(selected,[0.0]*len(selected))["referencePP"]
+        if abs(baseline-provenance["v1"]["native_Leela_Q_rms_pp"])>1e-7:
+            raise ValueError(f"Historical 4.17 reference did not reproduce: {baseline}")
+        print("Dec 20 holdout",file,digest,"reference",baseline)
         return selected,digest
     raise ValueError(f"Neither verified Dec 20 CSV found under {audit}. No binpacks will be opened.")
 
 
 def accuracy(sample, values):
-    knots = read(MAPS/"leela-raw-cp-v1.provenance.json")["originalHoldoutModel"]
+    knots = raw_spec(map_file=MAPS/"leela-raw-cp-v1.tsv")["knots"]
     chunks = {}
     for row,q in zip(sample,values,strict=True):
         target = leela_chance(int(row["leela_white_cp"]))
         raw = int(row.get("raw_stockfish_cp_white") or row["raw_sf_white_cp"])
-        ref = leela_chance(mapped(raw,knots))
+        ref = leela_chance(cap_value(map_value(raw,knots),2500))
         # Compare the actual rounded/capped training labels in native Q space.
         estimate = leela_chance(label(q))
         chunks.setdefault(row["chunk_index"],[]).append(((100*(estimate-target))**2,(100*(ref-target))**2))
@@ -89,8 +93,6 @@ def accuracy(sample, values):
         return [math.sqrt(statistics.mean(col)) for col in zip(*pairs)]
     groups = list(chunks.values())
     error,base = rms(itertools.chain.from_iterable(groups))
-    if round(base,2)!=4.17:
-        raise ValueError(f"Historical 4.17 reference did not reproduce: {base}")
     # Paired bootstrap over whole held-out chunks, preserving both predictions.
     rng = random.Random(1220)
     differences = []
@@ -204,15 +206,17 @@ def main():
         except PermissionError:
             time.sleep(10)
     with handle:
-        class Idle:
-            from types import SimpleNamespace
-            args = SimpleNamespace(shell="powershell.exe")
-            busy = Loop.busy
-        idle = Idle()
-        start = time.monotonic()
-        while time.monotonic()-start < 180:
-            if idle.busy():
+        from types import SimpleNamespace
+        idle = SimpleNamespace(args=SimpleNamespace(shell="powershell.exe"))
+        print("History lock acquired. Waiting for three idle minutes.",flush=True)
+        start = None
+        while True:
+            if Loop.busy(idle):
+                start = None
+            elif start is None:
                 start = time.monotonic()
+            elif time.monotonic()-start >= 180:
+                break
             time.sleep(5)
         execute(args)
 
