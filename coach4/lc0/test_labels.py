@@ -129,6 +129,23 @@ class Labels(unittest.TestCase):
             self.assertIn("POOL_B64",subprocess.check_output(args+["-Lc0"],text=True))
             self.assertNotEqual(0,subprocess.run(args,capture_output=True).returncode)
 
+    def test_loop_commands(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        config=ROOT/"loop/loop-config-lc0.json"
+        for i,recipe in enumerate(pools.read(config)["recipes"][-2:]):
+            loop=run.Loop(SimpleNamespace(config=config,approved=False,shell="powershell.exe"))
+            loop.s=dict(recipe=recipe,cycle=i+5,actualShare=None,best="best.bin")
+            loop.paths()
+            loop.command=Mock()
+            loop.execute("label")
+            loop.execute("train")
+            calls=[c.args for c in loop.command.call_args_list]
+            self.assertEqual([c[1] for c in calls],["relabel_finetune_all","run_lc0_labels","night_finetune"])
+            self.assertIn("-Lc0",calls[-1])
+            self.assertEqual("-ScoreOnly" in calls[-1],bool(i))
+            self.assertEqual(loop.training_pool.parent.name,"selfplay-lc0")
+
     def test_small_check(self):
         self.fixture(10000)
         sample=[dict(fen=fen,chunk_index=str(i%13),leela_white_cp=56 if i<41 else 55,raw_sf_white_cp=0)

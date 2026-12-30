@@ -10,7 +10,7 @@ import statistics
 import sys
 import tempfile
 import time
-import urllib.request
+import subprocess
 import zipfile
 
 from teacher import ROOT, ENGINE, NET, WEIGHTS, OPTIONS, team, label
@@ -43,8 +43,9 @@ def prepare(folder):
         archive = tmp/"cuda.zip"
         for url,path,expected in [(ZIP,archive,ARCHIVE),(URL,stage/WEIGHTS,NET)]:
             print("Fetching approved file",url,flush=True)
-            with urllib.request.urlopen(url,timeout=120) as response, path.open("xb") as f:
-                shutil.copyfileobj(response,f)
+            subprocess.run(["curl.exe","-q","--fail","--location","--retry","2",
+                            "--proto","=https","--connect-timeout","30","--max-time","1800",
+                            "--output",str(path),url],check=True)
             require(path,expected)
         with zipfile.ZipFile(archive) as z:
             for entry in z.infolist():
@@ -197,7 +198,8 @@ def main():
         if state["stage"]!="label" or state["recipe"].get("labels")!="lc0":
             raise ValueError("Expected lc0 loop label stage")
         # The supervisor owns both locks and enforces idle time in this path.
-        return execute(args)
+        with lock(args.data/"lc0-labels.lock"):
+            return execute(args)
     print("Waiting for",SHARED,"and three idle minutes. The nonstop loop holds this lock.",flush=True)
     while True:
         try:
@@ -205,7 +207,7 @@ def main():
             break
         except PermissionError:
             time.sleep(10)
-    with handle:
+    with handle, lock(args.data/"lc0-labels.lock"):
         from types import SimpleNamespace
         idle = SimpleNamespace(args=SimpleNamespace(shell="powershell.exe"))
         print("History lock acquired. Waiting for three idle minutes.",flush=True)
