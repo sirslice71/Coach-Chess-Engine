@@ -53,6 +53,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from uci_batch import uci_batch
+
 ROOT = Path(__file__).resolve().parent.parent
 BINS = ("coach2-uci", "coach2-search-lab")
 LEVELS = ("x86-64-v2", "x86-64-v3", "native")
@@ -92,7 +94,7 @@ def build(target_dir: Path, rustflags: str, features: str, extra_env: dict[str, 
     return {name: target_dir / "release" / (name + EXE) for name in BINS}
 
 
-def uci_training(depth: int, king_safety: bool = False) -> bytes:
+def uci_training(depth: int, king_safety: bool = False) -> list[str]:
     lines = ["uci", "setoption name OpeningVariety value false", "isready"]
     rows = [raw for raw in (ROOT / "reference-inputs/coach2-comparison-openings.tsv").read_text(encoding="utf-8").splitlines() if raw.strip()]
     for index, raw in enumerate(rows):
@@ -100,15 +102,14 @@ def uci_training(depth: int, king_safety: bool = False) -> bytes:
         if king_safety:
             lines.append(f"setoption name KingSafety value {'true' if index % 2 else 'false'}")
         lines += ["ucinewgame", f"position startpos moves {moves}", f"go depth {depth}", "isready"]
-    lines.append("quit")
-    return ("\n".join(lines) + "\n").encode("utf-8")
+    return lines
 
 
 def train(bins: dict[str, Path], depth: int, king_safety: bool = False) -> None:
     jobs = (ROOT / "reference-inputs/coach2-search-jobs.tsv").read_bytes()
     run([str(bins["coach2-search-lab"])], input=jobs, capture_output=True, timeout=3600)
-    done = run([str(bins["coach2-uci"])], input=uci_training(depth, king_safety), capture_output=True, timeout=3600)
-    answers = sum(line.startswith(b"bestmove ") for line in done.stdout.splitlines())
+    transcript = uci_batch(bins["coach2-uci"], uci_training(depth, king_safety))
+    answers = sum(line.startswith("bestmove ") for line in transcript.splitlines())
     if answers != 24:
         sys.exit(f"training run answered {answers} of 24 searches")
 

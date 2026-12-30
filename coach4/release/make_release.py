@@ -39,6 +39,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "coach3/scripts"))
+from uci_batch import uci_batch
+
 ROOT = Path(__file__).resolve().parents[2]
 CRATE = ROOT / "coach3"
 _found = re.search(r'^version = "([^"]+)"', (CRATE / "Cargo.toml").read_text(), re.M)
@@ -68,9 +71,7 @@ def cargo_build(target: Path, features: str, env_extra=None) -> Path:
 
 
 def uci(exe: Path, lines, timeout=3600) -> str:
-    payload = "\n".join([*lines, "quit"]) + "\n"
-    return subprocess.run([str(exe)], input=payload.encode(), capture_output=True, check=True,
-                          timeout=timeout).stdout.decode()
+    return uci_batch(exe, lines, timeout)
 
 
 def search_jobs():

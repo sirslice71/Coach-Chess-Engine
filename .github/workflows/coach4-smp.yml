@@ -67,7 +67,13 @@ jobs:
         with: {toolchain: "1.100.1"}
       - uses: actions/setup-python@v6
         with: {python-version: '3.12'}
-      - name: Parse only the match script and stress the UCI executable on fixed positions
+      - uses: actions/checkout@v6
+        with:
+          ref: b1e3b288d5e7f141c5bcaae3a0b897456cb459d5
+          path: loop-fixture
+          sparse-checkout: coach4/loop
+          persist-credentials: false
+      - name: Fixed UCI searches, code page 65001 and simulated pack handoff
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
@@ -80,3 +86,5 @@ jobs:
           cargo build --manifest-path coach3/Cargo.toml --locked --release --features coach4-nnue --bin coach2-uci
           Copy-Item coach3/target/release/coach2-uci.exe speed-uci.exe
           python -u coach4/smp/check.py stress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -u coach4/smp/test_windows.py

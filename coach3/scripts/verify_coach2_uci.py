@@ -2,9 +2,8 @@
 
 Reference rows come from scripts/coach2_uci_reference.mjs, which sends each
 script command to the frozen Coach2 v2.0.0 UciSession (OpeningVariety off).
-The Rust engine runs one process per script session; after each command the
-verifier sends "isready" and takes every line before "readyok" as that
-command's response.
+The verifier waits for bestmove after go. Other commands use isready
+as a delimiter, since readyok may arrive during an asynchronous search.
 
 Modes:
 - exact: every response line must be identical (go depth, depth-1 clock
@@ -122,7 +121,13 @@ class Engine:
 
     def ask(self, command: str) -> list[str]:
         assert self.proc.stdin and self.proc.stdout
-        self.proc.stdin.write((command + "\nisready\n").encode("utf-8"))
+        words = command.split()
+        search = words[:1] == ["go"]
+        if search and ("infinite" in words or "ponder" in words):
+            suffix = "\nstop\n"
+        else:
+            suffix = "\n" if search else "\nisready\n"
+        self.proc.stdin.write((command + suffix).encode("utf-8"))
         self.proc.stdin.flush()
         lines: list[str] = []
         box: dict = {}
@@ -134,9 +139,11 @@ class Engine:
                     box["eof"] = True
                     return
                 text = raw.decode("utf-8").rstrip("\r\n")
-                if text == "readyok":
+                if not search and text == "readyok":
                     return
                 lines.append(text)
+                if search and text.startswith("bestmove "):
+                    return
 
         reader = threading.Thread(target=read, daemon=True)
         reader.start()

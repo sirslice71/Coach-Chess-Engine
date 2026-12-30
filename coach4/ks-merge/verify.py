@@ -26,6 +26,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "coach3/scripts"))
+from uci_batch import uci_batch
+
 ROOT = Path.cwd()
 OUT = ROOT / "ks-merge-results"
 OUT.mkdir(exist_ok=True)
@@ -47,8 +50,7 @@ def responses(exe, cases, net=None, extra=()):
         lines += ["ucinewgame",
                   "position " + ("startpos" if fen == "startpos" else "fen " + fen) + (" moves " + moves if moves else ""),
                   "go depth " + depth]
-    out = subprocess.check_output([str(exe.resolve())], input=("\n".join(lines + ["quit"]) + "\n").encode(),
-                                  timeout=3600).decode()
+    out = uci_batch(exe.resolve(), lines)
     if net:
         assert "loaded:" in out, "Net not loaded: " + str(net)
     groups, infos = [], []

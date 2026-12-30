@@ -1,4 +1,6 @@
 # One fixed 4 vs 1 screen. Two games use at most 10 search threads on the i7-12700. The shared best-net pointer is read only.
+param([ValidateRange(1,1073741823)][int]$Pairs = 500)
+$games = 2 * $Pairs
 $ErrorActionPreference = 'Stop'
 $shared = 'G:\coach4\coach4\pack'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -16,7 +18,7 @@ function Build-Engine([string]$rev, [string]$name) {
     & cargo build --locked --release --manifest-path "$dir\coach3\Cargo.toml" --features coach4-nnue-embed --bin coach2-uci --target-dir "$dir\target" | Out-Host
     if ($LASTEXITCODE) { throw "Build failed for $rev" }
     $exe = "$dir\target\release\coach2-uci.exe"
-    $probe = @('uci','setoption name EvalFile value <embedded>','isready','quit') | & $exe | Out-String
+    $probe = & (Join-Path $PSScriptRoot 'uci_probe.ps1') -Engine $exe -Mode coach -Net '<embedded>'
     if ($LASTEXITCODE -or $probe -notlike '*EvalFile <embedded> loaded: (768 -> 2048)*') { throw "Embedded net failed for $rev" }
     if ($probe -notlike '*option name Threads type spin default 1 min 1 max 64*') { throw "Missing Threads support" }
     return $exe
@@ -35,9 +37,12 @@ function Wait-Idle {
     }
 }
 
+$lockPath = "$shared\history-sprt.lock"
+Write-Host "Planned: $games games ($Pairs pairs), 4 vs 1 threads, 8+0.1, concurrency 2. No promotion."
+Write-Host "Waiting for shared history lock $lockPath. The nonstop loop holds it until the loop stops."
 $lock = $null
 while (-not $lock) {
-    try { $lock = [IO.File]::Open("$shared\history-sprt.lock", 'OpenOrCreate', 'ReadWrite', 'None') }
+    try { $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None') }
     catch [IO.IOException] { if (($_.Exception.HResult -band 65535) -ne 32) { throw }; Start-Sleep 10 }
 }
 $flags = $env:RUSTFLAGS
@@ -45,8 +50,8 @@ $previous = $env:COACH4_EVALFILE
 try {
     Write-Host 'Waiting for three consecutive idle minutes before building the shared engine'
     Wait-Idle
-    $candidate = (& git -C $repo rev-parse --verify refs/heads/codex/coach4-smp).Trim()
-    if ($LASTEXITCODE) { throw 'Missing local SMP branch' }
+    $candidate = (& git -C $repo rev-parse --verify HEAD).Trim()
+    if ($LASTEXITCODE) { throw 'Cannot resolve SMP checkout' }
     $net = (Get-Content "$shared\BEST_NET.txt" -TotalCount 1).Trim().Trim('"')
     if (-not [IO.Path]::IsPathRooted($net)) { $net = Join-Path $shared $net }
     New-Item -ItemType Directory -Path $build | Out-Null
@@ -63,15 +68,15 @@ try {
     $exe = Build-Engine $candidate 'smp'
     $root = "$PSScriptRoot\matches"
     $id = "$($tag)_8p01"
-    "smp=$candidate","threads=4 vs 1","net=$sha" | Set-Content "$build\sources.txt"
+    "smp=$candidate","threads=4 vs 1","net=$sha","pairs=$Pairs" | Set-Content "$build\sources.txt"
     $params = @{
-        TC='8+0.1'; Pairs=3000; Concurrency=2; Unattended=$true; Tag=$tag; OutRoot=$root
+        TC='8+0.1'; Pairs=$Pairs; Concurrency=2; Unattended=$true; Tag=$tag; OutRoot=$root
         CandidateExe=$exe; BaselineExe=$exe; CandidateName="smp4-$($candidate.Substring(0,7))"; BaselineName="smp1-$($candidate.Substring(0,7))"
         CandidateOption='Threads=4'; BaselineOption='Threads=1'; FastChess="$shared\fastchess.exe"; Book="$shared\8moves_v3.pgn"
     }
     & "$PSScriptRoot\run_pack.ps1" @params
     $summary = Get-Content "$root\$id\SUMMARY.txt" -Raw
-    if ($summary -notmatch '(?m)^Games: 6000,') { throw "Incomplete match in $root\$id" }
+    if ($summary -notmatch "(?m)^Games: $games,") { throw "Incomplete match in $root\$id" }
     & "$PSScriptRoot\elo_history.ps1" -HistoryDir "$shared\history" -FromMatch "$root\$id" -Quiet
     if (-not (Import-Csv "$shared\history\ELO-HISTORY.csv" | Where-Object Id -eq $id)) { throw "History missing $id" }
 } finally {
