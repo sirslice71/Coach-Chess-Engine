@@ -6,10 +6,13 @@ import sys
 import threading
 
 
+HANDSHAKE = b"uci\n"
+
+
 def probe(engine, mode, net=None, timeout=15):
     engine = Path(engine).resolve(strict=True)
     # Coach accepts UTF-8 EvalFile paths. Teacher input is strictly ASCII.
-    payload = b"uci\n"
+    payload = HANDSHAKE
     if mode == "coach":
         if not net or "\n" in net or "\r" in net:
             raise ValueError("Invalid EvalFile path")

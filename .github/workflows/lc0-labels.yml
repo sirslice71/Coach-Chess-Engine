@@ -9,6 +9,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
       - name: Inspect approved official files on hosted runner only
         shell: pwsh
         run: |
@@ -22,4 +25,5 @@ jobs:
           $exe = Get-ChildItem cuda -Recurse -Filter lc0.exe | Select-Object -First 1
           Write-Host "ENGINE $((Get-FileHash $exe.FullName).Hash) $($exe.Length)"
           Get-ChildItem cuda -Recurse -File | Select-Object Name,Length
-          @('uci','quit') | & $exe.FullName
+          if ((Get-FileHash weights.gz).Hash -ne 'baa560022c7bd3407d56915bfdf2c9c671175688a6e16b1a14471dbe6b3cdbfd') { throw 'Unexpected net' }
+          python -B coach4/lc0/protocol_test.py $exe.FullName
