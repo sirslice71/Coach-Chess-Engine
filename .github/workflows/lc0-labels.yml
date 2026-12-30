@@ -1,0 +1,25 @@
+name: Coach lc0 labels
+on:
+  push:
+    branches: [codex/coach4-lc0-labels]
+permissions:
+  contents: read
+jobs:
+  publisher:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Inspect approved official files on hosted runner only
+        shell: pwsh
+        run: |
+          $name = 't3-512x15x16h-distill2-swa-03477500.pb.gz'
+          curl.exe --fail --location --retry 2 "https://storage.lczero.org/files/networks-contrib/big-transformers/$name" -o weights.gz
+          if ($LASTEXITCODE) { throw 'Net unavailable' }
+          Write-Host "NET $((Get-FileHash weights.gz).Hash) $((Get-Item weights.gz).Length)"
+          curl.exe --fail --location --retry 2 https://github.com/LeelaChessZero/lc0/releases/download/v0.32.1/lc0-v0.32.1-windows-gpu-nvidia-cuda12.zip -o cuda.zip
+          if ((Get-FileHash cuda.zip).Hash -ne '8d0ce17676eb15e303bea9e790742d31c94ce5d24107f6187adc58e820f6d2f7') { throw 'Archive digest mismatch' }
+          Expand-Archive cuda.zip cuda
+          $exe = Get-ChildItem cuda -Recurse -Filter lc0.exe | Select-Object -First 1
+          Write-Host "ENGINE $((Get-FileHash $exe.FullName).Hash) $($exe.Length)"
+          Get-ChildItem cuda -Recurse -File | Select-Object Name,Length
+          @('uci','quit') | & $exe.FullName
