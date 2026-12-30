@@ -162,10 +162,48 @@ def timing(net):
         print("TIMING",net,name,statistics.median(values),min(values),max(values),values,flush=True)
 
 
+def scaling(net):
+    # Twelve opening/middlegame positions and the twenty STS jobs from RC57.
+    rc = cases()[37:]
+    jobs = rc[:12] + rc[-20:]
+    assert len(set(pos for _,pos,_ in jobs)) == 32
+    e = Engine("./speed-uci", net)
+    samples = {n: [] for n in (1,2,4)}
+    for n in samples:
+        e.send(f"setoption name Threads value {n}\nposition startpos\ngo depth 6")
+        e.until("bestmove ")
+    for repeat in range(3):
+        for i,(name,pos,depth) in enumerate(jobs):
+            order = [1,2,4]
+            k = (i+repeat)%3
+            for n in order[k:]+order[:k]:
+                e.send(f"setoption name Threads value {n}\nucinewgame\nposition {pos}\nisready")
+                assert e.until("readyok") == ["readyok"]
+                start = time.perf_counter()
+                e.send(f"go depth {depth}")
+                info,best = e.until("bestmove ")
+                elapsed = time.perf_counter()-start
+                assert info.startswith(f"info depth {depth} "), (name,info,best)
+                nodes = int(re.search(r" nodes (\d+)",info)[1])
+                samples[n].append((elapsed,nodes))
+                print("SAMPLE", repeat+1,name,n,elapsed,nodes)
+    e.quit()
+    base = sum(t for t,_ in samples[1])
+    for n,rows in samples.items():
+        times = [sum(t for t,_ in rows[i:i+32]) for i in (0,32,64)]
+        nodes = sum(x for _,x in rows)
+        wins = sum(sum(rows[i][0] for i in indices)<sum(samples[1][i][0] for i in indices)
+                   for indices in (range(k,96,32) for k in range(32)))
+        print("SCALING",n,times,"seconds",sum(times),"speedup",base/sum(times),
+              "nodes",nodes,"nps",round(nodes/sum(times)),"faster positions",wins)
+
+
 if __name__=="__main__":
     mode=sys.argv[1]
     net=extract()
-    if mode=="stress":
+    if mode=="scaling":
+        scaling(net)
+    elif mode=="stress":
         for target in ("none",net):
             stress(target)
     elif mode=="timing":

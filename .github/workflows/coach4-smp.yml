@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [net, hce, stress, timing]
+        mode: [net, hce, stress, timing, scaling]
     steps:
       - uses: actions/checkout@v6
         with: {fetch-depth: 0, persist-credentials: false}
@@ -53,8 +53,10 @@ jobs:
             if [ "$dir" = . ]; then prefix=speed; else prefix=base; fi
             cp "$dir/coach3/target/release/coach2-uci" "$prefix-uci"
             cp "$dir/coach3/target/release/coach" "$prefix-coach"
-            if [ '${{ matrix.mode }}' = stress ]; then break; fi
+            if [[ '${{ matrix.mode }}' =~ ^(stress|scaling)$ ]]; then break; fi
           done
+          lscpu
+          cat /sys/fs/cgroup/cpu.max || true
           timeout 35m python -u coach4/smp/check.py ${{ matrix.mode }}
   windows:
     runs-on: windows-latest
