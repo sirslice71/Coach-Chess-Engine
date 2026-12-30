@@ -244,6 +244,8 @@ class Loop:
         self.tag = f"loop-{self.s['cycle']:06}-{self.r['name']}"
         self.run = self.data / "selfplay" / ("run-" + self.tag)
         self.pool = self.data / "selfplay-relabel" / (self.run.name + "-leela-v2-raw400")
+        self.use_lc0 = self.r.get("labels") == "lc0"
+        self.training_pool = self.data/"selfplay-lc0"/self.pool.name if self.use_lc0 else self.pool
         self.out = self.data / ("finetune-tests" if self.r["type"] == "finetune" else "checkpoints-night")
         self.candidate = self.checkpoint(self.r["superbatches"]) / "quantised.bin"
         self.mapping = {"selfplay": self.run / "checkpoint.json",
@@ -450,7 +452,9 @@ class Loop:
         frozen = self.s.get("pools")
         cmd = [self.args.shell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                "-File", str(Path(__file__).with_name("pools.ps1")), "-Pack", str(self.pack),
-               "-Root", str(self.pool.parent)]
+               "-Root", str(self.training_pool.parent)]
+        if self.use_lc0:
+            cmd.append("-Lc0")
         if frozen:
             cmd += ["-Given", "+".join(p["path"] for p in frozen)]
         result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -459,8 +463,8 @@ class Loop:
             raise ValueError(result.stderr.strip() or "Pool selection failed")
         paths = [Path(base64.b64decode(line[9:], validate=True).decode("utf-8"))
                  for line in result.stdout.splitlines() if line.startswith("POOL_B64 ")]
-        if self.pool / "positions-00.txt" not in paths:
-            raise ValueError(f"Current cycle pool failed COMPLETE V2 raw400 checks: {self.pool}")
+        if self.training_pool / "positions-00.txt" not in paths:
+            raise ValueError(f"Current cycle pool failed COMPLETE checks: {self.training_pool}")
         pools = []
         tick = time.monotonic()
         for path in paths:
@@ -500,7 +504,7 @@ class Loop:
         elif not self.dry:
             self.freeze_pools()
         if s.get("actualShare") is None:
-            print("Freeze every COMPLETE V2 raw400 pool in", self.pool.parent,
+            print("Freeze every COMPLETE pool in", self.training_pool.parent,
                   "after label. Rows pending, share up to", r["share"],
                   "superbatches", r["superbatches"], "max passes per row", self.cfg.get("maxPassesPerRow", 8))
             return "pending-share", ["-Pool", "pending-frozen-pools"]
@@ -661,6 +665,8 @@ class Loop:
                     read(self.pool / "stats.json")
                 except (ValueError, FileNotFoundError) as error:
                     print(error)
+                    if self.use_lc0:
+                        raise
                     preserve(self.pool)
             print("V2", self.repo / "coach4/datagen/maps/leela-raw-cp-v2.tsv", "|raw| <= 400 ->", self.pool)
             self.command(stage, "relabel_finetune_all", "-Data", self.data, "-OnlyRun", self.run.name)
@@ -669,6 +675,8 @@ class Loop:
                     raise ValueError("No completed V2 pool")
                 read(self.pool / "metadata.json")
                 read(self.pool / "stats.json")
+            if self.use_lc0:
+                self.command(stage, "run_lc0_labels", "-Data", self.data)
         elif stage == "train":
             share, sources = self.prepare_mix()
             n = 0 if self.dry else self.recover_train()
@@ -678,6 +686,8 @@ class Loop:
                 opts += ["-ResumeDir", self.checkpoint(n), "-StartBatch", n + 1]
             if n < r["superbatches"]:
                 if r["type"] == "finetune":
+                    if self.use_lc0:
+                        opts.append("-Lc0")
                     if r.get("scoreOnly"):
                         opts.append("-ScoreOnly")
                     self.command(stage, "night_finetune", "-RunId", self.tag, "-Data", self.data,

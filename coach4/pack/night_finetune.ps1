@@ -37,6 +37,7 @@ param(
     [string]$RunId,
     [string]$BestNetFile,
     [string]$Pool,
+    [switch]$Lc0,
     [switch]$ScoreOnly,
     [switch]$BuildTrainer,
     [Alias("Checkpoint")][string]$FromCheckpoint = "",
@@ -119,7 +120,10 @@ if ((-not $ResumeDir -and (Test-Path -LiteralPath (Join-Path $out "$id-training.
 }
 $leela = Get-FinetuneLeelaData ((Join-Path $Data "test80-2024-01-jan-2tb7p.min-v2.v6.binpack") + "+" + (Join-Path $Data "test80-2024-02-feb-2tb7p.min-v2.v6.binpack"))
 $pools = @()
-if ($Share -gt 0) { $pools = @(Get-FinetuneSources $Pool (Join-Path $Data "selfplay-relabel")) }
+if ($Share -gt 0) {
+    $poolRoot = if ($Lc0) { "selfplay-lc0" } else { "selfplay-relabel" }
+    $pools = @(Get-FinetuneSources $Pool (Join-Path $Data $poolRoot) -Lc0:$Lc0)
+}
 if ($BuildTrainer) {
     & cargo build --release --locked --features cuda --manifest-path (Join-Path $Datagen 'coach4/trainer/Cargo.toml')
     if ($LASTEXITCODE) { throw 'CUDA trainer build failed' }
@@ -130,7 +134,8 @@ if (-not (Test-Path -LiteralPath $trainer)) { throw "CUDA trainer not built: $tr
 Push-Location $Datagen
 try {
     foreach ($file in $pools) {
-        & python coach4/datagen/check_run.py (Split-Path -Parent $file)
+        if ($Lc0) { & python -B coach4/lc0/pools.py (Split-Path -Parent $file) }
+        else { & python coach4/datagen/check_run.py (Split-Path -Parent $file) }
         if ($LASTEXITCODE -ne 0) { throw "Self-play gate failed: $file" }
     }
     $env:COACH_DATAGEN_COMMIT = (& git rev-parse HEAD).Trim()

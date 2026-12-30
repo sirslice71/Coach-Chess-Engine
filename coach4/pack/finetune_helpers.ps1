@@ -55,7 +55,7 @@ function Wait-FinetuneIdle([int]$PollSeconds=30) {
         Start-Sleep -Seconds $PollSeconds
     }
 }
-function Get-FinetuneSources([string]$Given,[string]$Root) {
+function Get-FinetuneSources([string]$Given,[string]$Root,[switch]$Lc0) {
     $explicit=[bool]$Given
     if($explicit) {$files=@($Given -split '\+' | ForEach-Object {$_.Trim()} | Where-Object {$_})}
     else {
@@ -69,11 +69,23 @@ function Get-FinetuneSources([string]$Given,[string]$Root) {
             $meta=Get-Content -Raw -LiteralPath (Join-Path $dir 'metadata.json') | ConvertFrom-Json
             $counts=(Get-Content -Raw -LiteralPath (Join-Path $dir 'stats.json') | ConvertFrom-Json)
             $common=(Test-Path -LiteralPath (Join-Path $dir 'COMPLETE')) -and -not (Test-Path -LiteralPath (Join-Path $dir 'INCOMPLETE')) -and
-                $meta.schema -eq 3 -and $meta.score_units -eq 'raw-sf-calibrated-to-leela-cap-v1' -and $meta.label_transform.cap -eq 2500 -and $meta.relabelled_training_only -eq $true -and $meta.uniform_weight -eq $true -and
+                $meta.schema -eq 3 -and $meta.label_transform.cap -eq 2500 -and $meta.relabelled_training_only -eq $true -and $meta.uniform_weight -eq $true -and
                 $meta.row_filter.max_abs_raw -eq 400 -and $meta.row_filter.mates_excluded -eq $true -and
                 $counts.positions -gt 0 -and $counts.positions -eq $counts.weighted_rows
+            if($Lc0){
+                if(-not ($common -and $meta.score_units -eq 'lc0-q-leela-cap-v1' -and
+                    $meta.label_transform.mode -eq 'lc0-q' -and $meta.lc0.nodes -eq 100 -and
+                    $meta.lc0.positions -eq $counts.positions -and
+                    $meta.lc0.lc0Sha256 -eq 'e32164ceb85ab128e6fe5e02d34cf17608d638335ae7d519f82a58c372e9666b' -and
+                    $meta.lc0.netSha256 -eq 'baa560022c7bd3407d56915bfdf2c9c671175688a6e16b1a14471dbe6b3cdbfd' -and
+                    $meta.outputSha256.'positions-00.txt' -eq (Get-FileHash -LiteralPath $file).Hash)){
+                    throw "Invalid lc0 training source: $file"
+                }
+            }else{
+            $common=$common -and $meta.score_units -eq 'raw-sf-calibrated-to-leela-cap-v1'
             if($common -and (Test-FinetuneV1Map $meta.label_transform)){throw "Relabelled with the V1 map; the fine-tune takes V2 only. Run RELABEL_FINETUNE_ALL.cmd to make a V2 pool: $file"}
             if(-not ($common -and (Test-FinetuneV2Map $meta.label_transform))){throw "Not a COMPLETE uniform V2 raw400 pool: $file"}
+            }
             $key=[string]$meta.dataset_id
             if(-not $key){throw "Dataset id missing: $file"}
             if($seen.ContainsKey($key)){throw "Duplicate underlying dataset $key in fine-tune pool"}
@@ -81,10 +93,11 @@ function Get-FinetuneSources([string]$Given,[string]$Root) {
             $selected+=(Resolve-Path -LiteralPath $file).Path
             Write-Host "Fine-tune source: $file ($($counts.positions) rows)"
         } catch {
-            if($explicit -or $_.Exception.Message -like 'Duplicate underlying*'){throw}
+            if($explicit -or $Lc0 -or $_.Exception.Message -like 'Duplicate underlying*'){throw}
             Write-Host "Skipped: $($_.Exception.Message)"
         }
     }
+    if($Lc0 -and -not $selected.Count){throw "No completed lc0 pools under $Root"}
     if(-not $selected.Count){throw 'No eligible V2 selfplay pools. Run RELABEL_FINETUNE_ALL.cmd after the self-play nights first.'}
     return $selected
 }

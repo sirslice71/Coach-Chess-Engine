@@ -1,7 +1,7 @@
 name: Coach loop offline checks
 on:
   push:
-    branches: [codex/coach4-loop, codex/coach4-loop-confirm]
+    branches: [codex/coach4-loop, codex/coach4-loop-confirm, codex/coach4-lc0-labels]
 permissions:
   contents: read
 jobs:

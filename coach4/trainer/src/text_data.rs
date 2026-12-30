@@ -140,6 +140,20 @@ impl Drop for PreparedText {
 }
 
 fn label_cap(metadata: &serde_json::Value) -> u16 {
+    if metadata["score_units"] == "lc0-q-leela-cap-v1" {
+        let spec = &metadata["label_transform"];
+        assert!(
+            metadata["relabelled_training_only"] == true
+                && metadata["uniform_weight"] == true
+                && metadata["lc0"]["nodes"] == 100
+                && spec["mode"] == "lc0-q"
+                && spec["input"] == "lc0_q_white"
+                && spec["output"] == "leela_cp"
+                && spec["cap"] == 2500,
+            "Invalid lc0 Q labels"
+        );
+        return 2500;
+    }
     if metadata["score_units"] == "wdl-logit-400-cap-1000-v1" {
         return 1000;
     }
@@ -174,4 +188,14 @@ fn label_cap(metadata: &serde_json::Value) -> u16 {
         }
     }
     cap as u16
+}
+
+#[test]
+fn lc0_training_only_cap() {
+    let meta = serde_json::json!({
+        "score_units":"lc0-q-leela-cap-v1", "uniform_weight":true,
+        "relabelled_training_only":true, "lc0":{"nodes":100},
+        "label_transform":{"mode":"lc0-q","input":"lc0_q_white","output":"leela_cp","cap":2500}
+    });
+    assert_eq!(label_cap(&meta), 2500);
 }
