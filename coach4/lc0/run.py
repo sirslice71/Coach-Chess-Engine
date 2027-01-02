@@ -81,13 +81,16 @@ def holdout(data):
         baseline = accuracy(selected,[0.0]*len(selected))["referencePP"]
         if abs(baseline-provenance["v1"]["native_Leela_Q_rms_pp"])>1e-7:
             raise ValueError(f"Historical 4.17 reference did not reproduce: {baseline}")
+        v2 = accuracy(selected,[0.0]*len(selected),2)["referencePP"]
+        if abs(v2-provenance["v2"]["native_Leela_Q_rms_pp"])>1e-7:
+            raise ValueError(f"Historical V2 reference did not reproduce: {v2}")
         print("Dec 20 holdout",file,digest,"reference",baseline)
         return selected,digest
     raise ValueError(f"Neither verified Dec 20 CSV found under {audit}. No binpacks will be opened.")
 
 
-def accuracy(sample, values):
-    knots = raw_spec(map_file=MAPS/"leela-raw-cp-v1.tsv")["knots"]
+def accuracy(sample, values, version=1):
+    knots = raw_spec(map_file=MAPS/f"leela-raw-cp-v{version}.tsv")["knots"]
     chunks = {}
     for row,q in zip(sample,values,strict=True):
         target = leela_chance(int(row["leela_white_cp"]))
@@ -108,21 +111,21 @@ def accuracy(sample, values):
         a,b = rms(itertools.chain.from_iterable(rng.choices(groups,k=len(groups))))
         differences.append(a-b)
     upper = sorted(differences)[1899]
-    return dict(rmsPP=error,referencePP=base,upperDelta95PP=upper,clear=error<4.17 and upper<0)
+    return dict(rmsPP=error,referencePP=base,upperDelta95PP=upper,clear=error<base and upper<0)
 
 
-def sample_fens(pools):
+def sample_fens(pools, size=10000):
     # Read a proportionate prefix of each V2 pool. Reuse exactly the same set.
-    remaining,total = 10000,sum(n for _,n in pools)
+    remaining,total = size,sum(n for _,n in pools)
     if total<remaining:
-        raise ValueError("Need 10000 self-play positions")
+        raise ValueError(f"Need {size} self-play positions")
     fens = []
     for source,n in pools:
         take = round(remaining*n/total)
         fens.extend(r[0] for r in itertools.islice(rows(source),take))
         remaining -= take
         total -= n
-    if len(fens)!=10000:
+    if len(fens)!=size:
         raise ValueError("Short timing sample")
     return fens
 
@@ -138,9 +141,11 @@ def check(data,engine,net,pools):
             with team([str(engine)],net,workers) as score:
                 if workers==1:
                     for nodes in (1,100):
-                        metrics = accuracy(sample,score([r["fen"] for r in sample],nodes))
+                        values = score([r["fen"] for r in sample],nodes)
+                        metrics = accuracy(sample,values,2)
+                        metrics["qWhite"] = values
                         report[str(nodes)] = metrics
-                        print(f"{nodes} nodes: {metrics['rmsPP']:.4f} pp RMS vs 4.17 pp, "
+                        print(f"{nodes} nodes: {metrics['rmsPP']:.4f} pp RMS vs V2 {metrics['referencePP']:.4f} pp, "
                               f"paired 95% upper difference {metrics['upperDelta95PP']:+.4f} pp",flush=True)
                 score(positions[:workers],100)
                 start = time.perf_counter()
@@ -160,9 +165,9 @@ def check(data,engine,net,pools):
             report["twoWorkerError"]=str(exc)
     report["workers"] = max(report["timings"],key=lambda t:t["positionsPerSecond"])["processes"]
     if not report["100"]["clear"]:
-        print("Not clearly below 4.17 pp. The 100-node relabel is not worth running.")
+        print("Not clearly below V2. The 100-node relabel is not worth running.")
     else:
-        print("Clearly below 4.17 pp. Check only, stopping before full relabel.")
+        print("Clearly below V2. Check only, stopping before full relabel.")
     save(data/"lc0-check.json",report)
 
 
@@ -181,12 +186,16 @@ def execute(args):
     pools = sources(data)
     if args.mode=="check":
         return check(data,engine,net,pools)
+    import speed
+    if args.mode=="speed":
+        return speed.measure(data,engine,net,pools)
+    if args.setting:
+        return speed.full(data,engine,net,pools,args.setting)
     report = read(data/"lc0-check.json")
     if (report["lc0Sha256"]!=ENGINE or report["netSha256"]!=NET or report["options"]!=OPTIONS
             or report["holdoutRows"]!=412 or report["workers"] not in (1,2)):
         raise ValueError("Run the check for these settings first")
-    if not report["100"]["clear"]:
-        raise ValueError("Not clearly below 4.17 pp. The relabel is not worth running.")
+    speed.gate(data,report,report["100"])
     with team([str(engine)],net,report["workers"]) as score:
         for folder,n in pools:
             relabel(folder,n,data/"selfplay-lc0",engine,net,score)
@@ -194,10 +203,13 @@ def execute(args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode",choices=("check","full","loop"))
+    parser.add_argument("mode",choices=("check","full","loop","speed"))
     parser.add_argument("--data",type=Path,default=Path("G:/nnue-data"))
     parser.add_argument("--prepare",action="store_true")
+    parser.add_argument("--setting",help="Exact setting ID from lc0-speed.json. Full mode only.")
     args = parser.parse_args()
+    if args.setting and args.mode!="full":
+        parser.error("--setting requires full mode")
     if args.prepare and args.mode!="check":
         parser.error("Only check can prepare downloads")
     if args.mode=="loop":

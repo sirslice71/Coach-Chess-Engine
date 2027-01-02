@@ -80,7 +80,7 @@ function Get-FinetuneSources([string]$Given,[string]$Root,[switch]$Lc0) {
                 $counts.positions -gt 0 -and $counts.positions -eq $counts.weighted_rows
             if($Lc0){
                 if(-not ($common -and $meta.score_units -eq 'lc0-q-leela-cap-v1' -and
-                    $meta.label_transform.mode -eq 'lc0-q' -and $meta.lc0.nodes -eq 100 -and
+                    $meta.label_transform.mode -eq 'lc0-q' -and $meta.lc0.nodes -eq 100 -and $meta.lc0.version -eq 1 -and
                     $meta.lc0.positions -eq $counts.positions -and
                     $meta.lc0.lc0Sha256 -eq 'e32164ceb85ab128e6fe5e02d34cf17608d638335ae7d519f82a58c372e9666b' -and
                     $meta.lc0.netSha256 -eq 'baa560022c7bd3407d56915bfdf2c9c671175688a6e16b1a14471dbe6b3cdbfd' -and

@@ -91,11 +91,15 @@ def rows(folder):
             yield fen, line, record
 
 
-def identity(folder,n,engine,net):
+def identity(folder,n,engine,net,setting=None):
     hashes = {name:sha(folder/name) for name in (*FILES,"metadata.json","stats.json")}
-    return dict(version=1,source=str(folder),sourceSha256=hashes[TEXT],sourceFiles=hashes,
+    info = dict(version=1,source=str(folder),sourceSha256=hashes[TEXT],sourceFiles=hashes,
                 lc0Sha256=sha(engine),netSha256=sha(net),nodes=100,options=OPTIONS,positions=n,
                 perspective="white",blockSize=BLOCK)
+    if setting:
+        info.update(version=2,setting=setting["id"],nodes=setting["nodes"],
+                    options=dict(OPTIONS,Backend=setting["backend"],MinibatchSize=setting["batch"]))
+    return info
 
 
 def changed(line,separator,index,value):
@@ -105,11 +109,13 @@ def changed(line,separator,index,value):
     return separator.join(fields)+line[len(body):]
 
 
-def relabel(folder,n,root,engine,net,score):
+def relabel(folder,n,root,engine,net,score,setting=None):
+    if setting and root.resolve() != folder.parent.parent.resolve() / ("selfplay-lc0-"+setting["id"]):
+        raise ValueError("Alternate settings require an isolated output root")
     dest = root/folder.name
     if root.resolve().is_relative_to(folder.resolve()) or dest.resolve()==folder.resolve():
         raise ValueError("Output overlaps source")
-    info = identity(folder,n,engine,net)
+    info = identity(folder,n,engine,net,setting)
     if dest.exists():
         meta = read(dest/"metadata.json")
         if (not (dest/"COMPLETE").is_file() or (dest/"INCOMPLETE").exists()
@@ -155,7 +161,7 @@ def relabel(folder,n,root,engine,net,score):
                     if record["checksum"]!=checksum([token,start,values]) or len(values)!=len(batch):
                         raise ValueError(f"Damaged Q checkpoint {file}")
                 else:
-                    values = score([item[0] for item in batch],100)
+                    values = score([item[0] for item in batch],info["nodes"])
                     if len(values)!=len(batch):
                         raise ValueError("Incomplete lc0 response")
                     for q in values:
@@ -174,7 +180,7 @@ def relabel(folder,n,root,engine,net,score):
                 os.fsync(f.fileno())
         for k in FILES[2:]:
             shutil.copyfile(folder/k,new/k)
-        if identity(folder,n,engine,net)!=info or not (folder/"COMPLETE").is_file() or (folder/"INCOMPLETE").exists():
+        if identity(folder,n,engine,net,setting)!=info or not (folder/"COMPLETE").is_file() or (folder/"INCOMPLETE").exists():
             raise ValueError("Source or teacher changed while labelling")
         meta = read(folder/"metadata.json")
         meta.update(lc0=info,score_units=UNITS,relabelled_from=str(folder),

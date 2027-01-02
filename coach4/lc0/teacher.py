@@ -51,7 +51,7 @@ def parse(lines, side, nodes):
 
 
 class Teacher:
-    def __init__(self, command, weights, backend):
+    def __init__(self, command, weights, backend, batch=8):
         self.process = subprocess.Popen(command, cwd=Path(command[0]).resolve().parent,
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT)
@@ -63,6 +63,7 @@ class Teacher:
             if "id name Lc0 v0.32.1" not in header:
                 raise ValueError(f"Unexpected lc0 build: {header[:6]}")
             opts = dict(WeightsFile=str(weights), Backend=backend, **OPTIONS)
+            opts["MinibatchSize"] = batch
             for name in opts:
                 if not any(line.startswith(f"option name {name} type ") for line in header):
                     raise ValueError("Missing lc0 option "+name)
@@ -89,6 +90,8 @@ class Teacher:
                 line = self.messages.get(timeout=max(0, deadline-time.monotonic()))
             except queue.Empty:
                 raise TimeoutError(f"lc0 timeout waiting for {end}: {lines[-6:]}")
+            if line and ("out of memory" in line.lower() or "alloc_failed" in line.lower()):
+                raise RuntimeError(f"GPU memory allocation failed: {line}")
             if line is None or line.lower().startswith(("error","unknown command","unknown option")):
                 raise RuntimeError(f"lc0 failed before {end}: {lines[-6:]} {line}")
             lines.append(line)
@@ -96,7 +99,7 @@ class Teacher:
                 return lines
 
     def score(self, fen, nodes):
-        if len(fen.split()) != 6 or len(fen.splitlines()) != 1 or nodes not in (1,100):
+        if len(fen.split()) != 6 or len(fen.splitlines()) != 1 or nodes not in (1,25,50,100):
             raise ValueError("Invalid position or node budget")
         payload = f"ucinewgame\nposition fen {fen}\ngo nodes {nodes}\n".encode("ascii")
         return parse(self.request(payload, "bestmove "), fen.split()[1], nodes)
@@ -117,11 +120,11 @@ class Teacher:
 
 
 @contextlib.contextmanager
-def team(command, weights, workers, backend="cuda-fp16"):
+def team(command, weights, workers, backend="cuda-fp16", batch=8):
     with contextlib.ExitStack() as stack:
         engines = []
         for _ in range(workers):
-            engine = Teacher(command, weights, backend)
+            engine = Teacher(command, weights, backend, batch)
             stack.callback(engine.close)
             engines.append(engine)
         executor = stack.enter_context(concurrent.futures.ThreadPoolExecutor(workers))
