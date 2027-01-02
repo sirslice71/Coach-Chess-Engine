@@ -33,6 +33,14 @@ class Trial(Loop):
         self.status = self.root / "trial-status.json"
         self.stop = self.root / "STOP_TRIAL"
         self.recipes = self.cfg["recipes"]
+        if [r["name"] for r in self.recipes] != ["lc0", "lc0-score", "sf-control"]:
+            raise ValueError("Trial requires all three recipes in order")
+        for i, r in enumerate(self.recipes):
+            if (r.get("labels", "sf") != ("sf" if i == 2 else "lc0")
+                    or r.get("scoreOnly", False) != (i == 1)
+                    or (r["lr"], r["share"], r["superbatches"], r["saveRate"]) != ("0.00001", .03, 8, 1)
+                    or self.cfg["maxPassesPerRow"] != 8):
+                raise ValueError("Expected unchanged ft3 comparison settings")
         self.trainer = self.repo / "coach4/trainer/target/release/coach4-trainer.exe"
 
     def labels(self):
@@ -42,7 +50,10 @@ class Trial(Loop):
             matches = list((self.data / "selfplay-lc0").glob(pattern))
             if len(matches) > 1:
                 raise ValueError(f"Ambiguous cycle {cycle}: {matches}")
-            if not matches or not self.complete(matches[0]):
+            if matches and not self.complete(matches[0]):
+                # The writer only publishes a folder by renaming it after COMPLETE.
+                raise ValueError(f"lc0 cycle {cycle} is not COMPLETE: {matches[0]}")
+            if not matches:
                 raise FileNotFoundError(f"lc0 cycle {cycle} is not COMPLETE ({pattern})")
             found.append(matches[0])
         return found
@@ -192,6 +203,8 @@ class Trial(Loop):
             self.progress = {}
             self.report("running")
             print(self.tag, stage, "baseline", s["bestSha"])
+            if stage == "match" and digest(self.shared / "fastchess.exe") != s["fingerprints"][str(self.shared / "fastchess.exe")]:
+                raise ValueError("Trial fastchess changed")
             self.execute(stage)
             if stage == "train":
                 s.update(stage="match", trainerSha=digest(self.trainer))
@@ -253,7 +266,7 @@ if __name__ == "__main__":
     if trial.repo != HERE.parents[1]:
         raise ValueError("Run from the dedicated trial checkout")
     supervise(args.parent)
-    os.environ["COACH_LC0_TRIAL"] = "1"
+    os.environ["COACH_LC0_TRIAL_DIR"] = str(trial.root)
     os.environ["CARGO_TARGET_DIR"] = str(trial.repo / "coach4/trainer/target")
     trial.root.mkdir(exist_ok=True)
     with lock(trial.root / "trial.lock"):

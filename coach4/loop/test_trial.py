@@ -63,9 +63,20 @@ def scenario(root, reject):
     try:
         t.launch()
         raise AssertionError("missing label accepted")
-    except FileNotFoundError as exc:
+    except ValueError as exc:
         assert "19" in str(exc)
     marker.touch()
+    folder = marker.parent
+    pending = folder.with_suffix(".pending")
+    folder.rename(pending)
+    t.args.wait = True
+    with patch.object(trial.time, "sleep", side_effect=Cut):
+        try:
+            t.launch()
+            raise AssertionError("should wait for publication")
+        except Cut:
+            pass
+    pending.rename(folder)
     assert not (root/"calls").exists()
     if reject:
         write(root/"reject","yes")
@@ -94,6 +105,9 @@ def scenario(root, reject):
                 t = trial.Trial(t.args)
         trial.Trial(t.args).launch()
     s = read(t.state)
+    # Ranking uses the complete evidence even if the first match looked better.
+    assert trial.rank(dict(lastResults=dict(match=dict(elo=15, llr=2),
+                      combined=dict(elo=4, llr=1.2)))) == (4, 1.2)
     assert not cuts and s["stage"] == "done" and len(s["records"]) == 3
     assert s["poolRows"] == 600 and 0 < s["actualShare"] < .03 and s["passesPerRow"] <= 8
     assert (t.data/"coach4-loop/loop-state.json").read_text() == "paused cycle 20"

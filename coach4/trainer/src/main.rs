@@ -205,9 +205,12 @@ fn train(args: &Args) {
 
     let selfplay = args.values("--selfplay");
     let init_from = args.value("--init-from");
-    let trial = std::env::var("COACH_LC0_TRIAL").as_deref() == Ok("1");
-    let order = if trial { "seeded Leela, ordered conversion, exact mixed stream replay" }
-        else { "upstream Leela entropy/multithreaded; not reproducibly seeded" };
+    let trial = std::env::var_os("COACH_LC0_TRIAL_DIR").is_some();
+    let order = if trial {
+        "seeded Leela, ordered conversion, exact mixed stream replay"
+    } else {
+        "upstream Leela entropy/multithreaded; not reproducibly seeded"
+    };
     let seed: u64 = args.num("--seed", 0x1234_5678_9abc_def0);
     assert!(seed != 0, "--seed must be nonzero");
     if init_from.is_some() {

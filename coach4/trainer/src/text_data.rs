@@ -62,7 +62,10 @@ impl PreparedText {
                 "Datagen run is incomplete: {file}"
             );
         }
-        let parent = Path::new(files[0]).parent().unwrap_or(Path::new("."));
+        // Trial source pools stay read-only, including on an interrupted build.
+        let parent = std::env::var_os("COACH_LC0_TRIAL_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| Path::new(files[0]).parent().unwrap_or(Path::new(".")).to_owned());
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()

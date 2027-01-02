@@ -501,6 +501,27 @@ mod tests {
     }
 
     #[test]
+    fn trial_shuffle_is_independent_of_worker_completion_order() {
+        let (dir, paths) = test_files("seeded");
+        let refs: Vec<_> = paths.iter().map(String::as_str).collect();
+        let sample = |threads, seed| {
+            let reader = MixedBinpackLoader::with_buffer_positions(
+                &refs, 128_000, threads, |_: &TrainingDataEntry| true,
+            ).seeded(seed);
+            let mut scores = Vec::new();
+            reader.read_chunks(0, |batch| {
+                scores.extend(batch.iter().map(|b| b.score()));
+                scores.len() >= 256_000
+            });
+            scores
+        };
+        let expected = sample(1, 20261223);
+        assert_eq!(expected, sample(6, 20261223));
+        assert_ne!(expected, sample(6, 20261224));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn the_loader_mixes_the_files_all_through_each_pass() {
         let (dir, paths) = test_files("loader");
         let refs: Vec<&str> = paths.iter().map(|s| s.as_str()).collect();
