@@ -906,9 +906,15 @@ function Get-AiStatus {
     $text = $null; $from = ""
     if ($FetchMinutes -gt 0) {
         try {
-            Invoke-Git $selfRepo @("fetch", "--quiet", "origin", $StatusBranch) 6000 | Out-Null
-            $text = Invoke-Git $selfRepo @("show", "origin/$($StatusBranch):coach4/dashboard/ai-status.json")
-            $from = "GitHub, branch $StatusBranch"
+            $refs = @($StatusBranch)
+            $feed = $StatusBranch
+            if ($StatusBranch -eq 'codex/coach4-dashboard-lc0') {
+                $feed = 'coach4/dashboard'
+                $refs += $feed
+            }
+            Invoke-Git $selfRepo (@("fetch", "--quiet", "origin") + $refs) 6000 | Out-Null
+            $text = Invoke-Git $selfRepo @("show", "origin/$($feed):coach4/dashboard/ai-status.json")
+            $from = "GitHub, branch $feed"
         } catch { Note-Error "AI status fetch" $_ }
     }
     if (-not $text) {

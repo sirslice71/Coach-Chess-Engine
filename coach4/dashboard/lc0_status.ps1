@@ -60,10 +60,10 @@ function Get-LcLabels($Root, [datetime]$Now) {
             }
         }
         if (!$total) {
-            $statsDir = if ($finished) { $dest } else { $source }
-            if ($statsDir) {
+            foreach ($statsDir in @($dest,$source)) {
+                if (!$statsDir) { continue }
                 $stats = Read-LcSnapshot (SpJoin $statsDir.FullName "stats.json") { param($x) $x.positions -gt 0 }
-                $total = $stats.positions
+                if ($stats.positions) { $total = $stats.positions; break }
             }
         }
         if ($finished) { $phase = "finished"; $done = $total }
@@ -106,7 +106,7 @@ function Get-LcPanels($Root) {
         }
     }
     $paused = [IO.File]::Exists((SpJoin $Root "coach4-loop" "STOP_LOOP"))
-    # Leave paths, checkpoint manifests, per-row Q values and hashes out of data.js.
+    # Leave checkpoint manifests, per-row Q values and hashes out of data.js.
     $records = @()
     if ($state) {
         $records = @($state.records | Select-Object recipe,decision,lastResults)

@@ -3,7 +3,27 @@
 One page, `dashboard.html`, that shows Coach as it stands on Sir's PC and
 refreshes automatically. Run this branch in Command Prompt with
 
-    G:\coach4-dashboard-loop\coach4\dashboard\START_DASHBOARD.cmd G:\coach4
+    G:\coach4-dashboard-lc0\coach4\dashboard\START_DASHBOARD.cmd G:\coach4
+
+The Leela panels refresh with data.js every 15 seconds. The browser checks
+for changes every five seconds. No page reload is needed.
+
+- Labels follow cycles 19, 17 and 16. The pending manifest supplies the
+  block size and total. Directory entries supply offsets and timestamps.
+  The rate counts rows committed in the trailing ten minutes, including
+  the previous pool. During startup the first block anchors the elapsed
+  time. ETA covers all remaining rows using matching V2 totals for queued
+  pools. After five minutes without progress the ETA becomes stalled.
+- The three-net trial combines completed journal records with live training
+  and fastchess progress. Qualified means eligible for selection. Only
+  the completed journal identifies the winner.
+- The speed table appears only when lc0-speed.json exists. Clear is the
+  paired V2 decision reported by the speed check.
+
+The updater and server reject output under G:\nnue-data. Self-play controls
+are disabled for that data tree. The button instructions below apply only
+to separate writable test data. The dashboard checks its own lc0 branch
+for code updates and continues to read AI status from coach4/dashboard.
 
 The **Self-improvement loop** panel reads only
 `G:\nnue-data\coach4-loop\loop-status.json`. Set `COACH_LOOP_STATUS` before

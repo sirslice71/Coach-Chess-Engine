@@ -43,6 +43,7 @@ Put (SpJoin $pending 'source.json') '{'
 Check ((Get-LcPanels $root).labels.pools[1].rows -eq 12800) 'manifest caching'
 Put (SpJoin $pending 'source.json') '{"positions":12799,"blockSize":512}'
 Check ((Get-LcPanels $root).labels.pools[1].rows -eq 12799) 'last partial block'
+Put (SpJoin $pending 'source.json') '{"positions":750000,"blockSize":512}'
 foreach ($n in 17,16) { Put (SpJoin $base "run-loop-0000$n-ft3-leela-v2-raw400" 'COMPLETE') 'ok' }
 Check (!(Get-LcLabels $root $now.AddHours(1)).stalled) 'finished stall'
 $trial = SpJoin $root 'coach4-lc0-train'
@@ -61,6 +62,7 @@ $old = & ([scriptblock]::Create($injected)) $status
 Check (($old | ConvertFrom-Json).stage -eq 'train') 'replacement during read'
 $x = Get-LcPanels $root
 Check ($x.status.stage -eq 'match' -and $x.state.matchNumber -eq 2 -and $x.records.Count -eq 2 -and $x.speed.Count -eq 5 -and !$x.speed[1].qWhite) 'trial data'
+Check ($x.labels.pools[2].rows -eq 750000) 'published total via source'
 Snapshot 'playing'
 foreach ($f in $status,$state,$speed) { Put $f '{"partial":' }
 $x = Get-LcPanels $root

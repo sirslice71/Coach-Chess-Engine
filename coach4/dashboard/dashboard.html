@@ -114,6 +114,10 @@
   #leela .lc-meta { display:flex; gap:24px; padding-left:22px; border-left:1px solid var(--border); }
   #leela .lc-meta b { display:block; font-size:18px; font-weight:600; }
   #leela progress { display:block; height:7px; width:100%; accent-color:#499fff; }
+  #leela progress { appearance:none; color:#499fff; background:#34383b; border:0; border-radius:4px; overflow:hidden; }
+  #leela progress::-webkit-progress-bar { background:#34383b; }
+  #leela progress::-webkit-progress-value { background:currentColor; border-radius:4px; }
+  #leela progress::-moz-progress-bar { background:currentColor; }
   #leela .lc-ok { color:#69d69d; accent-color:#249b65; }
   #leela .lc-live { color:#75baff; }
   #leela .lc-wait { color:#aaa; }
@@ -633,8 +637,8 @@ function renderLeela(D) {
         const cls = p.phase==="finished"?"lc-ok":p.phase==="labeling"?"lc-live":"lc-wait";
         return h("div",{cls:"lc-pool"},[
           line([h("b",null,"Cycle "+p.cycle),span(p.phase,cls)]),
-          h("progress",{cls,max:p.total||1,value:p.rows||0,"aria-label":"Cycle "+p.cycle}),
-          span(num(p.rows)+" / "+num(p.total)+" rows")
+          h("progress",{cls,max:p.total||1,value:p.rows||(p.phase==="finished"?1:0),"aria-label":"Cycle "+p.cycle}),
+          span(p.phase==="finished" && !p.total?"Complete":num(p.rows)+" / "+num(p.total)+" rows")
         ]);
       })),
       h("div",{cls:"lc-meta"},[metric("Rows/s \u00b7 10 min",labels?.rate?.toFixed(2)??"\u2014"),
@@ -651,7 +655,7 @@ function renderLeela(D) {
     const arm = saved || (s?.recipe?.name===name ? s : null);
     const live = status?.recipe?.name===name && status.stage===arm?.stage &&
       (arm?.stage!=="match" || (status.matchNumber||1)===(arm.matchNumber||1));
-    const progress = (live && status.progress) || arm?.progress || {};
+    const progress = (live && status.progress) || (status && arm?.matchNumber===2 ? {} : arm?.progress) || {};
     let detail="waiting", cls="lc-wait", bar;
     if (arm?.decision) {
       const ok=arm.decision==="promote";
