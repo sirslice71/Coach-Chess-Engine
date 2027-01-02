@@ -39,6 +39,7 @@ param(
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . ([IO.Path]::Combine($here, "selfplay_common.ps1"))
+if ($Out -and (Test-ProtectedData $Out)) { throw "Dashboard output must be outside the data tree" }
 if (-not $Repo) { $Repo = [IO.Path]::GetFullPath([IO.Path]::Combine($here, "..", "..")) }
 if (-not $Out) { $Out = $here }
 $stateFile = SpJoin $Out "selfplay-state.json"
@@ -255,6 +256,10 @@ function Handle($client) {
     $origin = $req.Headers["origin"]
     if (($origin -and $allowedOrigins -notcontains $origin) -or $req.Headers["x-coach-token"] -ne $token -or $req.Headers["content-type"] -notlike "application/json*") {
         Send-Json $stream 403 @{ ok = $false; message = "Refused: this button press did not come from the dashboard page. Reload the page and try again." }; return
+    }
+    if ($req.Path -in @("/control/start","/control/stop") -and (Test-ProtectedData $Data)) {
+        Send-Json $stream 403 @{ ok = $false; message = "This data folder is read-only on the dashboard." }
+        return
     }
     $r = $null
     switch ($req.Path) {

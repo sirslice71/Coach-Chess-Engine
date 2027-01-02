@@ -106,6 +106,38 @@
   .empty { color: var(--text-muted); font-size: 13px; }
   .flag { color: var(--critical); font-weight: 600; font-size: 12.5px; margin-top: 4px; }
   #cycle { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  #leela { display:grid; gap:14px; font-variant-numeric:tabular-nums; min-width:0; }
+  #leela .lc-pools { flex:1; display:grid; gap:14px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #leela .lc-pool { display:grid; gap:6px; }
+  #leela .lc-line { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; }
+  #leela .lc-list { display:flex; gap:24px; align-items:center; }
+  #leela .lc-meta { display:flex; gap:24px; padding-left:22px; border-left:1px solid var(--border); }
+  #leela .lc-meta b { display:block; font-size:18px; font-weight:600; }
+  #leela progress { display:block; height:7px; width:100%; accent-color:#499fff; }
+  #leela .lc-ok { color:#69d69d; accent-color:#249b65; }
+  #leela .lc-live { color:#75baff; }
+  #leela .lc-wait { color:#aaa; }
+  #leela .lc-cols { display:grid; gap:14px; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
+  #leela .lc-cols:has([hidden]) { grid-template-columns:minmax(0,1fr); }
+  #leela .lc-arm { border-top:1px solid var(--border); padding:11px 0; }
+  #leela .lc-arm:last-child { padding-bottom:0; }
+  #leela .lc-arm b { font-size:16px; }
+  #leela .lc-arm progress { margin-top:9px; }
+  #leela .lc-result { display:grid; gap:8px; grid-template-columns:1fr 1.7fr 1fr 1fr; font-size:13px; margin-top:7px; }
+  #leela .lc-result span:last-child { text-align:right; }
+  #leela .lc-combined { font-weight:600; color:#efefef; }
+  #leela td, #leela th { padding:7px 5px; white-space:nowrap; }
+  #leela td:not(:first-child), #leela th:not(:first-child) { text-align:right; }
+  @media(max-width:1050px) {
+    #leela .lc-cols { grid-template-columns:minmax(0,1fr); }
+    #leela .lc-list { display:grid; gap:16px; }
+    #leela .lc-meta { padding:0; border:none; }
+  }
+  @media(max-width:610px) {
+    #leela .lc-pools { grid-template-columns:1fr; }
+    #leela .lc-result { grid-template-columns:1fr 1.5fr; }
+    #leela .lc-result span:nth-child(even) { text-align:right; }
+  }
   .cycle-head { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
   .cycle-head h2 { margin:0 auto 0 0; }
   .cycle-head strong { font-size:17px; }
@@ -145,6 +177,14 @@
   <div class="banner info hidden" id="updatebar"></div>
 
   <section id="cycle" aria-label="Self-improvement loop"></section>
+
+  <div id="leela">
+    <section id="lcLabels" aria-label="Leela labels"></section>
+    <div class="lc-cols">
+      <section id="lcTrial" aria-label="Three-net trial"></section>
+      <section id="lcSpeed" aria-label="Speed check" hidden></section>
+    </div>
+  </div>
 
   <div class="grid top">
     <section>
@@ -519,7 +559,11 @@ function cycleProgress(p) {
           p.superbatches && p.superbatch != null ? h("progress",{max:p.superbatches,value:p.superbatch}) : null];
 }
 function renderCycle(D) {
-  const {status:s, warning} = D.cycleLoop || {};
+  const {status:raw, warning} = D.cycleLoop || {};
+  const paused = raw && raw.stage !== "done" && (D.leela?.paused ||
+    (raw.cycle===20 && raw.stage==="selfplay" && (D.leela?.state || D.leela?.labels?.pools?.some(p=>p.phase!=="waiting")) &&
+      (raw.phase==="failed" || Date.now()-parseDate(raw.updatedUtc)>=300000)));
+  const s = paused ? {...raw,phase:"paused",errors:[]} : raw;
   const heading = [h("h2",null,"Self-improvement loop")];
   const body = [h("div",{cls:"cycle-head"},heading)];
   if (warning) body.push(h("div",{cls:"cycle-alert"},warning));
@@ -542,13 +586,13 @@ function renderCycle(D) {
               h("span",{cls:"sub",title:s.updatedUtc},"Updated " + ago(updated)));
   if (stale) head.append(h("span",{cls:"cycle-alert"},"STALE"));
   if (due) head.append(h("span",{cls:"cycle-alert"},"RELEASE DUE"));
-  const marks = {done:"\u2713",active:"\u25cf",waiting:"\u25cb",skipped:"\u2013",failed:"!"};
+  const marks = {paused:"II",done:"\u2713",active:"\u25cf",waiting:"\u25cb",skipped:"\u2013",failed:"!"};
   body.push(h("div",{cls:"cycle-track"},Object.entries(cycleStages).map(([key,name],i)=>{
     // The controller passes through measure without launching it after a rejection.
     const noCheck = key==="measure" && s.stage==="done" && match?.folder &&
       match.folder.replace(/_vs_match_8p01$/, "_vs_measure_8p01") !== measure?.folder;
     const state = noCheck || s.skippedStages.includes(key) ? "skipped" :
-      i === current ? (s.phase==="failed"?"failed":"active") :
+      i === current ? (paused?"paused":s.phase==="failed"?"failed":"active") :
       i < current || s.stage==="done" ? "done" : "waiting";
     return h("div",{cls:"cycle-step "+state},[marks[state]+" "+name,h("div",{cls:"sub"},state)]);
   })));
@@ -569,6 +613,85 @@ function renderCycle(D) {
   body.push(h("div",{cls:"cycle-results"},[result("Last match",match),result("Last release check",measure)]));
   for (const error of s.errors) body.push(h("div",{cls:"cycle-alert"},error));
   fill("cycle",body);
+}
+
+function renderLeela(D) {
+  const {labels, state, records, status, speed} = D.leela || {};
+  const num = n => n == null ? "\u2014" : n.toLocaleString("en-US");
+  const span = (text,cls="sub") => h("span",{cls},text);
+  const line = kids => h("div",{cls:"lc-line"},kids);
+  const metric = (title,value) => h("div",null,[span(title),h("b",null,value)]);
+  const pools = labels?.pools || [19,17,16].map(cycle=>({cycle,phase:"waiting"}));
+  const count = pools.filter(p=>p.phase==="finished").length;
+  const minutes = Math.ceil(labels?.secondsLeft/60);
+  const eta = count===3 ? "Complete" : labels?.stalled ? "stalled" : labels?.secondsLeft==null ?
+    "Measuring" : Math.floor(minutes/60)+"h "+minutes%60+"m";
+  fill("lcLabels",[
+    line([h("h2",null,"Leela labels"),span(count+" / 3 pools finished")]),
+    h("div",{cls:"lc-list"},[
+      h("div",{cls:"lc-pools"},pools.map(p=>{
+        const cls = p.phase==="finished"?"lc-ok":p.phase==="labeling"?"lc-live":"lc-wait";
+        return h("div",{cls:"lc-pool"},[
+          line([h("b",null,"Cycle "+p.cycle),span(p.phase,cls)]),
+          h("progress",{cls,max:p.total||1,value:p.rows||0,"aria-label":"Cycle "+p.cycle}),
+          span(num(p.rows)+" / "+num(p.total)+" rows")
+        ]);
+      })),
+      h("div",{cls:"lc-meta"},[metric("Rows/s \u00b7 10 min",labels?.rate?.toFixed(2)??"\u2014"),
+        metric("Time left",span(eta,labels?.stalled?"cycle-alert":""))])
+    ])
+  ]);
+  const s = state || status;
+  const best = (D.bestNet?.name || state?.currentBest || status?.bestNet || state?.best || "").split(/[\\/]/).pop();
+  const summary = s?.stage==="done" ? (s.winner?"Winner "+s.winner:"no net kept")+" \u00b7 Best "+best :
+    !s?.recipe?.name ? "waiting for labels" : "";
+  const arms = [line([h("h2",null,"Three-net trial"),span(summary,s?.winner?"lc-ok":"sub")])];
+  for (const name of ["lc0","lc0-score","sf-control"]) {
+    const saved = arr(records).find(x=>x?.recipe?.name===name);
+    const arm = saved || (s?.recipe?.name===name ? s : null);
+    const live = status?.recipe?.name===name && status.stage===arm?.stage &&
+      (arm?.stage!=="match" || (status.matchNumber||1)===(arm.matchNumber||1));
+    const progress = (live && status.progress) || arm?.progress || {};
+    let detail="waiting", cls="lc-wait", bar;
+    if (arm?.decision) {
+      const ok=arm.decision==="promote";
+      detail=ok?"qualified":"declined";
+      cls=ok?"lc-ok":"lc-wait";
+    } else if (arm?.stage==="train" || arm?.stage==="match") {
+      const train=arm.stage==="train";
+      const row=Object.values(progress.stats||{})[0] || {};
+      const pairs=["LL","LD","WL","DD","WD","WW"].reduce((sum,k)=>sum+Number(row["penta_"+k]||0),0);
+      const value=train?(progress.superbatch??arm.checkpoint??0):(progress.games??row.games??2*pairs);
+      const max=train?(progress.superbatches||arm.recipe.superbatches||8):4000;
+      detail=train?"training \u00b7 superbatch "+value+" / "+max:
+        "playing match "+(arm.matchNumber||1)+" \u00b7 "+num(value)+" / 4,000 games";
+      cls="lc-live";
+      bar=h("progress",{max,value,"aria-label":name});
+    }
+    const children=[line([h("b",null,name),span(detail,cls)]),bar];
+    for (const [key,title] of [["match","Match 1"],["confirm","Match 2"],["combined","Combined"]]) {
+      const r=arm?.lastResults?.[key];
+      if (!r) continue;
+      const fixed = (n,d) => Number.isFinite(n)?n.toFixed(d):"\u2014";
+      children.push(h("div",{cls:"lc-result "+(key==="combined"?"lc-combined":"sub")},[
+        span(title),span((r.elo>0?"+":"")+fixed(r.elo,2)+" \u00b1 "+fixed(r.error,2)+" Elo",""),
+        span("LLR "+fixed(r.llr,3),""),span(num(r.games)+" games","")
+      ]));
+    }
+    arms.push(h("div",{cls:"lc-arm"},children));
+  }
+  fill("lcTrial",arms);
+  const table = h("table",null,h("thead",null,h("tr",null,
+    ["Setting","Rows/s","RMS (pp)","Clear"].map(text=>h("th",null,text)))));
+  for (const row of arr(speed).sort((a,b)=>Number(!!a.error)-Number(!!b.error) ||
+        b.positionsPerSecond-a.positionsPerSecond)) {
+    table.append(h("tr",{title:row.error||""},[h("td",null,row.id),
+      h("td",null,row.positionsPerSecond?.toFixed(2)??"\u2014"),
+      h("td",null,row.rmsPP?.toFixed(4)??"\u2014"),
+      h("td",{cls:row.error?"cycle-alert":row.clear?"lc-ok":"lc-wait"},row.error?"failed":row.clear?"yes":"no")]));
+  }
+  fill("lcSpeed",[line([h("h2",null,"Speed check"),span("V2 4.0901 pp")]),
+    h("div",{cls:"scroll"},table)]).hidden = speed==null;
 }
 
 function renderLoop(D) {
@@ -1106,6 +1229,10 @@ function renderControls(D, S) {
   const busy = S ? arr(S.busy) : [];
   const start = document.getElementById("spStart"), stop = document.getElementById("spStop");
   start.disabled = running || spBusyPress; stop.disabled = !running || spBusyPress || /^run-loop-/.test(S?.run?.name || "");
+  if (/^G:[\\/]nnue-data([\\/]|$)/i.test(S?.data || "")) {
+    start.disabled = stop.disabled = true;
+    start.title = stop.title = "Read-only data folder";
+  }
   start.className = "btn " + (busy.length ? "warn" : "primary");
   start.textContent = busy.length ? "Start anyway" : "Start self-play";
   const msg = document.getElementById("spMsg");
@@ -1239,7 +1366,7 @@ function renderAll() {
     fill("updated", "No data.js yet: start the updater with START_DASHBOARD.cmd.");
     return;
   }
-  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderCycle, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderPc, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
+  const parts = [renderEngine, renderHeader, renderBest, renderElo, renderNow, renderCycle, renderLeela, renderLoop, renderLive, renderSelfplay, renderOverlap, renderUpdate, renderTune, renderTrain, renderTotals, renderPc, renderAis, renderCharts, renderHistory, renderRecent, renderNotes];
   for (const p of parts) { try { p(D); } catch (e) { console.error(p.name, e); } }
 }
 

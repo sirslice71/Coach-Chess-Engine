@@ -1,7 +1,7 @@
 name: Coach4 dashboard
 on:
   push:
-    branches: [coach4/dashboard, codex/coach4-dashboard-loop]
+    branches: [coach4/dashboard, codex/coach4-dashboard-loop, codex/coach4-dashboard-lc0]
     paths: [coach4/dashboard/**, coach4/pack/elo-history-seed.csv, .github/workflows/coach4-dashboard.yml]
   workflow_dispatch:
 permissions:
@@ -90,6 +90,20 @@ jobs:
             ok(D.errors.length === 0, "errors: " + JSON.stringify(D.errors));
             console.log("data.js ok");
           ' "$RUNNER_TEMP/out/data.js"
+      - name: Synthetic Leela files and atomic replacement
+        shell: bash
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/dashboard/test/lc0_test.ps1 -Work "$RUNNER_TEMP/out"
+      - name: Trial states and live Leela refresh in Chrome
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -m pip install playwright
+          python coach4/dashboard/test/lc0_browser.py "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: matrix.shell == 'powershell'
+        with:
+          name: lc0-dashboard
+          path: lc0-dashboard.png
       - name: A branch with no Elo history log uses the dashboard's seed
         shell: bash
         timeout-minutes: 1

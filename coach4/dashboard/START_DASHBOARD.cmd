@@ -14,9 +14,9 @@ if "%REPO%"=="" for %%I in ("%~dp0..\..") do set "REPO=%%~fI"
 set "DATA=G:\nnue-data"
 set "DATAGEN=G:\coach4-datagen"
 echo Reading Coach files in %REPO%; self-play from %DATAGEN%, data in %DATA%
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update_dashboard.ps1" -Repo "%REPO%" -Data "%DATA%" -Once -FetchMinutes 0 -StopOthers
-start "Coach dashboard updater" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update_dashboard.ps1" -Repo "%REPO%" -Data "%DATA%"
-start "Coach dashboard control" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0control_server.ps1" -Repo "%REPO%" -Data "%DATA%" -DatagenRepo "%DATAGEN%" -StopOthers
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update_dashboard.ps1" -Repo "%REPO%" -Data "%DATA%" -StatusBranch codex/coach4-dashboard-lc0 -Once -FetchMinutes 0 -StopOthers
+start "Coach dashboard updater" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0update_dashboard.ps1" -Repo "%REPO%" -Data "%DATA%" -StatusBranch codex/coach4-dashboard-lc0
+start "Coach dashboard control" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0control_server.ps1" -Repo "%REPO%" -Data "%DATA%" -DatagenRepo "%DATAGEN%" -Branch codex/coach4-dashboard-lc0 -StopOthers
 timeout /t 3 /nobreak >nul
 start "" "http://127.0.0.1:8765/"
 endlocal

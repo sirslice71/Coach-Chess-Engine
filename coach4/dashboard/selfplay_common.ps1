@@ -9,6 +9,10 @@ stats.json at the end. The dashboard's own selfplay-state.json (written by
 control_server.ps1 on Start) adds the limit and start time for "time left".
 #>
 
+function Test-ProtectedData([string]$Path) {
+    return [IO.Path]::GetFullPath($Path) -match '^G:[\\/]nnue-data([\\/]|$)'
+}
+
 function SpJoin {
     $p = $args[0]
     for ($i = 1; $i -lt $args.Count; $i++) { $p = [IO.Path]::Combine($p, $args[$i]) }

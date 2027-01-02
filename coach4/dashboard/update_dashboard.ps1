@@ -69,8 +69,10 @@ function P {
 }
 
 . (P $here "selfplay_common.ps1")
+if ($Out -and (Test-ProtectedData $Out)) { throw "Dashboard output must be outside the data tree" }
 . (P $here "pc_health.ps1")
 . (P $here "loop_status.ps1")
+. (P $here "lc0_status.ps1")
 $pack = P $Repo "coach4" "pack"
 $overnight = P $Repo "coach4" "trainer" "overnight"
 $trainerWin = P $Repo "coach4" "trainer" "windows"
@@ -949,6 +951,7 @@ function Update-Once {
     $page = P $here "dashboard.html"
     if (Test-Path -LiteralPath $page) { $data.pageStamp = (Get-Item -LiteralPath $page).LastWriteTimeUtc.Ticks.ToString() }
     $parts = @(
+        @("leela", "Leela labels and trial", { Get-LcPanels $script:Data }),
         @("cycleLoop", "loop status", { Read-LoopStatus $LoopStatus }),
         @("bestNet", "best net", { Get-BestNet }), @("history", "Elo history", { Get-History }),
         @("matches", "matches", { Get-Matches }), @("calibrations", "calibrations", { Get-Calibrations }),
