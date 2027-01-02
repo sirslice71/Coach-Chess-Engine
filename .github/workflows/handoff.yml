@@ -1,0 +1,14 @@
+name: Trial handoff
+on:
+  push:
+    branches: [codex/coach4-trial-handoff]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: python -B coach4/loop/test_handoff.py

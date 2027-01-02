@@ -39,20 +39,21 @@ started again by repeating the command.
 
 ## Cycle 20 handoff
 
-The trial never edits the rotation journal or restarts it. If the incumbent
-stays, resume the original rotation with its original config after clearing
-its intentional STOP_LOOP. If the incumbent changes, leave the loop stopped.
-The old self-play snapshot and its journal both require 6fd73776.
+Leave the rotation stopped until the trial is done. Preview from cmd.exe.
 
-To keep the new best, restart cycle 20 from scratch. With both locks held
-and the rotation stopped, verify the saved cycle is 20 at selfplay and its
-config digest matches loop-config-rotation3.json. Archive both loop-state
-JSON files, loop-status.json and the matching run-loop-000020-RECIPE folder
-and its adjacent .pgn, .pgn.pending.json and .pgn.state.json files if present
-outside the active data directories. RECIPE is the journal recipe name.
-Keep a backup of the old net. Leave the journal pair in place until replaced.
-Use the original controller with that config to load the journal and call
-Loop.new_cycle(20) on the loaded instance after moving the run files aside.
-It reads the new BEST_NET and writes both checksummed journals. Verify both
-before releasing the locks and resuming rotation. Removing both journals
-alone would start cycle 1. Editing a saved hash would mix two generators.
+    python -B G:\coach4-trial-handoff\coach4\loop\handoff.py
+
+Apply and run the original nonstop rotation.
+
+    python -B G:\coach4-trial-handoff\coach4\loop\handoff.py --apply
+
+The preview uses existing locks and creates no files. The script checks both
+trial journals, the selected best, both rotation journals and the rotation3
+config. Only blank stop markers are accepted as the operator's pause.
+An unchanged best resumes the run. A promotion archives the interrupted run
+including STOP, its PGN sidecars and byte copies of the journals, then asks
+the original controller to initialize cycle 20 with the promoted best.
+The archive and restart markers live in G:\nnue-data\coach4-trial-handoff\cycle-20.
+
+Repeat the apply command after an interruption during handoff. Once the
+rotation has advanced, use the normal rotation launcher for future restarts.
