@@ -1,0 +1,40 @@
+{
+  "dataRoot": "G:/nnue-data",
+  "worktree": "G:/coach4-lc0-train",
+  "bestWorktree": "G:/coach4",
+  "releaseNet": "nets/net-686199f23f5d.bin",
+  "releaseSha256": "686199f23f5de6490d458025450365f6c36361c509a07f276e8e6f25369f8f69",
+  "positionsPerCycle": 1000000,
+  "minFreeGB": 20,
+  "maxPassesPerRow": 8,
+  "threads": 18,
+  "recipes": [
+    {
+      "name": "lc0",
+      "type": "finetune",
+      "share": 0.03,
+      "lr": "0.00001",
+      "superbatches": 8,
+      "saveRate": 1,
+      "labels": "lc0"
+    },
+    {
+      "name": "lc0-score",
+      "type": "finetune",
+      "share": 0.03,
+      "scoreOnly": true,
+      "lr": "0.00001",
+      "superbatches": 8,
+      "saveRate": 1,
+      "labels": "lc0"
+    },
+    {
+      "name": "sf-control",
+      "type": "finetune",
+      "share": 0.03,
+      "lr": "0.00001",
+      "superbatches": 8,
+      "saveRate": 1
+    }
+  ]
+}

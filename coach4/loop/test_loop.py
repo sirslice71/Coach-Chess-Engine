@@ -51,7 +51,7 @@ def stub():
     if (root / "fail").exists():
         sys.exit(2)
     data = root / "data"
-    loop = data / "coach4-loop"
+    loop = data / ("coach4-lc0-train" if (root/"trial").exists() else "coach4-loop")
 
     def pause():
         if (root / "kill").exists() and (root / "kill").read_text() == stage:
@@ -85,7 +85,7 @@ def stub():
         scratch = name == "night_train"
         out = get("-Out") if scratch else data / "finetune-tests"
         tag = str(get("-Id" if scratch else "-RunId"))
-        for n in range(int(str(get("-StartBatch"))) if "-StartBatch" in args else 1, 3):
+        for n in range(int(str(get("-StartBatch"))) if "-StartBatch" in args else 1, int(str(get("-Superbatches"))) + 1):
             cp = out / f"{tag}-{n}"
             assert not cp.exists()
             for f in ("raw.bin","optimiser_state/weights.bin","optimiser_state/momentum.bin","optimiser_state/velocity.bin","quantised.bin"):
@@ -105,7 +105,7 @@ def stub():
         assert "-AutoPromote" not in args
         if stage=="confirm":
             assert "-SkipBuild" in args and "-ScreenOnly" in args
-            assert json.loads((loop/"loop-status.json").read_text())["matchNumber"]==2
+            assert json.loads((loop/("trial-status.json" if (root/"trial").exists() else "loop-status.json")).read_text())["matchNumber"]==2
         folder = root/"coach4/pack/matches"/(str(get("-LoopTag"))+"_8p01")
         if (folder/"config.json").exists():
             assert json.loads((folder/"config.json").read_text())["rounds"] == 2000

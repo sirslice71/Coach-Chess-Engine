@@ -626,6 +626,10 @@ class Loop:
             s["decision"] = "promote" if promote else "decline"
             self.save()
             self.report("saved")
+        self.finish_decision()
+
+    def finish_decision(self):
+        s = self.s
         if s["decision"] == "promote" and not s.get("legacyCommitted"):
             self.play_pack("match", commit=True)
         best, sha = self.best_net()
@@ -728,6 +732,7 @@ class Loop:
                 if combined:
                     note += (f" and {s['seeds']['confirm']}. Combined Elo {combined['elo']:+.2f} "
                              f"+/- {combined['error']:.2f}, LLR {combined['llr']:.8f}, {combined['decision']}")
+            note = self.history_note(note)
             for kind in (("match","confirm") if combined or self.dry else ("match",)):
                 self.command(stage, "elo_history", "-HistoryDir", self.history,
                              "-FromMatch", self.folder(kind), "-Note", note, "-Quiet")
@@ -736,6 +741,9 @@ class Loop:
                         if not any(row["Id"] == self.folder(kind).name and note in row["Note"]
                                    for row in csv.DictReader(f)):
                             raise ValueError("ELO-HISTORY missing completed match")
+
+    def history_note(self, note):
+        return note
 
     def run(self):
         self.load()

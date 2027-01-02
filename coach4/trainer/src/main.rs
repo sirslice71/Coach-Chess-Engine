@@ -205,6 +205,9 @@ fn train(args: &Args) {
 
     let selfplay = args.values("--selfplay");
     let init_from = args.value("--init-from");
+    let trial = std::env::var("COACH_LC0_TRIAL").as_deref() == Ok("1");
+    let order = if trial { "seeded Leela, ordered conversion, exact mixed stream replay" }
+        else { "upstream Leela entropy/multithreaded; not reproducibly seeded" };
     let seed: u64 = args.num("--seed", 0x1234_5678_9abc_def0);
     assert!(seed != 0, "--seed must be nonzero");
     if init_from.is_some() {
@@ -294,9 +297,7 @@ fn train(args: &Args) {
         println!(
             "Fine tune: weights only, fresh Adam state, fresh schedule SB1/{superbatches}; seed {seed}"
         );
-        println!(
-            "Data-order limitation: pinned upstream Leela loader uses entropy and multithreaded conversion; its shuffle is NOT reproducible across runs. The seed controls selfplay staging and mixing only."
-        );
+        println!("Data order: {order}");
     }
     if let Some(dir) = args.value("--resume") {
         trainer.load_from_checkpoint(&dir);
@@ -359,7 +360,7 @@ fn train(args: &Args) {
             "id":net_id,"hidden":shape.hidden,"qb":shape.qb,"l1_clip":shape.l1_clip,
             "seed":seed,"wdl":wdl_share,"threads":threads,"base_binpacks":files,
             "selfplay_share":if selfplay.is_empty(){0.0}else{selfplay_share},
-            "leela_shuffle_buffer_mb":256,"data_order":"upstream Leela entropy/multithreaded; not reproducibly seeded",
+            "leela_shuffle_buffer_mb":256,"data_order":order,
             "training":"explicitly approved at invocation"
         })).unwrap()).expect("write fresh schedule manifest");
     }
@@ -375,6 +376,7 @@ fn train(args: &Args) {
         let prepared = text_data::PreparedText::with_seed(&source_paths, seed);
         let paths: Vec<&str> = prepared.files.iter().map(String::as_str).collect();
         let leela = mixed::MixedBinpackLoader::new(&files, 256, threads, filter);
+        let leela = if trial { leela.seeded(seed) } else { leela };
         let own = loader::DirectSequentialDataLoader::new(&paths);
         let mixed = mix_reader::MixedReader::new(
             training::Rows(leela, false),
@@ -386,6 +388,11 @@ fn train(args: &Args) {
         } else {
             0x436f616368
         });
+        let mixed = if trial {
+            mixed.replay_from((start - 1) * BATCHES_PER_SUPERBATCH * BATCH_SIZE)
+        } else {
+            mixed
+        };
         let rows: u64 = prepared
             .sources
             .iter()

@@ -41,6 +41,7 @@ pub struct MixedBinpackLoader<T: Fn(&TrainingDataEntry) -> bool> {
     buffer_size: usize,
     threads: usize,
     filter: T,
+    seed: Option<u64>,
 }
 
 impl<T: Fn(&TrainingDataEntry) -> bool> MixedBinpackLoader<T> {
@@ -72,7 +73,13 @@ impl<T: Fn(&TrainingDataEntry) -> bool> MixedBinpackLoader<T> {
             buffer_size: positions.max(1),
             threads: threads.max(1),
             filter,
+            seed: None,
         }
+    }
+
+    pub fn seeded(mut self, seed: u64) -> Self {
+        self.seed = Some(seed);
+        self
     }
 }
 
@@ -171,6 +178,7 @@ where
         let sizes = self.sizes.clone();
         let buffer_size = self.buffer_size;
         let threads = self.threads;
+        let seed = self.seed;
         let filter = self.filter.clone();
 
         // Reader: chunks in mixed order, `threads` at a time, pass after pass.
@@ -210,7 +218,7 @@ where
             let filter = &filter;
             while let Ok(chunks) = reader_receiver.recv() {
                 if converted_msg_receiver.try_recv().unwrap_or(false)
-                    || convert_buffer(threads, &converted_sender, &chunks, filter)
+                    || convert_buffer(threads, &converted_sender, &chunks, filter, seed.is_some())
                 {
                     let _ = reader_msg_sender.send(true);
                     break;
@@ -222,7 +230,7 @@ where
         let (buffer_sender, buffer_receiver) = mpsc::sync_channel::<Vec<ChessBoard>>(0);
         let (buffer_msg_sender, buffer_msg_receiver) = mpsc::sync_channel::<bool>(1);
         thread::spawn(move || {
-            let mut rng = Rng::seeded();
+            let mut rng = seed.map(Rng).unwrap_or_else(Rng::seeded);
             let mut shuffle_buffer = Vec::with_capacity(buffer_size);
             'dataloading: while let Ok(converted) = converted_receiver.recv() {
                 for entry in converted {
@@ -255,6 +263,7 @@ fn convert_buffer<T>(
     sender: &SyncSender<Vec<ChessBoard>>,
     chunks: &[Vec<u8>],
     filter: &T,
+    ordered: bool,
 ) -> bool
 where
     T: Fn(&TrainingDataEntry) -> bool + Sync,
@@ -277,12 +286,21 @@ where
                             }
                         }
                     }
-                    sender.send(buffer).is_err()
+                    // Trial workers decode in parallel but publish in file order.
+                    if ordered {
+                        Ok(Some(buffer))
+                    } else {
+                        sender.send(buffer).map(|_| None)
+                    }
                 })
             })
             .collect();
         for handle in handles {
-            if handle.join().unwrap() {
+            let sent = handle.join().unwrap().and_then(|result| match result {
+                Some(buffer) => sender.send(buffer),
+                None => Ok(()),
+            });
+            if sent.is_err() {
                 should_break = true;
             }
         }

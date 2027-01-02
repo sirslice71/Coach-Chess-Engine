@@ -12,6 +12,7 @@ pub struct MixedReader<A, B> {
     selfplay: B,
     parts: u64,
     seed: u64,
+    replay: Option<usize>,
 }
 impl<A, B> MixedReader<A, B> {
     pub fn new(leela: A, selfplay: B, share: f64) -> Self {
@@ -25,11 +26,19 @@ impl<A, B> MixedReader<A, B> {
             "Share precision is one part per million"
         );
         Self {
+            replay: None,
             leela,
             selfplay,
             parts,
             seed: 0x436f616368,
         }
+    }
+    // The normal binpack loader ignores offsets. Recreate the exact trial stream
+    // from row zero and discard already trained blocks without any GPU updates.
+    pub fn replay_from(mut self, rows: usize) -> Self {
+        assert!(rows.is_multiple_of(CHUNK));
+        self.replay = Some(rows);
+        self
     }
     pub fn with_seed(mut self, seed: u64) -> Self {
         self.seed = seed.max(1);
@@ -76,6 +85,8 @@ where
     B: DataReader<T>,
 {
     fn read_chunks<F: FnMut(&[T]) -> bool>(&self, skip_count: usize, mut f: F) {
+        let mut discard = self.replay.unwrap_or_default();
+        let skip_count = if self.replay.is_some() { 0 } else { skip_count };
         let self_skip = ((skip_count as u128 * self.parts as u128) / DENOMINATOR as u128) as usize;
         let mut carry = ((skip_count as u128 * self.parts as u128) % DENOMINATOR as u128) as u64;
         let mut random = self.seed.wrapping_add(skip_count as u64).max(1);
@@ -113,7 +124,9 @@ where
                     random ^= random << 17;
                     output.swap(i, (random % (i as u64 + 1)) as usize);
                 }
-                if f(&output) {
+                if discard > 0 {
+                    discard -= CHUNK;
+                } else if f(&output) {
                     break;
                 }
             }
@@ -132,6 +145,19 @@ mod tests {
         fn read_chunks<F: FnMut(&[u8]) -> bool>(&self, _: usize, mut f: F) {
             while !f(&[self.0; 103]) {}
         }
+    }
+    #[test]
+    fn replay_matches_uninterrupted_block() {
+        let reader = MixedReader::new(Cycle(0), Cycle(1), 0.029123).with_seed(20261223);
+        let mut expected = Vec::new();
+        reader.read_chunks(0, |chunk| {
+            expected.extend_from_slice(chunk);
+            expected.len() == CHUNK * 4
+        });
+        reader.replay_from(CHUNK * 3).read_chunks(CHUNK * 3, |chunk| {
+            assert_eq!(chunk, &expected[CHUNK * 3..]);
+            true
+        });
     }
     #[test]
     fn ten_percent_records_not_file_count_and_early_stop_drains() {

@@ -1,7 +1,7 @@
 name: Coach loop offline checks
 on:
   push:
-    branches: [codex/coach4-loop, codex/coach4-loop-confirm, codex/coach4-lc0-labels]
+    branches: [codex/coach4-loop, codex/coach4-loop-confirm, codex/coach4-lc0-labels, codex/coach4-lc0-train]
 permissions:
   contents: read
 jobs:
@@ -27,6 +27,9 @@ jobs:
         with: {python-version: '3.12'}
       - name: Isolated stage fixtures
         run: python -B coach4/loop/test_loop.py ${{ matrix.shell }} ${{ matrix.group }}
+      - name: Three-arm trial fixtures
+        if: matrix.group == 'rules'
+        run: python -B coach4/loop/test_trial.py ${{ matrix.shell }}
       - name: Saved match decisions and real history writer
         if: matrix.group == 'early'
         run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File coach4/loop/test_pack.ps1
